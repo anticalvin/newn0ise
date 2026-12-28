@@ -1,0 +1,371 @@
+{
+  "source": {
+    "src/skinlayers.js": "7e3af7563c1df31c157192815f06c1496a5d138d",
+    "src/human.js": "9a25293986752392133f3fc04bd517c398fd5d85",
+    "src/figure.js": "adcd340663f5f8f79f477ddfbc22a76b83f85140",
+    "src/hairgen.js": "0948dee8d9f4b0b83d9c37b37bb6475e7a336c58",
+    "src/skinshade.js": "0e23f246c3613e57fddc475ec31275531dd085d5",
+    "src/hx/hairline.js": "5323b0cb0d3a55bf51fe4dd7d9287a744f64d7fc"
+  },
+  "packed": {
+    "human.json": "a1471f65f12ee7aafa15523e3439a045523ee372",
+    "human.bin": "c68deb961132cb4aefaf6d63aa2cafee730cba4e",
+    "t/macrodetails~african-female-old.bin": "ccd3128e4455f567cb705a382d612e3388612cda",
+    "t/macrodetails~african-female-young.bin": "10c4435ccb3b0d08ecd272a6b7ccd0c0412e775f",
+    "t/macrodetails~african-male-old.bin": "31b3a2c8e965be8046928cc35d06e1221095adbf",
+    "t/macrodetails~african-male-young.bin": "2326d98b7aadc153fcc8ea2425cc960355fb551f",
+    "t/macrodetails~asian-female-old.bin": "5304ac424c4c34dcbe6ba2bcc41bf40f7fb643bd",
+    "t/macrodetails~asian-female-young.bin": "72d9bba82e95044fef50d32f5aa550df576e8f4e",
+    "t/macrodetails~asian-male-old.bin": "be62cc91c43b41d58735e64371cd7a8cfeb91ae4",
+    "t/macrodetails~asian-male-young.bin": "aa187d653186d70f238d92ee8aa0f07581b1a59a",
+    "t/macrodetails~caucasian-female-old.bin": "026d13560af438dd19db499b7a1cbb0210fd652c",
+    "t/macrodetails~caucasian-female-young.bin": "c73132b5c9f517dfab686e5d2cc6dc78f046c008",
+    "t/macrodetails~caucasian-male-old.bin": "5b040172c0bf30443cab1def5e38d42d6f904870",
+    "t/macrodetails~caucasian-male-young.bin": "a4c09feea813b72251d1ffb9dd1a3a0ad41d620b",
+    "t/pelvis~bulge-incr.bin": "500203c1ff283f3c993ad7adf89e67d889ac0a3b"
+  },
+  "sourceNailSignals": {
+    "figureNailReferences": 0,
+    "sourceComputedTipDirections": 10,
+    "sourceZeroesAllDirections": true,
+    "toeEntriesIncluded": false
+  },
+  "rows": [
+    {
+      "fixture": "male-25",
+      "terminalFingerBones": 10,
+      "terminalToeBones": 10,
+      "allTerminalNormalsZero": true,
+      "bodySurfaceSamples": 107024,
+      "nearTipSamples": 3722,
+      "hotPinkDiff": 0,
+      "cyanDiff": 0,
+      "zeroOpacityDiff": 0,
+      "arbitraryUpNormalControlDiff": 1764,
+      "maxControlColorDelta": 113.4,
+      "maxControlRoughnessDelta": 0.62,
+      "perFinger": {
+        "finger2-3.R": {
+          "near": 304,
+          "positive": 164
+        },
+        "finger3-3.R": {
+          "near": 412,
+          "positive": 210
+        },
+        "finger4-3.R": {
+          "near": 337,
+          "positive": 178
+        },
+        "finger5-3.R": {
+          "near": 606,
+          "positive": 138
+        },
+        "finger1-3.R": {
+          "near": 202,
+          "positive": 192
+        },
+        "finger2-3.L": {
+          "near": 304,
+          "positive": 164
+        },
+        "finger3-3.L": {
+          "near": 412,
+          "positive": 210
+        },
+        "finger4-3.L": {
+          "near": 337,
+          "positive": 178
+        },
+        "finger5-3.L": {
+          "near": 606,
+          "positive": 138
+        },
+        "finger1-3.L": {
+          "near": 202,
+          "positive": 192
+        }
+      }
+    },
+    {
+      "fixture": "male-45",
+      "terminalFingerBones": 10,
+      "terminalToeBones": 10,
+      "allTerminalNormalsZero": true,
+      "bodySurfaceSamples": 107024,
+      "nearTipSamples": 4082,
+      "hotPinkDiff": 0,
+      "cyanDiff": 0,
+      "zeroOpacityDiff": 0,
+      "arbitraryUpNormalControlDiff": 1910,
+      "maxControlColorDelta": 113.4,
+      "maxControlRoughnessDelta": 0.62,
+      "perFinger": {
+        "finger2-3.R": {
+          "near": 355,
+          "positive": 194
+        },
+        "finger3-3.R": {
+          "near": 482,
+          "positive": 237
+        },
+        "finger4-3.R": {
+          "near": 387,
+          "positive": 188
+        },
+        "finger5-3.R": {
+          "near": 603,
+          "positive": 137
+        },
+        "finger1-3.R": {
+          "near": 214,
+          "positive": 199
+        },
+        "finger2-3.L": {
+          "near": 355,
+          "positive": 194
+        },
+        "finger3-3.L": {
+          "near": 482,
+          "positive": 237
+        },
+        "finger4-3.L": {
+          "near": 387,
+          "positive": 188
+        },
+        "finger5-3.L": {
+          "near": 603,
+          "positive": 137
+        },
+        "finger1-3.L": {
+          "near": 214,
+          "positive": 199
+        }
+      }
+    },
+    {
+      "fixture": "male-65",
+      "terminalFingerBones": 10,
+      "terminalToeBones": 10,
+      "allTerminalNormalsZero": true,
+      "bodySurfaceSamples": 107024,
+      "nearTipSamples": 4604,
+      "hotPinkDiff": 0,
+      "cyanDiff": 0,
+      "zeroOpacityDiff": 0,
+      "arbitraryUpNormalControlDiff": 2022,
+      "maxControlColorDelta": 113.4,
+      "maxControlRoughnessDelta": 0.62,
+      "perFinger": {
+        "finger2-3.R": {
+          "near": 440,
+          "positive": 225
+        },
+        "finger3-3.R": {
+          "near": 559,
+          "positive": 245
+        },
+        "finger4-3.R": {
+          "near": 460,
+          "positive": 194
+        },
+        "finger5-3.R": {
+          "near": 603,
+          "positive": 135
+        },
+        "finger1-3.R": {
+          "near": 240,
+          "positive": 212
+        },
+        "finger2-3.L": {
+          "near": 440,
+          "positive": 225
+        },
+        "finger3-3.L": {
+          "near": 559,
+          "positive": 245
+        },
+        "finger4-3.L": {
+          "near": 460,
+          "positive": 194
+        },
+        "finger5-3.L": {
+          "near": 603,
+          "positive": 135
+        },
+        "finger1-3.L": {
+          "near": 240,
+          "positive": 212
+        }
+      }
+    },
+    {
+      "fixture": "female-25",
+      "terminalFingerBones": 10,
+      "terminalToeBones": 10,
+      "allTerminalNormalsZero": true,
+      "bodySurfaceSamples": 107024,
+      "nearTipSamples": 5194,
+      "hotPinkDiff": 0,
+      "cyanDiff": 0,
+      "zeroOpacityDiff": 0,
+      "arbitraryUpNormalControlDiff": 1956,
+      "maxControlColorDelta": 113.4,
+      "maxControlRoughnessDelta": 0.62,
+      "perFinger": {
+        "finger2-3.R": {
+          "near": 544,
+          "positive": 215
+        },
+        "finger3-3.R": {
+          "near": 568,
+          "positive": 219
+        },
+        "finger4-3.R": {
+          "near": 599,
+          "positive": 177
+        },
+        "finger5-3.R": {
+          "near": 588,
+          "positive": 110
+        },
+        "finger1-3.R": {
+          "near": 298,
+          "positive": 257
+        },
+        "finger2-3.L": {
+          "near": 544,
+          "positive": 215
+        },
+        "finger3-3.L": {
+          "near": 568,
+          "positive": 219
+        },
+        "finger4-3.L": {
+          "near": 599,
+          "positive": 177
+        },
+        "finger5-3.L": {
+          "near": 588,
+          "positive": 110
+        },
+        "finger1-3.L": {
+          "near": 298,
+          "positive": 257
+        }
+      }
+    },
+    {
+      "fixture": "female-45",
+      "terminalFingerBones": 10,
+      "terminalToeBones": 10,
+      "allTerminalNormalsZero": true,
+      "bodySurfaceSamples": 107024,
+      "nearTipSamples": 5164,
+      "hotPinkDiff": 0,
+      "cyanDiff": 0,
+      "zeroOpacityDiff": 0,
+      "arbitraryUpNormalControlDiff": 2014,
+      "maxControlColorDelta": 113.4,
+      "maxControlRoughnessDelta": 0.62,
+      "perFinger": {
+        "finger2-3.R": {
+          "near": 542,
+          "positive": 223
+        },
+        "finger3-3.R": {
+          "near": 568,
+          "positive": 230
+        },
+        "finger4-3.R": {
+          "near": 594,
+          "positive": 179
+        },
+        "finger5-3.R": {
+          "near": 587,
+          "positive": 122
+        },
+        "finger1-3.R": {
+          "near": 291,
+          "positive": 253
+        },
+        "finger2-3.L": {
+          "near": 542,
+          "positive": 223
+        },
+        "finger3-3.L": {
+          "near": 568,
+          "positive": 230
+        },
+        "finger4-3.L": {
+          "near": 594,
+          "positive": 179
+        },
+        "finger5-3.L": {
+          "near": 587,
+          "positive": 122
+        },
+        "finger1-3.L": {
+          "near": 291,
+          "positive": 253
+        }
+      }
+    },
+    {
+      "fixture": "female-65",
+      "terminalFingerBones": 10,
+      "terminalToeBones": 10,
+      "allTerminalNormalsZero": true,
+      "bodySurfaceSamples": 107024,
+      "nearTipSamples": 5154,
+      "hotPinkDiff": 0,
+      "cyanDiff": 0,
+      "zeroOpacityDiff": 0,
+      "arbitraryUpNormalControlDiff": 2056,
+      "maxControlColorDelta": 113.4,
+      "maxControlRoughnessDelta": 0.62,
+      "perFinger": {
+        "finger2-3.R": {
+          "near": 538,
+          "positive": 231
+        },
+        "finger3-3.R": {
+          "near": 568,
+          "positive": 238
+        },
+        "finger4-3.R": {
+          "near": 591,
+          "positive": 182
+        },
+        "finger5-3.R": {
+          "near": 590,
+          "positive": 126
+        },
+        "finger1-3.R": {
+          "near": 290,
+          "positive": 251
+        },
+        "finger2-3.L": {
+          "near": 538,
+          "positive": 231
+        },
+        "finger3-3.L": {
+          "near": 568,
+          "positive": 238
+        },
+        "finger4-3.L": {
+          "near": 591,
+          "positive": 182
+        },
+        "finger5-3.L": {
+          "near": 590,
+          "positive": 126
+        },
+        "finger1-3.L": {
+          "near": 290,
+          "positive": 251
+        }
+      }
+    }
+  ]
+}

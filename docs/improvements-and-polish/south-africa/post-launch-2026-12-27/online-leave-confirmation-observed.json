@@ -1,0 +1,59 @@
+{
+  "fixture": "Actual authorized private world/mission clients and Leave HUD, transport-boundary faults; disposable local Postgres and four shipped migrations.",
+  "baselineBuild": "14020ed13c",
+  "baselineBundleTag": "9bc2bd98",
+  "blobs": {
+    "version.json": "a8146f9c74ba5b3e57323c780459914f07ed5bbf",
+    "core.html": "bb1302961fcf019f06abfee1cc998c40b6f361e4",
+    "ui/mzanzi-world.js": "e9d1ea085a8a10b53e79ef479ce64e7cb13a0f42",
+    "ui/mzanzi-mission.js": "ec00491551ff8805c092555f7929533d9f1f380d",
+    "ui/mzanzi-presence.js": "f4aaca5677b483ea9e0cb5e309cb0fd4e4808ae4",
+    "ui/mzanzi-online.js": "e6d82e4350ffc2822b99960ff4617cad2857d949",
+    "ui/mzanzi-online-session.js": "5e56844674178c7afe5f629b303c8c0999355548",
+    "ui/mzanzi-state.js": "795e45b132626ecca280af8de6431fcf4a8d01a5",
+    "supabase/migrations/20261226184135_mzanzi_private_sessions.sql": "951b3f16d4ab4727530e7dc3082a5e6bd26e3bf8",
+    "supabase/migrations/20261226184616_mzanzi_lobby_minimize_character_data.sql": "50cb02ea09a5aed80c2f46af8d7df03d4229179c",
+    "supabase/migrations/20261226185208_mzanzi_private_presence_preview.sql": "fee5d6cf64b7f7bed1e95fa05caf1e0da2a7fe85",
+    "supabase/migrations/20261227223115_mzanzi_private_missions.sql": "014c6d0099c84af9ed2c2a3d3ecec01973b22bfb"
+  },
+  "guestRequestLost": {
+    "leaveClick": true,
+    "requestDelivered": false,
+    "localTicketRemoved": true,
+    "localHUDDestroyed": true,
+    "launcherMessage": "Left the private game.",
+    "backendMembers": 2,
+    "originalRunStillActive": true,
+    "stage": 1,
+    "confirmed": 1,
+    "hostStillWaitingAfterTwoPolls": true
+  },
+  "guestSuccessControl": {
+    "sameBuild": true,
+    "reopenedSameRoom": true,
+    "retainedPriorCheckin": true,
+    "launcherMessage": "Left the private game.",
+    "backendMembers": 1,
+    "hostObservedCancelled": true
+  },
+  "hostRequestLost": {
+    "leaveClick": true,
+    "requestDelivered": false,
+    "localTicketRemoved": true,
+    "localHUDDestroyed": true,
+    "launcherMessage": "Left the private game.",
+    "backendMembers": 2,
+    "originalRunStillActive": true,
+    "guestStillWaitingAfterTwoPolls": true,
+    "ordinaryHostAgainReusesOriginalRoom": true
+  },
+  "hostResponseLostControl": {
+    "requestDeliveredAndCommitted": true,
+    "responseDelivered": false,
+    "sameLauncherMessage": "Left the private game.",
+    "guestLobbyDenied": true,
+    "guestMissionDenied": true,
+    "guestReturnedToLauncher": true
+  },
+  "result": "REPRODUCED: the same explicit Leave HUD success message is emitted after a pre-send network failure and after a committed server closure whose response is lost. In the first case the original active shared mission and seat remain live."
+}

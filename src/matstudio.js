@@ -108,7 +108,7 @@ export function createMatStudio(c){
   const surfaceOk=o=>o&&o.kind!=='viz'&&o.kind!=='splat';
 
   const finish={name:'Verdigris',wear:.5,scale:6,seed:42};
-  const PNT=createPainter({THREE,dom,camera,controls,meshesOf:meshes,prepare:o=>{if(!surfaceOk(o)){toast('This kind of object has no surface to paint.');return false;}upgrade(o);return true;},toast,S,bump,getObj:cur,onChange:()=>{}});
+  const PNT=createPainter({THREE,dom,camera,controls,meshesOf:meshes,inInspectionView:c.inInspectionView,prepare:o=>{if(!surfaceOk(o)){toast('This kind of object has no surface to paint.');return false;}upgrade(o);return true;},toast,S,bump,getObj:cur,onChange:()=>{}});
   /* ---- turn the object's standard materials into physical ones (same look, more features) ---- */
   function upgrade(o){
     let changed=false;

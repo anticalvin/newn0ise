@@ -1,0 +1,1851 @@
+{
+  "scope": "Exact native proxyUpdate lash rest fit and proxyMorphs on actual packed eyelash and adult body morph geometry. Fixed-nearest-anchor affine differential is an ownership diagnostic, not visible clipping or full animation/skin render. Synthetic adult faces; no user state.",
+  "sourceBlobs": {
+    "src/human.js": "9a25293986752392133f3fc04bd517c398fd5d85"
+  },
+  "assetBlobs": {
+    "human.json": "a1471f65f12ee7aafa15523e3439a045523ee372",
+    "human.bin": "c68deb961132cb4aefaf6d63aa2cafee730cba4e",
+    "t/expression~units~caucasian~eye-left-closure.bin": "551688a4f17979da83c2199df18df249fc0adc4b",
+    "t/expression~units~caucasian~eye-right-closure.bin": "1c018bdb330d0ce45c4c402c3e23d3c67121b019",
+    "t/eyes~l-eye-scale-incr.bin": "0118f42e0132f28deb7ccf1916f9ccb195b7616c",
+    "t/eyes~r-eye-scale-incr.bin": "003f845a47f72cd819320a05aef3eede08d6939e",
+    "t/macrodetails~african-female-old.bin": "ccd3128e4455f567cb705a382d612e3388612cda",
+    "t/macrodetails~african-female-young.bin": "10c4435ccb3b0d08ecd272a6b7ccd0c0412e775f",
+    "t/macrodetails~african-male-old.bin": "31b3a2c8e965be8046928cc35d06e1221095adbf",
+    "t/macrodetails~african-male-young.bin": "2326d98b7aadc153fcc8ea2425cc960355fb551f",
+    "t/macrodetails~asian-female-old.bin": "5304ac424c4c34dcbe6ba2bcc41bf40f7fb643bd",
+    "t/macrodetails~asian-female-young.bin": "72d9bba82e95044fef50d32f5aa550df576e8f4e",
+    "t/macrodetails~asian-male-old.bin": "be62cc91c43b41d58735e64371cd7a8cfeb91ae4",
+    "t/macrodetails~asian-male-young.bin": "aa187d653186d70f238d92ee8aa0f07581b1a59a",
+    "t/macrodetails~caucasian-female-old.bin": "026d13560af438dd19db499b7a1cbb0210fd652c",
+    "t/macrodetails~caucasian-female-young.bin": "c73132b5c9f517dfab686e5d2cc6dc78f046c008",
+    "t/macrodetails~caucasian-male-old.bin": "5b040172c0bf30443cab1def5e38d42d6f904870",
+    "t/macrodetails~caucasian-male-young.bin": "a4c09feea813b72251d1ffb9dd1a3a0ad41d620b",
+    "t/pelvis~bulge-incr.bin": "500203c1ff283f3c993ad7adf89e67d889ac0a3b",
+    "a/eyelashes02.json": "4a96658c493a91beca15fe07f3975d4f585723d7",
+    "a/eyelashes02.bin": "0a95149c8c05af91eabe6b78319db0f4d78b3e2b"
+  },
+  "fixtures": [
+    {
+      "id": "1-neutral-25",
+      "sourceVertices": 250,
+      "near": 1194,
+      "rows": [
+        {
+          "length": 0.25,
+          "adjusted": 250,
+          "unchanged": 0,
+          "metrics": [
+            {
+              "expr": "left-blink",
+              "deltaMaxMm": 11.930895,
+              "deltaP95Mm": 8.219078,
+              "verticesOver1mm": 51,
+              "verticesOver2mm": 42
+            },
+            {
+              "expr": "right-blink",
+              "deltaMaxMm": 11.930895,
+              "deltaP95Mm": 8.219078,
+              "verticesOver1mm": 51,
+              "verticesOver2mm": 42
+            },
+            {
+              "expr": "both-blink",
+              "deltaMaxMm": 11.930895,
+              "deltaP95Mm": 10.640146,
+              "verticesOver1mm": 102,
+              "verticesOver2mm": 84
+            },
+            {
+              "expr": "neutral",
+              "deltaMaxMm": 0,
+              "deltaP95Mm": 0,
+              "verticesOver1mm": 0,
+              "verticesOver2mm": 0
+            }
+          ]
+        },
+        {
+          "length": 0.4,
+          "adjusted": 250,
+          "unchanged": 0,
+          "metrics": [
+            {
+              "expr": "left-blink",
+              "deltaMaxMm": 9.544716,
+              "deltaP95Mm": 6.575262,
+              "verticesOver1mm": 50,
+              "verticesOver2mm": 38
+            },
+            {
+              "expr": "right-blink",
+              "deltaMaxMm": 9.544716,
+              "deltaP95Mm": 6.575262,
+              "verticesOver1mm": 50,
+              "verticesOver2mm": 38
+            },
+            {
+              "expr": "both-blink",
+              "deltaMaxMm": 9.544716,
+              "deltaP95Mm": 8.512117,
+              "verticesOver1mm": 100,
+              "verticesOver2mm": 76
+            },
+            {
+              "expr": "neutral",
+              "deltaMaxMm": 0,
+              "deltaP95Mm": 0,
+              "verticesOver1mm": 0,
+              "verticesOver2mm": 0
+            }
+          ]
+        },
+        {
+          "length": 0.5,
+          "adjusted": 250,
+          "unchanged": 0,
+          "metrics": [
+            {
+              "expr": "left-blink",
+              "deltaMaxMm": 7.95393,
+              "deltaP95Mm": 5.479385,
+              "verticesOver1mm": 48,
+              "verticesOver2mm": 37
+            },
+            {
+              "expr": "right-blink",
+              "deltaMaxMm": 7.95393,
+              "deltaP95Mm": 5.479385,
+              "verticesOver1mm": 48,
+              "verticesOver2mm": 37
+            },
+            {
+              "expr": "both-blink",
+              "deltaMaxMm": 7.95393,
+              "deltaP95Mm": 7.093431,
+              "verticesOver1mm": 96,
+              "verticesOver2mm": 74
+            },
+            {
+              "expr": "neutral",
+              "deltaMaxMm": 0,
+              "deltaP95Mm": 0,
+              "verticesOver1mm": 0,
+              "verticesOver2mm": 0
+            }
+          ]
+        },
+        {
+          "length": 1,
+          "adjusted": 250,
+          "unchanged": 0,
+          "metrics": [
+            {
+              "expr": "left-blink",
+              "deltaMaxMm": 2.546566,
+              "deltaP95Mm": 0.373969,
+              "verticesOver1mm": 5,
+              "verticesOver2mm": 1
+            },
+            {
+              "expr": "right-blink",
+              "deltaMaxMm": 2.546566,
+              "deltaP95Mm": 0.373969,
+              "verticesOver1mm": 5,
+              "verticesOver2mm": 1
+            },
+            {
+              "expr": "both-blink",
+              "deltaMaxMm": 2.546566,
+              "deltaP95Mm": 0.751665,
+              "verticesOver1mm": 10,
+              "verticesOver2mm": 2
+            },
+            {
+              "expr": "neutral",
+              "deltaMaxMm": 0,
+              "deltaP95Mm": 0,
+              "verticesOver1mm": 0,
+              "verticesOver2mm": 0
+            }
+          ]
+        },
+        {
+          "length": 1.4,
+          "adjusted": 250,
+          "unchanged": 0,
+          "metrics": [
+            {
+              "expr": "left-blink",
+              "deltaMaxMm": 6.363144,
+              "deltaP95Mm": 4.383508,
+              "verticesOver1mm": 40,
+              "verticesOver2mm": 32
+            },
+            {
+              "expr": "right-blink",
+              "deltaMaxMm": 6.363144,
+              "deltaP95Mm": 4.383508,
+              "verticesOver1mm": 40,
+              "verticesOver2mm": 32
+            },
+            {
+              "expr": "both-blink",
+              "deltaMaxMm": 6.363144,
+              "deltaP95Mm": 5.674745,
+              "verticesOver1mm": 80,
+              "verticesOver2mm": 64
+            },
+            {
+              "expr": "neutral",
+              "deltaMaxMm": 0,
+              "deltaP95Mm": 0,
+              "verticesOver1mm": 0,
+              "verticesOver2mm": 0
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "1-neutral-45",
+      "sourceVertices": 250,
+      "near": 1182,
+      "rows": [
+        {
+          "length": 0.25,
+          "adjusted": 250,
+          "unchanged": 0,
+          "metrics": [
+            {
+              "expr": "left-blink",
+              "deltaMaxMm": 11.930895,
+              "deltaP95Mm": 8.499899,
+              "verticesOver1mm": 52,
+              "verticesOver2mm": 46
+            },
+            {
+              "expr": "right-blink",
+              "deltaMaxMm": 11.930895,
+              "deltaP95Mm": 8.499899,
+              "verticesOver1mm": 52,
+              "verticesOver2mm": 46
+            },
+            {
+              "expr": "both-blink",
+              "deltaMaxMm": 11.930895,
+              "deltaP95Mm": 10.588024,
+              "verticesOver1mm": 104,
+              "verticesOver2mm": 92
+            },
+            {
+              "expr": "neutral",
+              "deltaMaxMm": 0,
+              "deltaP95Mm": 0,
+              "verticesOver1mm": 0,
+              "verticesOver2mm": 0
+            }
+          ]
+        },
+        {
+          "length": 0.4,
+          "adjusted": 250,
+          "unchanged": 0,
+          "metrics": [
+            {
+              "expr": "left-blink",
+              "deltaMaxMm": 9.544716,
+              "deltaP95Mm": 6.799919,
+              "verticesOver1mm": 52,
+              "verticesOver2mm": 42
+            },
+            {
+              "expr": "right-blink",
+              "deltaMaxMm": 9.544716,
+              "deltaP95Mm": 6.799919,
+              "verticesOver1mm": 52,
+              "verticesOver2mm": 42
+            },
+            {
+              "expr": "both-blink",
+              "deltaMaxMm": 9.544716,
+              "deltaP95Mm": 8.470419,
+              "verticesOver1mm": 104,
+              "verticesOver2mm": 84
+            },
+            {
+              "expr": "neutral",
+              "deltaMaxMm": 0,
+              "deltaP95Mm": 0,
+              "verticesOver1mm": 0,
+              "verticesOver2mm": 0
+            }
+          ]
+        },
+        {
+          "length": 0.5,
+          "adjusted": 250,
+          "unchanged": 0,
+          "metrics": [
+            {
+              "expr": "left-blink",
+              "deltaMaxMm": 7.95393,
+              "deltaP95Mm": 5.666599,
+              "verticesOver1mm": 50,
+              "verticesOver2mm": 40
+            },
+            {
+              "expr": "right-blink",
+              "deltaMaxMm": 7.95393,
+              "deltaP95Mm": 5.666599,
+              "verticesOver1mm": 50,
+              "verticesOver2mm": 40
+            },
+            {
+              "expr": "both-blink",
+              "deltaMaxMm": 7.95393,
+              "deltaP95Mm": 7.058683,
+              "verticesOver1mm": 100,
+              "verticesOver2mm": 80
+            },
+            {
+              "expr": "neutral",
+              "deltaMaxMm": 0,
+              "deltaP95Mm": 0,
+              "verticesOver1mm": 0,
+              "verticesOver2mm": 0
+            }
+          ]
+        },
+        {
+          "length": 1,
+          "adjusted": 250,
+          "unchanged": 0,
+          "metrics": [
+            {
+              "expr": "left-blink",
+              "deltaMaxMm": 1.955761,
+              "deltaP95Mm": 0.373969,
+              "verticesOver1mm": 6,
+              "verticesOver2mm": 0
+            },
+            {
+              "expr": "right-blink",
+              "deltaMaxMm": 1.955761,
+              "deltaP95Mm": 0.373969,
+              "verticesOver1mm": 6,
+              "verticesOver2mm": 0
+            },
+            {
+              "expr": "both-blink",
+              "deltaMaxMm": 1.955761,
+              "deltaP95Mm": 0.873213,
+              "verticesOver1mm": 12,
+              "verticesOver2mm": 0
+            },
+            {
+              "expr": "neutral",
+              "deltaMaxMm": 0,
+              "deltaP95Mm": 0,
+              "verticesOver1mm": 0,
+              "verticesOver2mm": 0
+            }
+          ]
+        },
+        {
+          "length": 1.4,
+          "adjusted": 250,
+          "unchanged": 0,
+          "metrics": [
+            {
+              "expr": "left-blink",
+              "deltaMaxMm": 6.363144,
+              "deltaP95Mm": 4.53328,
+              "verticesOver1mm": 42,
+              "verticesOver2mm": 34
+            },
+            {
+              "expr": "right-blink",
+              "deltaMaxMm": 6.363144,
+              "deltaP95Mm": 4.53328,
+              "verticesOver1mm": 42,
+              "verticesOver2mm": 34
+            },
+            {
+              "expr": "both-blink",
+              "deltaMaxMm": 6.363144,
+              "deltaP95Mm": 5.646946,
+              "verticesOver1mm": 84,
+              "verticesOver2mm": 68
+            },
+            {
+              "expr": "neutral",
+              "deltaMaxMm": 0,
+              "deltaP95Mm": 0,
+              "verticesOver1mm": 0,
+              "verticesOver2mm": 0
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "1-neutral-65",
+      "sourceVertices": 250,
+      "near": 1172,
+      "rows": [
+        {
+          "length": 0.25,
+          "adjusted": 250,
+          "unchanged": 0,
+          "metrics": [
+            {
+              "expr": "left-blink",
+              "deltaMaxMm": 11.930895,
+              "deltaP95Mm": 8.499899,
+              "verticesOver1mm": 53,
+              "verticesOver2mm": 47
+            },
+            {
+              "expr": "right-blink",
+              "deltaMaxMm": 11.930895,
+              "deltaP95Mm": 8.499899,
+              "verticesOver1mm": 53,
+              "verticesOver2mm": 47
+            },
+            {
+              "expr": "both-blink",
+              "deltaMaxMm": 11.930895,
+              "deltaP95Mm": 10.588024,
+              "verticesOver1mm": 106,
+              "verticesOver2mm": 94
+            },
+            {
+              "expr": "neutral",
+              "deltaMaxMm": 0,
+              "deltaP95Mm": 0,
+              "verticesOver1mm": 0,
+              "verticesOver2mm": 0
+            }
+          ]
+        },
+        {
+          "length": 0.4,
+          "adjusted": 250,
+          "unchanged": 0,
+          "metrics": [
+            {
+              "expr": "left-blink",
+              "deltaMaxMm": 9.544716,
+              "deltaP95Mm": 6.799919,
+              "verticesOver1mm": 53,
+              "verticesOver2mm": 43
+            },
+            {
+              "expr": "right-blink",
+              "deltaMaxMm": 9.544716,
+              "deltaP95Mm": 6.799919,
+              "verticesOver1mm": 53,
+              "verticesOver2mm": 43
+            },
+            {
+              "expr": "both-blink",
+              "deltaMaxMm": 9.544716,
+              "deltaP95Mm": 8.470419,
+              "verticesOver1mm": 106,
+              "verticesOver2mm": 86
+            },
+            {
+              "expr": "neutral",
+              "deltaMaxMm": 0,
+              "deltaP95Mm": 0,
+              "verticesOver1mm": 0,
+              "verticesOver2mm": 0
+            }
+          ]
+        },
+        {
+          "length": 0.5,
+          "adjusted": 250,
+          "unchanged": 0,
+          "metrics": [
+            {
+              "expr": "left-blink",
+              "deltaMaxMm": 7.95393,
+              "deltaP95Mm": 5.666599,
+              "verticesOver1mm": 51,
+              "verticesOver2mm": 41
+            },
+            {
+              "expr": "right-blink",
+              "deltaMaxMm": 7.95393,
+              "deltaP95Mm": 5.666599,
+              "verticesOver1mm": 51,
+              "verticesOver2mm": 41
+            },
+            {
+              "expr": "both-blink",
+              "deltaMaxMm": 7.95393,
+              "deltaP95Mm": 7.058683,
+              "verticesOver1mm": 102,
+              "verticesOver2mm": 82
+            },
+            {
+              "expr": "neutral",
+              "deltaMaxMm": 0,
+              "deltaP95Mm": 0,
+              "verticesOver1mm": 0,
+              "verticesOver2mm": 0
+            }
+          ]
+        },
+        {
+          "length": 1,
+          "adjusted": 250,
+          "unchanged": 0,
+          "metrics": [
+            {
+              "expr": "left-blink",
+              "deltaMaxMm": 2.011219,
+              "deltaP95Mm": 0.063024,
+              "verticesOver1mm": 5,
+              "verticesOver2mm": 1
+            },
+            {
+              "expr": "right-blink",
+              "deltaMaxMm": 2.011219,
+              "deltaP95Mm": 0.063024,
+              "verticesOver1mm": 5,
+              "verticesOver2mm": 1
+            },
+            {
+              "expr": "both-blink",
+              "deltaMaxMm": 2.011219,
+              "deltaP95Mm": 0.751665,
+              "verticesOver1mm": 10,
+              "verticesOver2mm": 2
+            },
+            {
+              "expr": "neutral",
+              "deltaMaxMm": 0,
+              "deltaP95Mm": 0,
+              "verticesOver1mm": 0,
+              "verticesOver2mm": 0
+            }
+          ]
+        },
+        {
+          "length": 1.4,
+          "adjusted": 250,
+          "unchanged": 0,
+          "metrics": [
+            {
+              "expr": "left-blink",
+              "deltaMaxMm": 6.363144,
+              "deltaP95Mm": 4.53328,
+              "verticesOver1mm": 46,
+              "verticesOver2mm": 36
+            },
+            {
+              "expr": "right-blink",
+              "deltaMaxMm": 6.363144,
+              "deltaP95Mm": 4.53328,
+              "verticesOver1mm": 46,
+              "verticesOver2mm": 36
+            },
+            {
+              "expr": "both-blink",
+              "deltaMaxMm": 6.363144,
+              "deltaP95Mm": 5.646946,
+              "verticesOver1mm": 92,
+              "verticesOver2mm": 72
+            },
+            {
+              "expr": "neutral",
+              "deltaMaxMm": 0,
+              "deltaP95Mm": 0,
+              "verticesOver1mm": 0,
+              "verticesOver2mm": 0
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "0-neutral-25",
+      "sourceVertices": 250,
+      "near": 1211,
+      "rows": [
+        {
+          "length": 0.25,
+          "adjusted": 250,
+          "unchanged": 0,
+          "metrics": [
+            {
+              "expr": "left-blink",
+              "deltaMaxMm": 11.930895,
+              "deltaP95Mm": 8.626304,
+              "verticesOver1mm": 53,
+              "verticesOver2mm": 46
+            },
+            {
+              "expr": "right-blink",
+              "deltaMaxMm": 11.930895,
+              "deltaP95Mm": 8.626304,
+              "verticesOver1mm": 53,
+              "verticesOver2mm": 46
+            },
+            {
+              "expr": "both-blink",
+              "deltaMaxMm": 11.930895,
+              "deltaP95Mm": 10.778129,
+              "verticesOver1mm": 106,
+              "verticesOver2mm": 92
+            },
+            {
+              "expr": "neutral",
+              "deltaMaxMm": 0,
+              "deltaP95Mm": 0,
+              "verticesOver1mm": 0,
+              "verticesOver2mm": 0
+            }
+          ]
+        },
+        {
+          "length": 0.4,
+          "adjusted": 250,
+          "unchanged": 0,
+          "metrics": [
+            {
+              "expr": "left-blink",
+              "deltaMaxMm": 9.544716,
+              "deltaP95Mm": 6.901043,
+              "verticesOver1mm": 53,
+              "verticesOver2mm": 44
+            },
+            {
+              "expr": "right-blink",
+              "deltaMaxMm": 9.544716,
+              "deltaP95Mm": 6.901043,
+              "verticesOver1mm": 53,
+              "verticesOver2mm": 44
+            },
+            {
+              "expr": "both-blink",
+              "deltaMaxMm": 9.544716,
+              "deltaP95Mm": 8.622503,
+              "verticesOver1mm": 106,
+              "verticesOver2mm": 88
+            },
+            {
+              "expr": "neutral",
+              "deltaMaxMm": 0,
+              "deltaP95Mm": 0,
+              "verticesOver1mm": 0,
+              "verticesOver2mm": 0
+            }
+          ]
+        },
+        {
+          "length": 0.5,
+          "adjusted": 250,
+          "unchanged": 0,
+          "metrics": [
+            {
+              "expr": "left-blink",
+              "deltaMaxMm": 7.95393,
+              "deltaP95Mm": 5.75087,
+              "verticesOver1mm": 50,
+              "verticesOver2mm": 42
+            },
+            {
+              "expr": "right-blink",
+              "deltaMaxMm": 7.95393,
+              "deltaP95Mm": 5.75087,
+              "verticesOver1mm": 50,
+              "verticesOver2mm": 42
+            },
+            {
+              "expr": "both-blink",
+              "deltaMaxMm": 7.95393,
+              "deltaP95Mm": 7.185419,
+              "verticesOver1mm": 100,
+              "verticesOver2mm": 84
+            },
+            {
+              "expr": "neutral",
+              "deltaMaxMm": 0,
+              "deltaP95Mm": 0,
+              "verticesOver1mm": 0,
+              "verticesOver2mm": 0
+            }
+          ]
+        },
+        {
+          "length": 1,
+          "adjusted": 250,
+          "unchanged": 0,
+          "metrics": [
+            {
+              "expr": "left-blink",
+              "deltaMaxMm": 2.427447,
+              "deltaP95Mm": 0.384057,
+              "verticesOver1mm": 6,
+              "verticesOver2mm": 2
+            },
+            {
+              "expr": "right-blink",
+              "deltaMaxMm": 2.427447,
+              "deltaP95Mm": 0.384057,
+              "verticesOver1mm": 6,
+              "verticesOver2mm": 2
+            },
+            {
+              "expr": "both-blink",
+              "deltaMaxMm": 2.427447,
+              "deltaP95Mm": 0.751665,
+              "verticesOver1mm": 12,
+              "verticesOver2mm": 4
+            },
+            {
+              "expr": "neutral",
+              "deltaMaxMm": 0,
+              "deltaP95Mm": 0,
+              "verticesOver1mm": 0,
+              "verticesOver2mm": 0
+            }
+          ]
+        },
+        {
+          "length": 1.4,
+          "adjusted": 250,
+          "unchanged": 0,
+          "metrics": [
+            {
+              "expr": "left-blink",
+              "deltaMaxMm": 6.363144,
+              "deltaP95Mm": 4.600696,
+              "verticesOver1mm": 44,
+              "verticesOver2mm": 31
+            },
+            {
+              "expr": "right-blink",
+              "deltaMaxMm": 6.363144,
+              "deltaP95Mm": 4.600696,
+              "verticesOver1mm": 44,
+              "verticesOver2mm": 31
+            },
+            {
+              "expr": "both-blink",
+              "deltaMaxMm": 6.363144,
+              "deltaP95Mm": 5.748336,
+              "verticesOver1mm": 88,
+              "verticesOver2mm": 62
+            },
+            {
+              "expr": "neutral",
+              "deltaMaxMm": 0,
+              "deltaP95Mm": 0,
+              "verticesOver1mm": 0,
+              "verticesOver2mm": 0
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "0-neutral-45",
+      "sourceVertices": 250,
+      "near": 1207,
+      "rows": [
+        {
+          "length": 0.25,
+          "adjusted": 250,
+          "unchanged": 0,
+          "metrics": [
+            {
+              "expr": "left-blink",
+              "deltaMaxMm": 11.930895,
+              "deltaP95Mm": 8.626304,
+              "verticesOver1mm": 53,
+              "verticesOver2mm": 46
+            },
+            {
+              "expr": "right-blink",
+              "deltaMaxMm": 11.930895,
+              "deltaP95Mm": 8.626304,
+              "verticesOver1mm": 53,
+              "verticesOver2mm": 46
+            },
+            {
+              "expr": "both-blink",
+              "deltaMaxMm": 11.930895,
+              "deltaP95Mm": 10.778129,
+              "verticesOver1mm": 106,
+              "verticesOver2mm": 92
+            },
+            {
+              "expr": "neutral",
+              "deltaMaxMm": 0,
+              "deltaP95Mm": 0,
+              "verticesOver1mm": 0,
+              "verticesOver2mm": 0
+            }
+          ]
+        },
+        {
+          "length": 0.4,
+          "adjusted": 250,
+          "unchanged": 0,
+          "metrics": [
+            {
+              "expr": "left-blink",
+              "deltaMaxMm": 9.544716,
+              "deltaP95Mm": 6.901043,
+              "verticesOver1mm": 53,
+              "verticesOver2mm": 44
+            },
+            {
+              "expr": "right-blink",
+              "deltaMaxMm": 9.544716,
+              "deltaP95Mm": 6.901043,
+              "verticesOver1mm": 53,
+              "verticesOver2mm": 44
+            },
+            {
+              "expr": "both-blink",
+              "deltaMaxMm": 9.544716,
+              "deltaP95Mm": 8.622503,
+              "verticesOver1mm": 106,
+              "verticesOver2mm": 88
+            },
+            {
+              "expr": "neutral",
+              "deltaMaxMm": 0,
+              "deltaP95Mm": 0,
+              "verticesOver1mm": 0,
+              "verticesOver2mm": 0
+            }
+          ]
+        },
+        {
+          "length": 0.5,
+          "adjusted": 250,
+          "unchanged": 0,
+          "metrics": [
+            {
+              "expr": "left-blink",
+              "deltaMaxMm": 7.95393,
+              "deltaP95Mm": 5.75087,
+              "verticesOver1mm": 50,
+              "verticesOver2mm": 42
+            },
+            {
+              "expr": "right-blink",
+              "deltaMaxMm": 7.95393,
+              "deltaP95Mm": 5.75087,
+              "verticesOver1mm": 50,
+              "verticesOver2mm": 42
+            },
+            {
+              "expr": "both-blink",
+              "deltaMaxMm": 7.95393,
+              "deltaP95Mm": 7.185419,
+              "verticesOver1mm": 100,
+              "verticesOver2mm": 84
+            },
+            {
+              "expr": "neutral",
+              "deltaMaxMm": 0,
+              "deltaP95Mm": 0,
+              "verticesOver1mm": 0,
+              "verticesOver2mm": 0
+            }
+          ]
+        },
+        {
+          "length": 1,
+          "adjusted": 250,
+          "unchanged": 0,
+          "metrics": [
+            {
+              "expr": "left-blink",
+              "deltaMaxMm": 2.427447,
+              "deltaP95Mm": 0.373969,
+              "verticesOver1mm": 5,
+              "verticesOver2mm": 1
+            },
+            {
+              "expr": "right-blink",
+              "deltaMaxMm": 2.427447,
+              "deltaP95Mm": 0.373969,
+              "verticesOver1mm": 5,
+              "verticesOver2mm": 1
+            },
+            {
+              "expr": "both-blink",
+              "deltaMaxMm": 2.427447,
+              "deltaP95Mm": 0.7,
+              "verticesOver1mm": 10,
+              "verticesOver2mm": 2
+            },
+            {
+              "expr": "neutral",
+              "deltaMaxMm": 0,
+              "deltaP95Mm": 0,
+              "verticesOver1mm": 0,
+              "verticesOver2mm": 0
+            }
+          ]
+        },
+        {
+          "length": 1.4,
+          "adjusted": 250,
+          "unchanged": 0,
+          "metrics": [
+            {
+              "expr": "left-blink",
+              "deltaMaxMm": 6.363144,
+              "deltaP95Mm": 4.600696,
+              "verticesOver1mm": 44,
+              "verticesOver2mm": 32
+            },
+            {
+              "expr": "right-blink",
+              "deltaMaxMm": 6.363144,
+              "deltaP95Mm": 4.600696,
+              "verticesOver1mm": 44,
+              "verticesOver2mm": 32
+            },
+            {
+              "expr": "both-blink",
+              "deltaMaxMm": 6.363144,
+              "deltaP95Mm": 5.748336,
+              "verticesOver1mm": 88,
+              "verticesOver2mm": 64
+            },
+            {
+              "expr": "neutral",
+              "deltaMaxMm": 0,
+              "deltaP95Mm": 0,
+              "verticesOver1mm": 0,
+              "verticesOver2mm": 0
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "0-neutral-65",
+      "sourceVertices": 250,
+      "near": 1211,
+      "rows": [
+        {
+          "length": 0.25,
+          "adjusted": 250,
+          "unchanged": 0,
+          "metrics": [
+            {
+              "expr": "left-blink",
+              "deltaMaxMm": 11.930895,
+              "deltaP95Mm": 8.626304,
+              "verticesOver1mm": 53,
+              "verticesOver2mm": 46
+            },
+            {
+              "expr": "right-blink",
+              "deltaMaxMm": 11.930895,
+              "deltaP95Mm": 8.626304,
+              "verticesOver1mm": 53,
+              "verticesOver2mm": 46
+            },
+            {
+              "expr": "both-blink",
+              "deltaMaxMm": 11.930895,
+              "deltaP95Mm": 10.778129,
+              "verticesOver1mm": 106,
+              "verticesOver2mm": 92
+            },
+            {
+              "expr": "neutral",
+              "deltaMaxMm": 0,
+              "deltaP95Mm": 0,
+              "verticesOver1mm": 0,
+              "verticesOver2mm": 0
+            }
+          ]
+        },
+        {
+          "length": 0.4,
+          "adjusted": 250,
+          "unchanged": 0,
+          "metrics": [
+            {
+              "expr": "left-blink",
+              "deltaMaxMm": 9.544716,
+              "deltaP95Mm": 6.901043,
+              "verticesOver1mm": 53,
+              "verticesOver2mm": 44
+            },
+            {
+              "expr": "right-blink",
+              "deltaMaxMm": 9.544716,
+              "deltaP95Mm": 6.901043,
+              "verticesOver1mm": 53,
+              "verticesOver2mm": 44
+            },
+            {
+              "expr": "both-blink",
+              "deltaMaxMm": 9.544716,
+              "deltaP95Mm": 8.622503,
+              "verticesOver1mm": 106,
+              "verticesOver2mm": 88
+            },
+            {
+              "expr": "neutral",
+              "deltaMaxMm": 0,
+              "deltaP95Mm": 0,
+              "verticesOver1mm": 0,
+              "verticesOver2mm": 0
+            }
+          ]
+        },
+        {
+          "length": 0.5,
+          "adjusted": 250,
+          "unchanged": 0,
+          "metrics": [
+            {
+              "expr": "left-blink",
+              "deltaMaxMm": 7.95393,
+              "deltaP95Mm": 5.75087,
+              "verticesOver1mm": 50,
+              "verticesOver2mm": 42
+            },
+            {
+              "expr": "right-blink",
+              "deltaMaxMm": 7.95393,
+              "deltaP95Mm": 5.75087,
+              "verticesOver1mm": 50,
+              "verticesOver2mm": 42
+            },
+            {
+              "expr": "both-blink",
+              "deltaMaxMm": 7.95393,
+              "deltaP95Mm": 7.185419,
+              "verticesOver1mm": 100,
+              "verticesOver2mm": 84
+            },
+            {
+              "expr": "neutral",
+              "deltaMaxMm": 0,
+              "deltaP95Mm": 0,
+              "verticesOver1mm": 0,
+              "verticesOver2mm": 0
+            }
+          ]
+        },
+        {
+          "length": 1,
+          "adjusted": 250,
+          "unchanged": 0,
+          "metrics": [
+            {
+              "expr": "left-blink",
+              "deltaMaxMm": 2.427447,
+              "deltaP95Mm": 0.373969,
+              "verticesOver1mm": 5,
+              "verticesOver2mm": 1
+            },
+            {
+              "expr": "right-blink",
+              "deltaMaxMm": 2.427447,
+              "deltaP95Mm": 0.373969,
+              "verticesOver1mm": 5,
+              "verticesOver2mm": 1
+            },
+            {
+              "expr": "both-blink",
+              "deltaMaxMm": 2.427447,
+              "deltaP95Mm": 0.7,
+              "verticesOver1mm": 10,
+              "verticesOver2mm": 2
+            },
+            {
+              "expr": "neutral",
+              "deltaMaxMm": 0,
+              "deltaP95Mm": 0,
+              "verticesOver1mm": 0,
+              "verticesOver2mm": 0
+            }
+          ]
+        },
+        {
+          "length": 1.4,
+          "adjusted": 250,
+          "unchanged": 0,
+          "metrics": [
+            {
+              "expr": "left-blink",
+              "deltaMaxMm": 6.363144,
+              "deltaP95Mm": 4.600696,
+              "verticesOver1mm": 44,
+              "verticesOver2mm": 32
+            },
+            {
+              "expr": "right-blink",
+              "deltaMaxMm": 6.363144,
+              "deltaP95Mm": 4.600696,
+              "verticesOver1mm": 44,
+              "verticesOver2mm": 32
+            },
+            {
+              "expr": "both-blink",
+              "deltaMaxMm": 6.363144,
+              "deltaP95Mm": 5.748336,
+              "verticesOver1mm": 88,
+              "verticesOver2mm": 64
+            },
+            {
+              "expr": "neutral",
+              "deltaMaxMm": 0,
+              "deltaP95Mm": 0,
+              "verticesOver1mm": 0,
+              "verticesOver2mm": 0
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "1-large-L",
+      "sourceVertices": 250,
+      "near": 1230,
+      "rows": [
+        {
+          "length": 0.25,
+          "adjusted": 250,
+          "unchanged": 0,
+          "metrics": [
+            {
+              "expr": "left-blink",
+              "deltaMaxMm": 11.930895,
+              "deltaP95Mm": 8.219078,
+              "verticesOver1mm": 54,
+              "verticesOver2mm": 49
+            },
+            {
+              "expr": "right-blink",
+              "deltaMaxMm": 11.930895,
+              "deltaP95Mm": 8.499899,
+              "verticesOver1mm": 52,
+              "verticesOver2mm": 46
+            },
+            {
+              "expr": "both-blink",
+              "deltaMaxMm": 11.930895,
+              "deltaP95Mm": 10.554848,
+              "verticesOver1mm": 106,
+              "verticesOver2mm": 95
+            },
+            {
+              "expr": "neutral",
+              "deltaMaxMm": 0,
+              "deltaP95Mm": 0,
+              "verticesOver1mm": 0,
+              "verticesOver2mm": 0
+            }
+          ]
+        },
+        {
+          "length": 0.4,
+          "adjusted": 250,
+          "unchanged": 0,
+          "metrics": [
+            {
+              "expr": "left-blink",
+              "deltaMaxMm": 9.544716,
+              "deltaP95Mm": 6.575262,
+              "verticesOver1mm": 54,
+              "verticesOver2mm": 45
+            },
+            {
+              "expr": "right-blink",
+              "deltaMaxMm": 9.544716,
+              "deltaP95Mm": 6.799919,
+              "verticesOver1mm": 52,
+              "verticesOver2mm": 42
+            },
+            {
+              "expr": "both-blink",
+              "deltaMaxMm": 9.544716,
+              "deltaP95Mm": 8.443878,
+              "verticesOver1mm": 106,
+              "verticesOver2mm": 87
+            },
+            {
+              "expr": "neutral",
+              "deltaMaxMm": 0,
+              "deltaP95Mm": 0,
+              "verticesOver1mm": 0,
+              "verticesOver2mm": 0
+            }
+          ]
+        },
+        {
+          "length": 0.5,
+          "adjusted": 250,
+          "unchanged": 0,
+          "metrics": [
+            {
+              "expr": "left-blink",
+              "deltaMaxMm": 7.95393,
+              "deltaP95Mm": 5.479385,
+              "verticesOver1mm": 52,
+              "verticesOver2mm": 42
+            },
+            {
+              "expr": "right-blink",
+              "deltaMaxMm": 7.95393,
+              "deltaP95Mm": 5.666599,
+              "verticesOver1mm": 50,
+              "verticesOver2mm": 40
+            },
+            {
+              "expr": "both-blink",
+              "deltaMaxMm": 7.95393,
+              "deltaP95Mm": 7.036565,
+              "verticesOver1mm": 102,
+              "verticesOver2mm": 82
+            },
+            {
+              "expr": "neutral",
+              "deltaMaxMm": 0,
+              "deltaP95Mm": 0,
+              "verticesOver1mm": 0,
+              "verticesOver2mm": 0
+            }
+          ]
+        },
+        {
+          "length": 1,
+          "adjusted": 250,
+          "unchanged": 0,
+          "metrics": [
+            {
+              "expr": "left-blink",
+              "deltaMaxMm": 2.214159,
+              "deltaP95Mm": 0.373969,
+              "verticesOver1mm": 8,
+              "verticesOver2mm": 1
+            },
+            {
+              "expr": "right-blink",
+              "deltaMaxMm": 1.955761,
+              "deltaP95Mm": 0.373969,
+              "verticesOver1mm": 6,
+              "verticesOver2mm": 0
+            },
+            {
+              "expr": "both-blink",
+              "deltaMaxMm": 2.214159,
+              "deltaP95Mm": 1.202082,
+              "verticesOver1mm": 14,
+              "verticesOver2mm": 1
+            },
+            {
+              "expr": "neutral",
+              "deltaMaxMm": 0,
+              "deltaP95Mm": 0,
+              "verticesOver1mm": 0,
+              "verticesOver2mm": 0
+            }
+          ]
+        },
+        {
+          "length": 1.4,
+          "adjusted": 250,
+          "unchanged": 0,
+          "metrics": [
+            {
+              "expr": "left-blink",
+              "deltaMaxMm": 6.363144,
+              "deltaP95Mm": 4.383508,
+              "verticesOver1mm": 45,
+              "verticesOver2mm": 35
+            },
+            {
+              "expr": "right-blink",
+              "deltaMaxMm": 6.363144,
+              "deltaP95Mm": 4.53328,
+              "verticesOver1mm": 42,
+              "verticesOver2mm": 34
+            },
+            {
+              "expr": "both-blink",
+              "deltaMaxMm": 6.363144,
+              "deltaP95Mm": 5.629252,
+              "verticesOver1mm": 87,
+              "verticesOver2mm": 69
+            },
+            {
+              "expr": "neutral",
+              "deltaMaxMm": 0,
+              "deltaP95Mm": 0,
+              "verticesOver1mm": 0,
+              "verticesOver2mm": 0
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "1-large-R",
+      "sourceVertices": 250,
+      "near": 1231,
+      "rows": [
+        {
+          "length": 0.25,
+          "adjusted": 250,
+          "unchanged": 0,
+          "metrics": [
+            {
+              "expr": "left-blink",
+              "deltaMaxMm": 11.930895,
+              "deltaP95Mm": 8.499899,
+              "verticesOver1mm": 52,
+              "verticesOver2mm": 46
+            },
+            {
+              "expr": "right-blink",
+              "deltaMaxMm": 11.930895,
+              "deltaP95Mm": 8.219078,
+              "verticesOver1mm": 54,
+              "verticesOver2mm": 49
+            },
+            {
+              "expr": "both-blink",
+              "deltaMaxMm": 11.930895,
+              "deltaP95Mm": 10.554848,
+              "verticesOver1mm": 106,
+              "verticesOver2mm": 95
+            },
+            {
+              "expr": "neutral",
+              "deltaMaxMm": 0,
+              "deltaP95Mm": 0,
+              "verticesOver1mm": 0,
+              "verticesOver2mm": 0
+            }
+          ]
+        },
+        {
+          "length": 0.4,
+          "adjusted": 250,
+          "unchanged": 0,
+          "metrics": [
+            {
+              "expr": "left-blink",
+              "deltaMaxMm": 9.544716,
+              "deltaP95Mm": 6.799919,
+              "verticesOver1mm": 52,
+              "verticesOver2mm": 42
+            },
+            {
+              "expr": "right-blink",
+              "deltaMaxMm": 9.544716,
+              "deltaP95Mm": 6.575262,
+              "verticesOver1mm": 54,
+              "verticesOver2mm": 45
+            },
+            {
+              "expr": "both-blink",
+              "deltaMaxMm": 9.544716,
+              "deltaP95Mm": 8.443878,
+              "verticesOver1mm": 106,
+              "verticesOver2mm": 87
+            },
+            {
+              "expr": "neutral",
+              "deltaMaxMm": 0,
+              "deltaP95Mm": 0,
+              "verticesOver1mm": 0,
+              "verticesOver2mm": 0
+            }
+          ]
+        },
+        {
+          "length": 0.5,
+          "adjusted": 250,
+          "unchanged": 0,
+          "metrics": [
+            {
+              "expr": "left-blink",
+              "deltaMaxMm": 7.95393,
+              "deltaP95Mm": 5.666599,
+              "verticesOver1mm": 50,
+              "verticesOver2mm": 40
+            },
+            {
+              "expr": "right-blink",
+              "deltaMaxMm": 7.95393,
+              "deltaP95Mm": 5.479385,
+              "verticesOver1mm": 52,
+              "verticesOver2mm": 42
+            },
+            {
+              "expr": "both-blink",
+              "deltaMaxMm": 7.95393,
+              "deltaP95Mm": 7.036565,
+              "verticesOver1mm": 102,
+              "verticesOver2mm": 82
+            },
+            {
+              "expr": "neutral",
+              "deltaMaxMm": 0,
+              "deltaP95Mm": 0,
+              "verticesOver1mm": 0,
+              "verticesOver2mm": 0
+            }
+          ]
+        },
+        {
+          "length": 1,
+          "adjusted": 250,
+          "unchanged": 0,
+          "metrics": [
+            {
+              "expr": "left-blink",
+              "deltaMaxMm": 1.955761,
+              "deltaP95Mm": 0.373969,
+              "verticesOver1mm": 6,
+              "verticesOver2mm": 0
+            },
+            {
+              "expr": "right-blink",
+              "deltaMaxMm": 2.214159,
+              "deltaP95Mm": 0.373969,
+              "verticesOver1mm": 8,
+              "verticesOver2mm": 1
+            },
+            {
+              "expr": "both-blink",
+              "deltaMaxMm": 2.214159,
+              "deltaP95Mm": 1.202082,
+              "verticesOver1mm": 14,
+              "verticesOver2mm": 1
+            },
+            {
+              "expr": "neutral",
+              "deltaMaxMm": 0,
+              "deltaP95Mm": 0,
+              "verticesOver1mm": 0,
+              "verticesOver2mm": 0
+            }
+          ]
+        },
+        {
+          "length": 1.4,
+          "adjusted": 250,
+          "unchanged": 0,
+          "metrics": [
+            {
+              "expr": "left-blink",
+              "deltaMaxMm": 6.363144,
+              "deltaP95Mm": 4.53328,
+              "verticesOver1mm": 42,
+              "verticesOver2mm": 34
+            },
+            {
+              "expr": "right-blink",
+              "deltaMaxMm": 6.363144,
+              "deltaP95Mm": 4.383508,
+              "verticesOver1mm": 45,
+              "verticesOver2mm": 35
+            },
+            {
+              "expr": "both-blink",
+              "deltaMaxMm": 6.363144,
+              "deltaP95Mm": 5.629252,
+              "verticesOver1mm": 87,
+              "verticesOver2mm": 69
+            },
+            {
+              "expr": "neutral",
+              "deltaMaxMm": 0,
+              "deltaP95Mm": 0,
+              "verticesOver1mm": 0,
+              "verticesOver2mm": 0
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "0-large-L",
+      "sourceVertices": 250,
+      "near": 1252,
+      "rows": [
+        {
+          "length": 0.25,
+          "adjusted": 250,
+          "unchanged": 0,
+          "metrics": [
+            {
+              "expr": "left-blink",
+              "deltaMaxMm": 11.930895,
+              "deltaP95Mm": 8.626304,
+              "verticesOver1mm": 53,
+              "verticesOver2mm": 47
+            },
+            {
+              "expr": "right-blink",
+              "deltaMaxMm": 11.930895,
+              "deltaP95Mm": 8.626304,
+              "verticesOver1mm": 53,
+              "verticesOver2mm": 46
+            },
+            {
+              "expr": "both-blink",
+              "deltaMaxMm": 11.930895,
+              "deltaP95Mm": 10.640146,
+              "verticesOver1mm": 106,
+              "verticesOver2mm": 93
+            },
+            {
+              "expr": "neutral",
+              "deltaMaxMm": 0,
+              "deltaP95Mm": 0,
+              "verticesOver1mm": 0,
+              "verticesOver2mm": 0
+            }
+          ]
+        },
+        {
+          "length": 0.4,
+          "adjusted": 250,
+          "unchanged": 0,
+          "metrics": [
+            {
+              "expr": "left-blink",
+              "deltaMaxMm": 9.544716,
+              "deltaP95Mm": 6.901043,
+              "verticesOver1mm": 53,
+              "verticesOver2mm": 44
+            },
+            {
+              "expr": "right-blink",
+              "deltaMaxMm": 9.544716,
+              "deltaP95Mm": 6.901043,
+              "verticesOver1mm": 53,
+              "verticesOver2mm": 44
+            },
+            {
+              "expr": "both-blink",
+              "deltaMaxMm": 9.544716,
+              "deltaP95Mm": 8.512117,
+              "verticesOver1mm": 106,
+              "verticesOver2mm": 88
+            },
+            {
+              "expr": "neutral",
+              "deltaMaxMm": 0,
+              "deltaP95Mm": 0,
+              "verticesOver1mm": 0,
+              "verticesOver2mm": 0
+            }
+          ]
+        },
+        {
+          "length": 0.5,
+          "adjusted": 250,
+          "unchanged": 0,
+          "metrics": [
+            {
+              "expr": "left-blink",
+              "deltaMaxMm": 7.95393,
+              "deltaP95Mm": 5.75087,
+              "verticesOver1mm": 51,
+              "verticesOver2mm": 42
+            },
+            {
+              "expr": "right-blink",
+              "deltaMaxMm": 7.95393,
+              "deltaP95Mm": 5.75087,
+              "verticesOver1mm": 50,
+              "verticesOver2mm": 42
+            },
+            {
+              "expr": "both-blink",
+              "deltaMaxMm": 7.95393,
+              "deltaP95Mm": 7.093431,
+              "verticesOver1mm": 101,
+              "verticesOver2mm": 84
+            },
+            {
+              "expr": "neutral",
+              "deltaMaxMm": 0,
+              "deltaP95Mm": 0,
+              "verticesOver1mm": 0,
+              "verticesOver2mm": 0
+            }
+          ]
+        },
+        {
+          "length": 1,
+          "adjusted": 250,
+          "unchanged": 0,
+          "metrics": [
+            {
+              "expr": "left-blink",
+              "deltaMaxMm": 2.427447,
+              "deltaP95Mm": 0.367424,
+              "verticesOver1mm": 6,
+              "verticesOver2mm": 2
+            },
+            {
+              "expr": "right-blink",
+              "deltaMaxMm": 2.427447,
+              "deltaP95Mm": 0.373969,
+              "verticesOver1mm": 5,
+              "verticesOver2mm": 1
+            },
+            {
+              "expr": "both-blink",
+              "deltaMaxMm": 2.427447,
+              "deltaP95Mm": 0.7,
+              "verticesOver1mm": 11,
+              "verticesOver2mm": 3
+            },
+            {
+              "expr": "neutral",
+              "deltaMaxMm": 0,
+              "deltaP95Mm": 0,
+              "verticesOver1mm": 0,
+              "verticesOver2mm": 0
+            }
+          ]
+        },
+        {
+          "length": 1.4,
+          "adjusted": 250,
+          "unchanged": 0,
+          "metrics": [
+            {
+              "expr": "left-blink",
+              "deltaMaxMm": 6.363144,
+              "deltaP95Mm": 4.600696,
+              "verticesOver1mm": 44,
+              "verticesOver2mm": 32
+            },
+            {
+              "expr": "right-blink",
+              "deltaMaxMm": 6.363144,
+              "deltaP95Mm": 4.600696,
+              "verticesOver1mm": 44,
+              "verticesOver2mm": 32
+            },
+            {
+              "expr": "both-blink",
+              "deltaMaxMm": 6.363144,
+              "deltaP95Mm": 5.674745,
+              "verticesOver1mm": 88,
+              "verticesOver2mm": 64
+            },
+            {
+              "expr": "neutral",
+              "deltaMaxMm": 0,
+              "deltaP95Mm": 0,
+              "verticesOver1mm": 0,
+              "verticesOver2mm": 0
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "0-large-R",
+      "sourceVertices": 250,
+      "near": 1252,
+      "rows": [
+        {
+          "length": 0.25,
+          "adjusted": 250,
+          "unchanged": 0,
+          "metrics": [
+            {
+              "expr": "left-blink",
+              "deltaMaxMm": 11.930895,
+              "deltaP95Mm": 8.626304,
+              "verticesOver1mm": 53,
+              "verticesOver2mm": 46
+            },
+            {
+              "expr": "right-blink",
+              "deltaMaxMm": 11.930895,
+              "deltaP95Mm": 8.626304,
+              "verticesOver1mm": 54,
+              "verticesOver2mm": 47
+            },
+            {
+              "expr": "both-blink",
+              "deltaMaxMm": 11.930895,
+              "deltaP95Mm": 10.640146,
+              "verticesOver1mm": 107,
+              "verticesOver2mm": 93
+            },
+            {
+              "expr": "neutral",
+              "deltaMaxMm": 0,
+              "deltaP95Mm": 0,
+              "verticesOver1mm": 0,
+              "verticesOver2mm": 0
+            }
+          ]
+        },
+        {
+          "length": 0.4,
+          "adjusted": 250,
+          "unchanged": 0,
+          "metrics": [
+            {
+              "expr": "left-blink",
+              "deltaMaxMm": 9.544716,
+              "deltaP95Mm": 6.901043,
+              "verticesOver1mm": 53,
+              "verticesOver2mm": 44
+            },
+            {
+              "expr": "right-blink",
+              "deltaMaxMm": 9.544716,
+              "deltaP95Mm": 6.901043,
+              "verticesOver1mm": 54,
+              "verticesOver2mm": 44
+            },
+            {
+              "expr": "both-blink",
+              "deltaMaxMm": 9.544716,
+              "deltaP95Mm": 8.512117,
+              "verticesOver1mm": 107,
+              "verticesOver2mm": 88
+            },
+            {
+              "expr": "neutral",
+              "deltaMaxMm": 0,
+              "deltaP95Mm": 0,
+              "verticesOver1mm": 0,
+              "verticesOver2mm": 0
+            }
+          ]
+        },
+        {
+          "length": 0.5,
+          "adjusted": 250,
+          "unchanged": 0,
+          "metrics": [
+            {
+              "expr": "left-blink",
+              "deltaMaxMm": 7.95393,
+              "deltaP95Mm": 5.75087,
+              "verticesOver1mm": 50,
+              "verticesOver2mm": 42
+            },
+            {
+              "expr": "right-blink",
+              "deltaMaxMm": 7.95393,
+              "deltaP95Mm": 5.75087,
+              "verticesOver1mm": 51,
+              "verticesOver2mm": 42
+            },
+            {
+              "expr": "both-blink",
+              "deltaMaxMm": 7.95393,
+              "deltaP95Mm": 7.093431,
+              "verticesOver1mm": 101,
+              "verticesOver2mm": 84
+            },
+            {
+              "expr": "neutral",
+              "deltaMaxMm": 0,
+              "deltaP95Mm": 0,
+              "verticesOver1mm": 0,
+              "verticesOver2mm": 0
+            }
+          ]
+        },
+        {
+          "length": 1,
+          "adjusted": 250,
+          "unchanged": 0,
+          "metrics": [
+            {
+              "expr": "left-blink",
+              "deltaMaxMm": 2.427447,
+              "deltaP95Mm": 0.373969,
+              "verticesOver1mm": 5,
+              "verticesOver2mm": 1
+            },
+            {
+              "expr": "right-blink",
+              "deltaMaxMm": 2.427447,
+              "deltaP95Mm": 0.373969,
+              "verticesOver1mm": 6,
+              "verticesOver2mm": 2
+            },
+            {
+              "expr": "both-blink",
+              "deltaMaxMm": 2.427447,
+              "deltaP95Mm": 0.7,
+              "verticesOver1mm": 11,
+              "verticesOver2mm": 3
+            },
+            {
+              "expr": "neutral",
+              "deltaMaxMm": 0,
+              "deltaP95Mm": 0,
+              "verticesOver1mm": 0,
+              "verticesOver2mm": 0
+            }
+          ]
+        },
+        {
+          "length": 1.4,
+          "adjusted": 250,
+          "unchanged": 0,
+          "metrics": [
+            {
+              "expr": "left-blink",
+              "deltaMaxMm": 6.363144,
+              "deltaP95Mm": 4.600696,
+              "verticesOver1mm": 44,
+              "verticesOver2mm": 32
+            },
+            {
+              "expr": "right-blink",
+              "deltaMaxMm": 6.363144,
+              "deltaP95Mm": 4.600696,
+              "verticesOver1mm": 44,
+              "verticesOver2mm": 32
+            },
+            {
+              "expr": "both-blink",
+              "deltaMaxMm": 6.363144,
+              "deltaP95Mm": 5.674745,
+              "verticesOver1mm": 88,
+              "verticesOver2mm": 64
+            },
+            {
+              "expr": "neutral",
+              "deltaMaxMm": 0,
+              "deltaP95Mm": 0,
+              "verticesOver1mm": 0,
+              "verticesOver2mm": 0
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

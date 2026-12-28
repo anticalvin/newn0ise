@@ -16,6 +16,11 @@ const woodAt = (u, v, seed = 0) => { const w = fbm(u, v, 3, 1, 3, seed) + 0.12 *
 const brickAt = (u, v, nx, ny, gap, off = 0.5) => { const row = Math.floor(v * ny), x = u * nx + (row % 2) * off, bx = wrap(Math.floor(x), nx), a = fr(x), b = fr(v * ny), e = Math.min(Math.min(a, 1 - a) * ny / nx * (nx / ny) / gap[0], Math.min(b, 1 - b) / gap[1]); return { e, id: hash(bx, row, 3), id2: hash(bx, row, 8), a, b }; };
 
 const DEFS = {
+  plain: ['Unpatterned base for layered weathering', () => P()],
+  flake: ['Fine metallic paint flakes; a polished coat stays separate', (u, v) => { const c = cells(u, v, 168, 168, 19), fleck = 1 - sm(0.08, 0.20, c.a); return P(fleck * 0.18, 0.995 + fleck * 0.03, (0.5 - fleck) * 0.045, 0.5 + 0.10 * fleck); }],
+  zinc: ['Mottled crystalline galvanised steel', (u, v) => { const c = cells(u, v, 14, 14, 45), e = sm(0.02, 0.10, c.b - c.a), g = fbm(u, v, 32, 32, 3, 17); return P(c.id * 0.85, 0.91 + 0.13 * c.id + (g - 0.5) * 0.09, (g - 0.5) * 0.12 + (1 - e) * 0.04, 0.43 + 0.25 * e + 0.1 * g); }],
+  rubbergrain: ['Pebbled moulded rubber and tyre sidewalls', (u, v) => { const c = cells(u, v, 48, 48, 26), e = sm(0.03, 0.34, c.b - c.a), n = fbm(u, v, 32, 32, 3, 32); return P(0.2 + c.id * 0.32, 0.94 + 0.08 * n, (n - 0.5) * 0.12, 0.28 + 0.62 * e); }],
+  vinylgrain: ['Embossed fine vinyl grain', (u, v) => { const c = cells(u, v, 44, 44, 7), e = sm(0.025, 0.18, c.b - c.a), n = fbm(u, v, 8, 8, 4, 50); return P(0.08 + 0.16 * n, 0.96 + 0.05 * e, (n - 0.5) * 0.05, 0.3 + 0.6 * e); }],
   wood: ['Timber grain, along the part', (u, v) => woodAt(u, v)],
   planks: ['Boards with thin joints', (u, v) => { const n = 4, i = Math.floor(u * n), a = fr(u * n), o = hash(i, 2, 4), j = Math.floor(fr(v + o) * 2), g = woodAt(fr(u * 0.5 + hash(i, j, 6)), fr(v + o), 3), e = Math.min(a, 1 - a) / 0.018, e2 = Math.abs(fr(fr(v + o) * 2 + 0.5) - 0.5) / 0.004, m = sm(0, 1, Math.min(e, e2)); return P(g.k, g.s * mix(0.35, 0.86 + 0.24 * hash(i, j, 11), m), g.r, g.h * 0.3 + 0.7 * m); }],
   parquet: ['Small blocks laid in a basket weave', (u, v) => { const n = 4, x = u * n, y = v * n, i = Math.floor(x), j = Math.floor(y), t = (i + j) % 2, a = fr(x), b = fr(y), p = t ? a : b, q = t ? b : a, s = Math.floor(p * 4), g = woodAt(fr(p * 0.25 + hash(i, j, s)), fr(q * 0.25 + hash(i, j, s + 5)), 7), e = Math.min(Math.min(fr(p * 4), 1 - fr(p * 4)) / 0.05, Math.min(q, 1 - q) / 0.0125), m = sm(0, 1, e); return P(g.k, g.s * mix(0.45, 0.82 + 0.3 * hash(i * 5 + s, j, 12), m), g.r, 0.3 * g.h + 0.7 * m); }],
@@ -67,21 +72,179 @@ export const LOOKS = {
   grass: ['Nature', '#5f8a3a', 0, .95, { pattern: 'grass', color2: '#8fb455', scale: .5, bump: 12 }], sand: ['Nature', '#d9c296', 0, .97, { pattern: 'grain', color2: '#c6ab7a', scale: .3, bump: .8 }], soil: ['Nature', '#5b4230', 0, .98, { pattern: 'stone', color2: '#38281c', scale: .6, bump: 14 }], snow: ['Nature', '#f4f7fa', 0, .85, { pattern: 'grain', color2: '#e6edf4', scale: .5, bump: 1, sheen: .3 }], leaf: ['Nature', '#4b7a34', 0, .55, { sheen: .2 }], bone: ['Nature', '#e6dcc4', 0, .6], skin: ['Nature', '#c98f6f', 0, .55, { sheen: .25 }], scales: ['Nature', '#3f6d55', .2, .4, { pattern: 'scales', color2: '#1d3a2c', scale: .25, bump: 3 }], clay: ['Nature', '#b9735a', 0, .95], wax: ['Nature', '#efe2c0', 0, .45, { coat: .2, coat_rough: .4 }],
   lamp: ['Glow', '#fff1d6', 0, .5, { emit: 1 }], 'screen glow': ['Glow', '#8fc7ff', 0, .4, { emit: .9 }], ember: ['Glow', '#ff5a1f', 0, .7, { emit: 1 }]
 };
+// Layered weathering remains opt-in: these presets add distinct base surfaces, not weather.
+Object.assign(LOOKS, {
+  'fleet paint': ['Gloss', '#3f6977', 0.38, 0.31, { pattern: 'flake', color2: '#547b87', scale: 0.45, bump: 0.015, coat: 0.9, coat_rough: 0.06 }],
+  'galvanised steel': ['Metal', '#a5adb0', 1, 0.45, { pattern: 'zinc', color2: '#737e86', scale: 0.35, bump: 0.065 }],
+  'moulded rubber': ['Plastic', '#212225', 0, 0.85, { pattern: 'rubbergrain', color2: '#313237', scale: 0.16, bump: 0.25 }],
+  'embossed vinyl': ['Plastic', '#5c605d', 0, 0.49, { pattern: 'vinylgrain', color2: '#777a76', scale: 0.14, bump: 0.12, coat: 0.12, coat_rough: 0.2 }]
+});
 export const lookNames = () => Object.keys(LOOKS);
 export const findLook = n => LOOKS[String(n).toLowerCase().replace(/[_-]+/g, ' ').trim()] || null;
 export const hasPattern = m => !!(m && m.pattern && DEFS[m.pattern.kind]);
-export const isRich = m => !!(m && (m.pattern || m.coat || m.glass || m.sheen || m.iridescence));
+// Non-patterned directional materials still need a local tangent projection, not a baked uniform map.
+export const projectionPattern = m => hasPattern(m) ? m.pattern : m?.anisotropy > 0 ? {scale:1,grain:m.anisotropyGrain} : null;
+export const isRich = m => !!(m && (m.pattern || m.coat || m.glass || m.sheen || m.iridescence || m.anisotropy));
+
+// Optional wear masks layer a second physical surface over a base colour or pattern.
+// All masks are periodic (same projection/repeat as the base), seeded, and monotonic in amount.
+// They describe VISUAL surface finish, not structural damage or changes to the model mesh.
+export const WEATHER = {
+  chips: { description: 'Lost paint exposes metallic substrate', color: '#888d92', depth: 0.00020 },
+  scuffs: { description: 'Fine crossing abrasion strips gloss and flake', color: '#b2b1ad', depth: 0.00006 },
+  dust: { description: 'Dry, matte dust collects in irregular patches', color: '#a49177', depth: 0.00006 },
+  runoff: { description: 'Directional aged streaks or rain residue', color: '#58534b', depth: 0.00008 },
+};
+function wearAt(w, u, v, amount = w.amount) {
+  u = fr(u); v = fr(v);
+  const s = w.seed, mode = w.kind;
+  if (amount <= 0) return 0;
+  if (amount >= 1) return 1;
+  let n;
+  if (mode === 'chips') {
+    const broad = fbm(u, v, 5, 5, 3, s), edge = fbm(u, v, 31, 31, 3, s + 23);
+    n = 0.61 * broad + 0.39 * edge;
+  } else if (mode === 'scuffs') {
+    const a = vn(fr(u + v) * 97, v * 5, 97, 5, s), b = vn(fr(u - v) * 67, v * 3, 67, 3, s + 17);
+    const fine = Math.max(sm(0.64, 0.96, a), sm(0.80, 0.99, b)), broad = fbm(u, v, 6, 6, 3, s + 45);
+    n = fine * (0.42 + 0.58 * sm(0.25, 0.78, broad));
+  } else if (mode === 'runoff') {
+    const broad = fbm(u, v, 9, 2, 3, s), fine = fbm(u, v, 41, 5, 3, s + 17);
+    n = 0.65 * broad + 0.35 * fine;
+  } else { // dust
+    const broad = fbm(u, v, 4, 4, 4, s), fine = fbm(u, v, 22, 22, 2, s + 30);
+    n = 0.75 * broad + 0.25 * fine;
+  }
+  const score = mode === 'scuffs' ? sm(0.04, 0.77, n) : sm(0.22, 0.79, n);
+  const e = mode === 'dust' ? 0.30 : mode === 'runoff' ? 0.20 : 0.055;
+  return mix(sm(1 - amount - e, 1 - amount + e, score) * sm(0, 0.12, amount), 1, sm(0.88, 1, amount));
+}
+// Absolute sRGB, roughness, metallic, physical height (metres), relative clearcoat mask,
+// and absolute clearcoat roughness. Used by both procedural texture baking and headless photography.
+export function sampleWeathered(m, u, v) {
+  const p = m.pattern, w = p.weather, a = w.atlas;
+  // Keep the old tiled material calculation bit-identical when no atlas is selected.
+  // The base pattern maintains its physical repeat size inside the atlas; only the
+  // wear mask is art-directed, and UVs at the atlas boundary stay clamped.
+  let mask = 1;
+  if (a) { u = cl(u); v = cl(v); mask = zoneMask(w, u, v); u = (u - 0.5) * a[0] / p.scale; v = (v - 0.5) * a[1] / p.scale; }
+  // Chip/scuff density thins towards the edge instead of fading a solid grey
+  // substrate through the coating. Dry dust/runoff can blend softly.
+  const discrete = a && (w.kind === 'chips' || w.kind === 'scuffs');
+  const q = sample(p.kind, u, v), k = discrete ? wearAt(w, u, v, w.amount * mask) : wearAt(w, u, v) * mask, base = p.color2 || m.color;
+  const c = m.color.map((v, i) => cl(mix(v, base[i], cl(q.k)) * q.s));
+  const mode = w.kind, recess = mode === 'chips' || mode === 'scuffs';
+  // The exposed substrate can be metal (chips) or the same base under a dull abrasion (scuffs).
+  // Dirt/residue are dielectric. A real clearcoat map makes worn areas stop acting freshly lacquered.
+  const targetMetal = mode === 'chips' ? w.metallic : mode === 'scuffs' ? m.metallic * (q.m == null ? 1 : q.m) : 0;
+  const micro = vn(fr(u) * 128, fr(v) * 128, 128, 128, w.seed + 91) - 0.5;
+  const targetRough = mode === 'chips' ? 0.63 : mode === 'scuffs' ? 0.76 : 0.92;
+  return {
+    color: c.map((v, i) => mix(v, cl(w.color[i] * (1 + micro * (mode === 'chips' ? 0.09 : 0.06))), k)),
+    roughness: cl(mix(Math.max(0.04, m.roughness + q.r), targetRough, k), 0.04, 1),
+    metallic: cl(mix(m.metallic * (q.m == null ? 1 : q.m), targetMetal, k)),
+    height: q.h * p.bump + (recess ? -1 : 1) * w.depth * k,
+    coatMask: 1 - k * (mode === 'chips' ? 1 : mode === 'scuffs' ? 0.75 : 0.92),
+    coatRoughness: mix(m.coatRoughness || 0, 0.82, k),
+  };
+}
+
+// The optional clearcoat micro-normal is independent of the base pigment,
+// roughness, normal and wear maps. Two staggered periodic gradient-noise fields
+// suppress aligned cell-grid artifacts, with smooth wrap at repeat boundaries.
+const G8=[[1,0],[0,1],[-1,0],[0,-1],[Math.SQRT1_2,Math.SQRT1_2],[-Math.SQRT1_2,Math.SQRT1_2],[-Math.SQRT1_2,-Math.SQRT1_2],[Math.SQRT1_2,-Math.SQRT1_2]];
+function microGradient(x,y,nx,ny,seed) {
+  const ix=Math.floor(x),iy=Math.floor(y),a=x-ix,b=y-iy,
+    at=(i,j)=>G8[Math.floor(hash(wrap(ix+i,nx),wrap(iy+j,ny),seed)*8)],
+    g00=at(0,0),g10=at(1,0),g01=at(0,1),g11=at(1,1),
+    d00=g00[0]*a+g00[1]*b,d10=g10[0]*(a-1)+g10[1]*b,
+    d01=g01[0]*a+g01[1]*(b-1),d11=g11[0]*(a-1)+g11[1]*(b-1),
+    f=z=>z*z*z*(z*(z*6-15)+10),df=z=>30*z*z*(z-1)*(z-1),
+    s=f(a),t=f(b),lo=mix(d00,d10,s),hi=mix(d01,d11,s);
+  return [mix(mix(g00[0],g10[0],s)+(d10-d00)*df(a),mix(g01[0],g11[0],s)+(d11-d01)*df(a),t),
+    mix(mix(g00[1],g10[1],s),mix(g01[1],g11[1],s),t)+(hi-lo)*df(b)];
+}
+export function coatMicroNormal(pattern,u,v,foot=[0,0]) {
+  const m=pattern.coatMicro, [nx,ny]=m.cells, dims=pattern.weather?.atlas||[pattern.scale,pattern.scale];
+  const x=fr(u)*nx,y=fr(v)*ny,g=microGradient(x,y,nx,ny,m.seed),q=microGradient(x+.37,y+.61,nx,ny,m.seed+1729);
+  // Suppress sub-pixel detail in analytic CPU photography. Baked maps use the
+  // unfiltered slope, and their ordinary texture mipmaps in 3D consumers.
+  const fade=1-sm(.20,.50,Math.max(Math.abs(foot[0])*nx,Math.abs(foot[1])*ny)),
+    dx=mix(g[0],q[0],.36)*nx*m.depth/dims[0]*fade,
+    dy=mix(g[1],q[1],.36)*ny*m.depth/dims[1]*fade,
+    l=Math.hypot(dx,dy,1);
+  return [-dx/l,-dy/l,1/l];
+}
+export function checkCoatMicroSize(m,size) {
+  const micro=m?.pattern?.coatMicro;
+  if (micro && (!Number.isInteger(size)||size<4*Math.max(...micro.cells))) throw new Error('Clearcoat microtexture on "'+m.name+'" needs at least '+(4*Math.max(...micro.cells))+' texture pixels (4 per cell). Raise bake size or reduce coat_micro counts.');
+}
+function withCoatMicro(b,m) {
+  if (!m.pattern.coatMicro) return b;
+  const N=b.size, coatNormal=new Uint8Array(N*N*3), by=v=>Math.round(cl(v*.5+.5)*255);
+  for(let y=0;y<N;y++)for(let x=0;x<N;x++){
+    const n=coatMicroNormal(m.pattern,(x+.5)/N,1-(y+.5)/N),i=(y*N+x)*3;
+    coatNormal[i]=by(n[0]);coatNormal[i+1]=by(n[1]);coatNormal[i+2]=by(n[2]);
+  }
+  return {...b,coatNormal};
+}
 
 // colour, rough/metal and normal maps for one repeat. `depth` is in metres and scale in metres, so relief has the true slope.
 export function bake(m, size = 512) {
-  const p = m.pattern, N = size, color = new Uint8Array(N * N * 3), orm = new Uint8Array(N * N * 3), normal = new Uint8Array(N * N * 3), H = new Float32Array(N * N), a = m.color, b = p.color2 || m.color, by = v => Math.round(cl(v) * 255);
+  const p = m.pattern;
+  checkCoatMicroSize(m,size);
+  if (p.weather) return withCoatMicro(bakeWeathered(m, size),m);
+  const N = size, color = new Uint8Array(N * N * 3), orm = new Uint8Array(N * N * 3), normal = new Uint8Array(N * N * 3), H = new Float32Array(N * N), a = m.color, b = p.color2 || m.color, by = v => Math.round(cl(v) * 255);
   for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const i = y * N + x, q = sample(p.kind, (x + 0.5) / N, 1 - (y + 0.5) / N); H[i] = q.h; for (let k = 0; k < 3; k++) color[i * 3 + k] = by(mix(a[k], b[k], cl(q.k)) * q.s); orm[i * 3] = 255; orm[i * 3 + 1] = by(Math.max(0.04, m.roughness + q.r)); orm[i * 3 + 2] = by(m.metallic * (q.m == null ? 1 : q.m)); }
   const g = p.bump / p.scale * N / 2;
   for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const i = y * N + x, dx = (H[y * N + (x + 1) % N] - H[y * N + (x + N - 1) % N]) * g, dy = (H[((y + N - 1) % N) * N + x] - H[((y + 1) % N) * N + x]) * g, l = Math.hypot(dx, dy, 1); normal[i * 3] = by(-dx / l * 0.5 + 0.5); normal[i * 3 + 1] = by(-dy / l * 0.5 + 0.5); normal[i * 3 + 2] = by(1 / l * 0.5 + 0.5); }
-  return { size: N, color, orm, normal: p.bump > 0 ? normal : null };
+  return withCoatMicro({ size: N, color, orm, normal: p.bump > 0 ? normal : null },m);
+}
+function bakeWeathered(m, N) {
+  const p = m.pattern, color = new Uint8Array(N * N * 3), orm = new Uint8Array(N * N * 3), normal = new Uint8Array(N * N * 3), coat = m.coat ? new Uint8Array(N * N * 3) : null, H = new Float32Array(N * N), by = v => Math.round(cl(v) * 255);
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+    const i = y * N + x, q = sampleWeathered(m, (x + 0.5) / N, 1 - (y + 0.5) / N);
+    H[i] = q.height; for (let k = 0; k < 3; k++) color[i * 3 + k] = by(q.color[k]);
+    orm[i * 3] = 255; orm[i * 3 + 1] = by(q.roughness); orm[i * 3 + 2] = by(q.metallic);
+    if (coat) { coat[i * 3] = by(q.coatMask); coat[i * 3 + 1] = by(q.coatRoughness); coat[i * 3 + 2] = 255; }
+  }
+  const g = N / (2 * p.scale), a = p.weather.atlas;
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+    const i = y * N + x;
+    let dx, dy;
+    if (a) {
+      const l = Math.max(0, x - 1), r = Math.min(N - 1, x + 1), up = Math.max(0, y - 1), down = Math.min(N - 1, y + 1);
+      dx = (H[y * N + r] - H[y * N + l]) * N / (a[0] * Math.max(1, r - l));
+      dy = (H[up * N + x] - H[down * N + x]) * N / (a[1] * Math.max(1, down - up));
+    } else { dx = (H[y * N + (x + 1) % N] - H[y * N + (x + N - 1) % N]) * g; dy = (H[((y + N - 1) % N) * N + x] - H[((y + 1) % N) * N + x]) * g; }
+    const l = Math.hypot(dx, dy, 1);
+    normal[i * 3] = by(-dx / l * 0.5 + 0.5); normal[i * 3 + 1] = by(-dy / l * 0.5 + 0.5); normal[i * 3 + 2] = by(1 / l * 0.5 + 0.5);
+  }
+  return { size: N, color, orm, normal: p.bump > 0 || p.weather.depth > 0 ? normal : null, ...(coat ? { coat } : {}) };
 }
 // which way a face looks, for box projection: 0 = x, 1 = y, 2 = z, +3 when it faces the negative way
 export const faceAxis = n => { const a = Math.abs(n[0]), b = Math.abs(n[1]), c = Math.abs(n[2]); return b >= a - 1e-6 && b >= c - 1e-6 ? (n[1] < 0 ? 4 : 1) : a >= c ? (n[0] < 0 ? 3 : 0) : (n[2] < 0 ? 5 : 2); };
 export const longAxis = b => b[1] >= b[0] * 1.02 && b[1] >= b[2] * 1.02 ? 1 : b[0] >= b[2] ? 0 : 2;
 // position in metres on a face -> [u, v] in metres. v follows the part's long side, so timber grain runs along a plank.
 export function uvAt(p, axis, long) { const s = axis > 2 ? -1 : 1; if (axis % 3 === 1) return long === 0 ? [p[2], p[0] * s] : [p[0], -p[2] * s]; if (axis % 3 === 0) return long === 2 ? [p[1], p[2] * s] : [-p[2] * s, p[1]]; return long === 0 ? [p[1], -p[0] * s] : [p[0] * s, p[1]]; }
+
+// An atlas is centered on the part's projected local bounding box center. Its
+// dimensions and all projected positions are in metres; its mask never repeats.
+export function projectedUV(pattern, point, axis, grain, center) {
+  const uv = uvAt(point, axis, grain), a = pattern.weather?.atlas;
+  if (!a) return [uv[0] / pattern.scale, uv[1] / pattern.scale];
+  const c = uvAt(center, axis, grain);
+  return [(uv[0] - c[0]) / a[0] + 0.5, (uv[1] - c[1]) / a[1] + 0.5];
+}
+// Localized art direction: overlapping masks max-combine, never multiply or
+// wrap. Radii and centers are normalized in the non-repeating atlas.
+export function zoneMask(weather, u, v) {
+  if (!weather.atlas) return 1;
+  if (u < 0 || u > 1 || v < 0 || v > 1) return 0;
+  let mask = 0;
+  for (const [x, y, rx, ry, strength] of weather.zones) {
+    const d = Math.hypot((u - x) / rx, (v - y) / ry);
+    mask = Math.max(mask, strength * (1 - sm(0.38, 1, d)));
+  }
+  return mask;
+}

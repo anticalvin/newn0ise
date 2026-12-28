@@ -1,0 +1,41 @@
+{
+  "fixture": "Actual authorized private world and mission HUD, 3 synthetic lobby members with only two in world initially. Disposable local Postgres, four shipped migrations. No live service or real accounts.",
+  "baselineBuild": "20ab9b2041",
+  "baselineBundleTag": "5a7f1b35",
+  "blobs": {
+    "version.json": "449e22ef650f337d606157f3eee23989bd2759a3",
+    "core.html": "b5cd0fab5f0a36a611fd7a5d4e517264a94228f6",
+    "ui/mzanzi-world.js": "e9d1ea085a8a10b53e79ef479ce64e7cb13a0f42",
+    "ui/mzanzi-mission.js": "ec00491551ff8805c092555f7929533d9f1f380d",
+    "ui/mzanzi-presence.js": "f4aaca5677b483ea9e0cb5e309cb0fd4e4808ae4",
+    "ui/mzanzi-online.js": "e6d82e4350ffc2822b99960ff4617cad2857d949",
+    "ui/mzanzi-online-session.js": "5e56844674178c7afe5f629b303c8c0999355548",
+    "ui/mzanzi-state.js": "795e45b132626ecca280af8de6431fcf4a8d01a5",
+    "supabase/migrations/20261226184135_mzanzi_private_sessions.sql": "951b3f16d4ab4727530e7dc3082a5e6bd26e3bf8",
+    "supabase/migrations/20261226184616_mzanzi_lobby_minimize_character_data.sql": "50cb02ea09a5aed80c2f46af8d7df03d4229179c",
+    "supabase/migrations/20261226185208_mzanzi_private_presence_preview.sql": "fee5d6cf64b7f7bed1e95fa05caf1e0da2a7fe85",
+    "supabase/migrations/20261227223115_mzanzi_private_missions.sql": "014c6d0099c84af9ed2c2a3d3ecec01973b22bfb"
+  },
+  "thirdStillInLobby": {
+    "lobbyMembers": 3,
+    "visibleWorldParticipants": 2,
+    "onlineText": "Online beta · 1 friend sharing this area",
+    "initialMissionText": "Gather 2–4 players outdoors to begin.",
+    "startButtonEnabled": true,
+    "startRequestRejected": "P0001",
+    "serverMessage": "mission requires 2-4 ready players",
+    "missionHUD": "Gather 2–4 players outdoors to begin. · Wait until all 2–4 players are outdoors on foot and connected.",
+    "startButtonStillEnabled": true,
+    "runCreated": false,
+    "unreadyMemberNamed": false
+  },
+  "thirdEntersControl": {
+    "sameRoom": true,
+    "visibleWorldParticipants": 3,
+    "secondStartSucceeded": true,
+    "allThreeSeeStage1": true,
+    "actualRoster": 3,
+    "confirmed": 0
+  },
+  "result": "REPRODUCED: with three live lobby seats and only host plus one friend in the supported world, the host is offered a Start action that the backend correctly refuses. The HUD cannot identify the unready seat and immediately enables the action again. All three entering the same world resolves it."
+}

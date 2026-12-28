@@ -1,7 +1,9 @@
 import { FILM } from '../../../src/core/filmtone.js';
-import { dub } from './invented.js';
+import { mappedBusinessFields, sourceBusinessName, displayBuildingName } from './business-display.js';
 import { meltIntoSky } from '../../../src/core/glsl.js';
-import { CAST } from './looks.js';
+import { CAST as EVERYBODY } from './looks.js';
+// a phone keeps four of the eight styled people: each one is a body and its textures in memory
+const CAST = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches ? EVERYBODY.filter(p => !p.styled || ['corner', 'market', 'southside', 'protea'].includes(p.styled)) : EVERYBODY;
 import { provinceOf } from './daily-rules.js';
 import { plates } from '../../../src/core/plates.js';
 import { topAt } from './parkour.js';
@@ -289,6 +291,14 @@ export class GeoWorld {
     const dk = Number.isFinite(last) ? this.deckAt(x,z,h,last) : h, rp = this.ramps.list.length ? this.ramps.at(x, z, Number.isFinite(last) ? last : h) : null;
     const vd = this.venues.deckAt(x, z, Number.isFinite(last) ? last : undefined), top = rp != null && rp > dk ? rp : dk, best = vd != null && vd > top ? vd : top; if (this.roofs.map.size && last > best + 1) { const r = this.roofs.at(x, z, last); if (r > best) return r; } return best;
   }
+  // Outdoor pedestrian support only: use actual shallow authored pavement top triangles,
+  // not guardrail sides, elevated decks, roofs, shops or the vehicle floor.
+  walkGroundAt(x, z, last) {
+    const h=this.groundAt(x,z,last),raw=this.heightAt(x,z); if(this.home||this.storeActive||!Number.isFinite(last)||last<raw-.3||Math.abs(h-raw)>.02)return h;
+    const t=this.tileAt(x,z); if(!t?.roadMeshes?.length)return h;
+    if(t.walkFloorSource!==t.roadMeshes){t.walkFloorSource=t.roadMeshes;t.walkFloors=t.roadMeshes.map(m=>new StreetFloor(m.geometry,true));}
+    return Math.max(h,...t.walkFloors.map(f=>f.at(x-t.ox,z-t.oz,raw,h)));
+  }
   roadAt(x, z) { return this.graph.nearest(x, z, 30, true) || this.wilds.roadAt(x, z, 30); }
   /* the solid things round a spot, asked for many times a frame: kept until you have moved */
   near(x, z) { const k = this.nearK; if (k && k.n === this.nearN && Math.abs(k.x - x) < 1.5 && Math.abs(k.z - z) < 1.5) return k.list; return (this.nearK = { x, z, n: this.nearN, list: this.life.boxes(x, z) }).list; }
@@ -568,10 +578,10 @@ export class GeoWorld {
     const T=d.size,ox=d.tx*T,oz=d.tz*T,out=new Map();
     const cand = new Map();
     /* only real shops and places to eat are drawn as walk-in buildings. Offices, warehouses, flats and houses all have an inside of their own behind their front door (indoors.js), with a reception, a lift and rooms, not an empty hall */
-    for(const b of d.buildings){ const kind=eats(b.am,b.n||''); if(kind)cand.set(b.id,{b,name:b.n,kind}); }
-     for (const b of d.buildings) if (b.shop && /supermarket|convenience|general|kiosk|clothes|bakery/.test(b.shop) || b.am === 'marketplace' || b.am === 'fuel' || /\b(?:kwik|super)?spar\b/i.test(b.n)) cand.set(b.id, { b, name: b.n });
-      for (const p of d.pois) { if (!/^(shop:(supermarket|convenience|general|kiosk|bakery|clothes)|amenity:(fuel|restaurant|cafe))/.test(p.k) && !/\b(?:kwik|super)?spar\b/i.test(p.n)) continue;
-        const px = ox + p.x / 10, pz = oz + p.z / 10; for (const b of d.buildings) { if (!pointIn(px - ox, pz - oz, b.p)) continue; cand.set(b.id, { b, name: p.n || b.n,kind:/^amenity:(restaurant|cafe|fast_food)$/.test(p.k)?eats(p.k.split(':')[1]):null }); } }
+    for(const b of d.buildings){ const kind=eats(b.am,sourceBusinessName(b)); if(kind)cand.set(b.id,{b,name:displayBuildingName(b,'amenity:'+kind),kind}); }
+     for (const b of d.buildings) if (b.shop && /supermarket|convenience|general|kiosk|clothes|bakery/.test(b.shop) || b.am === 'marketplace' || b.am === 'fuel' || /\b(?:kwik|super)?spar\b/i.test(sourceBusinessName(b))) cand.set(b.id, { b, name: displayBuildingName(b,'shop:convenience') });
+      for (const p of d.pois) { if (!/^(shop:(supermarket|convenience|general|kiosk|bakery|clothes)|amenity:(fuel|restaurant|cafe))/.test(p.k) && !/\b(?:kwik|super)?spar\b/i.test(sourceBusinessName(p))) continue;
+        const px = ox + p.x / 10, pz = oz + p.z / 10; for (const b of d.buildings) { if (!pointIn(px - ox, pz - oz, b.p)) continue; cand.set(b.id, { b, name: p.n || displayBuildingName(b,p.k),kind:/^amenity:(restaurant|cafe|fast_food)$/.test(p.k)?eats(p.k.split(':')[1]):null }); } }
       for (const { b, name, kind } of cand.values()) { const pts = b.p.map(v => v / 10), n = pts.length / 2; if (n < 4) continue; let cx = 0, cz = 0; for (let k = 0; k < n; k++) { cx += pts[k * 2]; cz += pts[k * 2 + 1]; } cx = cx / n + ox; cz = cz / n + oz;
         const area = polyArea(pts); if (area < 60 || area > 1500 || b.k==='roof' || b.h>13 || this.landmarks.has(b.id)) continue; let lo = 1e9, hi = -1e9; for (let k = 0; k < n; k++) { const hh = hf.at(Math.min(T, Math.max(0, pts[k * 2])), Math.min(T, Math.max(0, pts[k * 2 + 1]))); lo = Math.min(lo, hh); hi = Math.max(hi, hh); }
         if(hi-lo>2.8)continue;
@@ -715,7 +725,7 @@ export class GeoWorld {
     if (data.quay) data = { ...data, hard: { bands: data.hard?.bands || [], polys: [...(data.hard?.polys || []), data.quay.map(v => v / 10)] } };
     t.mask = landMask(data); yield;
     this.surface.T = this.T; this.surface.addTile(t.key, { ...data, hard: join(this.venues.hard(t.ox, t.oz, this.T), data.hard) }, t.ox, t.oz); yield;
-    for (const p of data.pois || []) Object.assign(p, dub(p.k, p.n || '')); t.data = data; t.hf = hf; t.prep = null; this.heightGen++; t.state = 'building'; t.latency = performance.now() - t.t0; this.stats.loaded++;
+    for (const p of data.pois || []) if (p.sourceName===undefined) Object.assign(p, mappedBusinessFields(p.k, p.n || '')); t.data = data; t.hf = hf; t.prep = null; this.heightGen++; t.state = 'building'; t.latency = performance.now() - t.t0; this.stats.loaded++;
     t.group = new THREE.Group(); t.group.position.set(t.ox - this.origin.x, 0, t.oz - this.origin.z); this.group.add(t.group);
     this.graph.addTile(t.key, data, t.ox, t.oz);
     if(this.rectDist(t,this.walker.x,this.walker.z)<135)this.rig.fc=null;

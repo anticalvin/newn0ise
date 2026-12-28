@@ -24,3 +24,7 @@ Authoring (scenes, sequences) and engine work are separate: change a project thr
 - Test: `npm run test:direct` (unit + `tools/direct-scenario.mjs` for First Light and blank; prints short JSON, `--verbose` for more). Also `node tools/mouse-test.mjs`, `node tools/core-smoke.mjs "first light:"`, `node tools/core-smoke.mjs direction:`, `node tools/docs-core.mjs --check`.
 - Last known-good fixture: `tools/fixtures/closing-time.direction.json`. Supported: First Light and blank Core sequences, takes, stills, drafts. Experimental: generated City, door actions in blank. Unsupported: sequences in streamed Cape Town, pedestrian roles outside First Light.
 
+
+## Private CLI access
+
+The supported n0ise CLI (`tools/n0.mjs`, legacy model, design and direct film entry points) requires an authorized password. When asked to run it, request the private credential from Dot/the owner unless it has already been securely provisioned for that invocation. Do not guess it, print it, commit it, put it in command arguments, or modify the guard to work around it. A noninteractive command requires `N0_CLI_PASSWORD` in its process environment; an interactive terminal can enter the password without echo. This is an entry-point policy, not source confidentiality: public library APIs and browsers are unaffected.

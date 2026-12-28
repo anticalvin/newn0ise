@@ -10,6 +10,8 @@ The ideas (pipe syntax, semantic selectors, strict booleans, a lint report) were
 
 - **3D page, Model tab**: a code editor with line numbers, live build (about half a second after you stop typing), plain-language errors you can click to jump to the line, Undo and Redo, ten example scripts, the Checks report, and GLB, STL and OBJ export. **Add to scene** makes a real object (move, scale, paint). With a scripted object selected, **Update selected** rebuilds it in place. The script is saved with the scene and the object is rebuilt on load. Ctrl or Cmd plus Enter builds at once.
 
+**Recipe parameters** in the 3D Model tab: expose a top-level numeric literal using `width = 0.6 # @param 0.3 1.2 0.01` (minimum, maximum, step). Apply changes the script in one undoable edit only after a successful build. Nothing changes in the placed scene until you explicitly Add to scene or Update selected. [Recipe controls and CLI](MODEL-RECIPE-PARAMETERS.md).
+
 ## Detail tools and the p5 bridge
 
 Beyond the basics: user functions (`fn name(a, b = 1) = expression`), `map`, `scatter`, `grid`, `along`, `spline`, smooth `revolve`, `subdivide`, `displace`, `twist`/`taper`/`bend`, and face operations `extrude_face` and `inset`. A p5 3D sketch can publish meshes (`publishMesh`) that a script reads back with `mesh("name")`, and a script can be called from a sketch with `buildModel(...)`. Lab sends a sketch's meshes to the 3D page as a real scene object; the CLI takes a sketch or a `.n0model.json` bundle the same way. See MODELING_AGENT.md.
@@ -53,7 +55,7 @@ rot(45)                            # trig functions use degrees
 
 ## Limits
 
-- No `text3d` yet (needs a font outline source; none is shipped).
+- `text3d` uses built-in stylized glyph geometry rather than arbitrary font outlines. Opt-in quality 2–4 provides finer outlines; inspect lettering at the intended macro scale.
 - `sweep` follows an open path (`path([...], bend)`), not a closed loop.
 - Bevel works on convex edges. A size that does not fit the neighbouring faces is an error with the largest size that does.
 - Booleans are exact on planar faces and well behaved on curves up to a few thousand triangles. Past `maxTris` or `timeLimit` you get a LIMIT error, not a hang.
@@ -79,7 +81,7 @@ Each part: size, volume, area, watertight, pieces, holes (genus), wall thickness
 - `superquad(w, h, d, round_v=0.4, round_h=0.4, segs=40)`: Between a box and an ellipsoid. 0.1 is nearly a box, 1 is a sphere, 2 is a diamond: soaps, pebbles, helmets, product bodies.
 - `tube(r, h, wall, segs=48)`: A hollow pipe standing on Y.
 - `wedge(w, h, d)`: A ramp: full height at the back, nothing at the front.
-- `text3d(text, size=1, depth=0.2, weight=0.16, style="round", align="center", tracking=0, leading=1)`: Raised lettering facing the front, centred. size is the capital height, weight the stroke width as a share of it (0.06 fine, 0.16 regular, 0.26 heavy), style round or block. Union it on, or cut it out to engrave. Use \n in the text for a new line.
+- `text3d(text, size=1, depth=0.2, weight=0.16, style="round", align="center", tracking=0, leading=1, quality=1)`: Raised lettering facing the front, centred. size is the capital height, weight the stroke width as a share of it (0.06 fine, 0.16 regular, 0.26 heavy), style round or block. quality=1 is the original stroke outline; choose 2–4 for finer adaptive contours and smooth macro lettering. Union it on, or cut it out to engrave. Use \n in the text for a new line.
 - `svg_solid(path, size=1, depth=0.2)`: Give any SVG path depth, holes included: svg_solid("M0 0H10V10H0Z M3 3V7H7V3Z", 1, 0.2). size is the longest side. Take the path from Studio, Illustrator or an icon to turn a logo into a solid.
 - `blob(balls, blend=0.1, detail=none)`: Metaballs: a soft body from [x, y, z, radius] balls that flow into each other. Creatures, clouds, clay, muscles.
 - `implicit(f, w, h, d, detail=none)`: A solid from a formula: inside is where f(x, y, z) is below 0. fn g(x, y, z) = abs(sin(x*360)*cos(y*360) + sin(y*360)*cos(z*360) + sin(z*360)*cos(x*360)) - 0.4 makes a gyroid lattice.
@@ -91,7 +93,7 @@ Each part: size, volume, area, watertight, pieces, holes (genus), wall thickness
 - `ellipse(a, b, segs=32)`: 2D ellipse.
 - `ngon(r, n)`: 2D regular polygon with n sides.
 - `star(outer, inner, points)`: 2D star.
-- `rrect(w, h, r)`: 2D rectangle with rounded corners.
+- `rrect(w, h, r, segs=6)`: 2D rectangle with rounded corners; segs controls 3–120 steps per corner (6 by default, 16–32 for close-ups).
 - `gear(teeth, radius, depth)`: 2D gear outline: flat-topped teeth around a pitch radius.
 - `poly(points)`: 2D polygon from [[x, z], …] points, in order around the outline. It must not cross itself.
 
@@ -101,14 +103,26 @@ Each part: size, volume, area, watertight, pieces, holes (genus), wall thickness
 - `outline_volume(points, depth=0, roundness=0, bias=0, mode="rounded", detail=1, folds=none, unit=1)`: Give a closed outline real depth. points are [[x, y], …] around the shape (a traced silhouette); the thickness runs along Z. mode is "rounded" (edges roll over like a pillow, radius roundness) or "extrude" (flat faces, straight walls). depth is the total thickness (0 = 30% of the size). bias -1…1 moves the thick side toward the back or front. folds are pressed or raised lines on the surface: [[x1, y1, x2, y2, depth, width], …], negative depth presses in. detail 0.15…1 makes a lighter preview. Open or self-crossing outlines are refused with the exact spot.
 - `profile | extrude(h, scale=1, twist=0)` (pipe): Push a 2D profile up along Y into a solid. scale tapers the top, twist turns it (degrees).
 - `loft(h, …profiles)`: Blend between 2D profiles stacked evenly over a height: loft(2, circle(1), rect(0.5, 0.5)).
+- `open_grid(w, h, cols, rows, bar, depth, border=0)`: A rectangular metal grille or lattice in the X/Y plane with depth along Z. cols and rows count real see-through holes, bar is the width of internal bars, border defaults to bar width. The bars meet without overlapping faces. Example open_grid(1.2,0.8,10,6,0.012,0.018) | mat("steel").
+- `perforated_panel(w, h, cols, rows, hole, depth, border=0, stagger=false)`: Decorative perforated sheet in X/Y with depth along Z and actual through-openings from a centered circle(), ellipse(), rrect() or origin-visible profile. cols/rows are outer opening counts; stagger=true shifts alternate rows by half the pitch (one fewer opening on shifted rows). border is an additional solid edge band; the profile must fit inside each nominal cell. Direct shared indexed skins and hole walls, no repeated Boolean cuts. Example perforated_panel(.30,.18,18,11,circle(.005,24),.002,border=.01,stagger=true).
+- `loft_sections(stations, samples=48, steps=6, smooth=true, tolerance=0)`: Blend 2–32 profiles at explicit increasing Y heights. Each station is [y,profile] or [y,profile,xOffset,zOffset]. All outlines must be convex or star-shaped about their centre. Default rays preserve every corner exactly; tolerance>0 opts into balanced perimeter sampling with bounded contour error at authored stations (distance in model units), reducing sliver triangles. All rays align the sections without twisting; smooth interpolation has no radial overshoot and smooth=false is linear. Example loft_sections([[0,rrect(1,0.6,0.12)],[0.3,rrect(0.95,0.5,0.1)],[0.7,ellipse(0.38,0.16),0.05,0]],tolerance=0.0002).
 - `revolve(points, segs=32, angle=360, ring=false, smooth=0)`: Spin a side profile around the Y axis. points are [radius, height] pairs. By default the ends close onto the axis (a vase, a ball); ring=true treats the points as a closed outline that stays away from the axis (a hollow shade, a washer). smooth=8 rounds the profile through your points with a spline, so a vase is not faceted.
 - `path(bend=0, …points)`: A 3D route for sweep(): path([0,0,0], [0,2,0], [1,3,0], bend=0.4). bend rounds the corners.
 - `profile | sweep(path, twist=0)` (pipe): Drag a 2D profile along a path to make a pipe, rail or handle.
+- `profile | trim_path(curve, sections=none, closed=false, step=0, steps=8, smooth=true, normal=none, clearance=0)` (pipe): Continuous decorative molding or fabric piping from an origin-visible profile along path() or sampled 3D points. sections=[[fraction,scaleX,scaleY,rollDegrees],…] at arc length 0–1, positive scales, roll in degrees; closed loops need equal endpoint scales and whole-turn roll difference, welded without duplicate caps. step limits path sampling distance, steps control variable scale interpolation, smooth=false is linear, normal sets the initial profile vertical direction. Refuses tight local turns, folded bands and nonlocal close centerline approaches using conservative profile-radius clearance. Not an automatic body-conform or optical/physical simulation.
+- `drape_sheet(w, d, height, nx=28, nz=28, steps=180, floor=0, pin="none", spheres=none, bend=0.0002, margin=none)`: Bake a rectangular sheet falling under gravity onto spherical supports and a floor using the shared cloth constraint solver. spheres=[[x,y,z,r],…]; pin can hold one edge (north,south,east,west) or corners. Set nx/nz for real mesh resolution, steps for settling, and bend for softness. Returns an open sheet; use solidify() for thickness. Checks continuous clearance on the baked thin surface; increase margin before thickening. No self-collision or arbitrary mesh collision.
+- `soft_panel(w, d, h, nx=64, nz=64, rounding=0.32, seam=none, edge=none, gather=0.075, pleats=24, fullness=1, seed=0, steps=500)`: Bake two joined soft skins with a relaxed visual bulge, a real sewn edge band and seeded gathers. Centred in X/Z; w,d,h are total size. rounding=0..0.45, seam and edge are scene lengths, gather=0..0.22, pleats = edge wrinkle count, fullness=0.65..1.8. Fixed bounded 2D relaxation, not real pressure/stress. Watertight prop geometry; use gathered vinyl or fabric materials.
+- `soft_ring(outer, inner, h, around=160, across=48, seam=none, edge=none, gather=0.075, pleats=20, fullness=1, seed=0, steps=500)`: An annular sewn soft prop: two relaxed skins joined around real inner and outer rims. outer and inner are radii; h is total vertical thickness. The middle is open geometry. seam/edge lengths, gathered wrinkle fraction, pleat count, and seed detail; around must be divisible by four, across even. Static visual prop only, not a physical pressure or buoyancy simulation.
+- `quilt_panel(w, d, h, cols=4, rows=4, res=24, pattern="diamond", base=none, channel=none, rounding=0.14, fullness=1, gather=0.095, seed=0, passes=360)`: Decorative square or diamond quilted padding with a real continuous recessed seam lattice, separately relaxed cell bulges and small deterministic gathers. w,d,h are total size; cols/rows count nominal pattern periods; res is even samples per period; base is minimum thickness, channel is fraction of seam spacing, rounding gently rounds the outline. gather=0..0.2, fullness=.75..1.6. Closed positive-thickness decorative geometry; not a cloth/body fit or material-strength simulation.
+- `svg_panel(viewbox, layers, width, depth=0.002)`: Static decorative artwork from independently colored closed absolute SVG paths sharing one canvas: svg_panel([0,0,100,50],[[d,materialName],[d2,materialValue,0.001]],0.2). Layers are [path,material] or [path,material,rise]; the whole canvas width is set in model units, and SVG Y points down. Supports M/L/H/V/C/Q/Z outlines including holes; convert arcs, shorthand and strokes to outlines. Each layer has true geometry and its material, not a live UI.
+- `solid | face_art(body, face="front", at=none, depth=0, lift=0, detail=0, mode="raise", center=false)` (pipe): Place closed XY-plane graphic geometry (text3d, svg_solid, svg_panel) over a selected body face, preserving colors and readable orientation. at=[horizontal,vertical] from the body centre as seen from front/back/left/right/top/bottom. The artwork origin is kept (center=true recentres its bounds). depth=0 keeps graphic thickness; lift=0 seats it; detail sets maximum sample edge on a curved body, 0 selects automatic detail. Unsupported or steep sampled surface is refused. mode=engrave returns a cutter for cut(), not a modified body.
+- `solid | curve_art(curve, along=none, offset=0, lift=0, normal=none, detail=0, sampling="auto")` (pipe): Wrap closed XY decorative relief (text3d, svg_solid, svg_panel) along an open sampled 3D route by arc length. along is distance from path start to artwork centre (default midpoint), offset is lateral shift; lift seats the artwork back relative to the supplied route, normal is initial outward direction. Transported trim frames preserve orientation, thickness and colors; detail bounds triangle X span on curves. sampling=auto chooses and may retry the validated sampler; adaptive splits long edges for precise glyph contours, slices efficiently clips broad low-density bands. Rejects unsafe envelope, folding, crossing triangle interiors and excessive budgets. Not automatic body projection or UV unwrapping; author and inspect the mounting route. Example text3d("CAFE",0.1,0.004)|curve_art(path([-0.2,0,0],[0,0,0.1],[0.2,0,0],bend=0.1),normal=[0,0,1]).
 - `hull(…things)`: The tightest skin around shapes or [x, y, z] points, like cling film: hull(sphere(0.2), sphere(0.1) | move(1)) is a smooth arm. Great for limbs, handles, hulls and housings.
 - `surface(f, nu=48, nv=24, wrap_u=false, wrap_v=false)`: A sheet from a function of u and v (0 to 1) that gives [x, y, z]. Wrap both ways for a closed solid; otherwise finish it with solidify(). Shells, petals, springs, horns, roofs.
 - `terrain(f, w, d, nx=60, nz=60, base=0.2)`: Ground from a height function: fn hills(x, z) = noise(x*0.5, z*0.5)*2. A closed block with a flat underside, base thick at its lowest.
 - `thread(r, length, pitch, depth=none, segs=40, left=false)`: A screw thread, outside radius r. Union it to a head for a bolt; cut a slightly larger one for a nut. depth defaults to 0.6 of the pitch.
 - `knurl(r, h, count=32, depth=0.02)`: A cylinder with a diamond grip: dials, knobs, tool handles.
+- `filament(R, orbit, wire, p=2, q=3, strands=1, spread=0, turns=0, steps=240, sides=10, phase=0)`: Closed braided cables on a torus. Coprime p and q set the knot. Spread is the strand centre radius, phase is degrees. Use more steps for tighter twists.
 - `spring(r, wire, height, turns=5, segs=24)`: A coil spring with closed ends.
 
 ### Combine
@@ -125,6 +139,7 @@ Each part: size, volume, area, watertight, pieces, holes (genus), wall thickness
 ### Finish
 
 - `solid | bevel(size, edges="sharp", segs=1)` (pipe): Chamfer (segs=1) or round (segs 2 and up) outside edges. edges: sharp, top_rim, bottom_rim, rim, vertical, horizontal, joined with + .
+- `solid | surface_normals(weight="angle", crease=38, material_seams=false)` (pipe): Choose opt-in connected smoothing for finished geometry. Angle weights by triangle corner angle to reduce uneven triangle size bias; area weights by face area; flat uses face normals; legacy restores the original default. crease is the max dihedral angle across shared manifold edges, 0–180 degrees; material_seams=true also splits different-material edges. Does not change the mesh shape, silhouette, collision or triangle count. Apply after topology-changing modifiers. Example body | surface_normals("angle",crease=45).
 - `solid | shell(thickness, open=none)` (pipe): Hollow a solid. open=top removes that face, making a tray, cup or box.
 - `solid | solidify(thickness)` (pipe): Give an open surface (plane, partial revolve) thickness.
 - `solid | mirror(axis="x", keep=true)` (pipe): Mirror across the origin plane of that axis (x, y or z). keep=true joins the mirror image to the original.
@@ -143,8 +158,8 @@ Each part: size, volume, area, watertight, pieces, holes (genus), wall thickness
 
 ### Material
 
-- `solid | mat(name, color=none, metallic=none, roughness=none, emit=none, opacity=none, look=none, pattern=none, color2=none, scale=none, bump=none, grain=none, coat=none, coat_rough=none, glass=none, ior=none, sheen=none, iridescence=none)` (pipe): Give the whole shape a material: mat("steel", "#9aa7b4", metallic=1, roughness=0.3). A library look needs only its name: mat("oak"), mat("brushed steel"), mat("brick"), mat("glass"); or mat("seat", "#224466", look="leather") for that look in your colour. pattern= adds a surface (wood, brick, weave…), color2= its second colour, scale= the size of one repeat, bump= how deep it is. coat, glass, sheen and iridescence go from 0 to 1. A name used before reuses that material, or pass one made with material().
-- `material(name, color=none, metallic=none, roughness=none, emit=none, opacity=none, look=none, pattern=none, color2=none, scale=none, bump=none, grain=none, coat=none, coat_rough=none, glass=none, ior=none, sheen=none, iridescence=none)`: Define a material once, then reuse it: paint(top, wood). Takes the same options as mat().
+- `solid | mat(name, color=none, metallic=none, roughness=none, emit=none, opacity=none, look=none, pattern=none, color2=none, scale=none, bump=none, grain=none, coat=none, coat_rough=none, glass=none, ior=none, sheen=none, iridescence=none, weather=none, wear=none, wear_color=none, wear_depth=none, wear_seed=none, wear_metallic=none, wear_atlas=none, wear_zones=none, anisotropy=none, anisotropy_angle=none, coat_micro=none, coat_micro_depth=none, coat_micro_seed=none)` (pipe): Give the whole shape a material: mat("steel", "#9aa7b4", metallic=1, roughness=0.3). A library look needs only its name: mat("oak"), mat("brushed steel"), mat("brick"), mat("glass"); or mat("seat", "#224466", look="leather") for that look in your colour. pattern= adds a surface (wood, brick, weave…), color2= its second colour, scale= the size of one repeat, bump= how deep it is. coat, glass, sheen and iridescence go from 0 to 1. weather="chips|scuffs|dust|runoff" layers seeded wear (0..1) over any base, wear_color= tint, wear_depth= relief in scene units, wear_seed= repeatable integer, wear_metallic= exposed substrate for chips. wear_atlas=[width,height] in scene units plus wear_zones=[[u,v,radiusU,radiusV,strength=1],…] create a localized non-repeating mask around your part (use paint on selected faces). The weather mask changes colour, roughness, metal, normal and clearcoat maps; it does not sculpt geometry. anisotropy=0..1 adds directional specular reflections (brushed metal, satin); anisotropy_angle= rotates the highlight axis from the local texture U direction in degrees, using grain= to orient the local projection. coat_micro=[cellsU,cellsV] (1..128 each), coat_micro_depth= in scene units and coat_micro_seed= add fine independent clearcoat normal texture over the unchanged base. Requires positive coat, depth <=1mm and 10% cell pitch, at least four baked pixels per cell. Zero depth is a no-op. A name used before reuses that material, or pass one made with material().
+- `material(name, color=none, metallic=none, roughness=none, emit=none, opacity=none, look=none, pattern=none, color2=none, scale=none, bump=none, grain=none, coat=none, coat_rough=none, glass=none, ior=none, sheen=none, iridescence=none, weather=none, wear=none, wear_color=none, wear_depth=none, wear_seed=none, wear_metallic=none, wear_atlas=none, wear_zones=none, anisotropy=none, anisotropy_angle=none, coat_micro=none, coat_micro_depth=none, coat_micro_seed=none)`: Define a material once, then reuse it: paint(top, wood). Takes the same options as mat().
 - `solid | paint(faces, material)` (pipe): Colour some faces: paint(top, "wood"). faces: top, bottom, sides, up, down, front, back, left, right, joined with + .
 
 ### Misc
@@ -190,6 +205,9 @@ Each part: size, volume, area, watertight, pieces, holes (genus), wall thickness
 - `solid | subdivide(levels=1)` (pipe): Smooth and round a solid into an organic form (Loop subdivision). Each level makes four times the triangles and shrinks the shape a little. Start from a coarse shape: box(1,1,1) | subdivide(2) is a pillow.
 - `solid | refine(edge, even=true)` (pipe): Split triangles until no edge is longer than this, without smoothing. Do this before twist, bend, taper or displace so there are enough points to move. even=false splits only the long edges, which keeps round shapes light.
 - `solid | displace(amount, freq=1, seed=0)` (pipe): Push the surface in and out with smooth noise along its normals: rock, bark, skin. Needs a refined or subdivided mesh. freq is bumps per unit.
+- `solid | sculpt_stroke(points, radius, amount, profile="smooth", facing=none, spacing=0)` (pipe): Emboss, press in or crease a real surface along actual [x,y,z] brush points (one point stamps a dimple). radius is half width, amount is signed depth, at most half radius. profile="crease" rolls the shoulders on the sides. facing=[0,0,1] protects the opposite side of a thin panel. Refines only near the stroke; spacing=0 picks a fine automatic resolution. Use before moving the finished part; verify thin-wall clearance.
+- `solid | polish_region(points, radius, rounds=12, strength=0.8, max_move=none, crease=45, material_seams=true, direction=none, preserve=true)` (pipe): Fair only a connected neighborhood of actual surface sample points. The radius is approximate graph-geodesic distance along the existing mesh; refine first for small brushes. Locks open rims, sharp creases and material seams (material_seams=false releases those color boundaries); no other vertices move. Local original-normal smoothing, or direction=[0,0,1] for facing-seeded axial polish. max_move caps travel from source, preserve=true uses compensated Taubin-like passes; preserve=false is stronger fairing. Checks opposite-surface motion and triangle folds/precision, not global collision or CAD surface fitting. Keeps topology and material IDs. Example body|polish_region([[0,0,0.1]],0.12,max_move=0.002,direction=[0,0,1]).
+- `stitch_line(curve, pitch, length, radius, rise=none, lift=none, normal=[0,1,0], normals=none, closed=false, rows=1, row_gap=none, lateral=0, arc_steps=8, radial=10, cap_steps=3)`: Decorative raised rounded thread stitches at even arc-length spacing along path() or sampled [x,y,z] points. Supply a consistent surface normal or per-point normals for a curved edge. Rise and lift are scene lengths, rows (1..4) and row_gap/lateral shift across the curve, closed=true wraps without duplicate end. Each thread is real capped geometry: mat() supplies its own colour. Refuses undersized gaps, overly sharp turns and excessive density. Separate visual layer: does not sew through or conform automatically to a body; inspect clearance.
 - `solid | twist(degrees, axis="y")` (pipe): Turn the shape more and more along an axis: degrees per unit of length. refine() first for a smooth result.
 - `solid | taper(top, bottom=1, axis="y")` (pipe): Scale the cross-section along an axis: taper(0.5) narrows the top to half. refine() first for smooth results.
 - `solid | bend(degrees, axis="y")` (pipe): Curve the shape along an axis (y bends toward +x). refine() first for a smooth curve.
@@ -683,3 +701,73 @@ chair_4 = chair() | attach(dining.seat_4, orient=true)
 ```
 
 Parts: island.worktop, island.carcass, island.ribs, island.sink.bowl, island.faucet.base, island.faucet.neck, stools_1.seat, stools_1.legs, stools_2.seat, stools_2.legs, stools_3.seat, stools_3.legs, dining.top, dining.legs, chair_1.seat, chair_1.frame, chair_2.seat, chair_2.frame, chair_3.seat, chair_3.frame, chair_4.seat, chair_4.frame. 1996 triangles.
+
+### Decorative status panel
+
+An editable static coastal sign using shared SVG layout, raised words, materials and an engraved geometric mark.
+
+```
+# Original decorative coastal transit/kiosk sign. Its visual status is static artwork.
+# SVG coordinates share the same canvas. The rear-facing sign uses the same user-facing orientation.
+slate = material("slate body", "#202528", metallic=0.35, roughness=0.54)
+sea = material("teal card", "#285755", metallic=0.18, roughness=0.42)
+ink = material("dark card", "#323c41", roughness=0.64)
+gold = material("ochre indicator", "#e3a744", metallic=0.26, roughness=0.38)
+type_color = material("warm ivory", "#eee5d2", roughness=0.48)
+muted = material("pale blue", "#86b5b7", roughness=0.48)
+# Actual front face with shallow rim; graphics are colored closed mesh layers.
+_blank = rbox(0.67,0.43,0.055,0.016,8)
+# Recessed decorative geometric signature on the top edge, not a printed illusion.
+_etch = svg_solid("M0 4 L4 0 L8 4 L4 8 Z M3 4 L4 3 L5 4 L4 5 Z",0.019,0.002)
+plate = _blank | cut(_etch | face_art(_blank,face="top",at=[0.21,0],mode="engrave",depth=0.003)) | mat(slate)
+# Canvas deliberately uses margins. Multiple closed SVG loops can form compound silhouettes and true holes.
+graphics = svg_panel([0,0,400,250], [
+  ["M8 8 H392 V52 H8 Z",sea],
+  ["M8 64 H175 V135 H8 Z M185 64 H392 V135 H185 Z",ink],
+  ["M8 149 H392 V193 H8 Z",ink],
+  ["M8 209 H392 V237 H8 Z",sea],
+  ["M184 161 H380 V166 H184 Z",muted,0.0028],
+  ["M184 161 H297 V166 H184 Z",gold,0.0056],
+  ["M358 17 L376 30 L358 43 L340 30 Z M350 30 L358 24 L366 30 L358 36 Z",type_color,0.0028]
+  ],0.6,0.0028) | face_art(plate,lift=0)
+# Edit typography in the same Model script; place directly on the actual face, above the vector layers.
+heading = text3d("COAST LINE",0.038,0.0024) | face_art(plate,at=[-0.065,0.140],lift=0.0028) | mat(type_color)
+day_label = text3d("TODAY",0.016,0.002) | face_art(plate,at=[-0.165,0.069],lift=0.0028) | mat(muted)
+day_number = text3d("07:20",0.032,0.0024) | face_art(plate,at=[-0.165,0.024],lift=0.0028) | mat(type_color)
+name = text3d("HARBOUR",0.023,0.0024) | face_art(plate,at=[0.134,0.058],lift=0.0028) | mat(type_color)
+name_small = text3d("MARKET WALK",0.015,0.002) | face_art(plate,at=[0.134,0.025],lift=0.0028) | mat(muted)
+footer_label = text3d("OPEN",0.024,0.0024) | face_art(plate,at=[-0.17,-0.060],lift=0.0028) | mat(type_color)
+bottom_copy = text3d("LOCAL SHUTTLE / WALK",0.018,0.002) | face_art(plate,at=[0,-0.145],lift=0.0028) | mat(type_color)
+# The graphics and words intentionally share the same face, like raised enamel printing.
+layered("plate","graphics")
+layered("graphics",["heading","day_label","day_number","name","name_small","footer_label","bottom_copy"])
+layered("plate",["heading","day_label","day_number","name","name_small","footer_label","bottom_copy"])
+```
+
+Parts: plate, graphics, heading, day_label, day_number, name, name_small, footer_label, bottom_copy. 15712 triangles.
+
+### Adjustable display block
+
+A display block with explicit numeric recipe controls for its dimensions and corner rounding.
+
+```
+# Change these in Recipe parameters, or headlessly via param-set.
+width = 0.20 # @param 0.12 0.40 0.01
+height = 0.12 # @param 0.08 0.30 0.01
+depth = 0.05 # @param 0.04 0.12 0.005
+corner = 0.008 # @param 0.002 0.018 0.001
+body = rbox(width, height, depth, corner) | ground() | mat("paint", "#218275", metallic=0.12, roughness=0.42)
+```
+
+Parts: body. 1452 triangles.
+
+### Orrery weave
+
+Six twisted gold wires around a midnight enamel trefoil.
+
+```
+core = filament(2, 0.82, 0.125, steps=432, sides=20) | mat("ink", "#184968", metallic=0.65, roughness=0.18)
+lace = filament(2, 0.82, 0.032, strands=6, spread=0.171, turns=24, steps=576, sides=10) | mat("gold_wire", "#ffc071", metallic=0.9, roughness=0.23)
+```
+
+Parts: core, lace. 86400 triangles.

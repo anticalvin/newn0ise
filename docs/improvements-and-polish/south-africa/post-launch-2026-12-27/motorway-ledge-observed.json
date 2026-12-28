@@ -1,0 +1,1471 @@
+{
+  "center": 108.66,
+  "foot": 0.03,
+  "top": 0.85,
+  "base": -0.27,
+  "half": 0.29000000000000625,
+  "points": [
+    [
+      -0.29000000000000625,
+      0.12
+    ],
+    [
+      -0.29000000000000625,
+      -0.27
+    ],
+    [
+      0.29000000000000625,
+      -0.27
+    ],
+    [
+      0.29000000000000625,
+      0.12
+    ],
+    [
+      0.12999999999999545,
+      0.37
+    ],
+    [
+      0.09000000000000341,
+      0.85
+    ],
+    [
+      -0.09000000000000341,
+      0.85
+    ],
+    [
+      -0.12999999999999545,
+      0.37
+    ]
+  ],
+  "cases": [
+    {
+      "fps": 30,
+      "dir": -1,
+      "offset": 0.38,
+      "mode": "baseline",
+      "blocked": false,
+      "elevated": false,
+      "settled": 0,
+      "mantles": 0,
+      "peak": 0.6488888888888891,
+      "minRoot": 0.37999999999999545,
+      "frames": 4,
+      "cross": 53,
+      "max": 0.14055753907069787,
+      "part": {
+        "shoe": 0.14055753907069787,
+        "shin": 0.010816150279003622
+      },
+      "land": null,
+      "finalX": 0.37999999999999545
+    },
+    {
+      "fps": 60,
+      "dir": -1,
+      "offset": 0.38,
+      "mode": "baseline",
+      "blocked": false,
+      "elevated": false,
+      "settled": 0,
+      "mantles": 0,
+      "peak": 0.6493055555555558,
+      "minRoot": 0.37999999999999545,
+      "frames": 9,
+      "cross": 127,
+      "max": 0.14802935988328433,
+      "part": {
+        "shoe": 0.14802935988328433,
+        "shin": 0.020835596167252612
+      },
+      "land": null,
+      "finalX": 0.37999999999999545
+    },
+    {
+      "fps": 120,
+      "dir": -1,
+      "offset": 0.38,
+      "mode": "baseline",
+      "blocked": false,
+      "elevated": false,
+      "settled": 0,
+      "mantles": 0,
+      "peak": 0.6496875000000002,
+      "minRoot": 0.37999999999999545,
+      "frames": 16,
+      "cross": 237,
+      "max": 0.1508025681132621,
+      "part": {
+        "shoe": 0.1508025681132621,
+        "shin": 0.024621784518016526
+      },
+      "land": null,
+      "finalX": 0.37999999999999545
+    },
+    {
+      "fps": 30,
+      "dir": -1,
+      "offset": 0.65,
+      "mode": "baseline",
+      "blocked": false,
+      "elevated": false,
+      "settled": 0,
+      "mantles": 0,
+      "peak": 0.6576888888888892,
+      "minRoot": 0.3555555555555543,
+      "frames": 4,
+      "cross": 62,
+      "max": 0.13296578533663797,
+      "part": {
+        "shoe": 0.13296578533663797,
+        "shin": 0.015641688586673058
+      },
+      "land": null,
+      "finalX": 0.37999999999999545
+    },
+    {
+      "fps": 60,
+      "dir": -1,
+      "offset": 0.65,
+      "mode": "baseline",
+      "blocked": false,
+      "elevated": false,
+      "settled": 0,
+      "mantles": 0,
+      "peak": 0.6539805555555558,
+      "minRoot": 0.37388888888888516,
+      "frames": 8,
+      "cross": 136,
+      "max": 0.13940911566293274,
+      "part": {
+        "shoe": 0.13940911566293274,
+        "shin": 0.026176390177775316
+      },
+      "land": null,
+      "finalX": 0.37999999999999545
+    },
+    {
+      "fps": 120,
+      "dir": -1,
+      "offset": 0.65,
+      "mode": "baseline",
+      "blocked": false,
+      "elevated": false,
+      "settled": 0,
+      "mantles": 0,
+      "peak": 0.6519562500000003,
+      "minRoot": 0.37388888888888516,
+      "frames": 16,
+      "cross": 274,
+      "max": 0.14568732465258236,
+      "part": {
+        "shoe": 0.14568732465258236,
+        "shin": 0.028408551680330935
+      },
+      "land": null,
+      "finalX": 0.37999999999999545
+    },
+    {
+      "fps": 30,
+      "dir": -1,
+      "offset": 1,
+      "mode": "baseline",
+      "blocked": false,
+      "elevated": false,
+      "settled": 0,
+      "mantles": 0,
+      "peak": 0.6576888888888892,
+      "minRoot": 0.37999999999999545,
+      "frames": 4,
+      "cross": 51,
+      "max": 0.13613918764647437,
+      "part": {
+        "shoe": 0.13613918764647437,
+        "shin": 0.012647798102187885
+      },
+      "land": null,
+      "finalX": 0.37999999999999545
+    },
+    {
+      "fps": 60,
+      "dir": -1,
+      "offset": 1,
+      "mode": "baseline",
+      "blocked": false,
+      "elevated": false,
+      "settled": 0,
+      "mantles": 0,
+      "peak": 0.6539805555555558,
+      "minRoot": 0.37999999999999545,
+      "frames": 8,
+      "cross": 121,
+      "max": 0.14078353848061706,
+      "part": {
+        "shoe": 0.14078353848061706,
+        "shin": 0.02444414584005397
+      },
+      "land": null,
+      "finalX": 0.37999999999999545
+    },
+    {
+      "fps": 120,
+      "dir": -1,
+      "offset": 1,
+      "mode": "baseline",
+      "blocked": false,
+      "elevated": false,
+      "settled": 0,
+      "mantles": 0,
+      "peak": 0.6519562500000003,
+      "minRoot": 0.37999999999999545,
+      "frames": 15,
+      "cross": 247,
+      "max": 0.1455399736292772,
+      "part": {
+        "shoe": 0.1455399736292772,
+        "shin": 0.02745716006456958
+      },
+      "land": null,
+      "finalX": 0.37999999999999545
+    },
+    {
+      "fps": 30,
+      "dir": 1,
+      "offset": 0.38,
+      "mode": "baseline",
+      "blocked": false,
+      "elevated": false,
+      "settled": 0,
+      "mantles": 0,
+      "peak": 0.7509512834071832,
+      "minRoot": 0.16500000000000625,
+      "frames": 3,
+      "cross": 30,
+      "max": 0.11340419470078131,
+      "part": {
+        "shoe": 0.11340419470078131
+      },
+      "land": null,
+      "finalX": -0.37999999999999545
+    },
+    {
+      "fps": 60,
+      "dir": 1,
+      "offset": 0.38,
+      "mode": "baseline",
+      "blocked": false,
+      "elevated": false,
+      "settled": 0,
+      "mantles": 0,
+      "peak": 0.7513679500738499,
+      "minRoot": 0.16444444444444173,
+      "frames": 7,
+      "cross": 97,
+      "max": 0.12727944694808868,
+      "part": {
+        "shoe": 0.12727944694808868,
+        "shin": 0.020953909857595238
+      },
+      "land": null,
+      "finalX": -0.37999999999999545
+    },
+    {
+      "fps": 120,
+      "dir": 1,
+      "offset": 0.38,
+      "mode": "baseline",
+      "blocked": false,
+      "elevated": false,
+      "settled": 0,
+      "mantles": 0,
+      "peak": 0.7517498945182942,
+      "minRoot": 0.14833333333334053,
+      "frames": 13,
+      "cross": 203,
+      "max": 0.13047745532004704,
+      "part": {
+        "shoe": 0.13047745532004704,
+        "shin": 0.02500483498123182
+      },
+      "land": null,
+      "finalX": -0.37999999999999545
+    },
+    {
+      "fps": 30,
+      "dir": 1,
+      "offset": 0.65,
+      "mode": "baseline",
+      "blocked": false,
+      "elevated": false,
+      "settled": 0,
+      "mantles": 0,
+      "peak": 0.7707200447227637,
+      "minRoot": 0.05500000000002103,
+      "frames": 0,
+      "cross": 0,
+      "max": 0,
+      "part": {},
+      "land": {
+        "x": 109.29333333333332,
+        "y": 0,
+        "support": 0
+      },
+      "finalX": 3.3566666666666265
+    },
+    {
+      "fps": 60,
+      "dir": 1,
+      "offset": 0.65,
+      "mode": "baseline",
+      "blocked": false,
+      "elevated": false,
+      "settled": 0,
+      "mantles": 0,
+      "peak": 0.7670117113894301,
+      "minRoot": 0.05444444444445651,
+      "frames": 6,
+      "cross": 75,
+      "max": 0.13245558679905867,
+      "part": {
+        "shoe": 0.13245558679905867,
+        "shin": 0.013885144063891547
+      },
+      "land": null,
+      "finalX": -0.37999999999999545
+    },
+    {
+      "fps": 120,
+      "dir": 1,
+      "offset": 0.65,
+      "mode": "baseline",
+      "blocked": false,
+      "elevated": false,
+      "settled": 0,
+      "mantles": 0,
+      "peak": 0.7649874058338749,
+      "minRoot": 0.08583333333335474,
+      "frames": 12,
+      "cross": 185,
+      "max": 0.12992885327761958,
+      "part": {
+        "shoe": 0.12992885327761958,
+        "shin": 0.023540867154725337
+      },
+      "land": null,
+      "finalX": -0.37999999999999545
+    },
+    {
+      "fps": 30,
+      "dir": 1,
+      "offset": 1,
+      "mode": "baseline",
+      "blocked": false,
+      "elevated": false,
+      "settled": 0,
+      "mantles": 0,
+      "peak": 0.784938809391108,
+      "minRoot": 0.37999999999999545,
+      "frames": 4,
+      "cross": 65,
+      "max": 0.1329606054643869,
+      "part": {
+        "shoe": 0.1329606054643869,
+        "shin": 0.020987837937825243
+      },
+      "land": null,
+      "finalX": -0.37999999999999545
+    },
+    {
+      "fps": 60,
+      "dir": 1,
+      "offset": 1,
+      "mode": "baseline",
+      "blocked": false,
+      "elevated": false,
+      "settled": 0,
+      "mantles": 0,
+      "peak": 0.7812304760577745,
+      "minRoot": 0.37999999999999545,
+      "frames": 6,
+      "cross": 77,
+      "max": 0.1297179190219501,
+      "part": {
+        "shoe": 0.1297179190219501,
+        "shin": 0.014382429347405162
+      },
+      "land": null,
+      "finalX": -0.37999999999999545
+    },
+    {
+      "fps": 120,
+      "dir": 1,
+      "offset": 1,
+      "mode": "baseline",
+      "blocked": false,
+      "elevated": false,
+      "settled": 0,
+      "mantles": 0,
+      "peak": 0.7792061705022192,
+      "minRoot": 0.37999999999999545,
+      "frames": 12,
+      "cross": 160,
+      "max": 0.13353965159137524,
+      "part": {
+        "shoe": 0.13353965159137524,
+        "shin": 0.018407121583680103
+      },
+      "land": null,
+      "finalX": -0.37999999999999545
+    },
+    {
+      "fps": 30,
+      "dir": -1,
+      "offset": 0.38,
+      "mode": "proxy",
+      "blocked": false,
+      "elevated": false,
+      "settled": 0,
+      "mantles": 1,
+      "peak": 0.9494281683409689,
+      "minRoot": 0.0071532846715314236,
+      "frames": 1,
+      "cross": 20,
+      "max": 0.08785073907596237,
+      "part": {
+        "shoe": 0.08785073907596237
+      },
+      "land": {
+        "x": 107.86999999999999,
+        "y": 0.11871866170121237,
+        "support": 0.11871866170121237
+      },
+      "finalX": -3.7033333333333047
+    },
+    {
+      "fps": 60,
+      "dir": -1,
+      "offset": 0.38,
+      "mode": "proxy",
+      "blocked": false,
+      "elevated": false,
+      "settled": 0,
+      "mantles": 1,
+      "peak": 0.9494281683409689,
+      "minRoot": 0.0071532846715314236,
+      "frames": 2,
+      "cross": 30,
+      "max": 0.060347663613265976,
+      "part": {
+        "shoe": 0.060347663613265976
+      },
+      "land": {
+        "x": 107.86999999999999,
+        "y": 0.11871866170121237,
+        "support": 0.11871866170121237
+      },
+      "finalX": -3.7666666666666373
+    },
+    {
+      "fps": 120,
+      "dir": -1,
+      "offset": 0.38,
+      "mode": "proxy",
+      "blocked": false,
+      "elevated": false,
+      "settled": 0,
+      "mantles": 1,
+      "peak": 0.9494281683409689,
+      "minRoot": 0.0071532846715314236,
+      "frames": 5,
+      "cross": 74,
+      "max": 0.06524030942779316,
+      "part": {
+        "shoe": 0.06524030942779316
+      },
+      "land": {
+        "x": 107.86999999999999,
+        "y": 0.11871866170121237,
+        "support": 0.11871866170121237
+      },
+      "finalX": -3.7983333333333036
+    },
+    {
+      "fps": 30,
+      "dir": -1,
+      "offset": 0.65,
+      "mode": "proxy",
+      "blocked": false,
+      "elevated": false,
+      "settled": 0,
+      "mantles": 1,
+      "peak": 0.9479171342054173,
+      "minRoot": 0.0465853658536588,
+      "frames": 0,
+      "cross": 0,
+      "max": 0,
+      "part": {},
+      "land": {
+        "x": 107.86999999999999,
+        "y": 0.11871866170121237,
+        "support": 0.11871866170121237
+      },
+      "finalX": -3.5766666666666396
+    },
+    {
+      "fps": 60,
+      "dir": -1,
+      "offset": 0.65,
+      "mode": "proxy",
+      "blocked": false,
+      "elevated": false,
+      "settled": 0,
+      "mantles": 1,
+      "peak": 0.9492846412254312,
+      "minRoot": 0.0031707317073284003,
+      "frames": 0,
+      "cross": 0,
+      "max": 0,
+      "part": {},
+      "land": {
+        "x": 107.86999999999999,
+        "y": 0.11871866170121237,
+        "support": 0.11871866170121237
+      },
+      "finalX": -3.639999999999972
+    },
+    {
+      "fps": 120,
+      "dir": -1,
+      "offset": 0.65,
+      "mode": "proxy",
+      "blocked": false,
+      "elevated": false,
+      "settled": 0,
+      "mantles": 1,
+      "peak": 0.9496923823417023,
+      "minRoot": 0.0031707317073284003,
+      "frames": 0,
+      "cross": 0,
+      "max": 0,
+      "part": {},
+      "land": {
+        "x": 107.86999999999999,
+        "y": 0.11871866170121237,
+        "support": 0.11871866170121237
+      },
+      "finalX": -3.6558333333333053
+    },
+    {
+      "fps": 30,
+      "dir": -1,
+      "offset": 1,
+      "mode": "proxy",
+      "blocked": false,
+      "elevated": false,
+      "settled": 0,
+      "mantles": 1,
+      "peak": 0.9496616831604434,
+      "minRoot": 0.019430485762143235,
+      "frames": 0,
+      "cross": 0,
+      "max": 0,
+      "part": {},
+      "land": {
+        "x": 107.86999999999999,
+        "y": 0.11871866170121237,
+        "support": 0.11871866170121237
+      },
+      "finalX": -3.386666666666642
+    },
+    {
+      "fps": 60,
+      "dir": -1,
+      "offset": 1,
+      "mode": "proxy",
+      "blocked": false,
+      "elevated": false,
+      "settled": 0,
+      "mantles": 1,
+      "peak": 0.9496616831604434,
+      "minRoot": 0.019430485762143235,
+      "frames": 0,
+      "cross": 0,
+      "max": 0,
+      "part": {},
+      "land": {
+        "x": 107.86999999999999,
+        "y": 0.11871866170121237,
+        "support": 0.11871866170121237
+      },
+      "finalX": -3.418333333333308
+    },
+    {
+      "fps": 120,
+      "dir": -1,
+      "offset": 1,
+      "mode": "proxy",
+      "blocked": false,
+      "elevated": false,
+      "settled": 0,
+      "mantles": 1,
+      "peak": 0.9496616831604433,
+      "minRoot": 0.006055276381914609,
+      "frames": 0,
+      "cross": 0,
+      "max": 0,
+      "part": {},
+      "land": {
+        "x": 107.86999999999999,
+        "y": 0.11871866170121237,
+        "support": 0.11871866170121237
+      },
+      "finalX": -3.4499999999999744
+    },
+    {
+      "fps": 30,
+      "dir": 1,
+      "offset": 0.38,
+      "mode": "proxy",
+      "blocked": false,
+      "elevated": false,
+      "settled": 0,
+      "mantles": 1,
+      "peak": 0.9502326430590612,
+      "minRoot": 0.0071532846715314236,
+      "frames": 1,
+      "cross": 10,
+      "max": 0.0446966763591331,
+      "part": {
+        "shoe": 0.0446966763591331
+      },
+      "land": {
+        "x": 109.45,
+        "y": 0,
+        "support": 0
+      },
+      "finalX": 3.7033333333333047
+    },
+    {
+      "fps": 60,
+      "dir": 1,
+      "offset": 0.38,
+      "mode": "proxy",
+      "blocked": false,
+      "elevated": false,
+      "settled": 0,
+      "mantles": 1,
+      "peak": 0.9502326430590612,
+      "minRoot": 0.0071532846715314236,
+      "frames": 2,
+      "cross": 12,
+      "max": 0.026635201214338156,
+      "part": {
+        "shoe": 0.026635201214338156
+      },
+      "land": {
+        "x": 109.45,
+        "y": 0,
+        "support": 0
+      },
+      "finalX": 3.7666666666666373
+    },
+    {
+      "fps": 120,
+      "dir": 1,
+      "offset": 0.38,
+      "mode": "proxy",
+      "blocked": false,
+      "elevated": false,
+      "settled": 0,
+      "mantles": 1,
+      "peak": 0.9517041148054998,
+      "minRoot": 0.0071532846715314236,
+      "frames": 4,
+      "cross": 31,
+      "max": 0.01993937001847912,
+      "part": {
+        "shoe": 0.01993937001847912
+      },
+      "land": {
+        "x": 109.45,
+        "y": 0,
+        "support": 0
+      },
+      "finalX": 3.7983333333333036
+    },
+    {
+      "fps": 30,
+      "dir": 1,
+      "offset": 0.65,
+      "mode": "proxy",
+      "blocked": false,
+      "elevated": false,
+      "settled": 0,
+      "mantles": 1,
+      "peak": 0.951684937060177,
+      "minRoot": 0.0465853658536588,
+      "frames": 0,
+      "cross": 0,
+      "max": 0,
+      "part": {},
+      "land": {
+        "x": 109.45,
+        "y": 0,
+        "support": 0
+      },
+      "finalX": 3.5766666666666396
+    },
+    {
+      "fps": 60,
+      "dir": 1,
+      "offset": 0.65,
+      "mode": "proxy",
+      "blocked": false,
+      "elevated": false,
+      "settled": 0,
+      "mantles": 1,
+      "peak": 0.951684937060177,
+      "minRoot": 0.0031707317073284003,
+      "frames": 0,
+      "cross": 0,
+      "max": 0,
+      "part": {},
+      "land": {
+        "x": 109.45,
+        "y": 0,
+        "support": 0
+      },
+      "finalX": 3.639999999999972
+    },
+    {
+      "fps": 120,
+      "dir": 1,
+      "offset": 0.65,
+      "mode": "proxy",
+      "blocked": false,
+      "elevated": false,
+      "settled": 0,
+      "mantles": 1,
+      "peak": 0.9517240792661641,
+      "minRoot": 0.0031707317073284003,
+      "frames": 0,
+      "cross": 0,
+      "max": 0,
+      "part": {},
+      "land": {
+        "x": 109.45,
+        "y": 0,
+        "support": 0
+      },
+      "finalX": 3.6558333333333053
+    },
+    {
+      "fps": 30,
+      "dir": 1,
+      "offset": 1,
+      "mode": "proxy",
+      "blocked": false,
+      "elevated": false,
+      "settled": 0,
+      "mantles": 1,
+      "peak": 0.9512956563883582,
+      "minRoot": 0.019430485762143235,
+      "frames": 0,
+      "cross": 0,
+      "max": 0,
+      "part": {},
+      "land": {
+        "x": 109.45,
+        "y": 0,
+        "support": 0
+      },
+      "finalX": 3.386666666666642
+    },
+    {
+      "fps": 60,
+      "dir": 1,
+      "offset": 1,
+      "mode": "proxy",
+      "blocked": false,
+      "elevated": false,
+      "settled": 0,
+      "mantles": 1,
+      "peak": 0.9518890495662651,
+      "minRoot": 0.019430485762143235,
+      "frames": 0,
+      "cross": 0,
+      "max": 0,
+      "part": {},
+      "land": {
+        "x": 109.45,
+        "y": 0,
+        "support": 0
+      },
+      "finalX": 3.418333333333308
+    },
+    {
+      "fps": 120,
+      "dir": 1,
+      "offset": 1,
+      "mode": "proxy",
+      "blocked": false,
+      "elevated": false,
+      "settled": 0,
+      "mantles": 1,
+      "peak": 0.9523296933614654,
+      "minRoot": 0.006055276381914609,
+      "frames": 0,
+      "cross": 0,
+      "max": 0,
+      "part": {},
+      "land": {
+        "x": 109.45,
+        "y": 0,
+        "support": 0
+      },
+      "finalX": 3.4499999999999744
+    },
+    {
+      "fps": 30,
+      "dir": -1,
+      "offset": 0.38,
+      "mode": "arc",
+      "blocked": false,
+      "elevated": false,
+      "settled": 0,
+      "mantles": 1,
+      "peak": 1.2132857623650743,
+      "minRoot": 0.019038867825855732,
+      "frames": 0,
+      "cross": 0,
+      "max": 0,
+      "part": {},
+      "land": {
+        "x": 107.84,
+        "y": 0.11993741295849852,
+        "support": 0.11993741295849852
+      },
+      "finalX": -0.8199999999999932
+    },
+    {
+      "fps": 60,
+      "dir": -1,
+      "offset": 0.38,
+      "mode": "arc",
+      "blocked": false,
+      "elevated": false,
+      "settled": 0,
+      "mantles": 1,
+      "peak": 1.2134187425385425,
+      "minRoot": 0.019038867825855732,
+      "frames": 0,
+      "cross": 0,
+      "max": 0,
+      "part": {},
+      "land": {
+        "x": 107.84,
+        "y": 0.11993741295849852,
+        "support": 0.11993741295849852
+      },
+      "finalX": -0.8199999999999932
+    },
+    {
+      "fps": 120,
+      "dir": -1,
+      "offset": 0.38,
+      "mode": "arc",
+      "blocked": false,
+      "elevated": false,
+      "settled": 0,
+      "mantles": 1,
+      "peak": 1.213752078719206,
+      "minRoot": 0.0038289006490686006,
+      "frames": 0,
+      "cross": 0,
+      "max": 0,
+      "part": {},
+      "land": {
+        "x": 107.84,
+        "y": 0.11993741295849852,
+        "support": 0.11993741295849852
+      },
+      "finalX": -0.8199999999999932
+    },
+    {
+      "fps": 30,
+      "dir": -1,
+      "offset": 0.65,
+      "mode": "arc",
+      "blocked": false,
+      "elevated": false,
+      "settled": 0,
+      "mantles": 1,
+      "peak": 1.2132857623650743,
+      "minRoot": 0.025010360271764398,
+      "frames": 0,
+      "cross": 0,
+      "max": 0,
+      "part": {},
+      "land": {
+        "x": 107.84,
+        "y": 0.11993741295849852,
+        "support": 0.11993741295849852
+      },
+      "finalX": -0.8199999999999932
+    },
+    {
+      "fps": 60,
+      "dir": -1,
+      "offset": 0.65,
+      "mode": "arc",
+      "blocked": false,
+      "elevated": false,
+      "settled": 0,
+      "mantles": 1,
+      "peak": 1.2134187425385425,
+      "minRoot": 0.025010360271764398,
+      "frames": 0,
+      "cross": 0,
+      "max": 0,
+      "part": {},
+      "land": {
+        "x": 107.84,
+        "y": 0.11993741295849852,
+        "support": 0.11993741295849852
+      },
+      "finalX": -0.8199999999999932
+    },
+    {
+      "fps": 120,
+      "dir": -1,
+      "offset": 0.65,
+      "mode": "arc",
+      "blocked": false,
+      "elevated": false,
+      "settled": 0,
+      "mantles": 1,
+      "peak": 1.213752078719206,
+      "minRoot": 0.004873122318045375,
+      "frames": 0,
+      "cross": 0,
+      "max": 0,
+      "part": {},
+      "land": {
+        "x": 107.84,
+        "y": 0.11993741295849852,
+        "support": 0.11993741295849852
+      },
+      "finalX": -0.8199999999999932
+    },
+    {
+      "fps": 30,
+      "dir": -1,
+      "offset": 1,
+      "mode": "arc",
+      "blocked": false,
+      "elevated": false,
+      "settled": 0,
+      "mantles": 1,
+      "peak": 1.2132857623650743,
+      "minRoot": 0.015727112717442537,
+      "frames": 0,
+      "cross": 0,
+      "max": 0,
+      "part": {},
+      "land": {
+        "x": 107.84,
+        "y": 0.11993741295849852,
+        "support": 0.11993741295849852
+      },
+      "finalX": -0.8199999999999932
+    },
+    {
+      "fps": 60,
+      "dir": -1,
+      "offset": 1,
+      "mode": "arc",
+      "blocked": false,
+      "elevated": false,
+      "settled": 0,
+      "mantles": 1,
+      "peak": 1.2134187425385425,
+      "minRoot": 0.015727112717442537,
+      "frames": 0,
+      "cross": 0,
+      "max": 0,
+      "part": {},
+      "land": {
+        "x": 107.84,
+        "y": 0.11993741295849852,
+        "support": 0.11993741295849852
+      },
+      "finalX": -0.8199999999999932
+    },
+    {
+      "fps": 120,
+      "dir": -1,
+      "offset": 1,
+      "mode": "arc",
+      "blocked": false,
+      "elevated": false,
+      "settled": 0,
+      "mantles": 1,
+      "peak": 1.213752078719206,
+      "minRoot": 0.015727112717442537,
+      "frames": 0,
+      "cross": 0,
+      "max": 0,
+      "part": {},
+      "land": {
+        "x": 107.84,
+        "y": 0.11993741295849852,
+        "support": 0.11993741295849852
+      },
+      "finalX": -0.8199999999999932
+    },
+    {
+      "fps": 30,
+      "dir": 1,
+      "offset": 0.38,
+      "mode": "arc",
+      "blocked": false,
+      "elevated": false,
+      "settled": 0,
+      "mantles": 1,
+      "peak": 1.2036187865352013,
+      "minRoot": 0.019038867825855732,
+      "frames": 0,
+      "cross": 0,
+      "max": 0,
+      "part": {},
+      "land": {
+        "x": 109.47999999999999,
+        "y": 0,
+        "support": 0
+      },
+      "finalX": 0.8199999999999932
+    },
+    {
+      "fps": 60,
+      "dir": 1,
+      "offset": 0.38,
+      "mode": "arc",
+      "blocked": false,
+      "elevated": false,
+      "settled": 0,
+      "mantles": 1,
+      "peak": 1.2036187865352013,
+      "minRoot": 0.019038867825855732,
+      "frames": 0,
+      "cross": 0,
+      "max": 0,
+      "part": {},
+      "land": {
+        "x": 109.47999999999999,
+        "y": 0,
+        "support": 0
+      },
+      "finalX": 0.8199999999999932
+    },
+    {
+      "fps": 120,
+      "dir": 1,
+      "offset": 0.38,
+      "mode": "arc",
+      "blocked": false,
+      "elevated": false,
+      "settled": 0,
+      "mantles": 1,
+      "peak": 1.2037217234319515,
+      "minRoot": 0.0038289006490686006,
+      "frames": 0,
+      "cross": 0,
+      "max": 0,
+      "part": {},
+      "land": {
+        "x": 109.47999999999999,
+        "y": 0,
+        "support": 0
+      },
+      "finalX": 0.8199999999999932
+    },
+    {
+      "fps": 30,
+      "dir": 1,
+      "offset": 0.65,
+      "mode": "arc",
+      "blocked": false,
+      "elevated": false,
+      "settled": 0,
+      "mantles": 1,
+      "peak": 1.2095507944308055,
+      "minRoot": 0.025010360271764398,
+      "frames": 0,
+      "cross": 0,
+      "max": 0,
+      "part": {},
+      "land": {
+        "x": 109.47999999999999,
+        "y": 0,
+        "support": 0
+      },
+      "finalX": 0.8199999999999932
+    },
+    {
+      "fps": 60,
+      "dir": 1,
+      "offset": 0.65,
+      "mode": "arc",
+      "blocked": false,
+      "elevated": false,
+      "settled": 0,
+      "mantles": 1,
+      "peak": 1.2095507944308055,
+      "minRoot": 0.025010360271764398,
+      "frames": 0,
+      "cross": 0,
+      "max": 0,
+      "part": {},
+      "land": {
+        "x": 109.47999999999999,
+        "y": 0,
+        "support": 0
+      },
+      "finalX": 0.8199999999999932
+    },
+    {
+      "fps": 120,
+      "dir": 1,
+      "offset": 0.65,
+      "mode": "arc",
+      "blocked": false,
+      "elevated": false,
+      "settled": 0,
+      "mantles": 1,
+      "peak": 1.2098767141764035,
+      "minRoot": 0.004873122318045375,
+      "frames": 0,
+      "cross": 0,
+      "max": 0,
+      "part": {},
+      "land": {
+        "x": 109.47999999999999,
+        "y": 0,
+        "support": 0
+      },
+      "finalX": 0.8199999999999932
+    },
+    {
+      "fps": 30,
+      "dir": 1,
+      "offset": 1,
+      "mode": "arc",
+      "blocked": false,
+      "elevated": false,
+      "settled": 0,
+      "mantles": 1,
+      "peak": 1.2172404342954772,
+      "minRoot": 0.015727112717442537,
+      "frames": 0,
+      "cross": 0,
+      "max": 0,
+      "part": {},
+      "land": {
+        "x": 109.47999999999999,
+        "y": 0,
+        "support": 0
+      },
+      "finalX": 0.8199999999999932
+    },
+    {
+      "fps": 60,
+      "dir": 1,
+      "offset": 1,
+      "mode": "arc",
+      "blocked": false,
+      "elevated": false,
+      "settled": 0,
+      "mantles": 1,
+      "peak": 1.217670060318028,
+      "minRoot": 0.015727112717442537,
+      "frames": 0,
+      "cross": 0,
+      "max": 0,
+      "part": {},
+      "land": {
+        "x": 109.47999999999999,
+        "y": 0,
+        "support": 0
+      },
+      "finalX": 0.8199999999999932
+    },
+    {
+      "fps": 120,
+      "dir": 1,
+      "offset": 1,
+      "mode": "arc",
+      "blocked": false,
+      "elevated": false,
+      "settled": 0,
+      "mantles": 1,
+      "peak": 1.217855405882174,
+      "minRoot": 0.015727112717442537,
+      "frames": 0,
+      "cross": 0,
+      "max": 0,
+      "part": {},
+      "land": {
+        "x": 109.47999999999999,
+        "y": 0,
+        "support": 0
+      },
+      "finalX": 0.8199999999999932
+    },
+    {
+      "fps": 60,
+      "dir": -1,
+      "offset": 0.65,
+      "mode": "baseline",
+      "blocked": true,
+      "elevated": false,
+      "settled": 0,
+      "mantles": 0,
+      "peak": 0.6539805555555558,
+      "minRoot": 0.37388888888888516,
+      "frames": 8,
+      "cross": 124,
+      "max": 0.14145843533832528,
+      "part": {
+        "shoe": 0.14145843533832528,
+        "shin": 0.023979139686939405
+      },
+      "land": null,
+      "finalX": 0.37999999999999545
+    },
+    {
+      "fps": 60,
+      "dir": -1,
+      "offset": 0.65,
+      "mode": "baseline",
+      "blocked": false,
+      "elevated": true,
+      "settled": 0,
+      "mantles": 0,
+      "peak": 0.6539805555555558,
+      "minRoot": 0.37388888888888516,
+      "frames": 9,
+      "cross": 143,
+      "max": 0.13717112171732793,
+      "part": {
+        "shoe": 0.13717112171732793,
+        "shin": 0.028110186815662935
+      },
+      "land": null,
+      "finalX": 0.37999999999999545
+    },
+    {
+      "fps": 60,
+      "dir": 1,
+      "offset": 0.65,
+      "mode": "baseline",
+      "blocked": true,
+      "elevated": false,
+      "settled": 0,
+      "mantles": 0,
+      "peak": 0.7670117113894301,
+      "minRoot": 0.05444444444445651,
+      "frames": 6,
+      "cross": 74,
+      "max": 0.1336758108780463,
+      "part": {
+        "shoe": 0.1336758108780463,
+        "shin": 0.012665870430864756
+      },
+      "land": null,
+      "finalX": -0.37999999999999545
+    },
+    {
+      "fps": 60,
+      "dir": 1,
+      "offset": 0.65,
+      "mode": "baseline",
+      "blocked": false,
+      "elevated": true,
+      "settled": 0,
+      "mantles": 0,
+      "peak": 0.7670117113894301,
+      "minRoot": 0.05444444444445651,
+      "frames": 6,
+      "cross": 73,
+      "max": 0.13446975653356225,
+      "part": {
+        "shoe": 0.13446975653356225,
+        "shin": 0.012222606688965215
+      },
+      "land": null,
+      "finalX": -0.37999999999999545
+    },
+    {
+      "fps": 60,
+      "dir": -1,
+      "offset": 0.65,
+      "mode": "proxy",
+      "blocked": true,
+      "elevated": false,
+      "settled": 0,
+      "mantles": 1,
+      "peak": 0.9305765105660979,
+      "minRoot": 0.012521801579978842,
+      "frames": 1,
+      "cross": 10,
+      "max": 0.023417613745786436,
+      "part": {
+        "shoe": 0.023417613745786436
+      },
+      "land": {
+        "x": 108.01166666666667,
+        "y": 0.11296344743069144,
+        "support": 0.11296344743069144
+      },
+      "finalX": -3.149999999999963
+    },
+    {
+      "fps": 60,
+      "dir": -1,
+      "offset": 0.65,
+      "mode": "proxy",
+      "blocked": false,
+      "elevated": true,
+      "settled": 0,
+      "mantles": 1,
+      "peak": 0.9305765105660979,
+      "minRoot": 0.012521801579978842,
+      "frames": 1,
+      "cross": 10,
+      "max": 0.022211407687316193,
+      "part": {
+        "shoe": 0.022211407687316193
+      },
+      "land": {
+        "x": 108.01166666666667,
+        "y": 0.11296344743069144,
+        "support": 0.11296344743069144
+      },
+      "finalX": -3.149999999999963
+    },
+    {
+      "fps": 60,
+      "dir": 1,
+      "offset": 0.65,
+      "mode": "proxy",
+      "blocked": true,
+      "elevated": false,
+      "settled": 0,
+      "mantles": 1,
+      "peak": 0.9305765105660979,
+      "minRoot": 0.012521801579978842,
+      "frames": 1,
+      "cross": 10,
+      "max": 0.022903315067034247,
+      "part": {
+        "shoe": 0.022903315067034247
+      },
+      "land": {
+        "x": 109.33999999999999,
+        "y": 0,
+        "support": 0
+      },
+      "finalX": 3.149999999999963
+    },
+    {
+      "fps": 60,
+      "dir": 1,
+      "offset": 0.65,
+      "mode": "proxy",
+      "blocked": false,
+      "elevated": true,
+      "settled": 0,
+      "mantles": 1,
+      "peak": 0.9305765105660979,
+      "minRoot": 0.012521801579978842,
+      "frames": 1,
+      "cross": 10,
+      "max": 0.026572913423432543,
+      "part": {
+        "shoe": 0.026572913423432543
+      },
+      "land": {
+        "x": 109.33999999999999,
+        "y": 0,
+        "support": 0
+      },
+      "finalX": 3.149999999999963
+    }
+  ],
+  "controls": [
+    {
+      "name": "real boxPush obstructed landing",
+      "dir": -1,
+      "rejected": true,
+      "nativeOverlap": true
+    },
+    {
+      "name": "ordinary tall wall on route",
+      "dir": -1,
+      "rejected": true,
+      "nativeOverlap": true
+    },
+    {
+      "name": "native 4m elevated deck",
+      "dir": -1,
+      "rejected": true,
+      "realTop": 4.8500000000000005,
+      "nativeDeckHeight": 4.09
+    },
+    {
+      "name": "ordinary street no motorway",
+      "dir": -1,
+      "rejected": true,
+      "realMeshVertices": 518
+    },
+    {
+      "name": "native ordinary jump unchanged",
+      "dir": -1,
+      "rejected": true,
+      "peak": 0.6539805555555558,
+      "landed": true
+    },
+    {
+      "name": "real boxPush obstructed landing",
+      "dir": 1,
+      "rejected": true,
+      "nativeOverlap": true
+    },
+    {
+      "name": "ordinary tall wall on route",
+      "dir": 1,
+      "rejected": true,
+      "nativeOverlap": true
+    },
+    {
+      "name": "native 4m elevated deck",
+      "dir": 1,
+      "rejected": true,
+      "realTop": 4.8500000000000005,
+      "nativeDeckHeight": 4.09
+    },
+    {
+      "name": "ordinary street no motorway",
+      "dir": 1,
+      "rejected": true,
+      "realMeshVertices": 518
+    },
+    {
+      "name": "native ordinary jump unchanged",
+      "dir": 1,
+      "rejected": true,
+      "peak": 0.6539805555555558,
+      "landed": true
+    }
+  ]
+}

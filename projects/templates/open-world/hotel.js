@@ -48,7 +48,7 @@ export class Hotels {
   desk() {
     const i = this.i, H = i.H, I = H.I, L = i.log(I.id); if (!I.hotel) return false; const R = L.room, w = this.w; w.life.event = 'in:desk';
     if (R) { w.shell.talk('Reception', H.name, `You are in ${number(R.level, R.id)}, floor ${R.level}. The lift is behind you. Breakfast is until ten, and then it is lunch.`, [['life:in:desk:up', 'Go up to the room'], ['close', 'Thank you']], 'Front desk'); return true; }
-    w.shell.talk('Reception', H.name, pick(['Welcome. One night, one key, no questions about the carpet.', 'We have a room. It has a window. Some of the window has a view.', 'Travelling light, I see. Best way.'], h1(I.seed, i.day, 817)), [['life:in:desk:book', 'Book a room', 'R ' + rate(I.seed, I.floors)], ['close', 'Just looking']], 'Front desk'); return true;
+    w.shell.talk('Reception', H.name, pick(['Welcome. One night, one key, no questions about the carpet.', 'We have a room. It has a window. Some of the window has a view.', 'Travelling light, I see. Best way.'], h1(I.seed, i.day, 817)), [['life:in:desk:book', 'Book room', 'R ' + rate(I.seed, I.floors) + ' / night'], ['close', 'Just looking']], 'Front desk'); return true;
   }
   act(v) {
     const i = this.i, w = this.w, H = i.H; if (!H) return; const I = H.I, L = i.log(I.id); if (v === 'up') return L.room && i.ride(L.room.level, L.room); if (v !== 'book' || L.room) return;

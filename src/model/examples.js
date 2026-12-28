@@ -354,4 +354,53 @@ chair_2 = chair() | attach(dining.seat_2, orient=true)
 chair_3 = chair() | attach(dining.seat_3, orient=true)
 chair_4 = chair() | attach(dining.seat_4, orient=true)
 ` },
+  { id: 'decorative_status_panel', title: 'Decorative status panel', about: 'An editable static coastal sign using shared SVG layout, raised words, materials and an engraved geometric mark.', script:
+`# Original decorative coastal transit/kiosk sign. Its visual status is static artwork.
+# SVG coordinates share the same canvas. The rear-facing sign uses the same user-facing orientation.
+slate = material("slate body", "#202528", metallic=0.35, roughness=0.54)
+sea = material("teal card", "#285755", metallic=0.18, roughness=0.42)
+ink = material("dark card", "#323c41", roughness=0.64)
+gold = material("ochre indicator", "#e3a744", metallic=0.26, roughness=0.38)
+type_color = material("warm ivory", "#eee5d2", roughness=0.48)
+muted = material("pale blue", "#86b5b7", roughness=0.48)
+# Actual front face with shallow rim; graphics are colored closed mesh layers.
+_blank = rbox(0.67,0.43,0.055,0.016,8)
+# Recessed decorative geometric signature on the top edge, not a printed illusion.
+_etch = svg_solid("M0 4 L4 0 L8 4 L4 8 Z M3 4 L4 3 L5 4 L4 5 Z",0.019,0.002)
+plate = _blank | cut(_etch | face_art(_blank,face="top",at=[0.21,0],mode="engrave",depth=0.003)) | mat(slate)
+# Canvas deliberately uses margins. Multiple closed SVG loops can form compound silhouettes and true holes.
+graphics = svg_panel([0,0,400,250], [
+  ["M8 8 H392 V52 H8 Z",sea],
+  ["M8 64 H175 V135 H8 Z M185 64 H392 V135 H185 Z",ink],
+  ["M8 149 H392 V193 H8 Z",ink],
+  ["M8 209 H392 V237 H8 Z",sea],
+  ["M184 161 H380 V166 H184 Z",muted,0.0028],
+  ["M184 161 H297 V166 H184 Z",gold,0.0056],
+  ["M358 17 L376 30 L358 43 L340 30 Z M350 30 L358 24 L366 30 L358 36 Z",type_color,0.0028]
+  ],0.6,0.0028) | face_art(plate,lift=0)
+# Edit typography in the same Model script; place directly on the actual face, above the vector layers.
+heading = text3d("COAST LINE",0.038,0.0024) | face_art(plate,at=[-0.065,0.140],lift=0.0028) | mat(type_color)
+day_label = text3d("TODAY",0.016,0.002) | face_art(plate,at=[-0.165,0.069],lift=0.0028) | mat(muted)
+day_number = text3d("07:20",0.032,0.0024) | face_art(plate,at=[-0.165,0.024],lift=0.0028) | mat(type_color)
+name = text3d("HARBOUR",0.023,0.0024) | face_art(plate,at=[0.134,0.058],lift=0.0028) | mat(type_color)
+name_small = text3d("MARKET WALK",0.015,0.002) | face_art(plate,at=[0.134,0.025],lift=0.0028) | mat(muted)
+footer_label = text3d("OPEN",0.024,0.0024) | face_art(plate,at=[-0.17,-0.060],lift=0.0028) | mat(type_color)
+bottom_copy = text3d("LOCAL SHUTTLE / WALK",0.018,0.002) | face_art(plate,at=[0,-0.145],lift=0.0028) | mat(type_color)
+# The graphics and words intentionally share the same face, like raised enamel printing.
+layered("plate","graphics")
+layered("graphics",["heading","day_label","day_number","name","name_small","footer_label","bottom_copy"])
+layered("plate",["heading","day_label","day_number","name","name_small","footer_label","bottom_copy"])
+` },
+  { id: 'adjustable_display_block', title: 'Adjustable display block', about: 'A display block with explicit numeric recipe controls for its dimensions and corner rounding.', script:
+`# Change these in Recipe parameters, or headlessly via param-set.
+width = 0.20 # @param 0.12 0.40 0.01
+height = 0.12 # @param 0.08 0.30 0.01
+depth = 0.05 # @param 0.04 0.12 0.005
+corner = 0.008 # @param 0.002 0.018 0.001
+body = rbox(width, height, depth, corner) | ground() | mat("paint", "#218275", metallic=0.12, roughness=0.42)
+` },
+  { id: 'orrery_weave', title: 'Orrery weave', about: 'Six twisted gold wires around a midnight enamel trefoil.', script:
+`core = filament(2, 0.82, 0.125, steps=432, sides=20) | mat("ink", "#184968", metallic=0.65, roughness=0.18)
+lace = filament(2, 0.82, 0.032, strands=6, spread=0.171, turns=24, steps=576, sides=10) | mat("gold_wire", "#ffc071", metallic=0.9, roughness=0.23)
+` },
 ];

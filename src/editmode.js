@@ -21,7 +21,7 @@ const CSS = `
 body[data-edit] #objbar{display:none!important}
 `;
 
-export function createEditMode({THREE, S, scene, camera, canvas, controls, toast, objById, markDirty, selectObj, host, begin, commit, tc}) {
+export function createEditMode({THREE, S, scene, camera, canvas, controls, toast, objById, markDirty, selectObj, host, begin, commit, tc, inInspectionView}) {
   let active = false, obj = null, mesh = null, model = null, fg = null, order = null, sel = new Set(), hist = [], hl = null, wire = null, amount = 20, bar = null, last = null, mode = 'face', pts = new Set(), edges = [], dots = null, tool = null, drag = null, boxing = null, side = 0;
   const proxy = new THREE.Object3D(); proxy.userData.noRender = true; const pair = (a, b) => a < b ? a + '_' + b : b + '_' + a;
   let picked = new Set();   /* chosen edges, as 'a_b' */
@@ -30,7 +30,7 @@ export function createEditMode({THREE, S, scene, camera, canvas, controls, toast
 
   function findMesh(o) {
     let best = null, n = 0;
-    o.holder.traverse(m => { if (m.isMesh && !m.userData.editOverlay && !m.isSkinnedMesh && m.geometry && m.geometry.attributes.position) { const c = m.geometry.attributes.position.count; if (c > n) { n = c; best = m; } } });
+    o.holder.traverse(m => { if (m.isMesh && !m.userData.editOverlay && !m.isSkinnedMesh && m.geometry && m.geometry.attributes.position && (!inInspectionView||inInspectionView(o,m))) { const c = m.geometry.attributes.position.count; if (c > n) { n = c; best = m; } } });
     return best;
   }
   function load() {
@@ -85,7 +85,7 @@ export function createEditMode({THREE, S, scene, camera, canvas, controls, toast
   }
   function setTool(t) { tool = tool === t ? null : t; if (!tool) { S.gizmo = null; if (tc?.object === proxy) tc.detach(); } handles(); paint(); markDirty && markDirty(true); if (tool && !active_().size) toast('Now tap what you want to move.', 2000); }
   if (tc) {
-    tc.addEventListener('mouseDown', () => { if (!active || tc.object !== proxy) return; snap(); last = null; proxy.updateMatrix(); drag = {base: model, points: [...active_()], inv: proxy.matrix.clone().invert(), moved: false}; });
+    tc.addEventListener('mouseDown', () => { if (!active || tc.object !== proxy || (inInspectionView&&!inInspectionView(obj,mesh))) return; snap(); last = null; proxy.updateMatrix(); drag = {base: model, points: [...active_()], inv: proxy.matrix.clone().invert(), moved: false}; });
     tc.addEventListener('objectChange', () => { if (!drag) return; drag.moved = true; cancelAnimationFrame(drag.f); drag.f = requestAnimationFrame(follow); });
     tc.addEventListener('mouseUp', () => { if (!drag) return; const d = drag; cancelAnimationFrame(d.f); if (d.moved) follow(); drag = null; if (d.moved) build(); else hist.pop(); });
   }
@@ -117,6 +117,7 @@ export function createEditMode({THREE, S, scene, camera, canvas, controls, toast
 
   function selectedTris() { return sel; }
   function pickFace(e) {
+    if(inInspectionView&&!inInspectionView(obj,mesh))return false;
     if (mode !== 'face') return pickNear(e);
     const r = canvas.getBoundingClientRect();
     ray.setFromCamera(new THREE.Vector2((e.clientX - r.left) / r.width * 2 - 1, -((e.clientY - r.top) / r.height * 2 - 1)), camera);
@@ -130,6 +131,7 @@ export function createEditMode({THREE, S, scene, camera, canvas, controls, toast
 
   function snap() { hist.push({P: model.P.map(p => p.slice()), T: model.T.map(t => t.slice()), M: model.M.slice(), sel: [...sel], pts: [...pts], picked: [...picked]}); if (hist.length > 40) hist.shift(); }
   function apply(kind, again) {
+    if(inInspectionView&&!inInspectionView(obj,mesh)){toast('End inspection or show this mesh before editing.');return;}
     const free = kind === 'fill' || kind.startsWith('slice'), chosen = active_();
     if (!free && !chosen.size) { toast(`Tap ${mode === 'edge' ? 'an edge' : 'a ' + mode} first, then pick a tool.`, 2800); return; }
     const sz = size(), a = amount / 200 * sz, tris = new Set(mode === 'face' ? sel : []);

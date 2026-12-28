@@ -2,8 +2,10 @@
 // The bank, its name and its machines are invented (asset library, packs 359 and 360; tools/world/bake_atm.py). move(), hosts(), steps() are pure (tools/bank-machine-test.mjs).
 import * as THREE from 'three';
 import { Kit } from './stage.js';
+import { EISH, atmLabel, isBankKind, bankName } from './invented.js';
+export { EISH } from './invented.js';
 
-export const EISH = 'EishBank', MOST = 1e9;
+export const MOST = 1e9;
 const HOST = /^(amenity:(bank|fuel|atm)|shop:(supermarket|mall))$/, h = id => { let v = Math.imul(Math.abs(Math.round(id)) % 2147483647 ^ 0x5bd1e995, 0x5bd1e995); v ^= v >>> 13; return (Math.imul(v, 0x5bd1e995) >>> 0) / 4294967296; };
 /* which mapped places have a machine: all of these, and one convenience store in four */
 export const hosts = p => HOST.test(p.k) || p.k === 'shop:convenience' && p.id > 0 && h(p.id) < .25;
@@ -32,11 +34,12 @@ export class Bank {
   *all() { for (const t of this.w.tiles.values()) for (const a of t.atms || []) yield a; }
   /* where you stand to use it */
   stand(a, d = a.wall ? .95 : 1.15) { return { x: a.x + Math.sin(a.yaw) * d, z: a.z + Math.cos(a.yaw) * d }; }
-  aim() { const w = this.w, me = w.walker; if (w.driving || w.home || w.police?.stars) return null; for (const a of w.tileAt(me.x, me.z)?.atms || []) { const p = this.stand(a); if (Math.hypot(p.x - me.x, p.z - me.z) < 1.35) return { kind: 'atm', a, text: 'Use the ' + EISH + ' machine' }; } return null; }
+  aim() { const w = this.w, me = w.walker; if (w.driving || w.home || w.police?.stars) return null; for (const a of w.tileAt(me.x, me.z)?.atms || []) { const p = this.stand(a); if (Math.hypot(p.x - me.x, p.z - me.z) < 1.35) return { kind: 'atm', a, text: 'Use ' + atmLabel(a.k, a.n) }; } return null; }
   boxes(x, z) { const out = []; for (const a of this.w.tileAt(x, z)?.atms || []) if (!a.wall && Math.abs(a.x - x) < 8 && Math.abs(a.z - z) < 8) out.push({ c: [a.x, a.y + .95, a.z], h: [.48, .95, .36], q: [0, Math.sin(a.yaw / 2), 0, Math.cos(a.yaw / 2)] }); return out; }
   open(a, said = '') {
     this.at = a; const cash = Math.floor(this.l.daily.cash), bank = this.balance, into = this.put === 'in', l = steps(into ? cash : bank), id = ++this.n;
-    this.w.shell.open(`<header><b>${EISH}</b><span>Money, sort of safe</span></header><div class="z-bank"><div><small>In your pocket</small><b>${rand(cash)}</b></div><div><small>In the account</small><b>${rand(bank)}</b></div></div>${said ? `<p role="status">${said}</p>` : ''}<div class="z-chips"><button class="z-btn${into ? ' on' : ''}" data-z="life:bank:put:in" aria-pressed="${into}">Pay in</button><button class="z-btn${into ? '' : ' on'}" data-z="life:bank:put:out" aria-pressed="${!into}">Draw cash</button></div><div class="z-menu">${l.map((n, i) => `<button class="z-row" data-z="life:bank:${into ? 'in' : 'out'}:${n}:${id}"><span>${i === l.length - 1 ? 'All of it' : rand(n)}</span><span>${i === l.length - 1 ? rand(n) : ''}</span></button>`).join('') || `<div class="z-row"><span>${into ? 'Your pocket is empty' : 'The account is empty'}<small>${into ? 'Come back when somebody has paid you' : 'Pay something in first'}</small></span></div>`}</div><footer style="margin-top:18px"><button class="z-btn" data-z="close">Take your card</button></footer>`, EISH, true);
+    const partner = isBankKind(a?.k) ? bankName(a.n) : EISH;
+    this.w.shell.open(`<header><b>${EISH}</b><span>Money, sort of safe · ${partner !== EISH ? partner + ' partner branch' : 'Your game account'}</span></header><div class="z-bank"><div><small>In your pocket</small><b>${rand(cash)}</b></div><div><small>In the account</small><b>${rand(bank)}</b></div></div>${said ? `<p role="status">${said}</p>` : ''}<div class="z-chips"><button class="z-btn${into ? ' on' : ''}" data-z="life:bank:put:in" aria-pressed="${into}">Pay in</button><button class="z-btn${into ? '' : ' on'}" data-z="life:bank:put:out" aria-pressed="${!into}">Draw cash</button></div><div class="z-menu">${l.map((n, i) => `<button class="z-row" data-z="life:bank:${into ? 'in' : 'out'}:${n}:${id}"><span>${i === l.length - 1 ? 'All of it' : rand(n)}</span><span>${i === l.length - 1 ? rand(n) : ''}</span></button>`).join('') || `<div class="z-row"><span>${into ? 'Your pocket is empty' : 'The account is empty'}<small>${into ? 'Come back when somebody has paid you' : 'Pay something in first'}</small></span></div>`}</div><footer style="margin-top:18px"><button class="z-btn" data-z="close">Take your card</button></footer>`, EISH, true);
     const el = this.w.shell.$.talk; (said && el.querySelector('.z-menu button') || el.querySelector('.z-btn.on'))?.focus({ preventScroll: true });
   }
   act(a) {
@@ -46,5 +49,5 @@ export class Bank {
     w.shell.moved(k === 'in' ? 'Paid in ' + rand(n) : 'Drew ' + rand(n)); w.a.hap?.(); this.l.event = 'bank'; this.open(at, k === 'in' ? rand(n) + ' is in the account' : rand(n) + ' in your pocket');
   }
   /* the way to the nearest: one that stands there already, else the nearest mapped place that has one */
-  way() { const w = this.w, me = w.focus(); let b = null, bd = 1e9; const see = (x, z, n) => { const d = Math.hypot(x - me.x, z - me.z); if (d < bd) { bd = d; b = { x, z, n }; } }; for (const a of this.all()) { const p = this.stand(a); see(p.x, p.z, EISH + ' at ' + a.n); } if (!b && w.land?.on) for (const p of w.land.pois(me.x, me.z, 30000, hosts)) see(p.x, p.z, EISH + (p.n ? ' at ' + p.n : '')); w.play.close(); if (!b) return w.say('No ' + EISH + ' machine around here. Try the nearest town', 3200); const l = w.frame.toLatLon(b.x, b.z); w.say('The way to ' + b.n, 2600); this.l.setNav({ lat: l.lat, lon: l.lon, n: b.n }); }
+  way() { const w = this.w, me = w.focus(); let b = null, bd = 1e9; const see = (x, z, n) => { const d = Math.hypot(x - me.x, z - me.z); if (d < bd) { bd = d; b = { x, z, n }; } }; for (const a of this.all()) { const p = this.stand(a); see(p.x, p.z, atmLabel(a.k, a.n)); } if (!b && w.land?.on) for (const p of w.land.pois(me.x, me.z, 30000, hosts)) see(p.x, p.z, atmLabel(p.k, p.n)); w.play.close(); if (!b) return w.say('No ' + EISH + ' machine around here. Try the nearest town', 3200); const l = w.frame.toLatLon(b.x, b.z); w.say('The way to ' + b.n, 2600); this.l.setNav({ lat: l.lat, lon: l.lon, n: b.n }); }
 }

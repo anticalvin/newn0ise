@@ -15,9 +15,10 @@ export function eggs(g) {
     if (m > .955 && m < 1.13 && Math.sqrt(s) < .085) out.push({ v: q.v, c, h, col });
   } return out;
 }
-export function leafy(g, name = '') {
+export function leafy(g, name = '', budget = null) {
   if (NOT.test(name) || !g?.i?.length) return g; const E = eggs(g); if (!E.length) return g;
   const size = E.map(e => { const [a, b, c] = e.h, p = 1.6; return 4 * Math.PI * (((a * b) ** p + (a * c) ** p + (b * c) ** p) / 3) ** (1 / p); }); let want = size.map(s => Math.max(30, Math.min(420, 44 + s * 90))); const sum = want.reduce((a, b) => a + b, 0); if (sum > MOST) want = want.map(x => x * MOST / sum); want = want.map(Math.round);
+  if (budget) { want = want.map(x => Math.min(x, budget.perEgg)); const total = want.reduce((a,b) => a+b,0); if (total > budget.total) want = want.map(x => Math.floor(x * budget.total / total)); if (want.some(x => x < 1)) return g; }
   const N = g.p.length / 3, L = want.reduce((a, b) => a + b, 0), p = new Float32Array((N + L * 4) * 3), n = new Float32Array(p.length), c = new Uint16Array(p.length), I = N + L * 4 > 65535 ? Uint32Array : Uint16Array, ix = new I(g.i.length + L * 6); p.set(g.p); n.set(g.n); c.set(g.c); ix.set(g.i); let v = N, t = g.i.length;
   E.forEach((e, k) => {
     for (const i of e.v) for (let a = 0; a < 3; a++) { p[i * 3 + a] = e.c[a] + (g.p[i * 3 + a] - e.c[a]) * .84; c[i * 3 + a] = g.c[i * 3 + a] * .36; }
@@ -31,3 +32,7 @@ export function leafy(g, name = '') {
   });
   return { ...g, p, n, c, i: ix };
 }
+
+// Narrow, measured packed far fixes only. No blanket heuristic changes.
+const PACKED_FAR_LEAVES = new Set(['PN28-street-amenity-planter-seat-edge', 'SC03-street-cafe']);
+export const leafyFar = (g,name) => PACKED_FAR_LEAVES.has(name) ? leafy(g,name,{perEgg:30,total:120}) : g;

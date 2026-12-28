@@ -9,17 +9,32 @@ import { Custody } from './custody.js';
 import { Errands } from './errands.js';
 import { Belongings } from './belongings.js';
 import { GOODS, stock } from './goods.js';
+import { heldTextureId, heldTexturePath } from './package-art.js';
 import { verb, FOOD, DRINK, OUTFITS, SETS, wearSet, PETROL, SIGHT, PROVINCE, provinceOf, menu, spaza, tank, burn, sightNote, kindName, famous, wake } from './daily-rules.js';
 
 /* the forecourt's concrete: flat, with its edges eased into the ground so a car rolls on */
 const CUTS = { fade: 'short03', crop: 'short02', shave: 'none' };
 const V = new THREE.Vector3(), V2 = new THREE.Vector3(), STAY = 420, mats = new Map();
 const mat = (c, r = 0.75) => { const k = c + '/' + r; return mats.get(k) || mats.set(k, new THREE.MeshStandardMaterial({ color: c, roughness: r })).get(k); };
+// One shared optional side-label material; no changes to food geometry, bites, inventory, or caps.
+let sodaLabelMaterial;
+function drinkMaterial(name,shape,col) {
+  if (!heldTextureId(name,shape)) return mat(col,shape==='cup' ? .8 : .3);
+  if (!sodaLabelMaterial) {
+    sodaLabelMaterial = new THREE.MeshStandardMaterial({ color:col, roughness:.3 });
+    if(typeof Image==='function' && typeof document!=='undefined') {
+      const image=new Image();
+      image.onload=()=>{if(image.naturalWidth!==1024||image.naturalHeight!==512)return;const map=new THREE.Texture(image);map.colorSpace=THREE.SRGBColorSpace;map.needsUpdate=true;sodaLabelMaterial.color.set(0xffffff);sodaLabelMaterial.map=map;sodaLabelMaterial.needsUpdate=true;};
+      image.src=new URL(heldTexturePath(heldTextureId(name,shape)),document.baseURI).href;
+    }
+  }
+  return [sodaLabelMaterial,mat(0xc9cdd0,.4),mat(0xc9cdd0,.4)];
+}
 /* one thing you can hold. Its parts are ordered so that each bite takes the next one away. */
 export function foodMesh(name) {
   const [, , shape, n, col] = FOOD[name], g = new THREE.Group(), bits = [], put = (geo, m, x = 0, y = 0, z = 0, bite = true) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); o.castShadow = true; g.add(o); if (bite) bits.push(o); return o; }, paper = mat(0xf4f1e8, 0.9);
   if (shape === 'roll' || shape === 'stick') { const L = shape === 'roll' ? 0.24 : 0.2, r = shape === 'roll' ? 0.034 : 0.012; for (let i = n - 1; i >= 0; i--) { put(new THREE.CylinderGeometry(r * (i === n - 1 ? 0.8 : 1), r, L / n * 1.02, 12).rotateX(Math.PI / 2), mat(col), 0, 0, (i + 0.5) * L / n - 0.06); if (shape === 'roll' && r > 0.02) { const f = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.02, L / n), mat(0x9c3b22)); f.position.y = 0.028; bits.at(-1).add(f); } } if (shape === 'roll') put(new THREE.CylinderGeometry(0.038, 0.038, 0.1, 12, 1, true).rotateX(Math.PI / 2), paper, 0, 0, -0.03, false); }
-  else if (shape === 'cup' || shape === 'can') { const cup = shape === 'cup'; put(new THREE.CylinderGeometry(cup ? 0.04 : 0.032, cup ? 0.03 : 0.032, cup ? 0.115 : 0.12, 18), mat(col, cup ? 0.8 : 0.3), 0, 0.02, 0, false); put(new THREE.CylinderGeometry(cup ? 0.042 : 0.026, cup ? 0.042 : 0.032, 0.012, 18), mat(cup ? 0x2a1c14 : 0xc9cdd0, 0.4), 0, cup ? 0.082 : 0.086, 0, false); if (cup) put(new THREE.CylinderGeometry(0.0375, 0.034, 0.05, 18), mat(0x8a5a36), 0, 0.02, 0, false); }
+  else if (shape === 'cup' || shape === 'can') { const cup = shape === 'cup'; put(new THREE.CylinderGeometry(cup ? 0.04 : 0.032, cup ? 0.03 : 0.032, cup ? 0.115 : 0.12, 18), drinkMaterial(name,shape,col), 0, 0.02, 0, false); put(new THREE.CylinderGeometry(cup ? 0.042 : 0.026, cup ? 0.042 : 0.032, 0.012, 18), mat(cup ? 0x2a1c14 : 0xc9cdd0, 0.4), 0, cup ? 0.082 : 0.086, 0, false); if (cup) put(new THREE.CylinderGeometry(0.0375, 0.034, 0.05, 18), mat(0x8a5a36), 0, 0.02, 0, false); }
   else if (shape === 'bowl' || shape === 'wrap') { put(new THREE.CylinderGeometry(0.075, 0.05, 0.045, 18), shape === 'bowl' ? mat(0xf5f3ee, 0.6) : paper, 0, 0, 0.02, false); for (let i = 0; i < n; i++) { const a = i / n * 6.28, k = put(shape === 'bowl' ? new THREE.SphereGeometry(0.036, 10, 8) : new THREE.BoxGeometry(0.02, 0.09, 0.02), mat(i % 2 ? col : 0xa24a22), Math.cos(a) * 0.03, 0.03, 0.02 + Math.sin(a) * 0.03); k.rotation.set(0.3 * Math.sin(a), a, 0.3 * Math.cos(a)); } }
   else if (shape === 'block') { for (let i = 0; i < n; i++) put(new THREE.BoxGeometry(0.047, 0.075, 0.047), mat(col), i % 2 ? 0.025 : -0.025, 0.02, i > 1 ? 0.045 : -0.005); put(new THREE.BoxGeometry(0.07, 0.02, 0.07), mat(0xa2421c), 0, 0.06, 0.02, false); }
   else if (shape === 'tri' || shape === 'pie') {   // a wedge, bitten from the point back: [from, to] along it, 1 at the crust
@@ -176,7 +191,7 @@ export class Daily {
   counter(t, bd) { const w = this.w, me = w.walker; let best = null; for (const d of [...(t?.doors || []), ...(t?.vendors || []).filter(v => awake(v.from, v.to, w.a.env.p.time))]) { const q = Math.hypot(d.x - me.x, d.z - me.z); if (q < bd && (this.sells(d) || stock(d.k) || /hotel|guest_house|hostel|motel/.test(d.k))) { bd = q; best = d; } } return best; }
   aimFoot() {
     const F = this.w.folk?.aim(); if (F?.kind === 'holdup') return F; const w = this.w, me = w.walker, h = this.door(), wall = w.indoors.aim(), job = this.l.quest?.s?.at?.id; if (job != null && wall?.a.door && wall.a.I.id === job && !this.held) return wall;   /* the door your job sends you to comes before anything else beside it */ const atm = this.l.bank.aim(); if (atm) return atm; if (this.held) { const d = this.counter(w.tileAt(me.x, me.z), 1.7); if (d && d.id !== this.boughtAt && (this.sells(d) || stock(d.k))) return { kind: 'door', d, text: 'Buy at ' + d.n };   /* food in your hand does not shut the other shops */ return { kind: 'eat', text: verb(this.held.name) + ' · ' + this.held.name, hold: this.biteT > 0 ? 1 - this.biteT / 1.15 : undefined }; } if (h && Math.hypot(h.x - me.x, h.z - me.z) < 3.2) return { kind: 'flat', text: 'Go home' }; const lost = this.own.near(); if (lost) return { kind: 'lost', o: lost, text: 'Pick up ' + GOODS[lost.def][0].toLowerCase() };
-    const hood = this.l.longway.aim(); if (hood) return hood; const kept = this.l.hideouts.aim(); if (kept) return kept; const bag = this.l.incidents.aim() || this.l.happens.aim(); if (bag) return bag; if (this.errands.job || this.errands.purseNear()) return this.errands.aim(); const desk = this.law.desk(); if (desk) return desk; let best = null; const bd = 2.6, t = w.tileAt(me.x, me.z); for (const d of t?.doors || []) if (/taxi|bus_station/.test(d.k) && Math.hypot(d.x - me.x, d.z - me.z) < 5) return { kind: 'hail', a: null, text: 'Take a taxi from ' + d.n }; best = this.counter(t, bd); if (best) return { kind: 'door', d: best, text: chained(best.n) ? 'Buy and sell at ' + best.n : this.sells(best) || stock(best.k) ? 'Buy at ' + best.n : 'Stay at ' + best.n };
+    const hood = this.l.longway.aim(); if (hood) return hood; const kept = this.l.hideouts.aim(); if (kept) return kept; const bag = this.l.incidents.aim() || this.l.happens.aim(); if (bag) return bag; if (this.errands.job || this.errands.purseNear()) return this.errands.aim(); const desk = this.law.desk(); if (desk) return desk; let best = null; const bd = 2.6, t = w.tileAt(me.x, me.z); for (const d of t?.doors || []) if (/taxi|bus_station/.test(d.k) && Math.hypot(d.x - me.x, d.z - me.z) < 5) return { kind: 'hail', a: null, text: 'Take a taxi from ' + d.n }; best = this.counter(t, bd); if (best) return { kind: 'door', d: best, text: chained(best.n) ? 'Buy and sell at ' + best.n : this.sells(best) || stock(best.k) ? 'Buy at ' + best.n : 'Paid rest at ' + best.n };
     const p = this.at(6.5); if (p) return { kind: 'pump', p, text: 'Shop at ' + p.name }; if (this.near) return { kind: 'sight', p: this.near, text: this.me.seen[this.near.id] ? this.near.n : 'Look at ' + this.near.n }; const bus = this.l.rides.near(); if (bus) return { kind: 'hail', a: bus, text: 'Wave down the taxi' }; if (wall?.a.door) return wall; const spot = w.panes?.aim() || this.errands.aim(); if (spot) return spot; return F ? F : wall || w.sitting.aim() || this.shut(t);   /* the door you stand at beats a bench or a passer-by beside it; a window comes last */
   }
   /* a stand that is still there after hours says when it opens */

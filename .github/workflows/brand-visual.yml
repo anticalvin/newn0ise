@@ -1,0 +1,32 @@
+name: MZANZI packaging visual
+on:
+  pull_request:
+    paths:
+      - 'projects/templates/open-world/package-art.js'
+      - 'projects/templates/open-world/shopdepth.js'
+      - 'projects/templates/open-world/can-brand-material.js'
+      - 'projects/templates/open-world/stage.js'
+      - 'projects/templates/open-world/native-package-surfaces.js'
+      - 'projects/templates/open-world/stalls.js'
+      - 'projects/templates/open-world/streetlife.js'
+      - 'tools/native-package-surfaces-test.mjs'
+      - 'assets/world/packaging-*.png'
+      - 'assets/world/packaging-labels/**'
+      - 'tools/world-brand-browser.mjs'
+      - 'tools/brand-gpu-harness.js'
+      - 'tools/cdp.mjs'
+      - '.github/workflows/brand-visual.yml'
+jobs:
+  shader-readback:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4.2.2
+      - uses: actions/setup-node@v4.4.0
+        with: { node-version: 22 }
+      - run: npm ci
+      - run: node --test tools/foreground-package-label-test.mjs tools/packed-can-label-test.mjs tools/native-package-surfaces-test.mjs
+      - run: node tools/world-brand-browser.mjs
+      - uses: actions/upload-artifact@v4.6.2
+        if: always()
+        with: { name: brand-readback, path: tools/out/brand, if-no-files-found: ignore }

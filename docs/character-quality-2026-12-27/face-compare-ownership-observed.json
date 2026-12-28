@@ -1,0 +1,1556 @@
+{
+  "blobs": {
+    "src/figure.js": "adcd340663f5f8f79f477ddfbc22a76b83f85140",
+    "src/facesculpt.js": "b6c15b8e0ebc779c9ce88c3adf1b5c9b4ca4d64a",
+    "src/character-draft.js": "985aaee825e9fdd0b6e5b5dba5f39b8814273595"
+  },
+  "scope": "Native Figure history, save, replaceLook; native Face Sculpt panel compare/controls/persisted; native draftStore, real Chromium local DOM and Three.js camera. Synthetic adult look; H.apply/outfit/pose renderer instrumented or stubbed. No real mesh/user state.",
+  "cases": [
+    {
+      "mode": "native",
+      "rows": [
+        {
+          "scenario": "control",
+          "edited": {
+            "mode": "after",
+            "shown": [
+              0.65,
+              0.25
+            ],
+            "editable": [
+              0.65,
+              0.25
+            ],
+            "stored": [
+              0.65,
+              0.25
+            ],
+            "startup": [
+              0.65,
+              0.25
+            ],
+            "history": [
+              1,
+              0
+            ],
+            "slider": 0.65,
+            "number": 65
+          },
+          "before": {
+            "mode": "before",
+            "shown": [
+              0.2,
+              0.25
+            ],
+            "editable": [
+              0.65,
+              0.25
+            ],
+            "stored": [
+              0.65,
+              0.25
+            ],
+            "startup": [
+              0.65,
+              0.25
+            ],
+            "history": [
+              1,
+              0
+            ],
+            "slider": 0.2,
+            "number": 20
+          },
+          "middle": {
+            "mode": "before",
+            "shown": [
+              0.2,
+              0.25
+            ],
+            "editable": [
+              0.65,
+              0.25
+            ],
+            "stored": [
+              0.65,
+              0.25
+            ],
+            "startup": [
+              0.65,
+              0.25
+            ],
+            "history": [
+              1,
+              0
+            ],
+            "slider": 0.2,
+            "number": 20
+          },
+          "after": {
+            "mode": "after",
+            "shown": [
+              0.65,
+              0.25
+            ],
+            "editable": [
+              0.65,
+              0.25
+            ],
+            "stored": [
+              0.65,
+              0.25
+            ],
+            "startup": [
+              0.65,
+              0.25
+            ],
+            "history": [
+              1,
+              0
+            ],
+            "slider": 0.65,
+            "number": 65
+          },
+          "exit": {
+            "mode": "after",
+            "shown": [
+              0.65,
+              0.25
+            ],
+            "editable": [
+              0.65,
+              0.25
+            ],
+            "stored": [
+              0.65,
+              0.25
+            ],
+            "startup": [
+              0.65,
+              0.25
+            ],
+            "history": [
+              1,
+              0
+            ],
+            "slider": 0.65,
+            "number": 65
+          }
+        },
+        {
+          "scenario": "range",
+          "edited": {
+            "mode": "after",
+            "shown": [
+              0.65,
+              0.25
+            ],
+            "editable": [
+              0.65,
+              0.25
+            ],
+            "stored": [
+              0.65,
+              0.25
+            ],
+            "startup": [
+              0.65,
+              0.25
+            ],
+            "history": [
+              1,
+              0
+            ],
+            "slider": 0.65,
+            "number": 65
+          },
+          "before": {
+            "mode": "before",
+            "shown": [
+              0.2,
+              0.25
+            ],
+            "editable": [
+              0.65,
+              0.25
+            ],
+            "stored": [
+              0.65,
+              0.25
+            ],
+            "startup": [
+              0.65,
+              0.25
+            ],
+            "history": [
+              1,
+              0
+            ],
+            "slider": 0.2,
+            "number": 20
+          },
+          "middle": {
+            "mode": "before",
+            "shown": [
+              0.9,
+              0.25
+            ],
+            "editable": [
+              0.65,
+              0.25
+            ],
+            "stored": [
+              0.65,
+              0.25
+            ],
+            "startup": [
+              0.65,
+              0.25
+            ],
+            "history": [
+              2,
+              0
+            ],
+            "slider": 0.9,
+            "number": 90
+          },
+          "after": {
+            "mode": "after",
+            "shown": [
+              0.65,
+              0.25
+            ],
+            "editable": [
+              0.65,
+              0.25
+            ],
+            "stored": [
+              0.65,
+              0.25
+            ],
+            "startup": [
+              0.65,
+              0.25
+            ],
+            "history": [
+              2,
+              0
+            ],
+            "slider": 0.65,
+            "number": 65
+          },
+          "exit": {
+            "mode": "after",
+            "shown": [
+              0.65,
+              0.25
+            ],
+            "editable": [
+              0.65,
+              0.25
+            ],
+            "stored": [
+              0.65,
+              0.25
+            ],
+            "startup": [
+              0.65,
+              0.25
+            ],
+            "history": [
+              2,
+              0
+            ],
+            "slider": 0.65,
+            "number": 65
+          }
+        },
+        {
+          "scenario": "number",
+          "edited": {
+            "mode": "after",
+            "shown": [
+              0.65,
+              0.25
+            ],
+            "editable": [
+              0.65,
+              0.25
+            ],
+            "stored": [
+              0.65,
+              0.25
+            ],
+            "startup": [
+              0.65,
+              0.25
+            ],
+            "history": [
+              1,
+              0
+            ],
+            "slider": 0.65,
+            "number": 65
+          },
+          "before": {
+            "mode": "before",
+            "shown": [
+              0.2,
+              0.25
+            ],
+            "editable": [
+              0.65,
+              0.25
+            ],
+            "stored": [
+              0.65,
+              0.25
+            ],
+            "startup": [
+              0.65,
+              0.25
+            ],
+            "history": [
+              1,
+              0
+            ],
+            "slider": 0.2,
+            "number": 20
+          },
+          "middle": {
+            "mode": "before",
+            "shown": [
+              0.9,
+              0.25
+            ],
+            "editable": [
+              0.65,
+              0.25
+            ],
+            "stored": [
+              0.65,
+              0.25
+            ],
+            "startup": [
+              0.65,
+              0.25
+            ],
+            "history": [
+              2,
+              0
+            ],
+            "slider": 0.9,
+            "number": 90
+          },
+          "after": {
+            "mode": "after",
+            "shown": [
+              0.65,
+              0.25
+            ],
+            "editable": [
+              0.65,
+              0.25
+            ],
+            "stored": [
+              0.65,
+              0.25
+            ],
+            "startup": [
+              0.65,
+              0.25
+            ],
+            "history": [
+              2,
+              0
+            ],
+            "slider": 0.65,
+            "number": 65
+          },
+          "exit": {
+            "mode": "after",
+            "shown": [
+              0.65,
+              0.25
+            ],
+            "editable": [
+              0.65,
+              0.25
+            ],
+            "stored": [
+              0.65,
+              0.25
+            ],
+            "startup": [
+              0.65,
+              0.25
+            ],
+            "history": [
+              2,
+              0
+            ],
+            "slider": 0.65,
+            "number": 65
+          }
+        },
+        {
+          "scenario": "reset",
+          "edited": {
+            "mode": "after",
+            "shown": [
+              0.65,
+              0.25
+            ],
+            "editable": [
+              0.65,
+              0.25
+            ],
+            "stored": [
+              0.65,
+              0.25
+            ],
+            "startup": [
+              0.65,
+              0.25
+            ],
+            "history": [
+              1,
+              0
+            ],
+            "slider": 0.65,
+            "number": 65
+          },
+          "before": {
+            "mode": "before",
+            "shown": [
+              0.2,
+              0.25
+            ],
+            "editable": [
+              0.65,
+              0.25
+            ],
+            "stored": [
+              0.65,
+              0.25
+            ],
+            "startup": [
+              0.65,
+              0.25
+            ],
+            "history": [
+              1,
+              0
+            ],
+            "slider": 0.2,
+            "number": 20
+          },
+          "middle": {
+            "mode": "before",
+            "shown": [
+              0,
+              0
+            ],
+            "editable": [
+              0.65,
+              0.25
+            ],
+            "stored": [
+              0.65,
+              0.25
+            ],
+            "startup": [
+              0.65,
+              0.25
+            ],
+            "history": [
+              2,
+              0
+            ],
+            "slider": 0,
+            "number": 0
+          },
+          "after": {
+            "mode": "after",
+            "shown": [
+              0.65,
+              0.25
+            ],
+            "editable": [
+              0.65,
+              0.25
+            ],
+            "stored": [
+              0.65,
+              0.25
+            ],
+            "startup": [
+              0.65,
+              0.25
+            ],
+            "history": [
+              2,
+              0
+            ],
+            "slider": 0.65,
+            "number": 65
+          },
+          "exit": {
+            "mode": "after",
+            "shown": [
+              0.65,
+              0.25
+            ],
+            "editable": [
+              0.65,
+              0.25
+            ],
+            "stored": [
+              0.65,
+              0.25
+            ],
+            "startup": [
+              0.65,
+              0.25
+            ],
+            "history": [
+              2,
+              0
+            ],
+            "slider": 0.65,
+            "number": 65
+          }
+        },
+        {
+          "scenario": "undo",
+          "edited": {
+            "mode": "after",
+            "shown": [
+              0.65,
+              0.25
+            ],
+            "editable": [
+              0.65,
+              0.25
+            ],
+            "stored": [
+              0.65,
+              0.25
+            ],
+            "startup": [
+              0.65,
+              0.25
+            ],
+            "history": [
+              1,
+              0
+            ],
+            "slider": 0.65,
+            "number": 65
+          },
+          "before": {
+            "mode": "before",
+            "shown": [
+              0.2,
+              0.25
+            ],
+            "editable": [
+              0.65,
+              0.25
+            ],
+            "stored": [
+              0.65,
+              0.25
+            ],
+            "startup": [
+              0.65,
+              0.25
+            ],
+            "history": [
+              1,
+              0
+            ],
+            "slider": 0.2,
+            "number": 20
+          },
+          "middle": {
+            "mode": "before",
+            "shown": [
+              0.2,
+              0.25
+            ],
+            "editable": [
+              0.65,
+              0.25
+            ],
+            "stored": [
+              0.65,
+              0.25
+            ],
+            "startup": [
+              0.65,
+              0.25
+            ],
+            "history": [
+              0,
+              1
+            ],
+            "slider": 0.2,
+            "number": 20
+          },
+          "after": {
+            "mode": "after",
+            "shown": [
+              0.65,
+              0.25
+            ],
+            "editable": [
+              0.65,
+              0.25
+            ],
+            "stored": [
+              0.65,
+              0.25
+            ],
+            "startup": [
+              0.65,
+              0.25
+            ],
+            "history": [
+              0,
+              1
+            ],
+            "slider": 0.65,
+            "number": 65
+          },
+          "exit": {
+            "mode": "after",
+            "shown": [
+              0.65,
+              0.25
+            ],
+            "editable": [
+              0.65,
+              0.25
+            ],
+            "stored": [
+              0.65,
+              0.25
+            ],
+            "startup": [
+              0.65,
+              0.25
+            ],
+            "history": [
+              0,
+              1
+            ],
+            "slider": 0.65,
+            "number": 65
+          }
+        },
+        {
+          "scenario": "redo",
+          "edited": {
+            "mode": "after",
+            "shown": [
+              0.65,
+              0.25
+            ],
+            "editable": [
+              0.65,
+              0.25
+            ],
+            "stored": [
+              0.65,
+              0.25
+            ],
+            "startup": [
+              0.65,
+              0.25
+            ],
+            "history": [
+              1,
+              0
+            ],
+            "slider": 0.65,
+            "number": 65
+          },
+          "before": {
+            "mode": "before",
+            "shown": [
+              0.2,
+              0.25
+            ],
+            "editable": [
+              0.65,
+              0.25
+            ],
+            "stored": [
+              0.65,
+              0.25
+            ],
+            "startup": [
+              0.65,
+              0.25
+            ],
+            "history": [
+              1,
+              0
+            ],
+            "slider": 0.2,
+            "number": 20
+          },
+          "middle": {
+            "mode": "before",
+            "shown": [
+              0.65,
+              0.25
+            ],
+            "editable": [
+              0.65,
+              0.25
+            ],
+            "stored": [
+              0.65,
+              0.25
+            ],
+            "startup": [
+              0.65,
+              0.25
+            ],
+            "history": [
+              1,
+              0
+            ],
+            "slider": 0.65,
+            "number": 65
+          },
+          "after": {
+            "mode": "after",
+            "shown": [
+              0.65,
+              0.25
+            ],
+            "editable": [
+              0.65,
+              0.25
+            ],
+            "stored": [
+              0.65,
+              0.25
+            ],
+            "startup": [
+              0.65,
+              0.25
+            ],
+            "history": [
+              1,
+              0
+            ],
+            "slider": 0.65,
+            "number": 65
+          },
+          "exit": {
+            "mode": "after",
+            "shown": [
+              0.65,
+              0.25
+            ],
+            "editable": [
+              0.65,
+              0.25
+            ],
+            "stored": [
+              0.65,
+              0.25
+            ],
+            "startup": [
+              0.65,
+              0.25
+            ],
+            "history": [
+              1,
+              0
+            ],
+            "slider": 0.65,
+            "number": 65
+          }
+        }
+      ]
+    },
+    {
+      "mode": "read-only-compare-control",
+      "rows": [
+        {
+          "scenario": "control",
+          "edited": {
+            "mode": "after",
+            "shown": [
+              0.65,
+              0.25
+            ],
+            "editable": [
+              0.65,
+              0.25
+            ],
+            "stored": [
+              0.65,
+              0.25
+            ],
+            "startup": [
+              0.65,
+              0.25
+            ],
+            "history": [
+              1,
+              0
+            ],
+            "slider": 0.65,
+            "number": 65
+          },
+          "before": {
+            "mode": "before",
+            "shown": [
+              0.2,
+              0.25
+            ],
+            "editable": [
+              0.65,
+              0.25
+            ],
+            "stored": [
+              0.65,
+              0.25
+            ],
+            "startup": [
+              0.65,
+              0.25
+            ],
+            "history": [
+              1,
+              0
+            ],
+            "slider": 0.2,
+            "number": 20
+          },
+          "middle": {
+            "mode": "before",
+            "shown": [
+              0.2,
+              0.25
+            ],
+            "editable": [
+              0.65,
+              0.25
+            ],
+            "stored": [
+              0.65,
+              0.25
+            ],
+            "startup": [
+              0.65,
+              0.25
+            ],
+            "history": [
+              1,
+              0
+            ],
+            "slider": 0.2,
+            "number": 20
+          },
+          "after": {
+            "mode": "after",
+            "shown": [
+              0.65,
+              0.25
+            ],
+            "editable": [
+              0.65,
+              0.25
+            ],
+            "stored": [
+              0.65,
+              0.25
+            ],
+            "startup": [
+              0.65,
+              0.25
+            ],
+            "history": [
+              1,
+              0
+            ],
+            "slider": 0.65,
+            "number": 65
+          },
+          "exit": {
+            "mode": "after",
+            "shown": [
+              0.65,
+              0.25
+            ],
+            "editable": [
+              0.65,
+              0.25
+            ],
+            "stored": [
+              0.65,
+              0.25
+            ],
+            "startup": [
+              0.65,
+              0.25
+            ],
+            "history": [
+              1,
+              0
+            ],
+            "slider": 0.65,
+            "number": 65
+          }
+        },
+        {
+          "scenario": "range",
+          "edited": {
+            "mode": "after",
+            "shown": [
+              0.65,
+              0.25
+            ],
+            "editable": [
+              0.65,
+              0.25
+            ],
+            "stored": [
+              0.65,
+              0.25
+            ],
+            "startup": [
+              0.65,
+              0.25
+            ],
+            "history": [
+              1,
+              0
+            ],
+            "slider": 0.65,
+            "number": 65
+          },
+          "before": {
+            "mode": "before",
+            "shown": [
+              0.2,
+              0.25
+            ],
+            "editable": [
+              0.65,
+              0.25
+            ],
+            "stored": [
+              0.65,
+              0.25
+            ],
+            "startup": [
+              0.65,
+              0.25
+            ],
+            "history": [
+              1,
+              0
+            ],
+            "slider": 0.2,
+            "number": 20
+          },
+          "middle": {
+            "mode": "before",
+            "shown": [
+              0.2,
+              0.25
+            ],
+            "editable": [
+              0.65,
+              0.25
+            ],
+            "stored": [
+              0.65,
+              0.25
+            ],
+            "startup": [
+              0.65,
+              0.25
+            ],
+            "history": [
+              1,
+              0
+            ],
+            "slider": 0.2,
+            "number": 20
+          },
+          "after": {
+            "mode": "after",
+            "shown": [
+              0.65,
+              0.25
+            ],
+            "editable": [
+              0.65,
+              0.25
+            ],
+            "stored": [
+              0.65,
+              0.25
+            ],
+            "startup": [
+              0.65,
+              0.25
+            ],
+            "history": [
+              1,
+              0
+            ],
+            "slider": 0.65,
+            "number": 65
+          },
+          "exit": {
+            "mode": "after",
+            "shown": [
+              0.65,
+              0.25
+            ],
+            "editable": [
+              0.65,
+              0.25
+            ],
+            "stored": [
+              0.65,
+              0.25
+            ],
+            "startup": [
+              0.65,
+              0.25
+            ],
+            "history": [
+              1,
+              0
+            ],
+            "slider": 0.65,
+            "number": 65
+          }
+        },
+        {
+          "scenario": "number",
+          "edited": {
+            "mode": "after",
+            "shown": [
+              0.65,
+              0.25
+            ],
+            "editable": [
+              0.65,
+              0.25
+            ],
+            "stored": [
+              0.65,
+              0.25
+            ],
+            "startup": [
+              0.65,
+              0.25
+            ],
+            "history": [
+              1,
+              0
+            ],
+            "slider": 0.65,
+            "number": 65
+          },
+          "before": {
+            "mode": "before",
+            "shown": [
+              0.2,
+              0.25
+            ],
+            "editable": [
+              0.65,
+              0.25
+            ],
+            "stored": [
+              0.65,
+              0.25
+            ],
+            "startup": [
+              0.65,
+              0.25
+            ],
+            "history": [
+              1,
+              0
+            ],
+            "slider": 0.2,
+            "number": 20
+          },
+          "middle": {
+            "mode": "before",
+            "shown": [
+              0.2,
+              0.25
+            ],
+            "editable": [
+              0.65,
+              0.25
+            ],
+            "stored": [
+              0.65,
+              0.25
+            ],
+            "startup": [
+              0.65,
+              0.25
+            ],
+            "history": [
+              1,
+              0
+            ],
+            "slider": 0.2,
+            "number": 20
+          },
+          "after": {
+            "mode": "after",
+            "shown": [
+              0.65,
+              0.25
+            ],
+            "editable": [
+              0.65,
+              0.25
+            ],
+            "stored": [
+              0.65,
+              0.25
+            ],
+            "startup": [
+              0.65,
+              0.25
+            ],
+            "history": [
+              1,
+              0
+            ],
+            "slider": 0.65,
+            "number": 65
+          },
+          "exit": {
+            "mode": "after",
+            "shown": [
+              0.65,
+              0.25
+            ],
+            "editable": [
+              0.65,
+              0.25
+            ],
+            "stored": [
+              0.65,
+              0.25
+            ],
+            "startup": [
+              0.65,
+              0.25
+            ],
+            "history": [
+              1,
+              0
+            ],
+            "slider": 0.65,
+            "number": 65
+          }
+        },
+        {
+          "scenario": "reset",
+          "edited": {
+            "mode": "after",
+            "shown": [
+              0.65,
+              0.25
+            ],
+            "editable": [
+              0.65,
+              0.25
+            ],
+            "stored": [
+              0.65,
+              0.25
+            ],
+            "startup": [
+              0.65,
+              0.25
+            ],
+            "history": [
+              1,
+              0
+            ],
+            "slider": 0.65,
+            "number": 65
+          },
+          "before": {
+            "mode": "before",
+            "shown": [
+              0.2,
+              0.25
+            ],
+            "editable": [
+              0.65,
+              0.25
+            ],
+            "stored": [
+              0.65,
+              0.25
+            ],
+            "startup": [
+              0.65,
+              0.25
+            ],
+            "history": [
+              1,
+              0
+            ],
+            "slider": 0.2,
+            "number": 20
+          },
+          "middle": {
+            "mode": "before",
+            "shown": [
+              0.2,
+              0.25
+            ],
+            "editable": [
+              0.65,
+              0.25
+            ],
+            "stored": [
+              0.65,
+              0.25
+            ],
+            "startup": [
+              0.65,
+              0.25
+            ],
+            "history": [
+              1,
+              0
+            ],
+            "slider": 0.2,
+            "number": 20
+          },
+          "after": {
+            "mode": "after",
+            "shown": [
+              0.65,
+              0.25
+            ],
+            "editable": [
+              0.65,
+              0.25
+            ],
+            "stored": [
+              0.65,
+              0.25
+            ],
+            "startup": [
+              0.65,
+              0.25
+            ],
+            "history": [
+              1,
+              0
+            ],
+            "slider": 0.65,
+            "number": 65
+          },
+          "exit": {
+            "mode": "after",
+            "shown": [
+              0.65,
+              0.25
+            ],
+            "editable": [
+              0.65,
+              0.25
+            ],
+            "stored": [
+              0.65,
+              0.25
+            ],
+            "startup": [
+              0.65,
+              0.25
+            ],
+            "history": [
+              1,
+              0
+            ],
+            "slider": 0.65,
+            "number": 65
+          }
+        },
+        {
+          "scenario": "undo",
+          "edited": {
+            "mode": "after",
+            "shown": [
+              0.65,
+              0.25
+            ],
+            "editable": [
+              0.65,
+              0.25
+            ],
+            "stored": [
+              0.65,
+              0.25
+            ],
+            "startup": [
+              0.65,
+              0.25
+            ],
+            "history": [
+              1,
+              0
+            ],
+            "slider": 0.65,
+            "number": 65
+          },
+          "before": {
+            "mode": "before",
+            "shown": [
+              0.2,
+              0.25
+            ],
+            "editable": [
+              0.65,
+              0.25
+            ],
+            "stored": [
+              0.65,
+              0.25
+            ],
+            "startup": [
+              0.65,
+              0.25
+            ],
+            "history": [
+              1,
+              0
+            ],
+            "slider": 0.2,
+            "number": 20
+          },
+          "middle": {
+            "mode": "after",
+            "shown": [
+              0.2,
+              0.25
+            ],
+            "editable": [
+              0.2,
+              0.25
+            ],
+            "stored": [
+              0.2,
+              0.25
+            ],
+            "startup": [
+              0.2,
+              0.25
+            ],
+            "history": [
+              0,
+              1
+            ],
+            "slider": 0.2,
+            "number": 20
+          },
+          "after": {
+            "mode": "after",
+            "shown": [
+              0.2,
+              0.25
+            ],
+            "editable": [
+              0.2,
+              0.25
+            ],
+            "stored": [
+              0.2,
+              0.25
+            ],
+            "startup": [
+              0.2,
+              0.25
+            ],
+            "history": [
+              0,
+              1
+            ],
+            "slider": 0.2,
+            "number": 20
+          },
+          "exit": {
+            "mode": "after",
+            "shown": [
+              0.2,
+              0.25
+            ],
+            "editable": [
+              0.2,
+              0.25
+            ],
+            "stored": [
+              0.2,
+              0.25
+            ],
+            "startup": [
+              0.2,
+              0.25
+            ],
+            "history": [
+              0,
+              1
+            ],
+            "slider": 0.2,
+            "number": 20
+          }
+        },
+        {
+          "scenario": "redo",
+          "edited": {
+            "mode": "after",
+            "shown": [
+              0.65,
+              0.25
+            ],
+            "editable": [
+              0.65,
+              0.25
+            ],
+            "stored": [
+              0.65,
+              0.25
+            ],
+            "startup": [
+              0.65,
+              0.25
+            ],
+            "history": [
+              1,
+              0
+            ],
+            "slider": 0.65,
+            "number": 65
+          },
+          "before": {
+            "mode": "before",
+            "shown": [
+              0.2,
+              0.25
+            ],
+            "editable": [
+              0.65,
+              0.25
+            ],
+            "stored": [
+              0.65,
+              0.25
+            ],
+            "startup": [
+              0.65,
+              0.25
+            ],
+            "history": [
+              1,
+              0
+            ],
+            "slider": 0.2,
+            "number": 20
+          },
+          "middle": {
+            "mode": "after",
+            "shown": [
+              0.65,
+              0.25
+            ],
+            "editable": [
+              0.65,
+              0.25
+            ],
+            "stored": [
+              0.65,
+              0.25
+            ],
+            "startup": [
+              0.65,
+              0.25
+            ],
+            "history": [
+              1,
+              0
+            ],
+            "slider": 0.65,
+            "number": 65
+          },
+          "after": {
+            "mode": "after",
+            "shown": [
+              0.65,
+              0.25
+            ],
+            "editable": [
+              0.65,
+              0.25
+            ],
+            "stored": [
+              0.65,
+              0.25
+            ],
+            "startup": [
+              0.65,
+              0.25
+            ],
+            "history": [
+              1,
+              0
+            ],
+            "slider": 0.65,
+            "number": 65
+          },
+          "exit": {
+            "mode": "after",
+            "shown": [
+              0.65,
+              0.25
+            ],
+            "editable": [
+              0.65,
+              0.25
+            ],
+            "stored": [
+              0.65,
+              0.25
+            ],
+            "startup": [
+              0.65,
+              0.25
+            ],
+            "history": [
+              1,
+              0
+            ],
+            "slider": 0.65,
+            "number": 65
+          }
+        }
+      ]
+    }
+  ]
+}

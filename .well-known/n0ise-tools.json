@@ -1474,6 +1474,145 @@
       }
     },
     {
+      "name": "adjust.hueband",
+      "title": "Selective HSL",
+      "group": "Adjust · Colour",
+      "summary": "Add a Selective HSL adjustment layer. It affects every layer below it, so keep it above what it should change. Parameters are the sliders in the Adjust tray.",
+      "target": "new",
+      "params": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "target": {
+            "type": "string",
+            "pattern": "^#[0-9a-fA-F]{6}$",
+            "default": "#ff5030",
+            "description": "Colour as #rrggbb."
+          },
+          "width": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 180,
+            "default": 35,
+            "description": "Hue radius (°)."
+          },
+          "soft": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100,
+            "default": 55,
+            "description": "Feather (%)."
+          },
+          "rotate": {
+            "type": "integer",
+            "minimum": -180,
+            "maximum": 180,
+            "default": 0,
+            "description": "Hue shift (°)."
+          },
+          "sat": {
+            "type": "integer",
+            "minimum": -100,
+            "maximum": 100,
+            "default": 0,
+            "description": "Saturation."
+          },
+          "light": {
+            "type": "integer",
+            "minimum": -100,
+            "maximum": 100,
+            "default": 0,
+            "description": "Lightness."
+          },
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9_-]{1,39}$",
+            "description": "Optional id for the new layer (a-z 0-9 _ -, 2-40 characters). Generated when left out."
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 80,
+            "description": "Layer name shown in the layer list."
+          },
+          "opacity": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 100,
+            "description": "Strength: layer opacity, percent."
+          }
+        }
+      },
+      "required": [],
+      "example": {
+        "target": "#ff5030"
+      }
+    },
+    {
+      "name": "adjust.tritonegrade",
+      "title": "Three-way tint",
+      "group": "Adjust · Colour",
+      "summary": "Add a Three-way tint adjustment layer. It affects every layer below it, so keep it above what it should change. Parameters are the sliders in the Adjust tray.",
+      "target": "new",
+      "params": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "low": {
+            "type": "string",
+            "pattern": "^#[0-9a-fA-F]{6}$",
+            "default": "#2052a3",
+            "description": "Colour as #rrggbb."
+          },
+          "mid": {
+            "type": "string",
+            "pattern": "^#[0-9a-fA-F]{6}$",
+            "default": "#ce705e",
+            "description": "Colour as #rrggbb."
+          },
+          "high": {
+            "type": "string",
+            "pattern": "^#[0-9a-fA-F]{6}$",
+            "default": "#ffdb86",
+            "description": "Colour as #rrggbb."
+          },
+          "strength": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100,
+            "default": 0,
+            "description": "Strength (%)."
+          },
+          "pivot": {
+            "type": "integer",
+            "minimum": 10,
+            "maximum": 90,
+            "default": 50,
+            "description": "Midpoint (%)."
+          },
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9_-]{1,39}$",
+            "description": "Optional id for the new layer (a-z 0-9 _ -, 2-40 characters). Generated when left out."
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 80,
+            "description": "Layer name shown in the layer list."
+          },
+          "opacity": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 100,
+            "description": "Strength: layer opacity, percent."
+          }
+        }
+      },
+      "required": [],
+      "example": {
+        "low": "#2052a3"
+      }
+    },
+    {
       "name": "adjust.colorbalance",
       "title": "Color balance",
       "group": "Adjust · Colour",
@@ -4882,6 +5021,8 @@
       "equalize",
       "vibrance",
       "huesat",
+      "hueband",
+      "tritonegrade",
       "colorbalance",
       "blackwhite",
       "photofilter",

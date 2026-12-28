@@ -1,0 +1,136 @@
+{
+  "baseline": "fd0c81483052a351e4b6a1de9497c41e4a501fac",
+  "fixture": "Synthetic two-member transport + actual Three scene, deterministic monotonic clock; server response snapshot generated at request start and delayed inbound only; local no network/credentials/GPU.",
+  "staleMs": 5000,
+  "requestTimeoutMs": 6000,
+  "threeVersion": "187",
+  "calls": [
+    {
+      "start": 0,
+      "serverSnapshot": 0,
+      "delivery": 0
+    },
+    {
+      "start": 1000,
+      "serverSnapshot": 1000,
+      "delivery": 5900
+    },
+    {
+      "start": 5900,
+      "serverSnapshot": null,
+      "delivery": null
+    }
+  ],
+  "observations": [
+    {
+      "point": "initial-friend",
+      "tMs": 0,
+      "trueRemoteSampleAgeMs": 0,
+      "peerCount": 1,
+      "clientPeerAgeMs": 0,
+      "renderedPeerRoots": 1,
+      "anyVisiblePeer": true,
+      "localAck": true,
+      "position": [
+        10,
+        2,
+        8
+      ]
+    },
+    {
+      "point": "second-snapshot-in-flight",
+      "tMs": 1000,
+      "trueRemoteSampleAgeMs": 1000,
+      "peerCount": 1,
+      "clientPeerAgeMs": 1000,
+      "renderedPeerRoots": 1,
+      "anyVisiblePeer": true,
+      "localAck": true,
+      "position": [
+        10,
+        2,
+        8
+      ]
+    },
+    {
+      "point": "friend-expired",
+      "tMs": 5000,
+      "trueRemoteSampleAgeMs": 5000,
+      "peerCount": 0,
+      "clientPeerAgeMs": null,
+      "renderedPeerRoots": 0,
+      "anyVisiblePeer": false,
+      "localAck": false,
+      "position": null
+    },
+    {
+      "point": "before-delayed-delivery",
+      "tMs": 5899,
+      "trueRemoteSampleAgeMs": 5899,
+      "peerCount": 0,
+      "clientPeerAgeMs": null,
+      "renderedPeerRoots": 0,
+      "anyVisiblePeer": false,
+      "localAck": false,
+      "position": null
+    },
+    {
+      "point": "old-snapshot-delivered",
+      "tMs": 5900,
+      "trueRemoteSampleAgeMs": 5900,
+      "peerCount": 1,
+      "clientPeerAgeMs": 1000,
+      "renderedPeerRoots": 1,
+      "anyVisiblePeer": true,
+      "localAck": true,
+      "position": [
+        10,
+        2,
+        8
+      ]
+    },
+    {
+      "point": "local-ack-expires-by-send-time",
+      "tMs": 6000,
+      "trueRemoteSampleAgeMs": 6000,
+      "peerCount": 1,
+      "clientPeerAgeMs": 1100,
+      "renderedPeerRoots": 1,
+      "anyVisiblePeer": true,
+      "localAck": false,
+      "position": [
+        10,
+        2,
+        8
+      ]
+    },
+    {
+      "point": "old-marker-still-visible",
+      "tMs": 9899,
+      "trueRemoteSampleAgeMs": 9899,
+      "peerCount": 1,
+      "clientPeerAgeMs": 4999,
+      "renderedPeerRoots": 1,
+      "anyVisiblePeer": true,
+      "localAck": false,
+      "position": [
+        10,
+        2,
+        8
+      ]
+    },
+    {
+      "point": "revived-marker-expires",
+      "tMs": 9900,
+      "trueRemoteSampleAgeMs": 9900,
+      "peerCount": 0,
+      "clientPeerAgeMs": null,
+      "renderedPeerRoots": 0,
+      "anyVisiblePeer": false,
+      "localAck": false,
+      "position": null
+    }
+  ],
+  "errors": [],
+  "cleanup": "Peer layer removed and in-flight work cancelled"
+}

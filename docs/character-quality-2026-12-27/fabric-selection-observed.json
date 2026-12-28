@@ -1,0 +1,420 @@
+{
+  "blobs": {
+    "src/figure.js": "adcd340663f5f8f79f477ddfbc22a76b83f85140",
+    "src/human.js": "9a25293986752392133f3fc04bd517c398fd5d85",
+    "src/prints.js": "97936eae060094a28e482b8131623f67e804c4b0"
+  },
+  "scope": "native extracted DOM controls and show() in Chromium; material/apply and save calls instrumented, no GPU or storage",
+  "observed": [
+    {
+      "mode": "native",
+      "label": "Top",
+      "slot": "top",
+      "visibleAfterSelection": "Top",
+      "fabricAfterSelection": "cotton",
+      "fabricChanged": [
+        "top"
+      ],
+      "printOwners": [
+        "top"
+      ],
+      "afterPrintSelection": "Top",
+      "roughChanged": [
+        "top"
+      ],
+      "finalSaved": {
+        "top": {
+          "fabric": "satin",
+          "print": "shweshwe",
+          "rough": 0.12
+        },
+        "bottom": {
+          "fabric": "denim",
+          "rough": 0.8
+        },
+        "outer": {
+          "fabric": "wool",
+          "rough": 0.65
+        },
+        "suit": {
+          "fabric": "silk",
+          "rough": 0.3
+        },
+        "shoes": {
+          "fabric": "leather",
+          "rough": 0.48
+        }
+      },
+      "rebuilds": 3
+    },
+    {
+      "mode": "native",
+      "label": "Bottom",
+      "slot": "bottom",
+      "visibleAfterSelection": "Top",
+      "fabricAfterSelection": "cotton",
+      "fabricChanged": [
+        "top"
+      ],
+      "printOwners": [
+        "top"
+      ],
+      "afterPrintSelection": "Top",
+      "roughChanged": [
+        "top"
+      ],
+      "finalSaved": {
+        "top": {
+          "fabric": "satin",
+          "print": "shweshwe",
+          "rough": 0.12
+        },
+        "bottom": {
+          "fabric": "denim",
+          "rough": 0.8
+        },
+        "outer": {
+          "fabric": "wool",
+          "rough": 0.65
+        },
+        "suit": {
+          "fabric": "silk",
+          "rough": 0.3
+        },
+        "shoes": {
+          "fabric": "leather",
+          "rough": 0.48
+        }
+      },
+      "rebuilds": 3
+    },
+    {
+      "mode": "native",
+      "label": "Outerwear",
+      "slot": "outer",
+      "visibleAfterSelection": "Top",
+      "fabricAfterSelection": "cotton",
+      "fabricChanged": [
+        "top"
+      ],
+      "printOwners": [
+        "top"
+      ],
+      "afterPrintSelection": "Top",
+      "roughChanged": [
+        "top"
+      ],
+      "finalSaved": {
+        "top": {
+          "fabric": "satin",
+          "print": "shweshwe",
+          "rough": 0.12
+        },
+        "bottom": {
+          "fabric": "denim",
+          "rough": 0.8
+        },
+        "outer": {
+          "fabric": "wool",
+          "rough": 0.65
+        },
+        "suit": {
+          "fabric": "silk",
+          "rough": 0.3
+        },
+        "shoes": {
+          "fabric": "leather",
+          "rough": 0.48
+        }
+      },
+      "rebuilds": 3
+    },
+    {
+      "mode": "native",
+      "label": "Outfit",
+      "slot": "suit",
+      "visibleAfterSelection": "Top",
+      "fabricAfterSelection": "cotton",
+      "fabricChanged": [
+        "top"
+      ],
+      "printOwners": [
+        "top"
+      ],
+      "afterPrintSelection": "Top",
+      "roughChanged": [
+        "top"
+      ],
+      "finalSaved": {
+        "top": {
+          "fabric": "satin",
+          "print": "shweshwe",
+          "rough": 0.12
+        },
+        "bottom": {
+          "fabric": "denim",
+          "rough": 0.8
+        },
+        "outer": {
+          "fabric": "wool",
+          "rough": 0.65
+        },
+        "suit": {
+          "fabric": "silk",
+          "rough": 0.3
+        },
+        "shoes": {
+          "fabric": "leather",
+          "rough": 0.48
+        }
+      },
+      "rebuilds": 3
+    },
+    {
+      "mode": "native",
+      "label": "Shoes",
+      "slot": "shoes",
+      "visibleAfterSelection": "Top",
+      "fabricAfterSelection": "cotton",
+      "fabricChanged": [
+        "top"
+      ],
+      "printOwners": [
+        "top"
+      ],
+      "afterPrintSelection": "Top",
+      "roughChanged": [
+        "top"
+      ],
+      "finalSaved": {
+        "top": {
+          "fabric": "satin",
+          "print": "shweshwe",
+          "rough": 0.12
+        },
+        "bottom": {
+          "fabric": "denim",
+          "rough": 0.8
+        },
+        "outer": {
+          "fabric": "wool",
+          "rough": 0.65
+        },
+        "suit": {
+          "fabric": "silk",
+          "rough": 0.3
+        },
+        "shoes": {
+          "fabric": "leather",
+          "rough": 0.48
+        }
+      },
+      "rebuilds": 3
+    },
+    {
+      "mode": "persistent-selection-control",
+      "label": "Top",
+      "slot": "top",
+      "visibleAfterSelection": "Top",
+      "fabricAfterSelection": "cotton",
+      "fabricChanged": [
+        "top"
+      ],
+      "printOwners": [
+        "top"
+      ],
+      "afterPrintSelection": "Top",
+      "roughChanged": [
+        "top"
+      ],
+      "finalSaved": {
+        "top": {
+          "fabric": "satin",
+          "print": "shweshwe",
+          "rough": 0.12
+        },
+        "bottom": {
+          "fabric": "denim",
+          "rough": 0.8
+        },
+        "outer": {
+          "fabric": "wool",
+          "rough": 0.65
+        },
+        "suit": {
+          "fabric": "silk",
+          "rough": 0.3
+        },
+        "shoes": {
+          "fabric": "leather",
+          "rough": 0.48
+        }
+      },
+      "rebuilds": 3
+    },
+    {
+      "mode": "persistent-selection-control",
+      "label": "Bottom",
+      "slot": "bottom",
+      "visibleAfterSelection": "Bottom",
+      "fabricAfterSelection": "denim",
+      "fabricChanged": [
+        "bottom"
+      ],
+      "printOwners": [
+        "bottom"
+      ],
+      "afterPrintSelection": "Bottom",
+      "roughChanged": [
+        "bottom"
+      ],
+      "finalSaved": {
+        "top": {
+          "fabric": "cotton",
+          "rough": 0.7
+        },
+        "bottom": {
+          "fabric": "satin",
+          "print": "shweshwe",
+          "rough": 0.12
+        },
+        "outer": {
+          "fabric": "wool",
+          "rough": 0.65
+        },
+        "suit": {
+          "fabric": "silk",
+          "rough": 0.3
+        },
+        "shoes": {
+          "fabric": "leather",
+          "rough": 0.48
+        }
+      },
+      "rebuilds": 3
+    },
+    {
+      "mode": "persistent-selection-control",
+      "label": "Outerwear",
+      "slot": "outer",
+      "visibleAfterSelection": "Outerwear",
+      "fabricAfterSelection": "wool",
+      "fabricChanged": [
+        "outer"
+      ],
+      "printOwners": [
+        "outer"
+      ],
+      "afterPrintSelection": "Outerwear",
+      "roughChanged": [
+        "outer"
+      ],
+      "finalSaved": {
+        "top": {
+          "fabric": "cotton",
+          "rough": 0.7
+        },
+        "bottom": {
+          "fabric": "denim",
+          "rough": 0.8
+        },
+        "outer": {
+          "fabric": "satin",
+          "print": "shweshwe",
+          "rough": 0.12
+        },
+        "suit": {
+          "fabric": "silk",
+          "rough": 0.3
+        },
+        "shoes": {
+          "fabric": "leather",
+          "rough": 0.48
+        }
+      },
+      "rebuilds": 3
+    },
+    {
+      "mode": "persistent-selection-control",
+      "label": "Outfit",
+      "slot": "suit",
+      "visibleAfterSelection": "Outfit",
+      "fabricAfterSelection": "silk",
+      "fabricChanged": [
+        "suit"
+      ],
+      "printOwners": [
+        "suit"
+      ],
+      "afterPrintSelection": "Outfit",
+      "roughChanged": [
+        "suit"
+      ],
+      "finalSaved": {
+        "top": {
+          "fabric": "cotton",
+          "rough": 0.7
+        },
+        "bottom": {
+          "fabric": "denim",
+          "rough": 0.8
+        },
+        "outer": {
+          "fabric": "wool",
+          "rough": 0.65
+        },
+        "suit": {
+          "fabric": "satin",
+          "print": "shweshwe",
+          "rough": 0.12
+        },
+        "shoes": {
+          "fabric": "leather",
+          "rough": 0.48
+        }
+      },
+      "rebuilds": 3
+    },
+    {
+      "mode": "persistent-selection-control",
+      "label": "Shoes",
+      "slot": "shoes",
+      "visibleAfterSelection": "Shoes",
+      "fabricAfterSelection": "leather",
+      "fabricChanged": [
+        "shoes"
+      ],
+      "printOwners": [
+        "shoes"
+      ],
+      "afterPrintSelection": "Shoes",
+      "roughChanged": [
+        "shoes"
+      ],
+      "finalSaved": {
+        "top": {
+          "fabric": "cotton",
+          "rough": 0.7
+        },
+        "bottom": {
+          "fabric": "denim",
+          "rough": 0.8
+        },
+        "outer": {
+          "fabric": "wool",
+          "rough": 0.65
+        },
+        "suit": {
+          "fabric": "silk",
+          "rough": 0.3
+        },
+        "shoes": {
+          "fabric": "satin",
+          "print": "shweshwe",
+          "rough": 0.12
+        }
+      },
+      "rebuilds": 3
+    }
+  ]
+}

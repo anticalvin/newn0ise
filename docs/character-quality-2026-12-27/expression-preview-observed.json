@@ -1,0 +1,4877 @@
+{
+  "sources": {
+    "src/human.js": "9a25293986752392133f3fc04bd517c398fd5d85",
+    "src/figure.js": "adcd340663f5f8f79f477ddfbc22a76b83f85140",
+    "src/hx/creator-preview.js": "40e6a1bc177c2498fc5e7642ff160a79d8433c3a",
+    "src/hx/face.js": "384d1a1ba3ffa214a40c2b2f132918114cbea878",
+    "src/hx/gaze.js": "377323cff50f797daed6a6d0bde2d394aaf72468",
+    "src/hx/living.js": "0e3b8672a4be057e7401e341d29dd2302e390b4e",
+    "src/hx/physiology.js": "48e7f70a84c79c0e303b2b5cb452c28b5917407a",
+    "src/hx/riglogic-face.js": "b9b253ad4e1a054647c11aee9961ffec67080ce1"
+  },
+  "manifest": "a1471f65f12ee7aafa15523e3439a045523ee372",
+  "packed": "c68deb961132cb4aefaf6d63aa2cafee730cba4e",
+  "blobs": {
+    "t/expression~units~caucasian~eye-left-closure.bin": "551688a4f17979da83c2199df18df249fc0adc4b",
+    "t/expression~units~caucasian~eye-left-opened-up.bin": "a353aa6be02c8348e7cb26444c5eb6ce8e9b59ea",
+    "t/expression~units~caucasian~eye-right-closure.bin": "1c018bdb330d0ce45c4c402c3e23d3c67121b019",
+    "t/expression~units~caucasian~eye-right-opened-up.bin": "400959758003a603529c82f7c73107255f00e355",
+    "t/expression~units~caucasian~eyebrows-left-down.bin": "8b13b3cb8c410335d8216b5294b769aab54a7508",
+    "t/expression~units~caucasian~eyebrows-left-inner-up.bin": "b66d10a4451180b8197ee73c4b588f6f17e61760",
+    "t/expression~units~caucasian~eyebrows-left-up.bin": "fd9e09695bd9a623008adab097030782e8bf46d4",
+    "t/expression~units~caucasian~eyebrows-right-down.bin": "0c934f3cfa36b9c28a3672f476d3ae4fe36b7e82",
+    "t/expression~units~caucasian~eyebrows-right-inner-up.bin": "2dcd46244fe82e8d997c6aee09d58c8c2c7a7e01",
+    "t/expression~units~caucasian~eyebrows-right-up.bin": "b9f0177d80d41c825038db239139367b0a2a5269",
+    "t/expression~units~caucasian~mouth-corner-puller.bin": "b7dbeb432a6ce5b66f539b0acb6a80661c984ac7",
+    "t/expression~units~caucasian~mouth-depression.bin": "f5ec77b6b9372941e6ff9ccd87949392082affd8",
+    "t/expression~units~caucasian~mouth-elevation.bin": "03e1ebb461cebe16030666a1f460ebf422e84eff",
+    "t/expression~units~caucasian~mouth-open.bin": "1cf35282b9f7a923dd6ce02fcb0ebfd0090a11c9",
+    "t/expression~units~caucasian~mouth-pursing.bin": "0b7a060103de9546b5aae67b14824d1123729c92",
+    "t/expression~units~caucasian~nose-compression.bin": "c5374ea546691ba5e52e0af8ca8210b784ee40c1",
+    "t/macrodetails~african-female-old.bin": "ccd3128e4455f567cb705a382d612e3388612cda",
+    "t/macrodetails~african-female-young.bin": "10c4435ccb3b0d08ecd272a6b7ccd0c0412e775f",
+    "t/macrodetails~african-male-old.bin": "31b3a2c8e965be8046928cc35d06e1221095adbf",
+    "t/macrodetails~african-male-young.bin": "2326d98b7aadc153fcc8ea2425cc960355fb551f",
+    "t/macrodetails~asian-female-old.bin": "5304ac424c4c34dcbe6ba2bcc41bf40f7fb643bd",
+    "t/macrodetails~asian-female-young.bin": "72d9bba82e95044fef50d32f5aa550df576e8f4e",
+    "t/macrodetails~asian-male-old.bin": "be62cc91c43b41d58735e64371cd7a8cfeb91ae4",
+    "t/macrodetails~asian-male-young.bin": "aa187d653186d70f238d92ee8aa0f07581b1a59a",
+    "t/macrodetails~caucasian-female-old.bin": "026d13560af438dd19db499b7a1cbb0210fd652c",
+    "t/macrodetails~caucasian-female-young.bin": "c73132b5c9f517dfab686e5d2cc6dc78f046c008",
+    "t/macrodetails~caucasian-male-old.bin": "5b040172c0bf30443cab1def5e38d42d6f904870",
+    "t/macrodetails~caucasian-male-young.bin": "a4c09feea813b72251d1ffb9dd1a3a0ad41d620b",
+    "t/pelvis~bulge-incr.bin": "500203c1ff283f3c993ad7adf89e67d889ac0a3b"
+  },
+  "rows": [
+    {
+      "id": "male-25",
+      "expressions": {
+        "Neutral": {
+          "author": {
+            "saved": {},
+            "influences": {},
+            "crease": [
+              0,
+              0,
+              0,
+              0
+            ]
+          },
+          "authorDisplacement": {
+            "maxMm": 0,
+            "rmsMm": 0,
+            "over1mm": 0,
+            "n": 14517
+          },
+          "living": {
+            "saved": {},
+            "influences": {
+              "eye-left-closure": 0.08,
+              "eye-right-closure": 0.08
+            },
+            "crease": [
+              0,
+              0,
+              0,
+              0
+            ]
+          },
+          "firstDifference": {
+            "maxMm": 0.816,
+            "rmsMm": 0.037,
+            "over1mm": 0,
+            "n": 14517
+          },
+          "firstVsNeutral": {
+            "maxMm": 0.816,
+            "rmsMm": 0.037,
+            "over1mm": 0,
+            "n": 14517
+          },
+          "composed": {
+            "saved": {
+              "eye-left-closure": 0.08,
+              "eye-right-closure": 0.08
+            },
+            "influences": {
+              "eye-left-closure": 0.08,
+              "eye-right-closure": 0.08
+            },
+            "crease": [
+              0,
+              0,
+              0,
+              0
+            ]
+          },
+          "composedDifference": {
+            "maxMm": 0.816,
+            "rmsMm": 0.037,
+            "over1mm": 0,
+            "n": 14517
+          },
+          "reselect": {
+            "saved": {},
+            "influences": {},
+            "crease": [
+              0,
+              0,
+              0,
+              0
+            ]
+          },
+          "nextLiving": {
+            "saved": {},
+            "influences": {
+              "eye-left-closure": 0.08,
+              "eye-right-closure": 0.08
+            },
+            "crease": [
+              0,
+              0,
+              0,
+              0
+            ]
+          },
+          "still": {
+            "saved": {},
+            "influences": {},
+            "crease": [
+              0,
+              0,
+              0,
+              0
+            ]
+          },
+          "stillDifference": {
+            "maxMm": 0,
+            "rmsMm": 0,
+            "over1mm": 0,
+            "n": 14517
+          }
+        },
+        "Smile": {
+          "author": {
+            "saved": {
+              "mouth-corner-puller": 1,
+              "mouth-elevation": 0.4
+            },
+            "influences": {
+              "mouth-corner-puller": 1,
+              "mouth-elevation": 0.4
+            },
+            "crease": [
+              0,
+              0,
+              1,
+              0
+            ]
+          },
+          "authorDisplacement": {
+            "maxMm": 13.341,
+            "rmsMm": 5.167,
+            "over1mm": 628,
+            "n": 929
+          },
+          "living": {
+            "saved": {
+              "mouth-corner-puller": 1,
+              "mouth-elevation": 0.4
+            },
+            "influences": {
+              "eye-left-closure": 0.08,
+              "eye-right-closure": 0.08
+            },
+            "crease": [
+              0,
+              0,
+              0,
+              0
+            ]
+          },
+          "firstDifference": {
+            "maxMm": 13.341,
+            "rmsMm": 5.167,
+            "over1mm": 628,
+            "n": 929
+          },
+          "firstVsNeutral": {
+            "maxMm": 0,
+            "rmsMm": 0,
+            "over1mm": 0,
+            "n": 929
+          },
+          "composed": {
+            "saved": {
+              "eye-left-closure": 0.08,
+              "eye-right-closure": 0.08,
+              "mouth-corner-puller": 1,
+              "mouth-elevation": 0.4
+            },
+            "influences": {
+              "eye-left-closure": 0.08,
+              "eye-right-closure": 0.08,
+              "mouth-corner-puller": 1,
+              "mouth-elevation": 0.4
+            },
+            "crease": [
+              0,
+              0,
+              1,
+              0
+            ]
+          },
+          "composedDifference": {
+            "maxMm": 0,
+            "rmsMm": 0,
+            "over1mm": 0,
+            "n": 929
+          },
+          "reselect": {
+            "saved": {
+              "mouth-corner-puller": 1,
+              "mouth-elevation": 0.4
+            },
+            "influences": {
+              "mouth-corner-puller": 1,
+              "mouth-elevation": 0.4
+            },
+            "crease": [
+              0,
+              0,
+              1,
+              0
+            ]
+          },
+          "nextLiving": {
+            "saved": {
+              "mouth-corner-puller": 1,
+              "mouth-elevation": 0.4
+            },
+            "influences": {
+              "eye-left-closure": 0.08,
+              "eye-right-closure": 0.08
+            },
+            "crease": [
+              0,
+              0,
+              0,
+              0
+            ]
+          },
+          "still": {
+            "saved": {
+              "mouth-corner-puller": 1,
+              "mouth-elevation": 0.4
+            },
+            "influences": {
+              "mouth-corner-puller": 1,
+              "mouth-elevation": 0.4
+            },
+            "crease": [
+              0,
+              0,
+              1,
+              0
+            ]
+          },
+          "stillDifference": {
+            "maxMm": 0,
+            "rmsMm": 0,
+            "over1mm": 0,
+            "n": 929
+          }
+        },
+        "Frown": {
+          "author": {
+            "saved": {
+              "mouth-depression": 0.8,
+              "eyebrows-left-down": 0.7,
+              "eyebrows-right-down": 0.7
+            },
+            "influences": {
+              "eyebrows-left-down": 0.7,
+              "eyebrows-right-down": 0.7,
+              "mouth-depression": 0.8
+            },
+            "crease": [
+              0,
+              0.7,
+              0,
+              0
+            ]
+          },
+          "authorDisplacement": {
+            "maxMm": 6.763,
+            "rmsMm": 2.291,
+            "over1mm": 470,
+            "n": 739
+          },
+          "living": {
+            "saved": {
+              "mouth-depression": 0.8,
+              "eyebrows-left-down": 0.7,
+              "eyebrows-right-down": 0.7
+            },
+            "influences": {
+              "eye-left-closure": 0.08,
+              "eye-right-closure": 0.08
+            },
+            "crease": [
+              0,
+              0,
+              0,
+              0
+            ]
+          },
+          "firstDifference": {
+            "maxMm": 6.763,
+            "rmsMm": 2.291,
+            "over1mm": 470,
+            "n": 739
+          },
+          "firstVsNeutral": {
+            "maxMm": 0.365,
+            "rmsMm": 0.023,
+            "over1mm": 0,
+            "n": 739
+          },
+          "composed": {
+            "saved": {
+              "eye-left-closure": 0.08,
+              "eye-right-closure": 0.08,
+              "mouth-depression": 0.8,
+              "eyebrows-left-down": 0.7,
+              "eyebrows-right-down": 0.7
+            },
+            "influences": {
+              "eye-left-closure": 0.08,
+              "eye-right-closure": 0.08,
+              "eyebrows-left-down": 0.7,
+              "eyebrows-right-down": 0.7,
+              "mouth-depression": 0.8
+            },
+            "crease": [
+              0,
+              0.7,
+              0,
+              0
+            ]
+          },
+          "composedDifference": {
+            "maxMm": 0.365,
+            "rmsMm": 0.023,
+            "over1mm": 0,
+            "n": 739
+          },
+          "reselect": {
+            "saved": {
+              "mouth-depression": 0.8,
+              "eyebrows-left-down": 0.7,
+              "eyebrows-right-down": 0.7
+            },
+            "influences": {
+              "eyebrows-left-down": 0.7,
+              "eyebrows-right-down": 0.7,
+              "mouth-depression": 0.8
+            },
+            "crease": [
+              0,
+              0.7,
+              0,
+              0
+            ]
+          },
+          "nextLiving": {
+            "saved": {
+              "mouth-depression": 0.8,
+              "eyebrows-left-down": 0.7,
+              "eyebrows-right-down": 0.7
+            },
+            "influences": {
+              "eye-left-closure": 0.08,
+              "eye-right-closure": 0.08
+            },
+            "crease": [
+              0,
+              0,
+              0,
+              0
+            ]
+          },
+          "still": {
+            "saved": {
+              "mouth-depression": 0.8,
+              "eyebrows-left-down": 0.7,
+              "eyebrows-right-down": 0.7
+            },
+            "influences": {
+              "eyebrows-left-down": 0.7,
+              "eyebrows-right-down": 0.7,
+              "mouth-depression": 0.8
+            },
+            "crease": [
+              0,
+              0.7,
+              0,
+              0
+            ]
+          },
+          "stillDifference": {
+            "maxMm": 0,
+            "rmsMm": 0,
+            "over1mm": 0,
+            "n": 739
+          }
+        },
+        "Surprise": {
+          "author": {
+            "saved": {
+              "eyebrows-left-up": 1,
+              "eyebrows-right-up": 1,
+              "mouth-open": 0.8,
+              "eye-left-opened-up": 0.8,
+              "eye-right-opened-up": 0.8
+            },
+            "influences": {
+              "eyebrows-left-up": 1,
+              "eyebrows-right-up": 1,
+              "mouth-open": 0.8,
+              "eye-left-opened-up": 0.8,
+              "eye-right-opened-up": 0.8
+            },
+            "crease": [
+              0.9,
+              0,
+              0,
+              0
+            ]
+          },
+          "authorDisplacement": {
+            "maxMm": 31.087,
+            "rmsMm": 12.886,
+            "over1mm": 1200,
+            "n": 1553
+          },
+          "living": {
+            "saved": {
+              "eyebrows-left-up": 1,
+              "eyebrows-right-up": 1,
+              "mouth-open": 0.8,
+              "eye-left-opened-up": 0.8,
+              "eye-right-opened-up": 0.8
+            },
+            "influences": {
+              "eye-left-closure": 0.08,
+              "eye-right-closure": 0.08
+            },
+            "crease": [
+              0,
+              0,
+              0,
+              0
+            ]
+          },
+          "firstDifference": {
+            "maxMm": 31.087,
+            "rmsMm": 12.891,
+            "over1mm": 1208,
+            "n": 1553
+          },
+          "firstVsNeutral": {
+            "maxMm": 0.816,
+            "rmsMm": 0.114,
+            "over1mm": 0,
+            "n": 1553
+          },
+          "composed": {
+            "saved": {
+              "eye-left-closure": 0.08,
+              "eye-right-closure": 0.08,
+              "eyebrows-left-up": 1,
+              "eyebrows-right-up": 1,
+              "mouth-open": 0.8,
+              "eye-left-opened-up": 0.8,
+              "eye-right-opened-up": 0.8
+            },
+            "influences": {
+              "eye-left-closure": 0.08,
+              "eye-right-closure": 0.08,
+              "eyebrows-left-up": 1,
+              "eyebrows-right-up": 1,
+              "mouth-open": 0.8,
+              "eye-left-opened-up": 0.8,
+              "eye-right-opened-up": 0.8
+            },
+            "crease": [
+              0.9,
+              0,
+              0,
+              0
+            ]
+          },
+          "composedDifference": {
+            "maxMm": 0.816,
+            "rmsMm": 0.114,
+            "over1mm": 0,
+            "n": 1553
+          },
+          "reselect": {
+            "saved": {
+              "eyebrows-left-up": 1,
+              "eyebrows-right-up": 1,
+              "mouth-open": 0.8,
+              "eye-left-opened-up": 0.8,
+              "eye-right-opened-up": 0.8
+            },
+            "influences": {
+              "eyebrows-left-up": 1,
+              "eyebrows-right-up": 1,
+              "mouth-open": 0.8,
+              "eye-left-opened-up": 0.8,
+              "eye-right-opened-up": 0.8
+            },
+            "crease": [
+              0.9,
+              0,
+              0,
+              0
+            ]
+          },
+          "nextLiving": {
+            "saved": {
+              "eyebrows-left-up": 1,
+              "eyebrows-right-up": 1,
+              "mouth-open": 0.8,
+              "eye-left-opened-up": 0.8,
+              "eye-right-opened-up": 0.8
+            },
+            "influences": {
+              "eye-left-closure": 0.08,
+              "eye-right-closure": 0.08
+            },
+            "crease": [
+              0,
+              0,
+              0,
+              0
+            ]
+          },
+          "still": {
+            "saved": {
+              "eyebrows-left-up": 1,
+              "eyebrows-right-up": 1,
+              "mouth-open": 0.8,
+              "eye-left-opened-up": 0.8,
+              "eye-right-opened-up": 0.8
+            },
+            "influences": {
+              "eyebrows-left-up": 1,
+              "eyebrows-right-up": 1,
+              "mouth-open": 0.8,
+              "eye-left-opened-up": 0.8,
+              "eye-right-opened-up": 0.8
+            },
+            "crease": [
+              0.9,
+              0,
+              0,
+              0
+            ]
+          },
+          "stillDifference": {
+            "maxMm": 0,
+            "rmsMm": 0,
+            "over1mm": 0,
+            "n": 1553
+          }
+        },
+        "Kiss": {
+          "author": {
+            "saved": {
+              "mouth-pursing": 1
+            },
+            "influences": {
+              "mouth-pursing": 1
+            },
+            "crease": [
+              0,
+              0,
+              0,
+              0
+            ]
+          },
+          "authorDisplacement": {
+            "maxMm": 16.342,
+            "rmsMm": 8.562,
+            "over1mm": 716,
+            "n": 815
+          },
+          "living": {
+            "saved": {
+              "mouth-pursing": 1
+            },
+            "influences": {
+              "eye-left-closure": 0.08,
+              "eye-right-closure": 0.08
+            },
+            "crease": [
+              0,
+              0,
+              0,
+              0
+            ]
+          },
+          "firstDifference": {
+            "maxMm": 16.342,
+            "rmsMm": 8.562,
+            "over1mm": 716,
+            "n": 815
+          },
+          "firstVsNeutral": {
+            "maxMm": 0,
+            "rmsMm": 0,
+            "over1mm": 0,
+            "n": 815
+          },
+          "composed": {
+            "saved": {
+              "eye-left-closure": 0.08,
+              "eye-right-closure": 0.08,
+              "mouth-pursing": 1
+            },
+            "influences": {
+              "eye-left-closure": 0.08,
+              "eye-right-closure": 0.08,
+              "mouth-pursing": 1
+            },
+            "crease": [
+              0,
+              0,
+              0,
+              0
+            ]
+          },
+          "composedDifference": {
+            "maxMm": 0,
+            "rmsMm": 0,
+            "over1mm": 0,
+            "n": 815
+          },
+          "reselect": {
+            "saved": {
+              "mouth-pursing": 1
+            },
+            "influences": {
+              "mouth-pursing": 1
+            },
+            "crease": [
+              0,
+              0,
+              0,
+              0
+            ]
+          },
+          "nextLiving": {
+            "saved": {
+              "mouth-pursing": 1
+            },
+            "influences": {
+              "eye-left-closure": 0.08,
+              "eye-right-closure": 0.08
+            },
+            "crease": [
+              0,
+              0,
+              0,
+              0
+            ]
+          },
+          "still": {
+            "saved": {
+              "mouth-pursing": 1
+            },
+            "influences": {
+              "mouth-pursing": 1
+            },
+            "crease": [
+              0,
+              0,
+              0,
+              0
+            ]
+          },
+          "stillDifference": {
+            "maxMm": 0,
+            "rmsMm": 0,
+            "over1mm": 0,
+            "n": 815
+          }
+        },
+        "Smirk": {
+          "author": {
+            "saved": {
+              "mouth-corner-puller": 0,
+              "mouth-elevation": 0.6,
+              "eyebrows-left-up": 0.7
+            },
+            "influences": {
+              "eyebrows-left-up": 0.7,
+              "mouth-elevation": 0.6
+            },
+            "crease": [
+              0.315,
+              0,
+              0.36,
+              0
+            ]
+          },
+          "authorDisplacement": {
+            "maxMm": 4.757,
+            "rmsMm": 1.902,
+            "over1mm": 358,
+            "n": 667
+          },
+          "living": {
+            "saved": {
+              "mouth-corner-puller": 0,
+              "mouth-elevation": 0.6,
+              "eyebrows-left-up": 0.7
+            },
+            "influences": {
+              "eye-left-closure": 0.08,
+              "eye-right-closure": 0.08
+            },
+            "crease": [
+              0,
+              0,
+              0,
+              0
+            ]
+          },
+          "firstDifference": {
+            "maxMm": 4.757,
+            "rmsMm": 1.903,
+            "over1mm": 358,
+            "n": 667
+          },
+          "firstVsNeutral": {
+            "maxMm": 0.704,
+            "rmsMm": 0.046,
+            "over1mm": 0,
+            "n": 667
+          },
+          "composed": {
+            "saved": {
+              "eye-left-closure": 0.08,
+              "eye-right-closure": 0.08,
+              "mouth-corner-puller": 0,
+              "mouth-elevation": 0.6,
+              "eyebrows-left-up": 0.7
+            },
+            "influences": {
+              "eye-left-closure": 0.08,
+              "eye-right-closure": 0.08,
+              "eyebrows-left-up": 0.7,
+              "mouth-elevation": 0.6
+            },
+            "crease": [
+              0.315,
+              0,
+              0.36,
+              0
+            ]
+          },
+          "composedDifference": {
+            "maxMm": 0.704,
+            "rmsMm": 0.046,
+            "over1mm": 0,
+            "n": 667
+          },
+          "reselect": {
+            "saved": {
+              "mouth-corner-puller": 0,
+              "mouth-elevation": 0.6,
+              "eyebrows-left-up": 0.7
+            },
+            "influences": {
+              "eyebrows-left-up": 0.7,
+              "mouth-elevation": 0.6
+            },
+            "crease": [
+              0.315,
+              0,
+              0.36,
+              0
+            ]
+          },
+          "nextLiving": {
+            "saved": {
+              "mouth-corner-puller": 0,
+              "mouth-elevation": 0.6,
+              "eyebrows-left-up": 0.7
+            },
+            "influences": {
+              "eye-left-closure": 0.08,
+              "eye-right-closure": 0.08
+            },
+            "crease": [
+              0,
+              0,
+              0,
+              0
+            ]
+          },
+          "still": {
+            "saved": {
+              "mouth-corner-puller": 0,
+              "mouth-elevation": 0.6,
+              "eyebrows-left-up": 0.7
+            },
+            "influences": {
+              "eyebrows-left-up": 0.7,
+              "mouth-elevation": 0.6
+            },
+            "crease": [
+              0.315,
+              0,
+              0.36,
+              0
+            ]
+          },
+          "stillDifference": {
+            "maxMm": 0,
+            "rmsMm": 0,
+            "over1mm": 0,
+            "n": 667
+          }
+        }
+      }
+    },
+    {
+      "id": "male-45",
+      "expressions": {
+        "Neutral": {
+          "author": {
+            "saved": {},
+            "influences": {},
+            "crease": [
+              0,
+              0,
+              0,
+              0
+            ]
+          },
+          "authorDisplacement": {
+            "maxMm": 0,
+            "rmsMm": 0,
+            "over1mm": 0,
+            "n": 14517
+          },
+          "living": {
+            "saved": {},
+            "influences": {
+              "eye-left-closure": 0.08,
+              "eye-right-closure": 0.08
+            },
+            "crease": [
+              0,
+              0,
+              0,
+              0
+            ]
+          },
+          "firstDifference": {
+            "maxMm": 0.816,
+            "rmsMm": 0.037,
+            "over1mm": 0,
+            "n": 14517
+          },
+          "firstVsNeutral": {
+            "maxMm": 0.816,
+            "rmsMm": 0.037,
+            "over1mm": 0,
+            "n": 14517
+          },
+          "composed": {
+            "saved": {
+              "eye-left-closure": 0.08,
+              "eye-right-closure": 0.08
+            },
+            "influences": {
+              "eye-left-closure": 0.08,
+              "eye-right-closure": 0.08
+            },
+            "crease": [
+              0,
+              0,
+              0,
+              0
+            ]
+          },
+          "composedDifference": {
+            "maxMm": 0.816,
+            "rmsMm": 0.037,
+            "over1mm": 0,
+            "n": 14517
+          },
+          "reselect": {
+            "saved": {},
+            "influences": {},
+            "crease": [
+              0,
+              0,
+              0,
+              0
+            ]
+          },
+          "nextLiving": {
+            "saved": {},
+            "influences": {
+              "eye-left-closure": 0.08,
+              "eye-right-closure": 0.08
+            },
+            "crease": [
+              0,
+              0,
+              0,
+              0
+            ]
+          },
+          "still": {
+            "saved": {},
+            "influences": {},
+            "crease": [
+              0,
+              0,
+              0,
+              0
+            ]
+          },
+          "stillDifference": {
+            "maxMm": 0,
+            "rmsMm": 0,
+            "over1mm": 0,
+            "n": 14517
+          }
+        },
+        "Smile": {
+          "author": {
+            "saved": {
+              "mouth-corner-puller": 1,
+              "mouth-elevation": 0.4
+            },
+            "influences": {
+              "mouth-corner-puller": 1,
+              "mouth-elevation": 0.4
+            },
+            "crease": [
+              0,
+              0,
+              1,
+              0
+            ]
+          },
+          "authorDisplacement": {
+            "maxMm": 13.341,
+            "rmsMm": 5.167,
+            "over1mm": 628,
+            "n": 929
+          },
+          "living": {
+            "saved": {
+              "mouth-corner-puller": 1,
+              "mouth-elevation": 0.4
+            },
+            "influences": {
+              "eye-left-closure": 0.08,
+              "eye-right-closure": 0.08
+            },
+            "crease": [
+              0,
+              0,
+              0,
+              0
+            ]
+          },
+          "firstDifference": {
+            "maxMm": 13.341,
+            "rmsMm": 5.167,
+            "over1mm": 628,
+            "n": 929
+          },
+          "firstVsNeutral": {
+            "maxMm": 0,
+            "rmsMm": 0,
+            "over1mm": 0,
+            "n": 929
+          },
+          "composed": {
+            "saved": {
+              "eye-left-closure": 0.08,
+              "eye-right-closure": 0.08,
+              "mouth-corner-puller": 1,
+              "mouth-elevation": 0.4
+            },
+            "influences": {
+              "eye-left-closure": 0.08,
+              "eye-right-closure": 0.08,
+              "mouth-corner-puller": 1,
+              "mouth-elevation": 0.4
+            },
+            "crease": [
+              0,
+              0,
+              1,
+              0
+            ]
+          },
+          "composedDifference": {
+            "maxMm": 0,
+            "rmsMm": 0,
+            "over1mm": 0,
+            "n": 929
+          },
+          "reselect": {
+            "saved": {
+              "mouth-corner-puller": 1,
+              "mouth-elevation": 0.4
+            },
+            "influences": {
+              "mouth-corner-puller": 1,
+              "mouth-elevation": 0.4
+            },
+            "crease": [
+              0,
+              0,
+              1,
+              0
+            ]
+          },
+          "nextLiving": {
+            "saved": {
+              "mouth-corner-puller": 1,
+              "mouth-elevation": 0.4
+            },
+            "influences": {
+              "eye-left-closure": 0.08,
+              "eye-right-closure": 0.08
+            },
+            "crease": [
+              0,
+              0,
+              0,
+              0
+            ]
+          },
+          "still": {
+            "saved": {
+              "mouth-corner-puller": 1,
+              "mouth-elevation": 0.4
+            },
+            "influences": {
+              "mouth-corner-puller": 1,
+              "mouth-elevation": 0.4
+            },
+            "crease": [
+              0,
+              0,
+              1,
+              0
+            ]
+          },
+          "stillDifference": {
+            "maxMm": 0,
+            "rmsMm": 0,
+            "over1mm": 0,
+            "n": 929
+          }
+        },
+        "Frown": {
+          "author": {
+            "saved": {
+              "mouth-depression": 0.8,
+              "eyebrows-left-down": 0.7,
+              "eyebrows-right-down": 0.7
+            },
+            "influences": {
+              "eyebrows-left-down": 0.7,
+              "eyebrows-right-down": 0.7,
+              "mouth-depression": 0.8
+            },
+            "crease": [
+              0,
+              0.7,
+              0,
+              0
+            ]
+          },
+          "authorDisplacement": {
+            "maxMm": 6.763,
+            "rmsMm": 2.291,
+            "over1mm": 470,
+            "n": 739
+          },
+          "living": {
+            "saved": {
+              "mouth-depression": 0.8,
+              "eyebrows-left-down": 0.7,
+              "eyebrows-right-down": 0.7
+            },
+            "influences": {
+              "eye-left-closure": 0.08,
+              "eye-right-closure": 0.08
+            },
+            "crease": [
+              0,
+              0,
+              0,
+              0
+            ]
+          },
+          "firstDifference": {
+            "maxMm": 6.763,
+            "rmsMm": 2.291,
+            "over1mm": 470,
+            "n": 739
+          },
+          "firstVsNeutral": {
+            "maxMm": 0.365,
+            "rmsMm": 0.023,
+            "over1mm": 0,
+            "n": 739
+          },
+          "composed": {
+            "saved": {
+              "eye-left-closure": 0.08,
+              "eye-right-closure": 0.08,
+              "mouth-depression": 0.8,
+              "eyebrows-left-down": 0.7,
+              "eyebrows-right-down": 0.7
+            },
+            "influences": {
+              "eye-left-closure": 0.08,
+              "eye-right-closure": 0.08,
+              "eyebrows-left-down": 0.7,
+              "eyebrows-right-down": 0.7,
+              "mouth-depression": 0.8
+            },
+            "crease": [
+              0,
+              0.7,
+              0,
+              0
+            ]
+          },
+          "composedDifference": {
+            "maxMm": 0.365,
+            "rmsMm": 0.023,
+            "over1mm": 0,
+            "n": 739
+          },
+          "reselect": {
+            "saved": {
+              "mouth-depression": 0.8,
+              "eyebrows-left-down": 0.7,
+              "eyebrows-right-down": 0.7
+            },
+            "influences": {
+              "eyebrows-left-down": 0.7,
+              "eyebrows-right-down": 0.7,
+              "mouth-depression": 0.8
+            },
+            "crease": [
+              0,
+              0.7,
+              0,
+              0
+            ]
+          },
+          "nextLiving": {
+            "saved": {
+              "mouth-depression": 0.8,
+              "eyebrows-left-down": 0.7,
+              "eyebrows-right-down": 0.7
+            },
+            "influences": {
+              "eye-left-closure": 0.08,
+              "eye-right-closure": 0.08
+            },
+            "crease": [
+              0,
+              0,
+              0,
+              0
+            ]
+          },
+          "still": {
+            "saved": {
+              "mouth-depression": 0.8,
+              "eyebrows-left-down": 0.7,
+              "eyebrows-right-down": 0.7
+            },
+            "influences": {
+              "eyebrows-left-down": 0.7,
+              "eyebrows-right-down": 0.7,
+              "mouth-depression": 0.8
+            },
+            "crease": [
+              0,
+              0.7,
+              0,
+              0
+            ]
+          },
+          "stillDifference": {
+            "maxMm": 0,
+            "rmsMm": 0,
+            "over1mm": 0,
+            "n": 739
+          }
+        },
+        "Surprise": {
+          "author": {
+            "saved": {
+              "eyebrows-left-up": 1,
+              "eyebrows-right-up": 1,
+              "mouth-open": 0.8,
+              "eye-left-opened-up": 0.8,
+              "eye-right-opened-up": 0.8
+            },
+            "influences": {
+              "eyebrows-left-up": 1,
+              "eyebrows-right-up": 1,
+              "mouth-open": 0.8,
+              "eye-left-opened-up": 0.8,
+              "eye-right-opened-up": 0.8
+            },
+            "crease": [
+              0.9,
+              0,
+              0,
+              0
+            ]
+          },
+          "authorDisplacement": {
+            "maxMm": 31.087,
+            "rmsMm": 12.886,
+            "over1mm": 1200,
+            "n": 1553
+          },
+          "living": {
+            "saved": {
+              "eyebrows-left-up": 1,
+              "eyebrows-right-up": 1,
+              "mouth-open": 0.8,
+              "eye-left-opened-up": 0.8,
+              "eye-right-opened-up": 0.8
+            },
+            "influences": {
+              "eye-left-closure": 0.08,
+              "eye-right-closure": 0.08
+            },
+            "crease": [
+              0,
+              0,
+              0,
+              0
+            ]
+          },
+          "firstDifference": {
+            "maxMm": 31.087,
+            "rmsMm": 12.891,
+            "over1mm": 1208,
+            "n": 1553
+          },
+          "firstVsNeutral": {
+            "maxMm": 0.816,
+            "rmsMm": 0.114,
+            "over1mm": 0,
+            "n": 1553
+          },
+          "composed": {
+            "saved": {
+              "eye-left-closure": 0.08,
+              "eye-right-closure": 0.08,
+              "eyebrows-left-up": 1,
+              "eyebrows-right-up": 1,
+              "mouth-open": 0.8,
+              "eye-left-opened-up": 0.8,
+              "eye-right-opened-up": 0.8
+            },
+            "influences": {
+              "eye-left-closure": 0.08,
+              "eye-right-closure": 0.08,
+              "eyebrows-left-up": 1,
+              "eyebrows-right-up": 1,
+              "mouth-open": 0.8,
+              "eye-left-opened-up": 0.8,
+              "eye-right-opened-up": 0.8
+            },
+            "crease": [
+              0.9,
+              0,
+              0,
+              0
+            ]
+          },
+          "composedDifference": {
+            "maxMm": 0.816,
+            "rmsMm": 0.114,
+            "over1mm": 0,
+            "n": 1553
+          },
+          "reselect": {
+            "saved": {
+              "eyebrows-left-up": 1,
+              "eyebrows-right-up": 1,
+              "mouth-open": 0.8,
+              "eye-left-opened-up": 0.8,
+              "eye-right-opened-up": 0.8
+            },
+            "influences": {
+              "eyebrows-left-up": 1,
+              "eyebrows-right-up": 1,
+              "mouth-open": 0.8,
+              "eye-left-opened-up": 0.8,
+              "eye-right-opened-up": 0.8
+            },
+            "crease": [
+              0.9,
+              0,
+              0,
+              0
+            ]
+          },
+          "nextLiving": {
+            "saved": {
+              "eyebrows-left-up": 1,
+              "eyebrows-right-up": 1,
+              "mouth-open": 0.8,
+              "eye-left-opened-up": 0.8,
+              "eye-right-opened-up": 0.8
+            },
+            "influences": {
+              "eye-left-closure": 0.08,
+              "eye-right-closure": 0.08
+            },
+            "crease": [
+              0,
+              0,
+              0,
+              0
+            ]
+          },
+          "still": {
+            "saved": {
+              "eyebrows-left-up": 1,
+              "eyebrows-right-up": 1,
+              "mouth-open": 0.8,
+              "eye-left-opened-up": 0.8,
+              "eye-right-opened-up": 0.8
+            },
+            "influences": {
+              "eyebrows-left-up": 1,
+              "eyebrows-right-up": 1,
+              "mouth-open": 0.8,
+              "eye-left-opened-up": 0.8,
+              "eye-right-opened-up": 0.8
+            },
+            "crease": [
+              0.9,
+              0,
+              0,
+              0
+            ]
+          },
+          "stillDifference": {
+            "maxMm": 0,
+            "rmsMm": 0,
+            "over1mm": 0,
+            "n": 1553
+          }
+        },
+        "Kiss": {
+          "author": {
+            "saved": {
+              "mouth-pursing": 1
+            },
+            "influences": {
+              "mouth-pursing": 1
+            },
+            "crease": [
+              0,
+              0,
+              0,
+              0
+            ]
+          },
+          "authorDisplacement": {
+            "maxMm": 16.342,
+            "rmsMm": 8.562,
+            "over1mm": 716,
+            "n": 815
+          },
+          "living": {
+            "saved": {
+              "mouth-pursing": 1
+            },
+            "influences": {
+              "eye-left-closure": 0.08,
+              "eye-right-closure": 0.08
+            },
+            "crease": [
+              0,
+              0,
+              0,
+              0
+            ]
+          },
+          "firstDifference": {
+            "maxMm": 16.342,
+            "rmsMm": 8.562,
+            "over1mm": 716,
+            "n": 815
+          },
+          "firstVsNeutral": {
+            "maxMm": 0,
+            "rmsMm": 0,
+            "over1mm": 0,
+            "n": 815
+          },
+          "composed": {
+            "saved": {
+              "eye-left-closure": 0.08,
+              "eye-right-closure": 0.08,
+              "mouth-pursing": 1
+            },
+            "influences": {
+              "eye-left-closure": 0.08,
+              "eye-right-closure": 0.08,
+              "mouth-pursing": 1
+            },
+            "crease": [
+              0,
+              0,
+              0,
+              0
+            ]
+          },
+          "composedDifference": {
+            "maxMm": 0,
+            "rmsMm": 0,
+            "over1mm": 0,
+            "n": 815
+          },
+          "reselect": {
+            "saved": {
+              "mouth-pursing": 1
+            },
+            "influences": {
+              "mouth-pursing": 1
+            },
+            "crease": [
+              0,
+              0,
+              0,
+              0
+            ]
+          },
+          "nextLiving": {
+            "saved": {
+              "mouth-pursing": 1
+            },
+            "influences": {
+              "eye-left-closure": 0.08,
+              "eye-right-closure": 0.08
+            },
+            "crease": [
+              0,
+              0,
+              0,
+              0
+            ]
+          },
+          "still": {
+            "saved": {
+              "mouth-pursing": 1
+            },
+            "influences": {
+              "mouth-pursing": 1
+            },
+            "crease": [
+              0,
+              0,
+              0,
+              0
+            ]
+          },
+          "stillDifference": {
+            "maxMm": 0,
+            "rmsMm": 0,
+            "over1mm": 0,
+            "n": 815
+          }
+        },
+        "Smirk": {
+          "author": {
+            "saved": {
+              "mouth-corner-puller": 0,
+              "mouth-elevation": 0.6,
+              "eyebrows-left-up": 0.7
+            },
+            "influences": {
+              "eyebrows-left-up": 0.7,
+              "mouth-elevation": 0.6
+            },
+            "crease": [
+              0.315,
+              0,
+              0.36,
+              0
+            ]
+          },
+          "authorDisplacement": {
+            "maxMm": 4.757,
+            "rmsMm": 1.902,
+            "over1mm": 358,
+            "n": 667
+          },
+          "living": {
+            "saved": {
+              "mouth-corner-puller": 0,
+              "mouth-elevation": 0.6,
+              "eyebrows-left-up": 0.7
+            },
+            "influences": {
+              "eye-left-closure": 0.08,
+              "eye-right-closure": 0.08
+            },
+            "crease": [
+              0,
+              0,
+              0,
+              0
+            ]
+          },
+          "firstDifference": {
+            "maxMm": 4.757,
+            "rmsMm": 1.903,
+            "over1mm": 358,
+            "n": 667
+          },
+          "firstVsNeutral": {
+            "maxMm": 0.704,
+            "rmsMm": 0.046,
+            "over1mm": 0,
+            "n": 667
+          },
+          "composed": {
+            "saved": {
+              "eye-left-closure": 0.08,
+              "eye-right-closure": 0.08,
+              "mouth-corner-puller": 0,
+              "mouth-elevation": 0.6,
+              "eyebrows-left-up": 0.7
+            },
+            "influences": {
+              "eye-left-closure": 0.08,
+              "eye-right-closure": 0.08,
+              "eyebrows-left-up": 0.7,
+              "mouth-elevation": 0.6
+            },
+            "crease": [
+              0.315,
+              0,
+              0.36,
+              0
+            ]
+          },
+          "composedDifference": {
+            "maxMm": 0.704,
+            "rmsMm": 0.046,
+            "over1mm": 0,
+            "n": 667
+          },
+          "reselect": {
+            "saved": {
+              "mouth-corner-puller": 0,
+              "mouth-elevation": 0.6,
+              "eyebrows-left-up": 0.7
+            },
+            "influences": {
+              "eyebrows-left-up": 0.7,
+              "mouth-elevation": 0.6
+            },
+            "crease": [
+              0.315,
+              0,
+              0.36,
+              0
+            ]
+          },
+          "nextLiving": {
+            "saved": {
+              "mouth-corner-puller": 0,
+              "mouth-elevation": 0.6,
+              "eyebrows-left-up": 0.7
+            },
+            "influences": {
+              "eye-left-closure": 0.08,
+              "eye-right-closure": 0.08
+            },
+            "crease": [
+              0,
+              0,
+              0,
+              0
+            ]
+          },
+          "still": {
+            "saved": {
+              "mouth-corner-puller": 0,
+              "mouth-elevation": 0.6,
+              "eyebrows-left-up": 0.7
+            },
+            "influences": {
+              "eyebrows-left-up": 0.7,
+              "mouth-elevation": 0.6
+            },
+            "crease": [
+              0.315,
+              0,
+              0.36,
+              0
+            ]
+          },
+          "stillDifference": {
+            "maxMm": 0,
+            "rmsMm": 0,
+            "over1mm": 0,
+            "n": 667
+          }
+        }
+      }
+    },
+    {
+      "id": "male-65",
+      "expressions": {
+        "Neutral": {
+          "author": {
+            "saved": {},
+            "influences": {},
+            "crease": [
+              0,
+              0,
+              0,
+              0
+            ]
+          },
+          "authorDisplacement": {
+            "maxMm": 0,
+            "rmsMm": 0,
+            "over1mm": 0,
+            "n": 14517
+          },
+          "living": {
+            "saved": {},
+            "influences": {
+              "eye-left-closure": 0.08,
+              "eye-right-closure": 0.08
+            },
+            "crease": [
+              0,
+              0,
+              0,
+              0
+            ]
+          },
+          "firstDifference": {
+            "maxMm": 0.816,
+            "rmsMm": 0.037,
+            "over1mm": 0,
+            "n": 14517
+          },
+          "firstVsNeutral": {
+            "maxMm": 0.816,
+            "rmsMm": 0.037,
+            "over1mm": 0,
+            "n": 14517
+          },
+          "composed": {
+            "saved": {
+              "eye-left-closure": 0.08,
+              "eye-right-closure": 0.08
+            },
+            "influences": {
+              "eye-left-closure": 0.08,
+              "eye-right-closure": 0.08
+            },
+            "crease": [
+              0,
+              0,
+              0,
+              0
+            ]
+          },
+          "composedDifference": {
+            "maxMm": 0.816,
+            "rmsMm": 0.037,
+            "over1mm": 0,
+            "n": 14517
+          },
+          "reselect": {
+            "saved": {},
+            "influences": {},
+            "crease": [
+              0,
+              0,
+              0,
+              0
+            ]
+          },
+          "nextLiving": {
+            "saved": {},
+            "influences": {
+              "eye-left-closure": 0.08,
+              "eye-right-closure": 0.08
+            },
+            "crease": [
+              0,
+              0,
+              0,
+              0
+            ]
+          },
+          "still": {
+            "saved": {},
+            "influences": {},
+            "crease": [
+              0,
+              0,
+              0,
+              0
+            ]
+          },
+          "stillDifference": {
+            "maxMm": 0,
+            "rmsMm": 0,
+            "over1mm": 0,
+            "n": 14517
+          }
+        },
+        "Smile": {
+          "author": {
+            "saved": {
+              "mouth-corner-puller": 1,
+              "mouth-elevation": 0.4
+            },
+            "influences": {
+              "mouth-corner-puller": 1,
+              "mouth-elevation": 0.4
+            },
+            "crease": [
+              0,
+              0,
+              1,
+              0
+            ]
+          },
+          "authorDisplacement": {
+            "maxMm": 13.341,
+            "rmsMm": 5.167,
+            "over1mm": 628,
+            "n": 929
+          },
+          "living": {
+            "saved": {
+              "mouth-corner-puller": 1,
+              "mouth-elevation": 0.4
+            },
+            "influences": {
+              "eye-left-closure": 0.08,
+              "eye-right-closure": 0.08
+            },
+            "crease": [
+              0,
+              0,
+              0,
+              0
+            ]
+          },
+          "firstDifference": {
+            "maxMm": 13.341,
+            "rmsMm": 5.167,
+            "over1mm": 628,
+            "n": 929
+          },
+          "firstVsNeutral": {
+            "maxMm": 0,
+            "rmsMm": 0,
+            "over1mm": 0,
+            "n": 929
+          },
+          "composed": {
+            "saved": {
+              "eye-left-closure": 0.08,
+              "eye-right-closure": 0.08,
+              "mouth-corner-puller": 1,
+              "mouth-elevation": 0.4
+            },
+            "influences": {
+              "eye-left-closure": 0.08,
+              "eye-right-closure": 0.08,
+              "mouth-corner-puller": 1,
+              "mouth-elevation": 0.4
+            },
+            "crease": [
+              0,
+              0,
+              1,
+              0
+            ]
+          },
+          "composedDifference": {
+            "maxMm": 0,
+            "rmsMm": 0,
+            "over1mm": 0,
+            "n": 929
+          },
+          "reselect": {
+            "saved": {
+              "mouth-corner-puller": 1,
+              "mouth-elevation": 0.4
+            },
+            "influences": {
+              "mouth-corner-puller": 1,
+              "mouth-elevation": 0.4
+            },
+            "crease": [
+              0,
+              0,
+              1,
+              0
+            ]
+          },
+          "nextLiving": {
+            "saved": {
+              "mouth-corner-puller": 1,
+              "mouth-elevation": 0.4
+            },
+            "influences": {
+              "eye-left-closure": 0.08,
+              "eye-right-closure": 0.08
+            },
+            "crease": [
+              0,
+              0,
+              0,
+              0
+            ]
+          },
+          "still": {
+            "saved": {
+              "mouth-corner-puller": 1,
+              "mouth-elevation": 0.4
+            },
+            "influences": {
+              "mouth-corner-puller": 1,
+              "mouth-elevation": 0.4
+            },
+            "crease": [
+              0,
+              0,
+              1,
+              0
+            ]
+          },
+          "stillDifference": {
+            "maxMm": 0,
+            "rmsMm": 0,
+            "over1mm": 0,
+            "n": 929
+          }
+        },
+        "Frown": {
+          "author": {
+            "saved": {
+              "mouth-depression": 0.8,
+              "eyebrows-left-down": 0.7,
+              "eyebrows-right-down": 0.7
+            },
+            "influences": {
+              "eyebrows-left-down": 0.7,
+              "eyebrows-right-down": 0.7,
+              "mouth-depression": 0.8
+            },
+            "crease": [
+              0,
+              0.7,
+              0,
+              0
+            ]
+          },
+          "authorDisplacement": {
+            "maxMm": 6.763,
+            "rmsMm": 2.291,
+            "over1mm": 470,
+            "n": 739
+          },
+          "living": {
+            "saved": {
+              "mouth-depression": 0.8,
+              "eyebrows-left-down": 0.7,
+              "eyebrows-right-down": 0.7
+            },
+            "influences": {
+              "eye-left-closure": 0.08,
+              "eye-right-closure": 0.08
+            },
+            "crease": [
+              0,
+              0,
+              0,
+              0
+            ]
+          },
+          "firstDifference": {
+            "maxMm": 6.763,
+            "rmsMm": 2.291,
+            "over1mm": 470,
+            "n": 739
+          },
+          "firstVsNeutral": {
+            "maxMm": 0.365,
+            "rmsMm": 0.023,
+            "over1mm": 0,
+            "n": 739
+          },
+          "composed": {
+            "saved": {
+              "eye-left-closure": 0.08,
+              "eye-right-closure": 0.08,
+              "mouth-depression": 0.8,
+              "eyebrows-left-down": 0.7,
+              "eyebrows-right-down": 0.7
+            },
+            "influences": {
+              "eye-left-closure": 0.08,
+              "eye-right-closure": 0.08,
+              "eyebrows-left-down": 0.7,
+              "eyebrows-right-down": 0.7,
+              "mouth-depression": 0.8
+            },
+            "crease": [
+              0,
+              0.7,
+              0,
+              0
+            ]
+          },
+          "composedDifference": {
+            "maxMm": 0.365,
+            "rmsMm": 0.023,
+            "over1mm": 0,
+            "n": 739
+          },
+          "reselect": {
+            "saved": {
+              "mouth-depression": 0.8,
+              "eyebrows-left-down": 0.7,
+              "eyebrows-right-down": 0.7
+            },
+            "influences": {
+              "eyebrows-left-down": 0.7,
+              "eyebrows-right-down": 0.7,
+              "mouth-depression": 0.8
+            },
+            "crease": [
+              0,
+              0.7,
+              0,
+              0
+            ]
+          },
+          "nextLiving": {
+            "saved": {
+              "mouth-depression": 0.8,
+              "eyebrows-left-down": 0.7,
+              "eyebrows-right-down": 0.7
+            },
+            "influences": {
+              "eye-left-closure": 0.08,
+              "eye-right-closure": 0.08
+            },
+            "crease": [
+              0,
+              0,
+              0,
+              0
+            ]
+          },
+          "still": {
+            "saved": {
+              "mouth-depression": 0.8,
+              "eyebrows-left-down": 0.7,
+              "eyebrows-right-down": 0.7
+            },
+            "influences": {
+              "eyebrows-left-down": 0.7,
+              "eyebrows-right-down": 0.7,
+              "mouth-depression": 0.8
+            },
+            "crease": [
+              0,
+              0.7,
+              0,
+              0
+            ]
+          },
+          "stillDifference": {
+            "maxMm": 0,
+            "rmsMm": 0,
+            "over1mm": 0,
+            "n": 739
+          }
+        },
+        "Surprise": {
+          "author": {
+            "saved": {
+              "eyebrows-left-up": 1,
+              "eyebrows-right-up": 1,
+              "mouth-open": 0.8,
+              "eye-left-opened-up": 0.8,
+              "eye-right-opened-up": 0.8
+            },
+            "influences": {
+              "eyebrows-left-up": 1,
+              "eyebrows-right-up": 1,
+              "mouth-open": 0.8,
+              "eye-left-opened-up": 0.8,
+              "eye-right-opened-up": 0.8
+            },
+            "crease": [
+              0.9,
+              0,
+              0,
+              0
+            ]
+          },
+          "authorDisplacement": {
+            "maxMm": 31.087,
+            "rmsMm": 12.886,
+            "over1mm": 1200,
+            "n": 1553
+          },
+          "living": {
+            "saved": {
+              "eyebrows-left-up": 1,
+              "eyebrows-right-up": 1,
+              "mouth-open": 0.8,
+              "eye-left-opened-up": 0.8,
+              "eye-right-opened-up": 0.8
+            },
+            "influences": {
+              "eye-left-closure": 0.08,
+              "eye-right-closure": 0.08
+            },
+            "crease": [
+              0,
+              0,
+              0,
+              0
+            ]
+          },
+          "firstDifference": {
+            "maxMm": 31.087,
+            "rmsMm": 12.891,
+            "over1mm": 1208,
+            "n": 1553
+          },
+          "firstVsNeutral": {
+            "maxMm": 0.816,
+            "rmsMm": 0.114,
+            "over1mm": 0,
+            "n": 1553
+          },
+          "composed": {
+            "saved": {
+              "eye-left-closure": 0.08,
+              "eye-right-closure": 0.08,
+              "eyebrows-left-up": 1,
+              "eyebrows-right-up": 1,
+              "mouth-open": 0.8,
+              "eye-left-opened-up": 0.8,
+              "eye-right-opened-up": 0.8
+            },
+            "influences": {
+              "eye-left-closure": 0.08,
+              "eye-right-closure": 0.08,
+              "eyebrows-left-up": 1,
+              "eyebrows-right-up": 1,
+              "mouth-open": 0.8,
+              "eye-left-opened-up": 0.8,
+              "eye-right-opened-up": 0.8
+            },
+            "crease": [
+              0.9,
+              0,
+              0,
+              0
+            ]
+          },
+          "composedDifference": {
+            "maxMm": 0.816,
+            "rmsMm": 0.114,
+            "over1mm": 0,
+            "n": 1553
+          },
+          "reselect": {
+            "saved": {
+              "eyebrows-left-up": 1,
+              "eyebrows-right-up": 1,
+              "mouth-open": 0.8,
+              "eye-left-opened-up": 0.8,
+              "eye-right-opened-up": 0.8
+            },
+            "influences": {
+              "eyebrows-left-up": 1,
+              "eyebrows-right-up": 1,
+              "mouth-open": 0.8,
+              "eye-left-opened-up": 0.8,
+              "eye-right-opened-up": 0.8
+            },
+            "crease": [
+              0.9,
+              0,
+              0,
+              0
+            ]
+          },
+          "nextLiving": {
+            "saved": {
+              "eyebrows-left-up": 1,
+              "eyebrows-right-up": 1,
+              "mouth-open": 0.8,
+              "eye-left-opened-up": 0.8,
+              "eye-right-opened-up": 0.8
+            },
+            "influences": {
+              "eye-left-closure": 0.08,
+              "eye-right-closure": 0.08
+            },
+            "crease": [
+              0,
+              0,
+              0,
+              0
+            ]
+          },
+          "still": {
+            "saved": {
+              "eyebrows-left-up": 1,
+              "eyebrows-right-up": 1,
+              "mouth-open": 0.8,
+              "eye-left-opened-up": 0.8,
+              "eye-right-opened-up": 0.8
+            },
+            "influences": {
+              "eyebrows-left-up": 1,
+              "eyebrows-right-up": 1,
+              "mouth-open": 0.8,
+              "eye-left-opened-up": 0.8,
+              "eye-right-opened-up": 0.8
+            },
+            "crease": [
+              0.9,
+              0,
+              0,
+              0
+            ]
+          },
+          "stillDifference": {
+            "maxMm": 0,
+            "rmsMm": 0,
+            "over1mm": 0,
+            "n": 1553
+          }
+        },
+        "Kiss": {
+          "author": {
+            "saved": {
+              "mouth-pursing": 1
+            },
+            "influences": {
+              "mouth-pursing": 1
+            },
+            "crease": [
+              0,
+              0,
+              0,
+              0
+            ]
+          },
+          "authorDisplacement": {
+            "maxMm": 16.342,
+            "rmsMm": 8.562,
+            "over1mm": 716,
+            "n": 815
+          },
+          "living": {
+            "saved": {
+              "mouth-pursing": 1
+            },
+            "influences": {
+              "eye-left-closure": 0.08,
+              "eye-right-closure": 0.08
+            },
+            "crease": [
+              0,
+              0,
+              0,
+              0
+            ]
+          },
+          "firstDifference": {
+            "maxMm": 16.342,
+            "rmsMm": 8.562,
+            "over1mm": 716,
+            "n": 815
+          },
+          "firstVsNeutral": {
+            "maxMm": 0,
+            "rmsMm": 0,
+            "over1mm": 0,
+            "n": 815
+          },
+          "composed": {
+            "saved": {
+              "eye-left-closure": 0.08,
+              "eye-right-closure": 0.08,
+              "mouth-pursing": 1
+            },
+            "influences": {
+              "eye-left-closure": 0.08,
+              "eye-right-closure": 0.08,
+              "mouth-pursing": 1
+            },
+            "crease": [
+              0,
+              0,
+              0,
+              0
+            ]
+          },
+          "composedDifference": {
+            "maxMm": 0,
+            "rmsMm": 0,
+            "over1mm": 0,
+            "n": 815
+          },
+          "reselect": {
+            "saved": {
+              "mouth-pursing": 1
+            },
+            "influences": {
+              "mouth-pursing": 1
+            },
+            "crease": [
+              0,
+              0,
+              0,
+              0
+            ]
+          },
+          "nextLiving": {
+            "saved": {
+              "mouth-pursing": 1
+            },
+            "influences": {
+              "eye-left-closure": 0.08,
+              "eye-right-closure": 0.08
+            },
+            "crease": [
+              0,
+              0,
+              0,
+              0
+            ]
+          },
+          "still": {
+            "saved": {
+              "mouth-pursing": 1
+            },
+            "influences": {
+              "mouth-pursing": 1
+            },
+            "crease": [
+              0,
+              0,
+              0,
+              0
+            ]
+          },
+          "stillDifference": {
+            "maxMm": 0,
+            "rmsMm": 0,
+            "over1mm": 0,
+            "n": 815
+          }
+        },
+        "Smirk": {
+          "author": {
+            "saved": {
+              "mouth-corner-puller": 0,
+              "mouth-elevation": 0.6,
+              "eyebrows-left-up": 0.7
+            },
+            "influences": {
+              "eyebrows-left-up": 0.7,
+              "mouth-elevation": 0.6
+            },
+            "crease": [
+              0.315,
+              0,
+              0.36,
+              0
+            ]
+          },
+          "authorDisplacement": {
+            "maxMm": 4.757,
+            "rmsMm": 1.902,
+            "over1mm": 358,
+            "n": 667
+          },
+          "living": {
+            "saved": {
+              "mouth-corner-puller": 0,
+              "mouth-elevation": 0.6,
+              "eyebrows-left-up": 0.7
+            },
+            "influences": {
+              "eye-left-closure": 0.08,
+              "eye-right-closure": 0.08
+            },
+            "crease": [
+              0,
+              0,
+              0,
+              0
+            ]
+          },
+          "firstDifference": {
+            "maxMm": 4.757,
+            "rmsMm": 1.903,
+            "over1mm": 358,
+            "n": 667
+          },
+          "firstVsNeutral": {
+            "maxMm": 0.704,
+            "rmsMm": 0.046,
+            "over1mm": 0,
+            "n": 667
+          },
+          "composed": {
+            "saved": {
+              "eye-left-closure": 0.08,
+              "eye-right-closure": 0.08,
+              "mouth-corner-puller": 0,
+              "mouth-elevation": 0.6,
+              "eyebrows-left-up": 0.7
+            },
+            "influences": {
+              "eye-left-closure": 0.08,
+              "eye-right-closure": 0.08,
+              "eyebrows-left-up": 0.7,
+              "mouth-elevation": 0.6
+            },
+            "crease": [
+              0.315,
+              0,
+              0.36,
+              0
+            ]
+          },
+          "composedDifference": {
+            "maxMm": 0.704,
+            "rmsMm": 0.046,
+            "over1mm": 0,
+            "n": 667
+          },
+          "reselect": {
+            "saved": {
+              "mouth-corner-puller": 0,
+              "mouth-elevation": 0.6,
+              "eyebrows-left-up": 0.7
+            },
+            "influences": {
+              "eyebrows-left-up": 0.7,
+              "mouth-elevation": 0.6
+            },
+            "crease": [
+              0.315,
+              0,
+              0.36,
+              0
+            ]
+          },
+          "nextLiving": {
+            "saved": {
+              "mouth-corner-puller": 0,
+              "mouth-elevation": 0.6,
+              "eyebrows-left-up": 0.7
+            },
+            "influences": {
+              "eye-left-closure": 0.08,
+              "eye-right-closure": 0.08
+            },
+            "crease": [
+              0,
+              0,
+              0,
+              0
+            ]
+          },
+          "still": {
+            "saved": {
+              "mouth-corner-puller": 0,
+              "mouth-elevation": 0.6,
+              "eyebrows-left-up": 0.7
+            },
+            "influences": {
+              "eyebrows-left-up": 0.7,
+              "mouth-elevation": 0.6
+            },
+            "crease": [
+              0.315,
+              0,
+              0.36,
+              0
+            ]
+          },
+          "stillDifference": {
+            "maxMm": 0,
+            "rmsMm": 0,
+            "over1mm": 0,
+            "n": 667
+          }
+        }
+      }
+    },
+    {
+      "id": "female-25",
+      "expressions": {
+        "Neutral": {
+          "author": {
+            "saved": {},
+            "influences": {},
+            "crease": [
+              0,
+              0,
+              0,
+              0
+            ]
+          },
+          "authorDisplacement": {
+            "maxMm": 0,
+            "rmsMm": 0,
+            "over1mm": 0,
+            "n": 14517
+          },
+          "living": {
+            "saved": {},
+            "influences": {
+              "eye-left-closure": 0.08,
+              "eye-right-closure": 0.08
+            },
+            "crease": [
+              0,
+              0,
+              0,
+              0
+            ]
+          },
+          "firstDifference": {
+            "maxMm": 0.816,
+            "rmsMm": 0.037,
+            "over1mm": 0,
+            "n": 14517
+          },
+          "firstVsNeutral": {
+            "maxMm": 0.816,
+            "rmsMm": 0.037,
+            "over1mm": 0,
+            "n": 14517
+          },
+          "composed": {
+            "saved": {
+              "eye-left-closure": 0.08,
+              "eye-right-closure": 0.08
+            },
+            "influences": {
+              "eye-left-closure": 0.08,
+              "eye-right-closure": 0.08
+            },
+            "crease": [
+              0,
+              0,
+              0,
+              0
+            ]
+          },
+          "composedDifference": {
+            "maxMm": 0.816,
+            "rmsMm": 0.037,
+            "over1mm": 0,
+            "n": 14517
+          },
+          "reselect": {
+            "saved": {},
+            "influences": {},
+            "crease": [
+              0,
+              0,
+              0,
+              0
+            ]
+          },
+          "nextLiving": {
+            "saved": {},
+            "influences": {
+              "eye-left-closure": 0.08,
+              "eye-right-closure": 0.08
+            },
+            "crease": [
+              0,
+              0,
+              0,
+              0
+            ]
+          },
+          "still": {
+            "saved": {},
+            "influences": {},
+            "crease": [
+              0,
+              0,
+              0,
+              0
+            ]
+          },
+          "stillDifference": {
+            "maxMm": 0,
+            "rmsMm": 0,
+            "over1mm": 0,
+            "n": 14517
+          }
+        },
+        "Smile": {
+          "author": {
+            "saved": {
+              "mouth-corner-puller": 1,
+              "mouth-elevation": 0.4
+            },
+            "influences": {
+              "mouth-corner-puller": 1,
+              "mouth-elevation": 0.4
+            },
+            "crease": [
+              0,
+              0,
+              1,
+              0
+            ]
+          },
+          "authorDisplacement": {
+            "maxMm": 13.341,
+            "rmsMm": 5.167,
+            "over1mm": 628,
+            "n": 929
+          },
+          "living": {
+            "saved": {
+              "mouth-corner-puller": 1,
+              "mouth-elevation": 0.4
+            },
+            "influences": {
+              "eye-left-closure": 0.08,
+              "eye-right-closure": 0.08
+            },
+            "crease": [
+              0,
+              0,
+              0,
+              0
+            ]
+          },
+          "firstDifference": {
+            "maxMm": 13.341,
+            "rmsMm": 5.167,
+            "over1mm": 628,
+            "n": 929
+          },
+          "firstVsNeutral": {
+            "maxMm": 0,
+            "rmsMm": 0,
+            "over1mm": 0,
+            "n": 929
+          },
+          "composed": {
+            "saved": {
+              "eye-left-closure": 0.08,
+              "eye-right-closure": 0.08,
+              "mouth-corner-puller": 1,
+              "mouth-elevation": 0.4
+            },
+            "influences": {
+              "eye-left-closure": 0.08,
+              "eye-right-closure": 0.08,
+              "mouth-corner-puller": 1,
+              "mouth-elevation": 0.4
+            },
+            "crease": [
+              0,
+              0,
+              1,
+              0
+            ]
+          },
+          "composedDifference": {
+            "maxMm": 0,
+            "rmsMm": 0,
+            "over1mm": 0,
+            "n": 929
+          },
+          "reselect": {
+            "saved": {
+              "mouth-corner-puller": 1,
+              "mouth-elevation": 0.4
+            },
+            "influences": {
+              "mouth-corner-puller": 1,
+              "mouth-elevation": 0.4
+            },
+            "crease": [
+              0,
+              0,
+              1,
+              0
+            ]
+          },
+          "nextLiving": {
+            "saved": {
+              "mouth-corner-puller": 1,
+              "mouth-elevation": 0.4
+            },
+            "influences": {
+              "eye-left-closure": 0.08,
+              "eye-right-closure": 0.08
+            },
+            "crease": [
+              0,
+              0,
+              0,
+              0
+            ]
+          },
+          "still": {
+            "saved": {
+              "mouth-corner-puller": 1,
+              "mouth-elevation": 0.4
+            },
+            "influences": {
+              "mouth-corner-puller": 1,
+              "mouth-elevation": 0.4
+            },
+            "crease": [
+              0,
+              0,
+              1,
+              0
+            ]
+          },
+          "stillDifference": {
+            "maxMm": 0,
+            "rmsMm": 0,
+            "over1mm": 0,
+            "n": 929
+          }
+        },
+        "Frown": {
+          "author": {
+            "saved": {
+              "mouth-depression": 0.8,
+              "eyebrows-left-down": 0.7,
+              "eyebrows-right-down": 0.7
+            },
+            "influences": {
+              "eyebrows-left-down": 0.7,
+              "eyebrows-right-down": 0.7,
+              "mouth-depression": 0.8
+            },
+            "crease": [
+              0,
+              0.7,
+              0,
+              0
+            ]
+          },
+          "authorDisplacement": {
+            "maxMm": 6.763,
+            "rmsMm": 2.291,
+            "over1mm": 470,
+            "n": 739
+          },
+          "living": {
+            "saved": {
+              "mouth-depression": 0.8,
+              "eyebrows-left-down": 0.7,
+              "eyebrows-right-down": 0.7
+            },
+            "influences": {
+              "eye-left-closure": 0.08,
+              "eye-right-closure": 0.08
+            },
+            "crease": [
+              0,
+              0,
+              0,
+              0
+            ]
+          },
+          "firstDifference": {
+            "maxMm": 6.763,
+            "rmsMm": 2.291,
+            "over1mm": 470,
+            "n": 739
+          },
+          "firstVsNeutral": {
+            "maxMm": 0.365,
+            "rmsMm": 0.023,
+            "over1mm": 0,
+            "n": 739
+          },
+          "composed": {
+            "saved": {
+              "eye-left-closure": 0.08,
+              "eye-right-closure": 0.08,
+              "mouth-depression": 0.8,
+              "eyebrows-left-down": 0.7,
+              "eyebrows-right-down": 0.7
+            },
+            "influences": {
+              "eye-left-closure": 0.08,
+              "eye-right-closure": 0.08,
+              "eyebrows-left-down": 0.7,
+              "eyebrows-right-down": 0.7,
+              "mouth-depression": 0.8
+            },
+            "crease": [
+              0,
+              0.7,
+              0,
+              0
+            ]
+          },
+          "composedDifference": {
+            "maxMm": 0.365,
+            "rmsMm": 0.023,
+            "over1mm": 0,
+            "n": 739
+          },
+          "reselect": {
+            "saved": {
+              "mouth-depression": 0.8,
+              "eyebrows-left-down": 0.7,
+              "eyebrows-right-down": 0.7
+            },
+            "influences": {
+              "eyebrows-left-down": 0.7,
+              "eyebrows-right-down": 0.7,
+              "mouth-depression": 0.8
+            },
+            "crease": [
+              0,
+              0.7,
+              0,
+              0
+            ]
+          },
+          "nextLiving": {
+            "saved": {
+              "mouth-depression": 0.8,
+              "eyebrows-left-down": 0.7,
+              "eyebrows-right-down": 0.7
+            },
+            "influences": {
+              "eye-left-closure": 0.08,
+              "eye-right-closure": 0.08
+            },
+            "crease": [
+              0,
+              0,
+              0,
+              0
+            ]
+          },
+          "still": {
+            "saved": {
+              "mouth-depression": 0.8,
+              "eyebrows-left-down": 0.7,
+              "eyebrows-right-down": 0.7
+            },
+            "influences": {
+              "eyebrows-left-down": 0.7,
+              "eyebrows-right-down": 0.7,
+              "mouth-depression": 0.8
+            },
+            "crease": [
+              0,
+              0.7,
+              0,
+              0
+            ]
+          },
+          "stillDifference": {
+            "maxMm": 0,
+            "rmsMm": 0,
+            "over1mm": 0,
+            "n": 739
+          }
+        },
+        "Surprise": {
+          "author": {
+            "saved": {
+              "eyebrows-left-up": 1,
+              "eyebrows-right-up": 1,
+              "mouth-open": 0.8,
+              "eye-left-opened-up": 0.8,
+              "eye-right-opened-up": 0.8
+            },
+            "influences": {
+              "eyebrows-left-up": 1,
+              "eyebrows-right-up": 1,
+              "mouth-open": 0.8,
+              "eye-left-opened-up": 0.8,
+              "eye-right-opened-up": 0.8
+            },
+            "crease": [
+              0.9,
+              0,
+              0,
+              0
+            ]
+          },
+          "authorDisplacement": {
+            "maxMm": 31.087,
+            "rmsMm": 12.886,
+            "over1mm": 1200,
+            "n": 1553
+          },
+          "living": {
+            "saved": {
+              "eyebrows-left-up": 1,
+              "eyebrows-right-up": 1,
+              "mouth-open": 0.8,
+              "eye-left-opened-up": 0.8,
+              "eye-right-opened-up": 0.8
+            },
+            "influences": {
+              "eye-left-closure": 0.08,
+              "eye-right-closure": 0.08
+            },
+            "crease": [
+              0,
+              0,
+              0,
+              0
+            ]
+          },
+          "firstDifference": {
+            "maxMm": 31.087,
+            "rmsMm": 12.891,
+            "over1mm": 1208,
+            "n": 1553
+          },
+          "firstVsNeutral": {
+            "maxMm": 0.816,
+            "rmsMm": 0.114,
+            "over1mm": 0,
+            "n": 1553
+          },
+          "composed": {
+            "saved": {
+              "eye-left-closure": 0.08,
+              "eye-right-closure": 0.08,
+              "eyebrows-left-up": 1,
+              "eyebrows-right-up": 1,
+              "mouth-open": 0.8,
+              "eye-left-opened-up": 0.8,
+              "eye-right-opened-up": 0.8
+            },
+            "influences": {
+              "eye-left-closure": 0.08,
+              "eye-right-closure": 0.08,
+              "eyebrows-left-up": 1,
+              "eyebrows-right-up": 1,
+              "mouth-open": 0.8,
+              "eye-left-opened-up": 0.8,
+              "eye-right-opened-up": 0.8
+            },
+            "crease": [
+              0.9,
+              0,
+              0,
+              0
+            ]
+          },
+          "composedDifference": {
+            "maxMm": 0.816,
+            "rmsMm": 0.114,
+            "over1mm": 0,
+            "n": 1553
+          },
+          "reselect": {
+            "saved": {
+              "eyebrows-left-up": 1,
+              "eyebrows-right-up": 1,
+              "mouth-open": 0.8,
+              "eye-left-opened-up": 0.8,
+              "eye-right-opened-up": 0.8
+            },
+            "influences": {
+              "eyebrows-left-up": 1,
+              "eyebrows-right-up": 1,
+              "mouth-open": 0.8,
+              "eye-left-opened-up": 0.8,
+              "eye-right-opened-up": 0.8
+            },
+            "crease": [
+              0.9,
+              0,
+              0,
+              0
+            ]
+          },
+          "nextLiving": {
+            "saved": {
+              "eyebrows-left-up": 1,
+              "eyebrows-right-up": 1,
+              "mouth-open": 0.8,
+              "eye-left-opened-up": 0.8,
+              "eye-right-opened-up": 0.8
+            },
+            "influences": {
+              "eye-left-closure": 0.08,
+              "eye-right-closure": 0.08
+            },
+            "crease": [
+              0,
+              0,
+              0,
+              0
+            ]
+          },
+          "still": {
+            "saved": {
+              "eyebrows-left-up": 1,
+              "eyebrows-right-up": 1,
+              "mouth-open": 0.8,
+              "eye-left-opened-up": 0.8,
+              "eye-right-opened-up": 0.8
+            },
+            "influences": {
+              "eyebrows-left-up": 1,
+              "eyebrows-right-up": 1,
+              "mouth-open": 0.8,
+              "eye-left-opened-up": 0.8,
+              "eye-right-opened-up": 0.8
+            },
+            "crease": [
+              0.9,
+              0,
+              0,
+              0
+            ]
+          },
+          "stillDifference": {
+            "maxMm": 0,
+            "rmsMm": 0,
+            "over1mm": 0,
+            "n": 1553
+          }
+        },
+        "Kiss": {
+          "author": {
+            "saved": {
+              "mouth-pursing": 1
+            },
+            "influences": {
+              "mouth-pursing": 1
+            },
+            "crease": [
+              0,
+              0,
+              0,
+              0
+            ]
+          },
+          "authorDisplacement": {
+            "maxMm": 16.342,
+            "rmsMm": 8.562,
+            "over1mm": 716,
+            "n": 815
+          },
+          "living": {
+            "saved": {
+              "mouth-pursing": 1
+            },
+            "influences": {
+              "eye-left-closure": 0.08,
+              "eye-right-closure": 0.08
+            },
+            "crease": [
+              0,
+              0,
+              0,
+              0
+            ]
+          },
+          "firstDifference": {
+            "maxMm": 16.342,
+            "rmsMm": 8.562,
+            "over1mm": 716,
+            "n": 815
+          },
+          "firstVsNeutral": {
+            "maxMm": 0,
+            "rmsMm": 0,
+            "over1mm": 0,
+            "n": 815
+          },
+          "composed": {
+            "saved": {
+              "eye-left-closure": 0.08,
+              "eye-right-closure": 0.08,
+              "mouth-pursing": 1
+            },
+            "influences": {
+              "eye-left-closure": 0.08,
+              "eye-right-closure": 0.08,
+              "mouth-pursing": 1
+            },
+            "crease": [
+              0,
+              0,
+              0,
+              0
+            ]
+          },
+          "composedDifference": {
+            "maxMm": 0,
+            "rmsMm": 0,
+            "over1mm": 0,
+            "n": 815
+          },
+          "reselect": {
+            "saved": {
+              "mouth-pursing": 1
+            },
+            "influences": {
+              "mouth-pursing": 1
+            },
+            "crease": [
+              0,
+              0,
+              0,
+              0
+            ]
+          },
+          "nextLiving": {
+            "saved": {
+              "mouth-pursing": 1
+            },
+            "influences": {
+              "eye-left-closure": 0.08,
+              "eye-right-closure": 0.08
+            },
+            "crease": [
+              0,
+              0,
+              0,
+              0
+            ]
+          },
+          "still": {
+            "saved": {
+              "mouth-pursing": 1
+            },
+            "influences": {
+              "mouth-pursing": 1
+            },
+            "crease": [
+              0,
+              0,
+              0,
+              0
+            ]
+          },
+          "stillDifference": {
+            "maxMm": 0,
+            "rmsMm": 0,
+            "over1mm": 0,
+            "n": 815
+          }
+        },
+        "Smirk": {
+          "author": {
+            "saved": {
+              "mouth-corner-puller": 0,
+              "mouth-elevation": 0.6,
+              "eyebrows-left-up": 0.7
+            },
+            "influences": {
+              "eyebrows-left-up": 0.7,
+              "mouth-elevation": 0.6
+            },
+            "crease": [
+              0.315,
+              0,
+              0.36,
+              0
+            ]
+          },
+          "authorDisplacement": {
+            "maxMm": 4.757,
+            "rmsMm": 1.902,
+            "over1mm": 358,
+            "n": 667
+          },
+          "living": {
+            "saved": {
+              "mouth-corner-puller": 0,
+              "mouth-elevation": 0.6,
+              "eyebrows-left-up": 0.7
+            },
+            "influences": {
+              "eye-left-closure": 0.08,
+              "eye-right-closure": 0.08
+            },
+            "crease": [
+              0,
+              0,
+              0,
+              0
+            ]
+          },
+          "firstDifference": {
+            "maxMm": 4.757,
+            "rmsMm": 1.903,
+            "over1mm": 358,
+            "n": 667
+          },
+          "firstVsNeutral": {
+            "maxMm": 0.704,
+            "rmsMm": 0.046,
+            "over1mm": 0,
+            "n": 667
+          },
+          "composed": {
+            "saved": {
+              "eye-left-closure": 0.08,
+              "eye-right-closure": 0.08,
+              "mouth-corner-puller": 0,
+              "mouth-elevation": 0.6,
+              "eyebrows-left-up": 0.7
+            },
+            "influences": {
+              "eye-left-closure": 0.08,
+              "eye-right-closure": 0.08,
+              "eyebrows-left-up": 0.7,
+              "mouth-elevation": 0.6
+            },
+            "crease": [
+              0.315,
+              0,
+              0.36,
+              0
+            ]
+          },
+          "composedDifference": {
+            "maxMm": 0.704,
+            "rmsMm": 0.046,
+            "over1mm": 0,
+            "n": 667
+          },
+          "reselect": {
+            "saved": {
+              "mouth-corner-puller": 0,
+              "mouth-elevation": 0.6,
+              "eyebrows-left-up": 0.7
+            },
+            "influences": {
+              "eyebrows-left-up": 0.7,
+              "mouth-elevation": 0.6
+            },
+            "crease": [
+              0.315,
+              0,
+              0.36,
+              0
+            ]
+          },
+          "nextLiving": {
+            "saved": {
+              "mouth-corner-puller": 0,
+              "mouth-elevation": 0.6,
+              "eyebrows-left-up": 0.7
+            },
+            "influences": {
+              "eye-left-closure": 0.08,
+              "eye-right-closure": 0.08
+            },
+            "crease": [
+              0,
+              0,
+              0,
+              0
+            ]
+          },
+          "still": {
+            "saved": {
+              "mouth-corner-puller": 0,
+              "mouth-elevation": 0.6,
+              "eyebrows-left-up": 0.7
+            },
+            "influences": {
+              "eyebrows-left-up": 0.7,
+              "mouth-elevation": 0.6
+            },
+            "crease": [
+              0.315,
+              0,
+              0.36,
+              0
+            ]
+          },
+          "stillDifference": {
+            "maxMm": 0,
+            "rmsMm": 0,
+            "over1mm": 0,
+            "n": 667
+          }
+        }
+      }
+    },
+    {
+      "id": "female-45",
+      "expressions": {
+        "Neutral": {
+          "author": {
+            "saved": {},
+            "influences": {},
+            "crease": [
+              0,
+              0,
+              0,
+              0
+            ]
+          },
+          "authorDisplacement": {
+            "maxMm": 0,
+            "rmsMm": 0,
+            "over1mm": 0,
+            "n": 14517
+          },
+          "living": {
+            "saved": {},
+            "influences": {
+              "eye-left-closure": 0.08,
+              "eye-right-closure": 0.08
+            },
+            "crease": [
+              0,
+              0,
+              0,
+              0
+            ]
+          },
+          "firstDifference": {
+            "maxMm": 0.816,
+            "rmsMm": 0.037,
+            "over1mm": 0,
+            "n": 14517
+          },
+          "firstVsNeutral": {
+            "maxMm": 0.816,
+            "rmsMm": 0.037,
+            "over1mm": 0,
+            "n": 14517
+          },
+          "composed": {
+            "saved": {
+              "eye-left-closure": 0.08,
+              "eye-right-closure": 0.08
+            },
+            "influences": {
+              "eye-left-closure": 0.08,
+              "eye-right-closure": 0.08
+            },
+            "crease": [
+              0,
+              0,
+              0,
+              0
+            ]
+          },
+          "composedDifference": {
+            "maxMm": 0.816,
+            "rmsMm": 0.037,
+            "over1mm": 0,
+            "n": 14517
+          },
+          "reselect": {
+            "saved": {},
+            "influences": {},
+            "crease": [
+              0,
+              0,
+              0,
+              0
+            ]
+          },
+          "nextLiving": {
+            "saved": {},
+            "influences": {
+              "eye-left-closure": 0.08,
+              "eye-right-closure": 0.08
+            },
+            "crease": [
+              0,
+              0,
+              0,
+              0
+            ]
+          },
+          "still": {
+            "saved": {},
+            "influences": {},
+            "crease": [
+              0,
+              0,
+              0,
+              0
+            ]
+          },
+          "stillDifference": {
+            "maxMm": 0,
+            "rmsMm": 0,
+            "over1mm": 0,
+            "n": 14517
+          }
+        },
+        "Smile": {
+          "author": {
+            "saved": {
+              "mouth-corner-puller": 1,
+              "mouth-elevation": 0.4
+            },
+            "influences": {
+              "mouth-corner-puller": 1,
+              "mouth-elevation": 0.4
+            },
+            "crease": [
+              0,
+              0,
+              1,
+              0
+            ]
+          },
+          "authorDisplacement": {
+            "maxMm": 13.341,
+            "rmsMm": 5.167,
+            "over1mm": 628,
+            "n": 929
+          },
+          "living": {
+            "saved": {
+              "mouth-corner-puller": 1,
+              "mouth-elevation": 0.4
+            },
+            "influences": {
+              "eye-left-closure": 0.08,
+              "eye-right-closure": 0.08
+            },
+            "crease": [
+              0,
+              0,
+              0,
+              0
+            ]
+          },
+          "firstDifference": {
+            "maxMm": 13.341,
+            "rmsMm": 5.167,
+            "over1mm": 628,
+            "n": 929
+          },
+          "firstVsNeutral": {
+            "maxMm": 0,
+            "rmsMm": 0,
+            "over1mm": 0,
+            "n": 929
+          },
+          "composed": {
+            "saved": {
+              "eye-left-closure": 0.08,
+              "eye-right-closure": 0.08,
+              "mouth-corner-puller": 1,
+              "mouth-elevation": 0.4
+            },
+            "influences": {
+              "eye-left-closure": 0.08,
+              "eye-right-closure": 0.08,
+              "mouth-corner-puller": 1,
+              "mouth-elevation": 0.4
+            },
+            "crease": [
+              0,
+              0,
+              1,
+              0
+            ]
+          },
+          "composedDifference": {
+            "maxMm": 0,
+            "rmsMm": 0,
+            "over1mm": 0,
+            "n": 929
+          },
+          "reselect": {
+            "saved": {
+              "mouth-corner-puller": 1,
+              "mouth-elevation": 0.4
+            },
+            "influences": {
+              "mouth-corner-puller": 1,
+              "mouth-elevation": 0.4
+            },
+            "crease": [
+              0,
+              0,
+              1,
+              0
+            ]
+          },
+          "nextLiving": {
+            "saved": {
+              "mouth-corner-puller": 1,
+              "mouth-elevation": 0.4
+            },
+            "influences": {
+              "eye-left-closure": 0.08,
+              "eye-right-closure": 0.08
+            },
+            "crease": [
+              0,
+              0,
+              0,
+              0
+            ]
+          },
+          "still": {
+            "saved": {
+              "mouth-corner-puller": 1,
+              "mouth-elevation": 0.4
+            },
+            "influences": {
+              "mouth-corner-puller": 1,
+              "mouth-elevation": 0.4
+            },
+            "crease": [
+              0,
+              0,
+              1,
+              0
+            ]
+          },
+          "stillDifference": {
+            "maxMm": 0,
+            "rmsMm": 0,
+            "over1mm": 0,
+            "n": 929
+          }
+        },
+        "Frown": {
+          "author": {
+            "saved": {
+              "mouth-depression": 0.8,
+              "eyebrows-left-down": 0.7,
+              "eyebrows-right-down": 0.7
+            },
+            "influences": {
+              "eyebrows-left-down": 0.7,
+              "eyebrows-right-down": 0.7,
+              "mouth-depression": 0.8
+            },
+            "crease": [
+              0,
+              0.7,
+              0,
+              0
+            ]
+          },
+          "authorDisplacement": {
+            "maxMm": 6.763,
+            "rmsMm": 2.291,
+            "over1mm": 470,
+            "n": 739
+          },
+          "living": {
+            "saved": {
+              "mouth-depression": 0.8,
+              "eyebrows-left-down": 0.7,
+              "eyebrows-right-down": 0.7
+            },
+            "influences": {
+              "eye-left-closure": 0.08,
+              "eye-right-closure": 0.08
+            },
+            "crease": [
+              0,
+              0,
+              0,
+              0
+            ]
+          },
+          "firstDifference": {
+            "maxMm": 6.763,
+            "rmsMm": 2.291,
+            "over1mm": 470,
+            "n": 739
+          },
+          "firstVsNeutral": {
+            "maxMm": 0.365,
+            "rmsMm": 0.023,
+            "over1mm": 0,
+            "n": 739
+          },
+          "composed": {
+            "saved": {
+              "eye-left-closure": 0.08,
+              "eye-right-closure": 0.08,
+              "mouth-depression": 0.8,
+              "eyebrows-left-down": 0.7,
+              "eyebrows-right-down": 0.7
+            },
+            "influences": {
+              "eye-left-closure": 0.08,
+              "eye-right-closure": 0.08,
+              "eyebrows-left-down": 0.7,
+              "eyebrows-right-down": 0.7,
+              "mouth-depression": 0.8
+            },
+            "crease": [
+              0,
+              0.7,
+              0,
+              0
+            ]
+          },
+          "composedDifference": {
+            "maxMm": 0.365,
+            "rmsMm": 0.023,
+            "over1mm": 0,
+            "n": 739
+          },
+          "reselect": {
+            "saved": {
+              "mouth-depression": 0.8,
+              "eyebrows-left-down": 0.7,
+              "eyebrows-right-down": 0.7
+            },
+            "influences": {
+              "eyebrows-left-down": 0.7,
+              "eyebrows-right-down": 0.7,
+              "mouth-depression": 0.8
+            },
+            "crease": [
+              0,
+              0.7,
+              0,
+              0
+            ]
+          },
+          "nextLiving": {
+            "saved": {
+              "mouth-depression": 0.8,
+              "eyebrows-left-down": 0.7,
+              "eyebrows-right-down": 0.7
+            },
+            "influences": {
+              "eye-left-closure": 0.08,
+              "eye-right-closure": 0.08
+            },
+            "crease": [
+              0,
+              0,
+              0,
+              0
+            ]
+          },
+          "still": {
+            "saved": {
+              "mouth-depression": 0.8,
+              "eyebrows-left-down": 0.7,
+              "eyebrows-right-down": 0.7
+            },
+            "influences": {
+              "eyebrows-left-down": 0.7,
+              "eyebrows-right-down": 0.7,
+              "mouth-depression": 0.8
+            },
+            "crease": [
+              0,
+              0.7,
+              0,
+              0
+            ]
+          },
+          "stillDifference": {
+            "maxMm": 0,
+            "rmsMm": 0,
+            "over1mm": 0,
+            "n": 739
+          }
+        },
+        "Surprise": {
+          "author": {
+            "saved": {
+              "eyebrows-left-up": 1,
+              "eyebrows-right-up": 1,
+              "mouth-open": 0.8,
+              "eye-left-opened-up": 0.8,
+              "eye-right-opened-up": 0.8
+            },
+            "influences": {
+              "eyebrows-left-up": 1,
+              "eyebrows-right-up": 1,
+              "mouth-open": 0.8,
+              "eye-left-opened-up": 0.8,
+              "eye-right-opened-up": 0.8
+            },
+            "crease": [
+              0.9,
+              0,
+              0,
+              0
+            ]
+          },
+          "authorDisplacement": {
+            "maxMm": 31.087,
+            "rmsMm": 12.886,
+            "over1mm": 1200,
+            "n": 1553
+          },
+          "living": {
+            "saved": {
+              "eyebrows-left-up": 1,
+              "eyebrows-right-up": 1,
+              "mouth-open": 0.8,
+              "eye-left-opened-up": 0.8,
+              "eye-right-opened-up": 0.8
+            },
+            "influences": {
+              "eye-left-closure": 0.08,
+              "eye-right-closure": 0.08
+            },
+            "crease": [
+              0,
+              0,
+              0,
+              0
+            ]
+          },
+          "firstDifference": {
+            "maxMm": 31.087,
+            "rmsMm": 12.891,
+            "over1mm": 1208,
+            "n": 1553
+          },
+          "firstVsNeutral": {
+            "maxMm": 0.816,
+            "rmsMm": 0.114,
+            "over1mm": 0,
+            "n": 1553
+          },
+          "composed": {
+            "saved": {
+              "eye-left-closure": 0.08,
+              "eye-right-closure": 0.08,
+              "eyebrows-left-up": 1,
+              "eyebrows-right-up": 1,
+              "mouth-open": 0.8,
+              "eye-left-opened-up": 0.8,
+              "eye-right-opened-up": 0.8
+            },
+            "influences": {
+              "eye-left-closure": 0.08,
+              "eye-right-closure": 0.08,
+              "eyebrows-left-up": 1,
+              "eyebrows-right-up": 1,
+              "mouth-open": 0.8,
+              "eye-left-opened-up": 0.8,
+              "eye-right-opened-up": 0.8
+            },
+            "crease": [
+              0.9,
+              0,
+              0,
+              0
+            ]
+          },
+          "composedDifference": {
+            "maxMm": 0.816,
+            "rmsMm": 0.114,
+            "over1mm": 0,
+            "n": 1553
+          },
+          "reselect": {
+            "saved": {
+              "eyebrows-left-up": 1,
+              "eyebrows-right-up": 1,
+              "mouth-open": 0.8,
+              "eye-left-opened-up": 0.8,
+              "eye-right-opened-up": 0.8
+            },
+            "influences": {
+              "eyebrows-left-up": 1,
+              "eyebrows-right-up": 1,
+              "mouth-open": 0.8,
+              "eye-left-opened-up": 0.8,
+              "eye-right-opened-up": 0.8
+            },
+            "crease": [
+              0.9,
+              0,
+              0,
+              0
+            ]
+          },
+          "nextLiving": {
+            "saved": {
+              "eyebrows-left-up": 1,
+              "eyebrows-right-up": 1,
+              "mouth-open": 0.8,
+              "eye-left-opened-up": 0.8,
+              "eye-right-opened-up": 0.8
+            },
+            "influences": {
+              "eye-left-closure": 0.08,
+              "eye-right-closure": 0.08
+            },
+            "crease": [
+              0,
+              0,
+              0,
+              0
+            ]
+          },
+          "still": {
+            "saved": {
+              "eyebrows-left-up": 1,
+              "eyebrows-right-up": 1,
+              "mouth-open": 0.8,
+              "eye-left-opened-up": 0.8,
+              "eye-right-opened-up": 0.8
+            },
+            "influences": {
+              "eyebrows-left-up": 1,
+              "eyebrows-right-up": 1,
+              "mouth-open": 0.8,
+              "eye-left-opened-up": 0.8,
+              "eye-right-opened-up": 0.8
+            },
+            "crease": [
+              0.9,
+              0,
+              0,
+              0
+            ]
+          },
+          "stillDifference": {
+            "maxMm": 0,
+            "rmsMm": 0,
+            "over1mm": 0,
+            "n": 1553
+          }
+        },
+        "Kiss": {
+          "author": {
+            "saved": {
+              "mouth-pursing": 1
+            },
+            "influences": {
+              "mouth-pursing": 1
+            },
+            "crease": [
+              0,
+              0,
+              0,
+              0
+            ]
+          },
+          "authorDisplacement": {
+            "maxMm": 16.342,
+            "rmsMm": 8.562,
+            "over1mm": 716,
+            "n": 815
+          },
+          "living": {
+            "saved": {
+              "mouth-pursing": 1
+            },
+            "influences": {
+              "eye-left-closure": 0.08,
+              "eye-right-closure": 0.08
+            },
+            "crease": [
+              0,
+              0,
+              0,
+              0
+            ]
+          },
+          "firstDifference": {
+            "maxMm": 16.342,
+            "rmsMm": 8.562,
+            "over1mm": 716,
+            "n": 815
+          },
+          "firstVsNeutral": {
+            "maxMm": 0,
+            "rmsMm": 0,
+            "over1mm": 0,
+            "n": 815
+          },
+          "composed": {
+            "saved": {
+              "eye-left-closure": 0.08,
+              "eye-right-closure": 0.08,
+              "mouth-pursing": 1
+            },
+            "influences": {
+              "eye-left-closure": 0.08,
+              "eye-right-closure": 0.08,
+              "mouth-pursing": 1
+            },
+            "crease": [
+              0,
+              0,
+              0,
+              0
+            ]
+          },
+          "composedDifference": {
+            "maxMm": 0,
+            "rmsMm": 0,
+            "over1mm": 0,
+            "n": 815
+          },
+          "reselect": {
+            "saved": {
+              "mouth-pursing": 1
+            },
+            "influences": {
+              "mouth-pursing": 1
+            },
+            "crease": [
+              0,
+              0,
+              0,
+              0
+            ]
+          },
+          "nextLiving": {
+            "saved": {
+              "mouth-pursing": 1
+            },
+            "influences": {
+              "eye-left-closure": 0.08,
+              "eye-right-closure": 0.08
+            },
+            "crease": [
+              0,
+              0,
+              0,
+              0
+            ]
+          },
+          "still": {
+            "saved": {
+              "mouth-pursing": 1
+            },
+            "influences": {
+              "mouth-pursing": 1
+            },
+            "crease": [
+              0,
+              0,
+              0,
+              0
+            ]
+          },
+          "stillDifference": {
+            "maxMm": 0,
+            "rmsMm": 0,
+            "over1mm": 0,
+            "n": 815
+          }
+        },
+        "Smirk": {
+          "author": {
+            "saved": {
+              "mouth-corner-puller": 0,
+              "mouth-elevation": 0.6,
+              "eyebrows-left-up": 0.7
+            },
+            "influences": {
+              "eyebrows-left-up": 0.7,
+              "mouth-elevation": 0.6
+            },
+            "crease": [
+              0.315,
+              0,
+              0.36,
+              0
+            ]
+          },
+          "authorDisplacement": {
+            "maxMm": 4.757,
+            "rmsMm": 1.902,
+            "over1mm": 358,
+            "n": 667
+          },
+          "living": {
+            "saved": {
+              "mouth-corner-puller": 0,
+              "mouth-elevation": 0.6,
+              "eyebrows-left-up": 0.7
+            },
+            "influences": {
+              "eye-left-closure": 0.08,
+              "eye-right-closure": 0.08
+            },
+            "crease": [
+              0,
+              0,
+              0,
+              0
+            ]
+          },
+          "firstDifference": {
+            "maxMm": 4.757,
+            "rmsMm": 1.903,
+            "over1mm": 358,
+            "n": 667
+          },
+          "firstVsNeutral": {
+            "maxMm": 0.704,
+            "rmsMm": 0.046,
+            "over1mm": 0,
+            "n": 667
+          },
+          "composed": {
+            "saved": {
+              "eye-left-closure": 0.08,
+              "eye-right-closure": 0.08,
+              "mouth-corner-puller": 0,
+              "mouth-elevation": 0.6,
+              "eyebrows-left-up": 0.7
+            },
+            "influences": {
+              "eye-left-closure": 0.08,
+              "eye-right-closure": 0.08,
+              "eyebrows-left-up": 0.7,
+              "mouth-elevation": 0.6
+            },
+            "crease": [
+              0.315,
+              0,
+              0.36,
+              0
+            ]
+          },
+          "composedDifference": {
+            "maxMm": 0.704,
+            "rmsMm": 0.046,
+            "over1mm": 0,
+            "n": 667
+          },
+          "reselect": {
+            "saved": {
+              "mouth-corner-puller": 0,
+              "mouth-elevation": 0.6,
+              "eyebrows-left-up": 0.7
+            },
+            "influences": {
+              "eyebrows-left-up": 0.7,
+              "mouth-elevation": 0.6
+            },
+            "crease": [
+              0.315,
+              0,
+              0.36,
+              0
+            ]
+          },
+          "nextLiving": {
+            "saved": {
+              "mouth-corner-puller": 0,
+              "mouth-elevation": 0.6,
+              "eyebrows-left-up": 0.7
+            },
+            "influences": {
+              "eye-left-closure": 0.08,
+              "eye-right-closure": 0.08
+            },
+            "crease": [
+              0,
+              0,
+              0,
+              0
+            ]
+          },
+          "still": {
+            "saved": {
+              "mouth-corner-puller": 0,
+              "mouth-elevation": 0.6,
+              "eyebrows-left-up": 0.7
+            },
+            "influences": {
+              "eyebrows-left-up": 0.7,
+              "mouth-elevation": 0.6
+            },
+            "crease": [
+              0.315,
+              0,
+              0.36,
+              0
+            ]
+          },
+          "stillDifference": {
+            "maxMm": 0,
+            "rmsMm": 0,
+            "over1mm": 0,
+            "n": 667
+          }
+        }
+      }
+    },
+    {
+      "id": "female-65",
+      "expressions": {
+        "Neutral": {
+          "author": {
+            "saved": {},
+            "influences": {},
+            "crease": [
+              0,
+              0,
+              0,
+              0
+            ]
+          },
+          "authorDisplacement": {
+            "maxMm": 0,
+            "rmsMm": 0,
+            "over1mm": 0,
+            "n": 14517
+          },
+          "living": {
+            "saved": {},
+            "influences": {
+              "eye-left-closure": 0.08,
+              "eye-right-closure": 0.08
+            },
+            "crease": [
+              0,
+              0,
+              0,
+              0
+            ]
+          },
+          "firstDifference": {
+            "maxMm": 0.816,
+            "rmsMm": 0.037,
+            "over1mm": 0,
+            "n": 14517
+          },
+          "firstVsNeutral": {
+            "maxMm": 0.816,
+            "rmsMm": 0.037,
+            "over1mm": 0,
+            "n": 14517
+          },
+          "composed": {
+            "saved": {
+              "eye-left-closure": 0.08,
+              "eye-right-closure": 0.08
+            },
+            "influences": {
+              "eye-left-closure": 0.08,
+              "eye-right-closure": 0.08
+            },
+            "crease": [
+              0,
+              0,
+              0,
+              0
+            ]
+          },
+          "composedDifference": {
+            "maxMm": 0.816,
+            "rmsMm": 0.037,
+            "over1mm": 0,
+            "n": 14517
+          },
+          "reselect": {
+            "saved": {},
+            "influences": {},
+            "crease": [
+              0,
+              0,
+              0,
+              0
+            ]
+          },
+          "nextLiving": {
+            "saved": {},
+            "influences": {
+              "eye-left-closure": 0.08,
+              "eye-right-closure": 0.08
+            },
+            "crease": [
+              0,
+              0,
+              0,
+              0
+            ]
+          },
+          "still": {
+            "saved": {},
+            "influences": {},
+            "crease": [
+              0,
+              0,
+              0,
+              0
+            ]
+          },
+          "stillDifference": {
+            "maxMm": 0,
+            "rmsMm": 0,
+            "over1mm": 0,
+            "n": 14517
+          }
+        },
+        "Smile": {
+          "author": {
+            "saved": {
+              "mouth-corner-puller": 1,
+              "mouth-elevation": 0.4
+            },
+            "influences": {
+              "mouth-corner-puller": 1,
+              "mouth-elevation": 0.4
+            },
+            "crease": [
+              0,
+              0,
+              1,
+              0
+            ]
+          },
+          "authorDisplacement": {
+            "maxMm": 13.341,
+            "rmsMm": 5.167,
+            "over1mm": 628,
+            "n": 929
+          },
+          "living": {
+            "saved": {
+              "mouth-corner-puller": 1,
+              "mouth-elevation": 0.4
+            },
+            "influences": {
+              "eye-left-closure": 0.08,
+              "eye-right-closure": 0.08
+            },
+            "crease": [
+              0,
+              0,
+              0,
+              0
+            ]
+          },
+          "firstDifference": {
+            "maxMm": 13.341,
+            "rmsMm": 5.167,
+            "over1mm": 628,
+            "n": 929
+          },
+          "firstVsNeutral": {
+            "maxMm": 0,
+            "rmsMm": 0,
+            "over1mm": 0,
+            "n": 929
+          },
+          "composed": {
+            "saved": {
+              "eye-left-closure": 0.08,
+              "eye-right-closure": 0.08,
+              "mouth-corner-puller": 1,
+              "mouth-elevation": 0.4
+            },
+            "influences": {
+              "eye-left-closure": 0.08,
+              "eye-right-closure": 0.08,
+              "mouth-corner-puller": 1,
+              "mouth-elevation": 0.4
+            },
+            "crease": [
+              0,
+              0,
+              1,
+              0
+            ]
+          },
+          "composedDifference": {
+            "maxMm": 0,
+            "rmsMm": 0,
+            "over1mm": 0,
+            "n": 929
+          },
+          "reselect": {
+            "saved": {
+              "mouth-corner-puller": 1,
+              "mouth-elevation": 0.4
+            },
+            "influences": {
+              "mouth-corner-puller": 1,
+              "mouth-elevation": 0.4
+            },
+            "crease": [
+              0,
+              0,
+              1,
+              0
+            ]
+          },
+          "nextLiving": {
+            "saved": {
+              "mouth-corner-puller": 1,
+              "mouth-elevation": 0.4
+            },
+            "influences": {
+              "eye-left-closure": 0.08,
+              "eye-right-closure": 0.08
+            },
+            "crease": [
+              0,
+              0,
+              0,
+              0
+            ]
+          },
+          "still": {
+            "saved": {
+              "mouth-corner-puller": 1,
+              "mouth-elevation": 0.4
+            },
+            "influences": {
+              "mouth-corner-puller": 1,
+              "mouth-elevation": 0.4
+            },
+            "crease": [
+              0,
+              0,
+              1,
+              0
+            ]
+          },
+          "stillDifference": {
+            "maxMm": 0,
+            "rmsMm": 0,
+            "over1mm": 0,
+            "n": 929
+          }
+        },
+        "Frown": {
+          "author": {
+            "saved": {
+              "mouth-depression": 0.8,
+              "eyebrows-left-down": 0.7,
+              "eyebrows-right-down": 0.7
+            },
+            "influences": {
+              "eyebrows-left-down": 0.7,
+              "eyebrows-right-down": 0.7,
+              "mouth-depression": 0.8
+            },
+            "crease": [
+              0,
+              0.7,
+              0,
+              0
+            ]
+          },
+          "authorDisplacement": {
+            "maxMm": 6.763,
+            "rmsMm": 2.291,
+            "over1mm": 470,
+            "n": 739
+          },
+          "living": {
+            "saved": {
+              "mouth-depression": 0.8,
+              "eyebrows-left-down": 0.7,
+              "eyebrows-right-down": 0.7
+            },
+            "influences": {
+              "eye-left-closure": 0.08,
+              "eye-right-closure": 0.08
+            },
+            "crease": [
+              0,
+              0,
+              0,
+              0
+            ]
+          },
+          "firstDifference": {
+            "maxMm": 6.763,
+            "rmsMm": 2.291,
+            "over1mm": 470,
+            "n": 739
+          },
+          "firstVsNeutral": {
+            "maxMm": 0.365,
+            "rmsMm": 0.023,
+            "over1mm": 0,
+            "n": 739
+          },
+          "composed": {
+            "saved": {
+              "eye-left-closure": 0.08,
+              "eye-right-closure": 0.08,
+              "mouth-depression": 0.8,
+              "eyebrows-left-down": 0.7,
+              "eyebrows-right-down": 0.7
+            },
+            "influences": {
+              "eye-left-closure": 0.08,
+              "eye-right-closure": 0.08,
+              "eyebrows-left-down": 0.7,
+              "eyebrows-right-down": 0.7,
+              "mouth-depression": 0.8
+            },
+            "crease": [
+              0,
+              0.7,
+              0,
+              0
+            ]
+          },
+          "composedDifference": {
+            "maxMm": 0.365,
+            "rmsMm": 0.023,
+            "over1mm": 0,
+            "n": 739
+          },
+          "reselect": {
+            "saved": {
+              "mouth-depression": 0.8,
+              "eyebrows-left-down": 0.7,
+              "eyebrows-right-down": 0.7
+            },
+            "influences": {
+              "eyebrows-left-down": 0.7,
+              "eyebrows-right-down": 0.7,
+              "mouth-depression": 0.8
+            },
+            "crease": [
+              0,
+              0.7,
+              0,
+              0
+            ]
+          },
+          "nextLiving": {
+            "saved": {
+              "mouth-depression": 0.8,
+              "eyebrows-left-down": 0.7,
+              "eyebrows-right-down": 0.7
+            },
+            "influences": {
+              "eye-left-closure": 0.08,
+              "eye-right-closure": 0.08
+            },
+            "crease": [
+              0,
+              0,
+              0,
+              0
+            ]
+          },
+          "still": {
+            "saved": {
+              "mouth-depression": 0.8,
+              "eyebrows-left-down": 0.7,
+              "eyebrows-right-down": 0.7
+            },
+            "influences": {
+              "eyebrows-left-down": 0.7,
+              "eyebrows-right-down": 0.7,
+              "mouth-depression": 0.8
+            },
+            "crease": [
+              0,
+              0.7,
+              0,
+              0
+            ]
+          },
+          "stillDifference": {
+            "maxMm": 0,
+            "rmsMm": 0,
+            "over1mm": 0,
+            "n": 739
+          }
+        },
+        "Surprise": {
+          "author": {
+            "saved": {
+              "eyebrows-left-up": 1,
+              "eyebrows-right-up": 1,
+              "mouth-open": 0.8,
+              "eye-left-opened-up": 0.8,
+              "eye-right-opened-up": 0.8
+            },
+            "influences": {
+              "eyebrows-left-up": 1,
+              "eyebrows-right-up": 1,
+              "mouth-open": 0.8,
+              "eye-left-opened-up": 0.8,
+              "eye-right-opened-up": 0.8
+            },
+            "crease": [
+              0.9,
+              0,
+              0,
+              0
+            ]
+          },
+          "authorDisplacement": {
+            "maxMm": 31.087,
+            "rmsMm": 12.886,
+            "over1mm": 1200,
+            "n": 1553
+          },
+          "living": {
+            "saved": {
+              "eyebrows-left-up": 1,
+              "eyebrows-right-up": 1,
+              "mouth-open": 0.8,
+              "eye-left-opened-up": 0.8,
+              "eye-right-opened-up": 0.8
+            },
+            "influences": {
+              "eye-left-closure": 0.08,
+              "eye-right-closure": 0.08
+            },
+            "crease": [
+              0,
+              0,
+              0,
+              0
+            ]
+          },
+          "firstDifference": {
+            "maxMm": 31.087,
+            "rmsMm": 12.891,
+            "over1mm": 1208,
+            "n": 1553
+          },
+          "firstVsNeutral": {
+            "maxMm": 0.816,
+            "rmsMm": 0.114,
+            "over1mm": 0,
+            "n": 1553
+          },
+          "composed": {
+            "saved": {
+              "eye-left-closure": 0.08,
+              "eye-right-closure": 0.08,
+              "eyebrows-left-up": 1,
+              "eyebrows-right-up": 1,
+              "mouth-open": 0.8,
+              "eye-left-opened-up": 0.8,
+              "eye-right-opened-up": 0.8
+            },
+            "influences": {
+              "eye-left-closure": 0.08,
+              "eye-right-closure": 0.08,
+              "eyebrows-left-up": 1,
+              "eyebrows-right-up": 1,
+              "mouth-open": 0.8,
+              "eye-left-opened-up": 0.8,
+              "eye-right-opened-up": 0.8
+            },
+            "crease": [
+              0.9,
+              0,
+              0,
+              0
+            ]
+          },
+          "composedDifference": {
+            "maxMm": 0.816,
+            "rmsMm": 0.114,
+            "over1mm": 0,
+            "n": 1553
+          },
+          "reselect": {
+            "saved": {
+              "eyebrows-left-up": 1,
+              "eyebrows-right-up": 1,
+              "mouth-open": 0.8,
+              "eye-left-opened-up": 0.8,
+              "eye-right-opened-up": 0.8
+            },
+            "influences": {
+              "eyebrows-left-up": 1,
+              "eyebrows-right-up": 1,
+              "mouth-open": 0.8,
+              "eye-left-opened-up": 0.8,
+              "eye-right-opened-up": 0.8
+            },
+            "crease": [
+              0.9,
+              0,
+              0,
+              0
+            ]
+          },
+          "nextLiving": {
+            "saved": {
+              "eyebrows-left-up": 1,
+              "eyebrows-right-up": 1,
+              "mouth-open": 0.8,
+              "eye-left-opened-up": 0.8,
+              "eye-right-opened-up": 0.8
+            },
+            "influences": {
+              "eye-left-closure": 0.08,
+              "eye-right-closure": 0.08
+            },
+            "crease": [
+              0,
+              0,
+              0,
+              0
+            ]
+          },
+          "still": {
+            "saved": {
+              "eyebrows-left-up": 1,
+              "eyebrows-right-up": 1,
+              "mouth-open": 0.8,
+              "eye-left-opened-up": 0.8,
+              "eye-right-opened-up": 0.8
+            },
+            "influences": {
+              "eyebrows-left-up": 1,
+              "eyebrows-right-up": 1,
+              "mouth-open": 0.8,
+              "eye-left-opened-up": 0.8,
+              "eye-right-opened-up": 0.8
+            },
+            "crease": [
+              0.9,
+              0,
+              0,
+              0
+            ]
+          },
+          "stillDifference": {
+            "maxMm": 0,
+            "rmsMm": 0,
+            "over1mm": 0,
+            "n": 1553
+          }
+        },
+        "Kiss": {
+          "author": {
+            "saved": {
+              "mouth-pursing": 1
+            },
+            "influences": {
+              "mouth-pursing": 1
+            },
+            "crease": [
+              0,
+              0,
+              0,
+              0
+            ]
+          },
+          "authorDisplacement": {
+            "maxMm": 16.342,
+            "rmsMm": 8.562,
+            "over1mm": 716,
+            "n": 815
+          },
+          "living": {
+            "saved": {
+              "mouth-pursing": 1
+            },
+            "influences": {
+              "eye-left-closure": 0.08,
+              "eye-right-closure": 0.08
+            },
+            "crease": [
+              0,
+              0,
+              0,
+              0
+            ]
+          },
+          "firstDifference": {
+            "maxMm": 16.342,
+            "rmsMm": 8.562,
+            "over1mm": 716,
+            "n": 815
+          },
+          "firstVsNeutral": {
+            "maxMm": 0,
+            "rmsMm": 0,
+            "over1mm": 0,
+            "n": 815
+          },
+          "composed": {
+            "saved": {
+              "eye-left-closure": 0.08,
+              "eye-right-closure": 0.08,
+              "mouth-pursing": 1
+            },
+            "influences": {
+              "eye-left-closure": 0.08,
+              "eye-right-closure": 0.08,
+              "mouth-pursing": 1
+            },
+            "crease": [
+              0,
+              0,
+              0,
+              0
+            ]
+          },
+          "composedDifference": {
+            "maxMm": 0,
+            "rmsMm": 0,
+            "over1mm": 0,
+            "n": 815
+          },
+          "reselect": {
+            "saved": {
+              "mouth-pursing": 1
+            },
+            "influences": {
+              "mouth-pursing": 1
+            },
+            "crease": [
+              0,
+              0,
+              0,
+              0
+            ]
+          },
+          "nextLiving": {
+            "saved": {
+              "mouth-pursing": 1
+            },
+            "influences": {
+              "eye-left-closure": 0.08,
+              "eye-right-closure": 0.08
+            },
+            "crease": [
+              0,
+              0,
+              0,
+              0
+            ]
+          },
+          "still": {
+            "saved": {
+              "mouth-pursing": 1
+            },
+            "influences": {
+              "mouth-pursing": 1
+            },
+            "crease": [
+              0,
+              0,
+              0,
+              0
+            ]
+          },
+          "stillDifference": {
+            "maxMm": 0,
+            "rmsMm": 0,
+            "over1mm": 0,
+            "n": 815
+          }
+        },
+        "Smirk": {
+          "author": {
+            "saved": {
+              "mouth-corner-puller": 0,
+              "mouth-elevation": 0.6,
+              "eyebrows-left-up": 0.7
+            },
+            "influences": {
+              "eyebrows-left-up": 0.7,
+              "mouth-elevation": 0.6
+            },
+            "crease": [
+              0.315,
+              0,
+              0.36,
+              0
+            ]
+          },
+          "authorDisplacement": {
+            "maxMm": 4.757,
+            "rmsMm": 1.902,
+            "over1mm": 358,
+            "n": 667
+          },
+          "living": {
+            "saved": {
+              "mouth-corner-puller": 0,
+              "mouth-elevation": 0.6,
+              "eyebrows-left-up": 0.7
+            },
+            "influences": {
+              "eye-left-closure": 0.08,
+              "eye-right-closure": 0.08
+            },
+            "crease": [
+              0,
+              0,
+              0,
+              0
+            ]
+          },
+          "firstDifference": {
+            "maxMm": 4.757,
+            "rmsMm": 1.903,
+            "over1mm": 358,
+            "n": 667
+          },
+          "firstVsNeutral": {
+            "maxMm": 0.704,
+            "rmsMm": 0.046,
+            "over1mm": 0,
+            "n": 667
+          },
+          "composed": {
+            "saved": {
+              "eye-left-closure": 0.08,
+              "eye-right-closure": 0.08,
+              "mouth-corner-puller": 0,
+              "mouth-elevation": 0.6,
+              "eyebrows-left-up": 0.7
+            },
+            "influences": {
+              "eye-left-closure": 0.08,
+              "eye-right-closure": 0.08,
+              "eyebrows-left-up": 0.7,
+              "mouth-elevation": 0.6
+            },
+            "crease": [
+              0.315,
+              0,
+              0.36,
+              0
+            ]
+          },
+          "composedDifference": {
+            "maxMm": 0.704,
+            "rmsMm": 0.046,
+            "over1mm": 0,
+            "n": 667
+          },
+          "reselect": {
+            "saved": {
+              "mouth-corner-puller": 0,
+              "mouth-elevation": 0.6,
+              "eyebrows-left-up": 0.7
+            },
+            "influences": {
+              "eyebrows-left-up": 0.7,
+              "mouth-elevation": 0.6
+            },
+            "crease": [
+              0.315,
+              0,
+              0.36,
+              0
+            ]
+          },
+          "nextLiving": {
+            "saved": {
+              "mouth-corner-puller": 0,
+              "mouth-elevation": 0.6,
+              "eyebrows-left-up": 0.7
+            },
+            "influences": {
+              "eye-left-closure": 0.08,
+              "eye-right-closure": 0.08
+            },
+            "crease": [
+              0,
+              0,
+              0,
+              0
+            ]
+          },
+          "still": {
+            "saved": {
+              "mouth-corner-puller": 0,
+              "mouth-elevation": 0.6,
+              "eyebrows-left-up": 0.7
+            },
+            "influences": {
+              "eyebrows-left-up": 0.7,
+              "mouth-elevation": 0.6
+            },
+            "crease": [
+              0.315,
+              0,
+              0.36,
+              0
+            ]
+          },
+          "stillDifference": {
+            "maxMm": 0,
+            "rmsMm": 0,
+            "over1mm": 0,
+            "n": 667
+          }
+        }
+      }
+    }
+  ]
+}

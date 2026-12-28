@@ -2,6 +2,7 @@
 // lanes leave room. Nothing is levelled: every part stands on the ground under it. Where the map has a pump and nothing else, a canopy and a small shop are
 // added beside the road, only on open ground (records marked `made`). Worked out when a tile loads and never saved. Pure: no three.js, node tests it.
 import { roadIndex } from './roads.js';
+import { stationBusinessLabels } from './business-display.js';
 
 const inRing = (x, z, p) => { let c = false; for (let i = 0, j = p.length - 2; i < p.length; j = i, i += 2) { const xi = p[i] / 10, zi = p[i + 1] / 10, xj = p[j] / 10, zj = p[j + 1] / 10; if ((zi > z) !== (zj > z) && x < (xj - xi) * (z - zi) / (zj - zi) + xi) c = !c; } return c; };
 const areaOf = p => { let a = 0; for (let i = 0, j = p.length - 2; i < p.length; j = i, i += 2) a += p[j] * p[i + 1] - p[i] * p[j + 1]; return Math.abs(a) / 200; };
@@ -32,7 +33,7 @@ export function islands(q, blocked) {
   return best;
 }
 
-export function assembleStations(data, H, skip = () => false) {
+export function assembleStations(data, H, skip = () => false, nameResolver) {
   const fuel = (data.pois || []).filter(p => p.k === 'amenity:fuel'); if (!fuel.length) return { data, sites: [] };
   const T = data.size, ix = roadIndex(data, H), sites = [], gone = new Set(), swap = new Map(), more = [], pois = [];
   const boxes = data.buildings.map(b => { let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; for (let i = 0; i < b.p.length; i += 2) { x0 = Math.min(x0, b.p[i]); x1 = Math.max(x1, b.p[i]); z0 = Math.min(z0, b.p[i + 1]); z1 = Math.max(z1, b.p[i + 1]); } return { b, x0: x0 / 10, x1: x1 / 10, z0: z0 / 10, z1: z1 / 10 }; });
@@ -49,11 +50,11 @@ export function assembleStations(data, H, skip = () => false) {
     else if (road) { made = true; const yaw = -road.a, sd = Math.sign(-(px - road.x) * Math.sin(road.a) + (pz - road.z) * Math.cos(road.a)) || 1;   // beside the road, on the side it is mapped
       find: for (const s of [sd, -sd]) for (const off of [15, 18, 22, 27, 33]) for (const sl of [0, 9, -9, 18, -18, 28, -28]) { const c = { x: road.x - Math.sin(road.a) * s * off + Math.cos(road.a) * sl, z: road.z + Math.cos(road.a) * s * off + Math.sin(road.a) * sl, hx: 7.5, hz: 4.6, yaw, top: 5 }; if (!hits(c, 2.5, by) && flat(c, 1.6)) { q = c; break find; } } }
     if (!q) continue;
-    const cap = by.filter(c => c.b.id !== q.of), brand = (poi.n || '').trim(), label = /garage|service|shop|station/i.test(brand) ? brand : (brand || 'Garage') + ' shop';
+    const cap = by.filter(c => c.b.id !== q.of), {brand, label}=stationBusinessLabels(poi,null,nameResolver);
     const site = { id: poi.id, name: brand || 'the petrol station', made, ...q, islands: islands(q, (x, z) => ix.cover(x, z, .55)), shop: null };
     // the shop: the closest suitable mapped building, else a small one of our own on open ground with its door towards the pumps
     const real = cap.filter(c => c.b.k !== 'roof' && !c.b.parts?.length && !skip(c.b) && SHOP.test(String(c.b.k)) && (c.b.h || 4) < 9).map(c => ({ c, q: ringBox(c.b.p), a: areaOf(c.b.p) })).filter(r => r.a >= 60 && r.a < 700 && r.q.hz > 2.9).map(r => ({ ...r, d: Math.hypot(r.q.x - q.x, r.q.z - q.z) - r.q.hz - q.hz })).filter(r => r.d < 24 && !sites.some(s => s.shop?.id === r.c.b.id)).sort((a, b) => a.d - b.d)[0];
-    if (real) { const b = real.c.b, own = (data.pois || []).some(p => p !== poi && p.n && /^(shop:|amenity:(cafe|fast_food|restaurant))/.test(p.k) && inRing(p.x / 10, p.z / 10, b.p)); swap.set(b.id, { ...b, shop: b.shop || 'convenience', n: b.n || label, station: poi.id }); site.shop = { id: b.id, ...real.q }; if (!own) pois.push({ id: -poi.id, k: 'shop:convenience', n: b.n || label, x: Math.round(real.q.x * 10), z: Math.round(real.q.z * 10) }); }
+    if (real) { const b = real.c.b, own = (data.pois || []).some(p => p !== poi && p.n && /^(shop:|amenity:(cafe|fast_food|restaurant))/.test(p.k) && inRing(p.x / 10, p.z / 10, b.p)); swap.set(b.id, { ...b, shop: b.shop || 'convenience', n: b.n || label, station: poi.id }); site.shop = { id: b.id, ...real.q }; if (!own) pois.push({ id: -poi.id, k: 'shop:convenience', n: stationBusinessLabels(poi,b,nameResolver).label, x: Math.round(real.q.x * 10), z: Math.round(real.q.z * 10) }); }
     else { const away = road ? Math.sign((q.x - road.x) * Math.sin(q.yaw) + (q.z - road.z) * Math.cos(q.yaw)) || 1 : 1;
       place: for (const gap of [7.5, 10, 13]) for (const [ax, az] of [[0, away], [1, 0], [-1, 0], [0, -away]]) for (const sl of [0, 5, -5, 10, -10]) for (const [hx, hz] of [[7, 4.4], [5.6, 4]]) { const [x, z] = ax ? spot(q, ax * (q.hx + gap + hz), sl) : spot(q, sl, az * (q.hz + gap + hz)), s = { x, z, hx, hz, yaw: ax ? q.yaw + Math.PI / 2 : q.yaw }; if (hits(s, 1.2, cap) || !flat(s, 1.5) || overlap(s, sites) || overlap(s, sites.map(o => o.shop).filter(Boolean))) continue;
         const id = -Math.abs(poi.id) * 2 - 1; more.push({ id, k: 'retail', shop: 'convenience', n: label, h: 4.2, hs: 'made', col: '#e9e5da', p: ringOf(s), made: true, station: poi.id }); pois.push({ id: -poi.id, k: 'shop:convenience', n: label, x: Math.round(x * 10), z: Math.round(z * 10) }); site.shop = { id, ...s, made: true }; break place; } }

@@ -51,16 +51,19 @@ export function transformMesh(m, mat) {
   const pos = new Float64Array(m.pos.length); for (let i = 0; i < m.pos.length; i += 3) { const p = xform(mat, [m.pos[i], m.pos[i + 1], m.pos[i + 2]]); pos[i] = p[0]; pos[i + 1] = p[1]; pos[i + 2] = p[2]; }
   let idx = m.idx;
   if (matDet3(mat) < 0) { idx = new Uint32Array(m.idx); for (let i = 0; i < idx.length; i += 3) { const t = idx[i + 1]; idx[i + 1] = idx[i + 2]; idx[i + 2] = t; } }   // mirrors flip the winding
-  return { pos, idx, mat: m.mat };
+  return { pos, idx, mat: m.mat, ...(m.normalPolicy ? { normalPolicy:m.normalPolicy } : {}) };
 }
 export function mergeMeshes(list) {
   let nv = 0, nt = 0; for (const m of list) { nv += m.pos.length; nt += m.idx.length; }
   const pos = new Float64Array(nv), idx = new Uint32Array(nt), mat = new Uint16Array(nt / 3); let vo = 0, io = 0, mo = 0;
   for (const m of list) { pos.set(m.pos, vo); for (let i = 0; i < m.idx.length; i++) idx[io + i] = m.idx[i] + vo / 3; mat.set(m.mat, mo); vo += m.pos.length; io += m.idx.length; mo += m.mat.length; }
-  return { pos, idx, mat };
+  // Preserve an authored shading policy for repeated/grouped copies using
+  // the same policy; mixed inputs are a new mesh requiring a final policy.
+  const p=list[0]?.normalPolicy,keep=p&&list.every(m=>m.normalPolicy?.weight===p.weight&&m.normalPolicy.crease===p.crease&&m.normalPolicy.materialSeams===p.materialSeams);
+  return { pos, idx, mat, ...(keep ? {normalPolicy:p} : {}) };
 }
-export function flipMesh(m) { const idx = new Uint32Array(m.idx); for (let i = 0; i < idx.length; i += 3) { const t = idx[i + 1]; idx[i + 1] = idx[i + 2]; idx[i + 2] = t; } return { pos: m.pos, idx, mat: m.mat }; }
-export function setMaterial(m, mi, only) { const mat = new Uint16Array(m.mat.length); for (let i = 0; i < mat.length; i++) mat[i] = (!only || only.has(i)) ? mi : m.mat[i]; return { pos: m.pos, idx: m.idx, mat }; }
+export function flipMesh(m) { const idx = new Uint32Array(m.idx); for (let i = 0; i < idx.length; i += 3) { const t = idx[i + 1]; idx[i + 1] = idx[i + 2]; idx[i + 2] = t; } return { pos: m.pos, idx, mat: m.mat, ...(m.normalPolicy ? {normalPolicy:m.normalPolicy} : {}) }; }
+export function setMaterial(m, mi, only) { const mat = new Uint16Array(m.mat.length); for (let i = 0; i < mat.length; i++) mat[i] = (!only || only.has(i)) ? mi : m.mat[i]; return { pos: m.pos, idx: m.idx, mat, ...(m.normalPolicy ? {normalPolicy:m.normalPolicy} : {}) }; }
 export function triNormal(m, t, unit = true) { const a = vtx(m, m.idx[t * 3]), b = vtx(m, m.idx[t * 3 + 1]), c = vtx(m, m.idx[t * 3 + 2]); const n = cross(sub(b, a), sub(c, a)); return unit ? norm(n) : n; }
 export function area(m) { let s = 0; for (let t = 0; t < triCount(m); t++) s += len(triNormal(m, t, false)) / 2; return s; }
 export function volume(m) {   // signed; positive for a closed mesh wound counter-clockwise outside

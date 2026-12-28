@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-/* n0: one command for making anything in n0ise from a terminal or an AI agent. No server, no account; needs npm ci and an installed Chrome.
+/* n0: one command for making anything in n0ise from a terminal or an AI agent. Requires private CLI access, npm ci and an installed Chrome.
      node tools/n0.mjs find chrome                       effects, sketches and 3D parts that match
      node tools/n0.mjs guide                             the whole recipe format on one page (give this to an agent)
      node tools/n0.mjs make recipe.json --out art.png    sketches, 3D, effects, pictures and a layout in one go (.mp4 when the recipe has seconds)
@@ -13,7 +13,9 @@ import {readFileSync,writeFileSync,mkdirSync,existsSync} from 'node:fs';
 import {dirname,extname,resolve} from 'node:path';
 import {spawnSync} from 'node:child_process';
 import {fileURLToPath} from 'node:url';
+import {enforceCliAccess} from './cli-access.mjs';
 const [cmd,...rest] = process.argv.slice(2), here = dirname(fileURLToPath(import.meta.url)), die = (m,code = 1) => { console.error(m); process.exit(code); };
+await enforceCliAccess({forward:['poster','design','model'].includes(cmd)});
 const pass = file => process.exit(spawnSync(process.execPath,[resolve(here,file),...rest],{stdio:'inherit'}).status ?? 1);
 if (cmd === 'poster' || cmd === 'design') pass('design/cli.mjs');
 if (cmd === 'model') pass('model.mjs');

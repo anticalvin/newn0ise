@@ -1,0 +1,67 @@
+name: 3D detail browser
+on:
+  pull_request:
+    paths:
+      - '3d.html'
+      - 'src/studio3d.js'
+      - 'src/sculpt.js'
+      - 'src/detail-camera.js'
+      - 'src/sculpt-precision.js'
+      - 'tools/editor-detail-browser.mjs'
+      - 'tools/inspection-view-browser.mjs'
+      - 'src/inspection-view.js'
+      - 'src/scenekit.js'
+      - 'src/layer-search.js'
+      - 'ui/studio.css'
+      - 'tools/layer-search-browser.mjs'
+      - 'src/model/panel.js'
+      - 'src/model/recipe-panel.js'
+      - 'src/model/recipe-parameters.js'
+      - 'tools/model-recipe-parameters-browser.mjs'
+      - 'src/model/inspect-panel.js'
+      - 'src/model/compare-panel.js'
+      - 'src/model/compare-helpers.js'
+      - 'src/model/model-diff-core.js'
+      - 'src/model/diff-sha256.js'
+      - 'tools/model-compare-panel-browser.mjs'
+      - 'tools/model-inspect-panel-browser.mjs'
+      - 'neutral-study.html'
+      - 'src/neutral-study*.js'
+      - 'ui/neutral-study-preview.*'
+      - 'tools/neutral-study-browser.cjs'
+      - 'assets/neutral-study-preview.js'
+      - 'tools/cdp.mjs'
+      - '.github/workflows/3d-detail.yml'
+  workflow_dispatch:
+permissions: { contents: read }
+jobs:
+  detail-browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4.2.2
+        with:
+          # The browser test serves only the built editor and its local UI.
+          # Avoid fetching gigabytes of unrelated world/asset archives.
+          sparse-checkout: |
+            tools
+            ui
+            assets/brand
+            assets/engine
+            src/model
+      - uses: actions/setup-node@v4.4.0
+        with: { node-version: 22 }
+      - run: npm ci
+      - run: node tools/editor-detail-browser.mjs
+      - run: node tools/inspection-view-browser.mjs
+      - run: node tools/layer-search-browser.mjs
+      - run: node tools/model-inspect-panel-browser.mjs
+      - run: node tools/model-compare-panel-browser.mjs
+      - run: node tools/model-recipe-parameters-browser.mjs
+      # Pinned test-only browser driver; no new production dependency.
+      - run: npm install --no-save --package-lock=false playwright-core@1.57.0
+      - run: |
+          export PLAYWRIGHT_MODULE=playwright-core
+          export CHROME="$(command -v google-chrome || command -v chromium)"
+          test -n "$CHROME"
+          node tools/neutral-study-browser.cjs

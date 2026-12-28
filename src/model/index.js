@@ -12,3 +12,5 @@ export { selectFaces, selectEdges, FACE_SELECTORS, EDGE_SELECTORS } from './sele
 export { model, check } from './agent.js';
 export { renderSheet, blueprintSVG, encodePNG } from './render.js';
 export { PARTS, SCENES, REGISTRY } from './parts.js';
+
+export { recipeParameters, rewriteRecipeParameters, RECIPE_PARAMETER_LIMIT } from './recipe-parameters.js';

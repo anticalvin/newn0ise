@@ -1,0 +1,682 @@
+{
+  "blobs": {
+    "src/figure.js": "adcd340663f5f8f79f477ddfbc22a76b83f85140",
+    "src/human.js": "9a25293986752392133f3fc04bd517c398fd5d85",
+    "src/character-draft.js": "985aaee825e9fdd0b6e5b5dba5f39b8814273595"
+  },
+  "scope": "Native Figure slider, regrow, hairline/brow panels, save/writeLook/pagehide, undo/redo/replaceLook, native Human.load2, native draftStore, isolated Chromium DOM, deterministic injected clock and Map storage. Geometry/apply/outfit/renderer stubbed; no actual user state.",
+  "observed": [
+    {
+      "mode": "native",
+      "scenario": "settled",
+      "before": {
+        "live": {
+          "seed": 111,
+          "length": 1,
+          "fullness": 1,
+          "sideburn": 0,
+          "lineH": 0,
+          "brow": 1,
+          "lash": 0.5
+        },
+        "saved": {
+          "seed": 111,
+          "length": 1,
+          "fullness": 1,
+          "sideburn": 0,
+          "lineH": 0,
+          "brow": 1,
+          "lash": 0.5
+        },
+        "restart": {
+          "seed": 111,
+          "length": 1,
+          "fullness": 1,
+          "sideburn": 0,
+          "lineH": 0,
+          "brow": 1,
+          "lash": 0.5
+        },
+        "applyCount": 0,
+        "fitCount": 0
+      },
+      "after": {
+        "live": {
+          "seed": 111,
+          "length": 1.6,
+          "fullness": 1,
+          "sideburn": 0.75,
+          "lineH": 0,
+          "brow": 1,
+          "lash": 0.5
+        },
+        "saved": {
+          "seed": 111,
+          "length": 1.6,
+          "fullness": 1,
+          "sideburn": 0.75,
+          "lineH": 0,
+          "brow": 1,
+          "lash": 0.5
+        },
+        "restart": {
+          "seed": 111,
+          "length": 1.6,
+          "fullness": 1,
+          "sideburn": 0.75,
+          "lineH": 0,
+          "brow": 1,
+          "lash": 0.5
+        },
+        "applyCount": 0,
+        "fitCount": 0
+      }
+    },
+    {
+      "mode": "native",
+      "scenario": "pagehide",
+      "shown": [
+        1.6,
+        0.75,
+        1.35,
+        1.1
+      ],
+      "before": {
+        "live": {
+          "seed": 111,
+          "length": 1,
+          "fullness": 1,
+          "sideburn": 0,
+          "lineH": 0,
+          "brow": 1,
+          "lash": 0.5
+        },
+        "saved": {
+          "seed": 111,
+          "length": 1,
+          "fullness": 1,
+          "sideburn": 0,
+          "lineH": 0,
+          "brow": 1,
+          "lash": 0.5
+        },
+        "restart": {
+          "seed": 111,
+          "length": 1,
+          "fullness": 1,
+          "sideburn": 0,
+          "lineH": 0,
+          "brow": 1,
+          "lash": 0.5
+        },
+        "applyCount": 0,
+        "fitCount": 0
+      },
+      "after": {
+        "live": {
+          "seed": 111,
+          "length": 1,
+          "fullness": 1,
+          "sideburn": 0,
+          "lineH": 0,
+          "brow": 1,
+          "lash": 0.5
+        },
+        "saved": {
+          "seed": 111,
+          "length": 1,
+          "fullness": 1,
+          "sideburn": 0,
+          "lineH": 0,
+          "brow": 1,
+          "lash": 0.5
+        },
+        "restart": {
+          "seed": 111,
+          "length": 1,
+          "fullness": 1,
+          "sideburn": 0,
+          "lineH": 0,
+          "brow": 1,
+          "lash": 0.5
+        },
+        "applyCount": 0,
+        "fitCount": 0
+      }
+    },
+    {
+      "mode": "native",
+      "scenario": "preset",
+      "before": {
+        "live": {
+          "seed": 222,
+          "length": 0.75,
+          "fullness": 0.8,
+          "sideburn": 0.15,
+          "lineH": -0.1,
+          "brow": 0.8,
+          "lash": 0.4
+        },
+        "saved": {
+          "seed": 222,
+          "length": 0.75,
+          "fullness": 0.8,
+          "sideburn": 0.15,
+          "lineH": -0.1,
+          "brow": 0.8,
+          "lash": 0.4
+        },
+        "restart": {
+          "seed": 222,
+          "length": 0.75,
+          "fullness": 0.8,
+          "sideburn": 0.15,
+          "lineH": -0.1,
+          "brow": 0.8,
+          "lash": 0.4
+        },
+        "applyCount": 1,
+        "fitCount": 1
+      },
+      "after": {
+        "live": {
+          "seed": 222,
+          "length": 0.75,
+          "fullness": 0.8,
+          "sideburn": 0.15,
+          "lineH": -0.1,
+          "brow": 1.35,
+          "lash": 1.1
+        },
+        "saved": {
+          "seed": 222,
+          "length": 0.75,
+          "fullness": 0.8,
+          "sideburn": 0.15,
+          "lineH": -0.1,
+          "brow": 1.35,
+          "lash": 1.1
+        },
+        "restart": {
+          "seed": 222,
+          "length": 0.75,
+          "fullness": 0.8,
+          "sideburn": 0.15,
+          "lineH": -0.1,
+          "brow": 1.35,
+          "lash": 1.1
+        },
+        "applyCount": 1,
+        "fitCount": 2
+      }
+    },
+    {
+      "mode": "native",
+      "scenario": "reset",
+      "before": {
+        "live": {
+          "seed": 111,
+          "length": 1,
+          "fullness": 1,
+          "sideburn": 0,
+          "lineH": 0,
+          "brow": 1,
+          "lash": 0.5
+        },
+        "saved": {
+          "seed": 111,
+          "length": 1,
+          "fullness": 1,
+          "sideburn": 0,
+          "lineH": 0,
+          "brow": 1,
+          "lash": 0.5
+        },
+        "restart": {
+          "seed": 111,
+          "length": 1,
+          "fullness": 1,
+          "sideburn": 0,
+          "lineH": 0,
+          "brow": 1,
+          "lash": 0.5
+        },
+        "applyCount": 0,
+        "fitCount": 0
+      },
+      "after": {
+        "live": {
+          "seed": 111,
+          "length": 1,
+          "fullness": 1.5,
+          "sideburn": 0.75,
+          "lineH": 0,
+          "brow": 1,
+          "lash": 0.5
+        },
+        "saved": {
+          "seed": 111,
+          "length": 1,
+          "fullness": 1.5,
+          "sideburn": 0.75,
+          "lineH": 0,
+          "brow": 1,
+          "lash": 0.5
+        },
+        "restart": {
+          "seed": 111,
+          "length": 1,
+          "fullness": 1.5,
+          "sideburn": 0.75,
+          "lineH": 0,
+          "brow": 1,
+          "lash": 0.5
+        },
+        "applyCount": 0,
+        "fitCount": 0
+      }
+    },
+    {
+      "mode": "native",
+      "scenario": "undo-redo",
+      "before": {
+        "live": {
+          "seed": 111,
+          "length": 1,
+          "fullness": 1,
+          "sideburn": 0,
+          "lineH": 0,
+          "brow": 1,
+          "lash": 0.5
+        },
+        "saved": {
+          "seed": 111,
+          "length": 1,
+          "fullness": 1,
+          "sideburn": 0,
+          "lineH": 0,
+          "brow": 1,
+          "lash": 0.5
+        },
+        "restart": {
+          "seed": 111,
+          "length": 1,
+          "fullness": 1,
+          "sideburn": 0,
+          "lineH": 0,
+          "brow": 1,
+          "lash": 0.5
+        },
+        "applyCount": 1,
+        "fitCount": 1
+      },
+      "after": {
+        "live": {
+          "seed": 111,
+          "length": 1,
+          "fullness": 1,
+          "sideburn": 0,
+          "lineH": 0,
+          "brow": 1,
+          "lash": 0.5
+        },
+        "saved": {
+          "seed": 111,
+          "length": 1,
+          "fullness": 1,
+          "sideburn": 0,
+          "lineH": 0,
+          "brow": 1,
+          "lash": 0.5
+        },
+        "restart": {
+          "seed": 111,
+          "length": 1,
+          "fullness": 1,
+          "sideburn": 0,
+          "lineH": 0,
+          "brow": 1,
+          "lash": 0.5
+        },
+        "applyCount": 2,
+        "fitCount": 2
+      }
+    },
+    {
+      "mode": "immediate-model-control",
+      "scenario": "settled",
+      "before": {
+        "live": {
+          "seed": 111,
+          "length": 1.6,
+          "fullness": 1,
+          "sideburn": 0.75,
+          "lineH": 0,
+          "brow": 1,
+          "lash": 0.5
+        },
+        "saved": {
+          "seed": 111,
+          "length": 1.6,
+          "fullness": 1,
+          "sideburn": 0.75,
+          "lineH": 0,
+          "brow": 1,
+          "lash": 0.5
+        },
+        "restart": {
+          "seed": 111,
+          "length": 1.6,
+          "fullness": 1,
+          "sideburn": 0.75,
+          "lineH": 0,
+          "brow": 1,
+          "lash": 0.5
+        },
+        "applyCount": 0,
+        "fitCount": 0
+      },
+      "after": {
+        "live": {
+          "seed": 111,
+          "length": 1.6,
+          "fullness": 1,
+          "sideburn": 0.75,
+          "lineH": 0,
+          "brow": 1,
+          "lash": 0.5
+        },
+        "saved": {
+          "seed": 111,
+          "length": 1.6,
+          "fullness": 1,
+          "sideburn": 0.75,
+          "lineH": 0,
+          "brow": 1,
+          "lash": 0.5
+        },
+        "restart": {
+          "seed": 111,
+          "length": 1.6,
+          "fullness": 1,
+          "sideburn": 0.75,
+          "lineH": 0,
+          "brow": 1,
+          "lash": 0.5
+        },
+        "applyCount": 0,
+        "fitCount": 0
+      }
+    },
+    {
+      "mode": "immediate-model-control",
+      "scenario": "pagehide",
+      "shown": [
+        1.6,
+        0.75,
+        1.35,
+        1.1
+      ],
+      "before": {
+        "live": {
+          "seed": 111,
+          "length": 1.6,
+          "fullness": 1,
+          "sideburn": 0.75,
+          "lineH": 0,
+          "brow": 1.35,
+          "lash": 1.1
+        },
+        "saved": {
+          "seed": 111,
+          "length": 1.6,
+          "fullness": 1,
+          "sideburn": 0.75,
+          "lineH": 0,
+          "brow": 1.35,
+          "lash": 1.1
+        },
+        "restart": {
+          "seed": 111,
+          "length": 1.6,
+          "fullness": 1,
+          "sideburn": 0.75,
+          "lineH": 0,
+          "brow": 1.35,
+          "lash": 1.1
+        },
+        "applyCount": 0,
+        "fitCount": 1
+      },
+      "after": {
+        "live": {
+          "seed": 111,
+          "length": 1.6,
+          "fullness": 1,
+          "sideburn": 0.75,
+          "lineH": 0,
+          "brow": 1.35,
+          "lash": 1.1
+        },
+        "saved": {
+          "seed": 111,
+          "length": 1.6,
+          "fullness": 1,
+          "sideburn": 0.75,
+          "lineH": 0,
+          "brow": 1.35,
+          "lash": 1.1
+        },
+        "restart": {
+          "seed": 111,
+          "length": 1.6,
+          "fullness": 1,
+          "sideburn": 0.75,
+          "lineH": 0,
+          "brow": 1.35,
+          "lash": 1.1
+        },
+        "applyCount": 0,
+        "fitCount": 1
+      }
+    },
+    {
+      "mode": "immediate-model-control",
+      "scenario": "preset",
+      "before": {
+        "live": {
+          "seed": 222,
+          "length": 0.75,
+          "fullness": 0.8,
+          "sideburn": 0.15,
+          "lineH": -0.1,
+          "brow": 0.8,
+          "lash": 0.4
+        },
+        "saved": {
+          "seed": 222,
+          "length": 0.75,
+          "fullness": 0.8,
+          "sideburn": 0.15,
+          "lineH": -0.1,
+          "brow": 0.8,
+          "lash": 0.4
+        },
+        "restart": {
+          "seed": 222,
+          "length": 0.75,
+          "fullness": 0.8,
+          "sideburn": 0.15,
+          "lineH": -0.1,
+          "brow": 0.8,
+          "lash": 0.4
+        },
+        "applyCount": 1,
+        "fitCount": 2
+      },
+      "after": {
+        "live": {
+          "seed": 222,
+          "length": 0.75,
+          "fullness": 0.8,
+          "sideburn": 0.15,
+          "lineH": -0.1,
+          "brow": 0.8,
+          "lash": 0.4
+        },
+        "saved": {
+          "seed": 222,
+          "length": 0.75,
+          "fullness": 0.8,
+          "sideburn": 0.15,
+          "lineH": -0.1,
+          "brow": 0.8,
+          "lash": 0.4
+        },
+        "restart": {
+          "seed": 222,
+          "length": 0.75,
+          "fullness": 0.8,
+          "sideburn": 0.15,
+          "lineH": -0.1,
+          "brow": 0.8,
+          "lash": 0.4
+        },
+        "applyCount": 1,
+        "fitCount": 2
+      }
+    },
+    {
+      "mode": "immediate-model-control",
+      "scenario": "reset",
+      "before": {
+        "live": {
+          "seed": 111,
+          "length": 1,
+          "fullness": 1,
+          "sideburn": 0,
+          "lineH": 0,
+          "brow": 1,
+          "lash": 0.5
+        },
+        "saved": {
+          "seed": 111,
+          "length": 1,
+          "fullness": 1,
+          "sideburn": 0,
+          "lineH": 0,
+          "brow": 1,
+          "lash": 0.5
+        },
+        "restart": {
+          "seed": 111,
+          "length": 1,
+          "fullness": 1,
+          "sideburn": 0,
+          "lineH": 0,
+          "brow": 1,
+          "lash": 0.5
+        },
+        "applyCount": 0,
+        "fitCount": 0
+      },
+      "after": {
+        "live": {
+          "seed": 111,
+          "length": 1,
+          "fullness": 1,
+          "sideburn": 0,
+          "lineH": 0,
+          "brow": 1,
+          "lash": 0.5
+        },
+        "saved": {
+          "seed": 111,
+          "length": 1,
+          "fullness": 1,
+          "sideburn": 0,
+          "lineH": 0,
+          "brow": 1,
+          "lash": 0.5
+        },
+        "restart": {
+          "seed": 111,
+          "length": 1,
+          "fullness": 1,
+          "sideburn": 0,
+          "lineH": 0,
+          "brow": 1,
+          "lash": 0.5
+        },
+        "applyCount": 0,
+        "fitCount": 0
+      }
+    },
+    {
+      "mode": "immediate-model-control",
+      "scenario": "undo-redo",
+      "before": {
+        "live": {
+          "seed": 111,
+          "length": 1,
+          "fullness": 1,
+          "sideburn": 0,
+          "lineH": 0,
+          "brow": 1,
+          "lash": 0.5
+        },
+        "saved": {
+          "seed": 111,
+          "length": 1,
+          "fullness": 1,
+          "sideburn": 0,
+          "lineH": 0,
+          "brow": 1,
+          "lash": 0.5
+        },
+        "restart": {
+          "seed": 111,
+          "length": 1,
+          "fullness": 1,
+          "sideburn": 0,
+          "lineH": 0,
+          "brow": 1,
+          "lash": 0.5
+        },
+        "applyCount": 1,
+        "fitCount": 1
+      },
+      "after": {
+        "live": {
+          "seed": 111,
+          "length": 1,
+          "fullness": 1,
+          "sideburn": 0,
+          "lineH": 0,
+          "brow": 1.35,
+          "lash": 0.5
+        },
+        "saved": {
+          "seed": 111,
+          "length": 1,
+          "fullness": 1,
+          "sideburn": 0,
+          "lineH": 0,
+          "brow": 1.35,
+          "lash": 0.5
+        },
+        "restart": {
+          "seed": 111,
+          "length": 1,
+          "fullness": 1,
+          "sideburn": 0,
+          "lineH": 0,
+          "brow": 1.35,
+          "lash": 0.5
+        },
+        "applyCount": 2,
+        "fitCount": 2
+      }
+    }
+  ]
+}

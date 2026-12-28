@@ -72,13 +72,18 @@ export function level(all,ground,last,way){
 // asphalt, and markings and pavements can have separate heights. Reuse the
 // renderer's buffers, retaining only triangle offsets in the occupied cells.
 export class StreetFloor {
-  constructor(geometry){
+  constructor(geometry, walkOnly = false){
     this.xyz=geometry.attributes.position.array;
     this.indices=geometry.index.array;
     this.cells=new Map();
     const p=this.xyz,I=this.indices;
     for(let i=0;i<I.length;i+=3){
       const a=3*I[i],b=3*I[i+1],c=3*I[i+2];
+      if (walkOnly) {
+        const A=geometry.attributes.aRoad?.array; if(!A || ![a,b,c].every(k=>A[k+2]===2 || A[k+2]===6))continue;
+        const ux=p[b]-p[a],uy=p[b+1]-p[a+1],uz=p[b+2]-p[a+2],vx=p[c]-p[a],vy=p[c+1]-p[a+1],vz=p[c+2]-p[a+2],nx=uy*vz-uz*vy,ny=uz*vx-ux*vz,nz=ux*vy-uy*vx,L=Math.hypot(nx,ny,nz);
+        if(!L || Math.abs(ny)/L<=.8)continue;
+      }
       const x0=Math.floor(Math.min(p[a],p[b],p[c])/12),x1=Math.floor(Math.max(p[a],p[b],p[c])/12);
       const z0=Math.floor(Math.min(p[a+2],p[b+2],p[c+2])/12),z1=Math.floor(Math.max(p[a+2],p[b+2],p[c+2])/12);
       for(let x=x0;x<=x1;x++)for(let z=z0;z<=z1;z++){

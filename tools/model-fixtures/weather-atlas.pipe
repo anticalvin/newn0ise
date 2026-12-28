@@ -1,0 +1,9 @@
+# Original decorative automotive-material and workshop-plaque study (not a functional component).
+# Same geometry and lacquer. Only weather placement differs.
+green = material("base lacquer","#315f53",look="fleet paint",scale=.32,coat=.84,coat_rough=.07)
+tile_worn = material("tiled old paint","#315f53",look="fleet paint",scale=.32,coat=.84,coat_rough=.07,weather="chips",wear=.48,wear_seed=31,wear_color="#888c8d",wear_depth=.00018)
+corner_worn = material("art directed corner wear","#315f53",look="fleet paint",scale=.32,coat=.84,coat_rough=.07,weather="chips",wear=.86,wear_seed=31,wear_color="#888c8d",wear_depth=.00018,wear_atlas=[.94,.68],wear_zones=[[.11,.84,.22,.25,1],[.90,.14,.19,.10,.8],[.18,.19,.075,.09,.65]])
+# Physical side finish remains clean. Only the marked forward face has weather.
+allover_tile = rbox(.88,.62,.045,.018,segs=14) | mat(green) | paint(front,tile_worn) | move(-.49,.34,0)
+directed_patch = rbox(.88,.62,.045,.018,segs=14) | mat(green) | paint(front,corner_worn) | move(.49,.34,0)
+# No artwork or mechanisms; the parts are separate samples.

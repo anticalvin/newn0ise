@@ -9,6 +9,9 @@ import { buildGroup } from './three.js';
 import { SHAPES, ACTIONS, MATERIALS, partsIn, addShape, addStep } from './quick.js';
 import { LOOKS } from './surfaces.js';
 import { makeBundle, readBundle, evaluateMeshes } from './p5bridge.js';
+import { createScriptInspector } from './inspect-panel.js';
+import { createRecipePanel } from './recipe-panel.js';
+import { rewriteRecipeParameters } from './recipe-parameters.js';
 
 const CSS = `
 .mk-q{display:flex;flex-direction:column;gap:8px}.mk-q select,.mk-q input{width:100%;min-height:44px;box-sizing:border-box;border-radius:12px;border:1px solid var(--line,rgba(255,255,255,.14));background:rgba(0,0,0,.28);color:var(--ink,#eee);padding:0 12px;font:inherit;font-size:16px}
@@ -87,6 +90,23 @@ export function createModelPanel(host, h) {
   for (const t of ['Add', 'Change', 'Material']) { const b = el('button', '', t); b.type = 'button'; b.addEventListener('click', () => { mode = t; drawQuick(); }); tabs.append(b); } who.addEventListener('change', () => { target = who.value; }); look.addEventListener('input', drawQuick); look.addEventListener('keydown', e => e.stopPropagation());
   qk.append(tabs, who, look, chips); top.appendChild(qk);
 
+  const parameters = h.inspect ? createRecipePanel(root, { el, btn, apply: applyParameters }) : null;
+  const inspect = h.inspect ? createScriptInspector(root, { el, btn, toast }) : null;
+  const comparison = h.createComparisonPanel ? h.createComparisonPanel(root, { el, btn, toast, name: () => S.name }) : null;
+  function applyParameters(expected, values) {
+    if (expected !== S.src || !S.result?.ok) return { ok: false, errors: [{ message: 'The script changed. Build it again before editing values.' }] };
+    const edit = rewriteRecipeParameters(expected, values);
+    if (!edit.ok || edit.source === expected) return edit;
+    // Evaluate before committing text, history, or preview. A legitimate numeric
+    // range can still lead to an impossible combination (e.g. a zero divisor).
+    let candidate;
+    try { candidate = evaluate(edit.source, { meshes: S.meshes }); }
+    catch (e) { return { ok: false, errors: [{ message: e.message || String(e) }] }; }
+    if (!candidate.ok) return candidate;
+    // Capture the current typed source too, even if Build was pressed before its debounce.
+    pushHist(); setSrc(edit.source, true); run(candidate);
+    return edit;
+  }
   const rep = sec(root, 'Checks', 'size, solid, walls, fit'), pre = document.createElement('pre'); pre.className = 'mk-rep'; rep.appendChild(pre);
   const ex = sec(root, 'Export'), exr = el('div', 'mk-row');
   const save = h.save || dl;
@@ -133,15 +153,15 @@ export function createModelPanel(host, h) {
     for (const [, P, lit, m] of tris) { const col = (m && m.color || [0.7, 0.7, 0.7]).map(v => Math.round(Math.min(255, Math.pow(v, 1 / 2.2) * 255 * lit))); c.fillStyle = c.strokeStyle = `rgb(${col[0]},${col[1]},${col[2]})`; c.beginPath(); c.moveTo(W / 2 + P[0][0] * sc, H / 2 - P[0][1] * sc); c.lineTo(W / 2 + P[1][0] * sc, H / 2 - P[1][1] * sc); c.lineTo(W / 2 + P[2][0] * sc, H / 2 - P[2][1] * sc); c.closePath(); c.fill(); c.lineWidth = 0.6; c.stroke(); }
   }
   function gutter(errLine) { const n = S.src.split('\n').length; let t = ''; for (let i = 1; i <= n; i++) t += (i === errLine ? '<b>' + i + '</b>' : i) + '\n'; gut.innerHTML = t; gut.scrollTop = ta.scrollTop; }
-  function setSrc(src, push) { S.src = src; ta.value = src; if (push) pushHist(); gutter(0); h.onChange && h.onChange(src); }
+  function setSrc(src, push) { if(comparison)comparison.setResult(null); if(parameters)parameters.setSource(null); if(inspect)inspect.setResult(null); S.src = src; ta.value = src; if (push) pushHist(); gutter(0); h.onChange && h.onChange(src); }
   function pushHist() { if (S.hist[S.at] === S.src) return; S.hist = S.hist.slice(0, S.at + 1); S.hist.push(S.src); if (S.hist.length > 200) S.hist.shift(); S.at = S.hist.length - 1; btns(); }
   function stepHist(d) { const i = S.at + d; if (i < 0 || i >= S.hist.length) return; S.at = i; S.src = S.hist[i]; ta.value = S.src; gutter(0); h.onChange && h.onChange(S.src); run(); btns(); }
   function btns() { bUndo.disabled = S.at <= 0; bRedo.disabled = S.at >= S.hist.length - 1; }
 
-  function run() {
+  function run(prebuilt = null) {
     clearTimeout(S.timer); const t = performance.now();
-    let r; try { r = evaluate(S.src, { meshes: S.meshes }); } catch (e) { r = { ok: false, parts: [], errors: [{ line: 1, col: 1, message: 'Something went wrong: ' + (e.message || e), hint: '' }], warnings: [], report: null }; }
-    S.result = r; errs.innerHTML = ''; upd();
+    let r; try { r = prebuilt || evaluate(S.src, { meshes: S.meshes }); } catch (e) { r = { ok: false, parts: [], errors: [{ line: 1, col: 1, message: 'Something went wrong: ' + (e.message || e), hint: '' }], warnings: [], report: null }; }
+    S.result = r; if(comparison)comparison.setResult(r); if(parameters)parameters.setSource(r.ok ? S.src : null); if(inspect)inspect.setResult(r); errs.innerHTML = ''; upd();
     if (!r.ok) {
       const e0 = r.errors[0]; gutter(e0 && e0.line); status.className = 'mk-st bad'; status.textContent = r.errors.length === 1 ? 'One problem. The last good model stays on screen.' : r.errors.length + ' problems. The last good model stays on screen.';
       for (const e of r.errors.slice(0, 4)) { const b = el('button', 'mk-err'); b.innerHTML = `<b>Line ${e.line}</b>: ${esc(e.message)}${e.hint ? '<small>' + esc(e.hint) + '</small>' : ''}`; b.addEventListener('click', () => jump(e.line, e.col)); errs.appendChild(b); }
@@ -162,7 +182,7 @@ export function createModelPanel(host, h) {
   function upd() { bUpd.hidden = !(h.getEditing && h.getEditing()); }
   function sync() { const e = h.getEditing && h.getEditing(); upd(); if (e && e.id !== S.loaded && e.script != null) { S.loaded = e.id; S.name = nameIn.value = e.name || S.name; S.meshes = e.meshes || {}; drawMeshes(); setSrc(e.script, true); run(); } }
 
-  ta.addEventListener('input', () => { S.src = ta.value; gutter(0); clearTimeout(S.timer); S.timer = setTimeout(() => { pushHist(); h.onChange && h.onChange(S.src); run(); }, 500); });
+  ta.addEventListener('input', () => { if(comparison)comparison.setResult(null); if(parameters)parameters.setSource(null); if(inspect)inspect.setResult(null); S.src = ta.value; gutter(0); clearTimeout(S.timer); S.timer = setTimeout(() => { pushHist(); h.onChange && h.onChange(S.src); run(); }, 500); });
   ta.addEventListener('scroll', () => { gut.scrollTop = ta.scrollTop; });
   ta.addEventListener('keydown', e => {
     e.stopPropagation();
@@ -173,7 +193,7 @@ export function createModelPanel(host, h) {
   pushHist(); gutter(0); drawMeshes(); drawQuick();
 
   const api = {
-    root, run, get src() { return S.src; }, get result() { return S.result; }, get name() { return S.name; },
+    root, run() { return run(); }, get src() { return S.src; }, get result() { return S.result; }, get inspector() { return inspect; }, get comparison() { return comparison; }, get name() { return S.name; },
     setSource(src, name) { if (name) { S.name = name; nameIn.value = name; } setSrc(src, true); run(); },
     place() { placeNow(false); },
     reloadSource() { S.loaded = null; sync(); },   // the selected object's script changed from outside (a panel rewrote it): show the new text so a later Update cannot put the old one back

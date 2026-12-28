@@ -36,6 +36,35 @@ export const share = (d, grass) => d < 90 ? 1 : grass ? d < 190 ? .5 : d < 330 ?
 
 export class Flora {
   constructor() { this.S = plants(); this.mat = foliageMaterial(); this.stone = rockMaterial(); this.farStone = rockMaterial(windU.uCut); this.farMat = foliageMaterial({ far: true }); this.farLow = foliageMaterial({ far: true, low: true }); this.trees = new Set(); this.low = new Set(); this.near = new THREE.Group(); this.near.name = 'near trees'; this.at = null; this.nearN = {}; this.style = 'cape'; this.stats = { tiles: 0, instances: 0 }; }
+  // Proxies are built once per active tile/wild chunk group, in its authored local coordinates.
+  // Rendering and weed/delete behavior remain authoritative; the duplicate near draw is never indexed.
+  rockIndices = new WeakMap();
+  rockIndex(g) {
+    let cells = this.rockIndices.get(g); if (cells) return cells; cells = new Map(); this.rockIndices.set(g, cells);
+    const M = new THREE.Matrix4(), scale = new THREE.Vector3(), q = new THREE.Quaternion(), p = new THREE.Vector3();
+    g.traverse(m => { const parts = this.S[m.userData.species]?.solid; if (!m.isInstancedMesh || !parts) return;
+      for (let i = 0; i < m.instanceMatrix.count; i++) { m.getMatrixAt(i, M); M.decompose(p, q, scale); if (!Number.isFinite(scale.y) || scale.y < .01) continue;
+        for (const B of parts) { const half = B.getSize(new THREE.Vector3()).multiply(scale).multiplyScalar(.5), c = B.getCenter(new THREE.Vector3()).applyMatrix4(M); if (half.y * 2 < .35) continue;
+          const box = { c: c.toArray(), h: half.toArray(), q: q.toArray(), of: ['rock'], m, i }, reach = Math.hypot(half.x, half.z);
+          for (let x = Math.floor((c.x-reach)/16); x <= Math.floor((c.x+reach)/16); x++) for (let z = Math.floor((c.z-reach)/16); z <= Math.floor((c.z+reach)/16); z++) { const k=x+','+z; if (!cells.has(k)) cells.set(k, []); cells.get(k).push(box); }
+        }
+      }
+    }); return cells;
+  }
+  rockBoxes(w, x, z, r = 9) {
+    if (w.home || w.storeActive || w.driving || w.floraOn === false) return [];
+    const groups = new Map(), reach = r + 10;
+    for (const dx of [-reach,0,reach]) for (const dz of [-reach,0,reach]) {
+      const t = w.tileAt(x+dx,z+dz); if (t?.flora) groups.set(t.flora,t);
+      if (!t) { const c = w.wilds?.chunks?.get(w.wilds.key(Math.floor((x+dx)/1000),Math.floor((z+dz)/1000))); if (c?.trees) groups.set(c.trees,c); }
+    }
+    const out = []; for (const [g,t] of groups) { if (!g.visible) continue; const cells=this.rockIndex(g), u=x-t.ox, v=z-t.oz, seen=new Set();
+      for (let i=Math.floor((u-r)/16); i<=Math.floor((u+r)/16); i++) for (let j=Math.floor((v-r)/16); j<=Math.floor((v+r)/16); j++) for (const b of cells.get(i+','+j)||[]) {
+        if (seen.has(b) || !b.m.visible || b.i>=b.m.count || Math.abs(b.m.instanceMatrix.array[b.i*16+5])<1e-8) continue; seen.add(b);
+        const h=Math.hypot(b.h[0],b.h[2]); if(Math.abs(b.c[0]-u)>r+h || Math.abs(b.c[2]-v)>r+h) continue; out.push({c:[b.c[0]+t.ox,b.c[1],b.c[2]+t.oz],h:b.h,q:b.q,of:b.of});
+      }
+    } return out;
+  }
   /* A mesh of trees is drawn in the light version; the ones close to you are drawn again in full by `near`, and only those throw shadows. */
   light(m, sp) { const S = this.S[sp]; if (!S?.lite) return m; m.geometry = S.lite; m.material = sp === 'granite' ? this.farStone : S.small ? this.farLow : this.farMat; m.castShadow = false; m.userData.species = sp; m.userData.shared = true; m.computeBoundingSphere(); this.trees.add(m); this.at = null; return m; }
   /* x, z: where you are in the render space of `origin`. Refilled every 16 m, or when trees arrive or leave. */

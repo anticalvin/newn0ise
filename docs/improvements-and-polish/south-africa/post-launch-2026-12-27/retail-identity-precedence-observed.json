@@ -1,0 +1,907 @@
+{
+  "sourceBlobs": {
+    "assets/engine/n0engine.js": "640f1bd9e7213cf429bf702e61932d674f113a1b",
+    "projects/templates/open-world/action.js": "9b24c350a3d9d338484115192c55b73065a50ed0",
+    "projects/templates/open-world/afloat.js": "e7ef2dd3fe0061b9b00f1a0fc56f9b97896c068c",
+    "projects/templates/open-world/aim.js": "0d69b4fc367e104e992c8284ac43afb4a2d6e355",
+    "projects/templates/open-world/airfields.js": "edad948dcda1c1c732b331edaa81a93241f042d5",
+    "projects/templates/open-world/armed.js": "3df75cf61116b7e878d4e370dfa099a2c5ed57da",
+    "projects/templates/open-world/arrange.js": "cc2f9f87c177589dfe7d414b558ce2b23af3b517",
+    "projects/templates/open-world/arrival.js": "1cd2cf29e8d32fae99187dd68ddc496b87ecf385",
+    "projects/templates/open-world/ball.js": "99c3214e68758eeadd7c96477ebfb978c121b755",
+    "projects/templates/open-world/bank.js": "8035637e556a763659f3a5e1688bc1ef05672ca0",
+    "projects/templates/open-world/bankjob.js": "30489b2acf3665ad47db7f92f6f104484f50a0c0",
+    "projects/templates/open-world/beams.js": "6b7768527a6101db012a4ab5190ee9f3d3bcfe41",
+    "projects/templates/open-world/belongings.js": "d02783b9324203f14060440d475259754d01a6d8",
+    "projects/templates/open-world/blocks.js": "4213dbb6ced5887899d064fa66b2a86f8da5b9bc",
+    "projects/templates/open-world/boarding.js": "d8af0fc62d1049585dcf4171cdf2d20eb9b64e5c",
+    "projects/templates/open-world/body.js": "d1c55595102146c484c0580de37bd416d9a616af",
+    "projects/templates/open-world/brands-extra.js": "85d360ff435607ae5584b3a1750c99c9d287aa80",
+    "projects/templates/open-world/brands.js": "8afc916b0be9c31b0eadb8be967809abd84a1643",
+    "projects/templates/open-world/brawl.js": "d3306355099ee16173c8b8abb5b56921e94d54b9",
+    "projects/templates/open-world/buildings.js": "c3c166615033e364ce243a1b622529f4bd64b218",
+    "projects/templates/open-world/business-display.js": "c4586f9cf52922dc83b0e6c23f779ec05bdac534",
+    "projects/templates/open-world/business-names.js": "918a7cead0a4bb5eaa27c7052f20ec7b0a81f848",
+    "projects/templates/open-world/cableway.js": "e06ffc04d36f8a6929129000c2286e66fa0b09bb",
+    "projects/templates/open-world/cage.js": "25c53b0c6392c85e34b714d789f4c9a258d11ef6",
+    "projects/templates/open-world/callouts.js": "4f0a76bef2e856572f33676abaddb0b0e6266baa",
+    "projects/templates/open-world/calls.js": "884e165bb507ef7b82b6ef7f471e24425fa1898a",
+    "projects/templates/open-world/can-brand-material.js": "eb56ff886cf78212051e33bada839b83ba8d5d3e",
+    "projects/templates/open-world/cape.js": "f880932fc5fcae6e1cf9502908808db3e425d73e",
+    "projects/templates/open-world/carfinish.js": "6c7bef9f9eedb9481514cd603194130fffed1ad7",
+    "projects/templates/open-world/cases.js": "b64cc1f03aab8fba9286a5edc5766caac1a6af58",
+    "projects/templates/open-world/cash-confusers-brand.js": "eda8d57c3141709138dc417f89155bc45ad861cc",
+    "projects/templates/open-world/chapters.js": "949aee2fb61c5402fc97dea632d492c56c1d110b",
+    "projects/templates/open-world/chase.js": "92aba883fa226e1a14325719ed6ca71a2fc4bdf2",
+    "projects/templates/open-world/circles.js": "820de181e44603bfba2b74e90cecd9cefc6e0b7d",
+    "projects/templates/open-world/climate.js": "7cfcae19dc43bf489fa54cad125a350d5d9fd482",
+    "projects/templates/open-world/climb.js": "2f37348eaac5873ba93554260e97978da53da958",
+    "projects/templates/open-world/clutter.js": "5b77d954c41d627942f391412d84b1a66516c121",
+    "projects/templates/open-world/coast.js": "d2edea785366593d469e04bad32a23b495931b7c",
+    "projects/templates/open-world/contact.js": "9dbdcd0d8c6483516b317bd04e2920f5680138b7",
+    "projects/templates/open-world/contacts.js": "3cf214a559787daa3eea2a5a4be357ddc2554f70",
+    "projects/templates/open-world/contracts.js": "221b122344a3fb2f607a488014ba2d1e39de8bab",
+    "projects/templates/open-world/counters.js": "f8615739ab3b0bee38dec6afebca78b70f980083",
+    "projects/templates/open-world/country.js": "3d842935787b6130c80fc8ef25d7e49c784a09d3",
+    "projects/templates/open-world/countryside.js": "6baacc4057608312771632ce0803c68811b84ba5",
+    "projects/templates/open-world/cover.js": "da20cd4e533358e20d63f3195c92d8be6a7e8f11",
+    "projects/templates/open-world/cracks.js": "4aebf36da447e3b5d58eff6572d20a3365c50dce",
+    "projects/templates/open-world/craftmodels.js": "ab79ef642c2bcb15ca71be3c1a4501786434bde1",
+    "projects/templates/open-world/crafts.js": "8ddecf7dedd4db398ed2f38166054674fbed940d",
+    "projects/templates/open-world/crash.js": "80bd998778cfe63ab7df895eae309902d0f1cc38",
+    "projects/templates/open-world/crossings.js": "7cc171358198cc4deab1c1b744528ebcf8910e4d",
+    "projects/templates/open-world/cuff.js": "720853851bd6b7f09ba1c36d629255da70b25bd2",
+    "projects/templates/open-world/custody.js": "4fb9e965c12e224e7dfab6eec88df7c71c5beda8",
+    "projects/templates/open-world/cycle.js": "ad913156ab35a7c5c0fc1f7c8aa8dd588bc6767a",
+    "projects/templates/open-world/daily-rules.js": "a76f8b2164c25098d62a0f45d09ad7e53cd709a2",
+    "projects/templates/open-world/daily.js": "7d4b1c9265fb4acb100e3e7563e1b0518bd3c2db",
+    "projects/templates/open-world/data.js": "913bc9549e3cebdb61a7f1e3870edb44cd12d2a3",
+    "projects/templates/open-world/daylight.js": "09a9f2f39709cab060210394faf84526034aaa2e",
+    "projects/templates/open-world/debris.js": "3b18a26cdd8d4095d15f71fd9a7e07dbdaa0775f",
+    "projects/templates/open-world/decks.js": "24bc588deada9dbf81176a207a7143b715732c89",
+    "projects/templates/open-world/deeds.js": "93dc66403ee212d2bc20655125b194b4a3b0658b",
+    "projects/templates/open-world/dens.js": "5bf43283ae8149d8d2af68f086303116f6a3f4e8",
+    "projects/templates/open-world/detour.js": "abeac9236db1547a7010c65a61254688de0ca7a2",
+    "projects/templates/open-world/dispatch.js": "2c43c0408e207a19abde5550a33a38590d6fb504",
+    "projects/templates/open-world/dorp.js": "030d59a9b418ec3a072c8cb86dd7d5e20d0f790c",
+    "projects/templates/open-world/drivecam.js": "dedf58727f5eb8a3f870a150d87749775886d64d",
+    "projects/templates/open-world/dust.js": "f828df6f633ad3689abbcc05d0b3f6cbfaf465cd",
+    "projects/templates/open-world/errands.js": "409ce68e99df3344762685f2424d8dbd7c39208d",
+    "projects/templates/open-world/extras.js": "8586605bc2dfcd4adcc9cdc1257b05653e112b26",
+    "projects/templates/open-world/eyes.js": "f55ff2d44d2f1f66e4fd17571e20c41d398a5159",
+    "projects/templates/open-world/faces.js": "8a58043b7925f0192bf6cc0691713bce569ef31c",
+    "projects/templates/open-world/fauna.js": "c5de42771fa2940c036fc4219fb91dc27be98c5c",
+    "projects/templates/open-world/fences.js": "245244e37c15fa43a6aa4072844f567cfaaee816",
+    "projects/templates/open-world/fictional-brand-style.js": "d5322aae80f2ebd19c0e0584fe8a877c160b53a0",
+    "projects/templates/open-world/financial-sign-style.js": "25a1415c9330758eae63030e5c406e1279fb4b45",
+    "projects/templates/open-world/finds.js": "14a5d7f315b832ef7739cf7c3c9716df33af19ef",
+    "projects/templates/open-world/finish.js": "48fc99ca18344883c1e5e9cf8b55c907e8a2ede7",
+    "projects/templates/open-world/flair.js": "516fab44f11ffefa057e767f7863daa16b5a819f",
+    "projects/templates/open-world/flight.js": "171620bfe836d3cfb4ef2b1a3373ed577d07927a",
+    "projects/templates/open-world/float.js": "66cad6fce190279583cd34d3cd245727bc4d7824",
+    "projects/templates/open-world/flora.js": "a9154c737464c202d39a85c5978c474b2179f459",
+    "projects/templates/open-world/flow.js": "be76589f7cc7290d53985407e1d6ae2d98c47e5a",
+    "projects/templates/open-world/foliage.js": "79407216e214422240901072e65d18a993b793be",
+    "projects/templates/open-world/folk.js": "b0b37262071400acd51c6dc067257f2590b3e7bf",
+    "projects/templates/open-world/forecourt.js": "360472187eb0e487bdf3eeca4e34f44dba422ae8",
+    "projects/templates/open-world/garage.js": "5a2b9aee3541a3366b7c503e182d6d0bc40a612d",
+    "projects/templates/open-world/garden.js": "9b405fdc8398a73d5383f938270203afa7283084",
+    "projects/templates/open-world/georef.js": "d7f10e6cef351746b0b1e2a30dc195f600ad5ae9",
+    "projects/templates/open-world/glass.js": "c5b2bfe460b34e209248c82e0df4fef31518d34d",
+    "projects/templates/open-world/goods.js": "aaa4a5fdb8a88731ed2e3e2d0d1ea04816cea694",
+    "projects/templates/open-world/graffiti.js": "a1ca31a1035e69623fb2187fef34a4cdf4c37074",
+    "projects/templates/open-world/ground.js": "5a999b53d3f6479c130047ace3d23b0e580ac423",
+    "projects/templates/open-world/grounds.js": "172a1c3c6658c06cce522c3debb3d3601f2652d4",
+    "projects/templates/open-world/guards.js": "07cbf2ba55b293de3e5325400f8bc7cd7c482ec9",
+    "projects/templates/open-world/guide.js": "3e2e3eff8610c14f630115e8e80c12e0f177921e",
+    "projects/templates/open-world/gunkit.js": "d7b75e0dcb852d62774a1760054d710de8f9c215",
+    "projects/templates/open-world/gunsmith.js": "2a601087a75c87ffa3fe22c9438cc4ca00807941",
+    "projects/templates/open-world/gym.js": "089e9e1f9aab94d3a67747f089cf7cdb48416962",
+    "projects/templates/open-world/habits.js": "12a0f72f2809cdde45be91bf316c782aabcb2fcb",
+    "projects/templates/open-world/hallwall.js": "4e61f9b9fe215c7d2ab05a4bee0db4d252f4d36a",
+    "projects/templates/open-world/happens.js": "c5ce5a5f4c9bf1f563753a2f0ab22042baed6068",
+    "projects/templates/open-world/haul.js": "3734bb5b70cda1e7a71c0e21deeefa56983c27a4",
+    "projects/templates/open-world/hideouts.js": "a65c010baa99d4f69b5cb3970d0e9e9ffd626c77",
+    "projects/templates/open-world/holds.js": "5250b387bf2f7ae6356210e1781c9aade012b827",
+    "projects/templates/open-world/home-computer.js": "de79e30a97eb00492d03fc7ec30a061b81b3f0be",
+    "projects/templates/open-world/home-tv.js": "60e9dc8dc4273ff110b0a0999246742756d61c09",
+    "projects/templates/open-world/homeplan.js": "10793eb4930d71d5d35a40896a6d83c0cc17764b",
+    "projects/templates/open-world/homes.js": "1a89f1c99b7de60de419f95f9c16076937989f07",
+    "projects/templates/open-world/horizon.js": "8f40cf582d7f9ed86d7312244f41143f7569d30a",
+    "projects/templates/open-world/hospitals.js": "46b280196b1257a46fefb6370bfcdb0631f89884",
+    "projects/templates/open-world/hotel.js": "127b3eadfe67af2b4489a6ac348b2504169aa3ca",
+    "projects/templates/open-world/household.js": "2a8d36126bcba668e514f38bcc0de0551edf7ca3",
+    "projects/templates/open-world/hud.js": "2dcf956cd69c6900a6330035d704f06ceb91a2ca",
+    "projects/templates/open-world/hug.js": "968d15db7fa9448a133e8e88cea3f28f3292864b",
+    "projects/templates/open-world/hunch.js": "c8b253e4c4c1a316dbe4c58e82f87eaf294afee9",
+    "projects/templates/open-world/icons.js": "e8679ac9aea5f4399690640532073a8435d54a08",
+    "projects/templates/open-world/identity.js": "8e25903ab7ac13d74f0316f8e8d20edb74e6fe25",
+    "projects/templates/open-world/incidents.js": "be94d7c3c331911fd41ff12778c01bfba1d30f6d",
+    "projects/templates/open-world/indoors.js": "601b95195a268fe96bb43d6c15cc5ca247738f69",
+    "projects/templates/open-world/infill.js": "68bcd9f7192bf26f6c2de6d2affcd3c4c4b20e19",
+    "projects/templates/open-world/insides.js": "de821c5a8e391b9a55f72b7242d6e1da8fe57d6b",
+    "projects/templates/open-world/invented.js": "ff766c698a077b6a542440a810106e74c5cc2520",
+    "projects/templates/open-world/junctions.js": "a3d9b896ea334e4a60fedb800e5ea0a8d08deda9",
+    "projects/templates/open-world/kitmore.js": "bb81b82fd485d48498a92587c42c592a6e9e0736",
+    "projects/templates/open-world/ko.js": "66e7797bf208ed1bf7cdd0e23292a0b84f201129",
+    "projects/templates/open-world/lakes.js": "f6240f66f78438b17738a2afcd1741130b20a474",
+    "projects/templates/open-world/landmarks.js": "afae022ab60b81844e147f372ee358333f896449",
+    "projects/templates/open-world/law.js": "9b35f5acbb8f5f365452dccfada9413fd52a2f34",
+    "projects/templates/open-world/leafy.js": "d0de99badf3ca31a792769f0bafc530dd9e337a3",
+    "projects/templates/open-world/leisure.js": "b1887dcae72ccbc52bae579298a001d97cf3c31d",
+    "projects/templates/open-world/life.js": "444c2c0b8130b7307dc928948c17cc83c9f20db1",
+    "projects/templates/open-world/lighting.js": "b04a6d3005fb875dd167d147a1a933cbf6d460ee",
+    "projects/templates/open-world/lives.js": "1171091ff94f8737d5b1c4ff77cc901fa918c4e9",
+    "projects/templates/open-world/local-checkpoint.js": "78d538564747df21d2604ded3ff2d71fa21c63ae",
+    "projects/templates/open-world/locale.js": "294bad76a8e1e72f58fe4a6c5d5443063641f27c",
+    "projects/templates/open-world/lod.js": "12334a552a9973c12e23fc8edbc624a828566c46",
+    "projects/templates/open-world/longway.js": "67f58d927c9e9c51d32a54a843009d2e139b6fb8",
+    "projects/templates/open-world/looks.js": "33f4ffcf7852840eaaf6f2f4930c4c8e991909c8",
+    "projects/templates/open-world/lots.js": "9d4a42a448c9dff37166f9630f19d215c82b1a58",
+    "projects/templates/open-world/manager.js": "1821f186e176df1d4c81a893ba1bbc552c5409ba",
+    "projects/templates/open-world/map.js": "3131e8b45d2bfc99c428d47c094c724d9385a913",
+    "projects/templates/open-world/mapink.js": "87d71eaf2f4b6b169094be775b113097147dd5e0",
+    "projects/templates/open-world/market.js": "c62847d9edd552670a24637c8d4bb01ef9f73b6d",
+    "projects/templates/open-world/marquee.js": "0bd8277cf375c54fa8a972d8240233af6bef0386",
+    "projects/templates/open-world/mood.js": "81281afd096120e4d70ae77610b7b60cf331ca65",
+    "projects/templates/open-world/moorings.js": "17d09192db8bceb64f79c9012067e0c1edb88a48",
+    "projects/templates/open-world/motels.js": "c50066164ba9a683c69d60d020bfafe4aaf39fe7",
+    "projects/templates/open-world/native-package-surfaces.js": "5fb8f38cfb958eb9ad0c9ba98a2e10f927585dac",
+    "projects/templates/open-world/navigation.js": "792e15df9bcf09f71a2eb89c72d81ef0dcf0572d",
+    "projects/templates/open-world/nemesis.js": "065bdf9ffae8071c7fb306a0978538a0b71900c6",
+    "projects/templates/open-world/night.js": "ac08d54e7503f02bb805f2bbcf447454fc384647",
+    "projects/templates/open-world/ocean.js": "294394798eec33498bc23ecd00e92b71b1e5c557",
+    "projects/templates/open-world/oddities.js": "d4cb419cda82d037c97d15d5269c98a4c218b877",
+    "projects/templates/open-world/onlookers.js": "86c3d1e81f765db0f39ba059d8dded3102597342",
+    "projects/templates/open-world/package-art.js": "a8c320974ff7a95304d67d2a2da04268f63709c1",
+    "projects/templates/open-world/papers.js": "533f9239b9a05be67ad84b6913bf803c2ca869c9",
+    "projects/templates/open-world/parking.js": "be0a83e05e9f63bf617b509f6c4a25ded2029732",
+    "projects/templates/open-world/parkour.js": "78b7132a7963dd2651d667a3801de7c934d27bd2",
+    "projects/templates/open-world/patrolcar.js": "9d8e4d4975d9076a018bb1c702da7e0c8b292a18",
+    "projects/templates/open-world/peaklogic.js": "51f19b8eb1367c34144bead50dc043a02d15daf9",
+    "projects/templates/open-world/penthouse.js": "9391ded16eb6a723e9f2987938cd8ab4a7aacb7e",
+    "projects/templates/open-world/places.js": "d170196d7193b0b496703abd14802f3d0585e5f7",
+    "projects/templates/open-world/police.js": "ede14b9eb5451206d68bd1738e59790899c77699",
+    "projects/templates/open-world/press.js": "2803b2dadd15bd256ff8f4bcdaa720f2da692dc3",
+    "projects/templates/open-world/property-display.js": "fcfbe2c0212658464b92620d8dc3e83bbd19f89e",
+    "projects/templates/open-world/prowl.js": "a4f55412dac73be4f7916f5c4cef3b5916bcb1cd",
+    "projects/templates/open-world/pylons.js": "638adfd99cbcfaa5f46d1df2f9d403491cfd6f2d",
+    "projects/templates/open-world/quays.js": "30c6c9e967d225cc795b0602234bd8bb672d0689",
+    "projects/templates/open-world/quests.js": "a48854731ffbf7ef7d26e7cc1b1a4d08de8eff54",
+    "projects/templates/open-world/radio.js": "52e9b4d8e0903debbdcf040ac6061f4f5bda5a84",
+    "projects/templates/open-world/railbridges.js": "29c0a9994beca73d60aaea231ecccd6535e7eeda",
+    "projects/templates/open-world/railclear.js": "46eb2705684c68fdd58f923803eebb2a677df807",
+    "projects/templates/open-world/ramps.js": "ac76eac59a38f581dc6463ff10b993fd7ba67d0d",
+    "projects/templates/open-world/ranger.js": "b0f10ae135a2eca8eb7ea2ca95cb68b10ac59c1a",
+    "projects/templates/open-world/relief.js": "78b5c969ca497b644f9f9961db834810b182c097",
+    "projects/templates/open-world/resale.js": "11da4cd0380ef3c08db92d2c6d86e1878758ce55",
+    "projects/templates/open-world/rescue.js": "0bfaf0850f2872393f60a7666697968bcfa8f0c2",
+    "projects/templates/open-world/retail-identity-art.js": "2f043338536256f824c5e270449f7e1515e68987",
+    "projects/templates/open-world/retail-identity-wave2.js": "3486575e8cdb65bdb0277a035edd3279b5ac2a5b",
+    "projects/templates/open-world/retail-identity-wave3.js": "439f5f8f34b7ddeee0992f58febbf4e5ec44c6e5",
+    "projects/templates/open-world/rides.js": "34bc5302cd4cdb35d4c2d3b52115cd140799f843",
+    "projects/templates/open-world/rig.js": "fb6b5a7e95c43898722c04f09549fee1947cbc3b",
+    "projects/templates/open-world/roadkit.js": "c8788a3be1592f9083b0d1090189502294d48137",
+    "projects/templates/open-world/roads.js": "26ad0acd08897acfdb84d6eafa57d72a6573e22d",
+    "projects/templates/open-world/roomlight.js": "92b003e71ea779c9a9f3178c73288c1e5e00a906",
+    "projects/templates/open-world/roomstyle.js": "5c5ea163323c8d519466bd65306e0d1db698fa9e",
+    "projects/templates/open-world/roomthings.js": "1649921820c0da79fe8d7cff78a7c02579a5f406",
+    "projects/templates/open-world/rounds.js": "835d3aa4f398bc61fa57fafceb81a5ad2119d574",
+    "projects/templates/open-world/router.js": "e20fd1808209216dea06ec950c214200536e9b3e",
+    "projects/templates/open-world/scenes.js": "a4236b2a11bd6dbdbfa543cf9e0e26fcae56d0fc",
+    "projects/templates/open-world/score.js": "5079cd73714905a10c8cfd811ef587c60844b5f7",
+    "projects/templates/open-world/seats.js": "57928a7b466a25e83c31914f4fb9076048a464c6",
+    "projects/templates/open-world/settle.js": "3c2d498500a3eabcead21c747de65aa482dd6af7",
+    "projects/templates/open-world/shell.js": "4e4d2bf742c03764ac7ec46ce967b8d82af311a8",
+    "projects/templates/open-world/shifts.js": "cc368592b2cd8bde01f9ca2a50bbc781a23888e5",
+    "projects/templates/open-world/shopback.js": "733372d894e2c128d3080e2c25b0724d23a8d1ec",
+    "projects/templates/open-world/shopdepth.js": "94693b80252633a6a7138d3219b250fca3aa10ba",
+    "projects/templates/open-world/shopfolk.js": "7ead2acfc917dca4698fc6d394d1c4da3eda907d",
+    "projects/templates/open-world/sim.js": "c0b2dc49ac0e0d9b8c71d5ce2fe74cebc85215c9",
+    "projects/templates/open-world/sitting.js": "920175448cc57693fa6a1f3b44b5cb4441d64084",
+    "projects/templates/open-world/skies.js": "91aa5c4b5d6aadbf9c31d54a8b023c8b585dee85",
+    "projects/templates/open-world/skirt.js": "ba63b467cba5d43edc80c8a23814402d5ea89a04",
+    "projects/templates/open-world/skyline.js": "18daae8e5ab9ade8b40a04001da2c7d9083d8293",
+    "projects/templates/open-world/smash.js": "6a22117bd5f9e3a8b5dce760bc57880be00e22c3",
+    "projects/templates/open-world/solid.js": "56e8192f7d2fe670f8d28f172e7dcabb33001108",
+    "projects/templates/open-world/solids.js": "e93c08b08665dd3ccc61833fa1fa69d1f35c2306",
+    "projects/templates/open-world/squad.js": "dd362dd928030a10b0fb496230478371979fa01a",
+    "projects/templates/open-world/stage.js": "e7431d3527d2deebcbdd3814ad7b7e7ee1c9f623",
+    "projects/templates/open-world/stalls.js": "902ebe7f26990ce33a8d7e67e8569b388bc2c2fa",
+    "projects/templates/open-world/stand.js": "d7be2cbd9c82d8bd7cf68c8fb53627b31cdcc05d",
+    "projects/templates/open-world/station.js": "1e75fff8f508d6ccaf0834a6b909bc6f10233e3a",
+    "projects/templates/open-world/stationplan.js": "16c814921e0b2ed122959995781b0cad6626f447",
+    "projects/templates/open-world/stations.js": "bf4a9952e2c4c60a92ccdf429d16df2675b34524",
+    "projects/templates/open-world/steeples.js": "67931230121ac9c81260935fafaead935690e827",
+    "projects/templates/open-world/stops.js": "48a704d4617366cfc05472e0b52c6fd3df0d0e5b",
+    "projects/templates/open-world/streetlife.js": "830c76c07882abbf9a8f464ec0d61a8e0f09c2b2",
+    "projects/templates/open-world/streetplay.js": "b72a82eb3e73a7e643ee892394f031c268bcf945",
+    "projects/templates/open-world/stride.js": "88f9d8aab69eb3d7a8ea64045b7f30634f736597",
+    "projects/templates/open-world/struggle.js": "fde05baafd1e21adcde05c5246822927168ba507",
+    "projects/templates/open-world/style.js": "607629502b91301968bbb69fbfa8b87d5167879b",
+    "projects/templates/open-world/suite-garden.js": "a8257e4be6dedfd069fe1ffbc6fc65fda9db55d3",
+    "projects/templates/open-world/suite-props.js": "448e3efdad5732d6a66cd440fd5200e45d164094",
+    "projects/templates/open-world/suite-rooms.js": "713cd0f26348fb0ede77d232af7604ad322d6991",
+    "projects/templates/open-world/summit.js": "c70248c21f5cde70924fc45ff3e48ea1bc174a79",
+    "projects/templates/open-world/summitlogic.js": "c279c963d0e518388516215e02234beac8759894",
+    "projects/templates/open-world/sunshaft.js": "d9edc27520481dfca9595a7b9be2c070dd044ecf",
+    "projects/templates/open-world/surface.js": "20b54bd73314de3edc4593f9087ba0f67e4dc475",
+    "projects/templates/open-world/takedown.js": "9c77c0107d6c1b66157c35e15801a03da6d8ce24",
+    "projects/templates/open-world/tales.js": "73d748d1cedf8a257fdd96d448e73eef08e83393",
+    "projects/templates/open-world/talkcam.js": "564bd29969068d741a93d78834fc06d0a75b7901",
+    "projects/templates/open-world/taverns.js": "3adb7b4819c3d087ba1d270b8f4a4eca5a63bc90",
+    "projects/templates/open-world/tempo.js": "7ef8d4e3945cbba1e5da9de24e1a86a8506d2357",
+    "projects/templates/open-world/terrain-seam.js": "cf3ca9d222aa6ad635e84f610c1dfe2163d86b0e",
+    "projects/templates/open-world/terrain.js": "33aa01c0c6b04d0d4f040044e412e3daa9ee925f",
+    "projects/templates/open-world/theft.js": "98ec9da53c03e5877509a1be7dd8632a887d4013",
+    "projects/templates/open-world/threat.js": "7185a13b9eb896947531a9e924e82dd03bca919d",
+    "projects/templates/open-world/touring.js": "5d4ab61d9f247df8a293686f08cc685d97c9dfaf",
+    "projects/templates/open-world/traffic-models.js": "17331d16164bf1ffb62721ad3b627d15104a6781",
+    "projects/templates/open-world/trains.js": "b7eee80aacdd81e61473ca311b13ca84096b1183",
+    "projects/templates/open-world/travel.js": "8ea92c605ac457bfcfbd41e4d02760060133bb90",
+    "projects/templates/open-world/trespass.js": "c035dfa1b084db5d34439c2789f0b8ba2ad451de",
+    "projects/templates/open-world/turf.js": "692d415481ac0027416e53d3ebc41abd97268445",
+    "projects/templates/open-world/umbrellas.js": "4008fe85972fbc116c2e36b053012ac1e3a5a487",
+    "projects/templates/open-world/variants.js": "fd2b513ca601fec66e84050a9b20e30001e5844e",
+    "projects/templates/open-world/vehicle.js": "6d540d894f70ed86abad80c438bfbfc2472ea5c5",
+    "projects/templates/open-world/venues.js": "689ac6e3d77d6a51943df1b8e4efc22992e5bdb9",
+    "projects/templates/open-world/vitals.js": "190e54096b9f012347b531ebb0d98662c88f7dfc",
+    "projects/templates/open-world/walker.js": "3aed31d5fa9b4c23fe4cd0d910462747fa1960ce",
+    "projects/templates/open-world/walkway.js": "620b992e0c12ba09ec5eebb9b52a66b666df5b13",
+    "projects/templates/open-world/wallart.js": "c3134523e72c68211676f3a4e497fbb7037b6adb",
+    "projects/templates/open-world/wanted.js": "c60de5304e15c60c2789f12aace8058ac8ab5358",
+    "projects/templates/open-world/ward.js": "2906c14f9614874de6184eed189d69c605f09935",
+    "projects/templates/open-world/wardplan.js": "a883fce09af312b8859081ae5b7da87f57b6a727",
+    "projects/templates/open-world/wear.js": "045e1328a13c65365e77cb69f40de49800b5b1a8",
+    "projects/templates/open-world/wheel.js": "06da84c0aeda11f385298f8aea197195570ba6d8",
+    "projects/templates/open-world/whole.js": "6b5305693affee4d916076bdb3a09bfb13cb0eb3",
+    "projects/templates/open-world/wilds.js": "447dfdd2daeeb29b44edd5ea30690a050b8b37c0",
+    "projects/templates/open-world/wits.js": "09bfe155b0940211d62e18215fd2cb53968dda77",
+    "projects/templates/open-world/work.js": "df8089f6c79253c6780c9a14ed5856301dc1e074",
+    "projects/templates/open-world/yardkit.js": "1eebaa2c9b0e4d2373234ed6168273e2e8e25817",
+    "projects/templates/open-world/yardpacks.js": "8c84084c91e56e468a56a26c59f427d739a37d19",
+    "projects/templates/open-world/yards.js": "d26a20e769de537859df43da5a1d40faa05c5876",
+    "src/chain.js": "0d3b2f3723bcd2be86efa76073e7a4f9626e9ccf",
+    "src/clothshade.js": "e7ef6355e4492b33dfa8c2acd4aa749e5bbbfc95",
+    "src/core/actor.js": "1f909af8a87a39cdcbe0132c809913a243ff0092",
+    "src/core/alive.js": "dd79fd25aee71e039ed7751cdd62c083376cc15b",
+    "src/core/arsenal.js": "d767284e2e52b2abe242b1369c98d0b63e01ce9d",
+    "src/core/boxbatch.js": "eb648f6fabbb4732bfd8dd777faead9518912384",
+    "src/core/builderchars.js": "879c6d3e17c7704a93774b776966bf23199373f0",
+    "src/core/carlivery.js": "c81a7339c4ef90f279197468e4d38dbae2dfb713",
+    "src/core/carmodel.js": "cc3d2f2152708fccf6d6e2e3ccd51192398144f5",
+    "src/core/carmodern.js": "492347e590626febd6bf58dc145c3ebf499a512c",
+    "src/core/character.js": "91c6e281697c2648a1478244350620774e4712a1",
+    "src/core/charmotion.js": "4bb4952c8126c1d082706254852bafc3329cd003",
+    "src/core/city/actors.js": "0b2b850feefa313dbe3482a9ab4dfb58450d13b8",
+    "src/core/city/audiomap.js": "b37942cb9bf0cd35bc43a704fbcc95f6d4b1d430",
+    "src/core/city/engine-voice.js": "ecafd3d07c3b24d59e901b928d9af44bbc5b93d4",
+    "src/core/city/events.js": "0d43e7f9024a562c30f47d60df430006818d73af",
+    "src/core/city/farpeople.js": "534bf3cae57080b4097d9fe0d812c9122a9cd417",
+    "src/core/city/signals.js": "e902f922f6a2c65dcf9085ce83261a10f9e6519f",
+    "src/core/city/simlod.js": "5d98aaa8ade9432c0bc0a0084c983b934343bbde",
+    "src/core/city/streetrun.js": "73a446f52ced451d38e26d66fd6ee7e5ab971140",
+    "src/core/cityaudio.js": "667a82d452191bdd0df248ba1cc6de6899c64d54",
+    "src/core/clipanim.js": "27368319c52832c2e3a0355b9a4687480f05a4a5",
+    "src/core/combat.js": "5be1734ccf51111f334e7f21d2b151412146d807",
+    "src/core/depth.js": "e2cbd0c5c4000b92b13bc5977f15c5386be4e093",
+    "src/core/economy.js": "97d2b9e83f4d84fd98f54855d49dd8b5a9771d68",
+    "src/core/filmtone.js": "3d1f7d29227c41b68f69df0a0c759512dd1ce81e",
+    "src/core/flmaterials.js": "8f458ea648336ad3eb16eae5a336c4d2735044c1",
+    "src/core/game-storage.js": "4d328540a406e86a154157158739096b86ddfd41",
+    "src/core/glsl.js": "3b48a0f7286dc912d5f16e3c392d8224a9488b38",
+    "src/core/gunmodels.js": "8ea16f17e5bafc1f99eb8ab42e35a599302e53ea",
+    "src/core/handling.js": "416482910f50cbe7c78d7270be98398faab3c7c0",
+    "src/core/leviathan.js": "f96c6292f6e8658939c18c1a9428b4b26ca837a2",
+    "src/core/leviathanui.js": "6b73d2ae9dc314a8cca9bb688b33f01483278e34",
+    "src/core/locomotion.js": "b7ea56f634bd86661ea0d241e81e877fb591bdb1",
+    "src/core/minimap.js": "b4bcf2aace07274ac2e7bd47a965ee3aaf79f780",
+    "src/core/motion.js": "bb05400410f45f8adce8da01f570b35afa30910f",
+    "src/core/moves.js": "8d1d8bd8312a0ea04cb7e947db826335372a639b",
+    "src/core/plates.js": "71ca1a07d7e7fb8db6b133b4556608b938f1c6a1",
+    "src/core/propmodels.js": "37b3ed9e8a2ddf11d63f604ac201b97079e82358",
+    "src/core/rigimport.js": "91785602aa1d566810bc10052d06679fe11c54fa",
+    "src/core/rng.js": "fc452d03c331a90466ab4986971ff8788edd5359",
+    "src/core/rustcore.js": "653fe8de505d895ca5812f787dd3fa5ac3338e22",
+    "src/core/soma/board.js": "f07498751827915c23493669868fb23c9fb7d0d7",
+    "src/core/soma/fall.js": "9d2a34769eb5b0c3ce7206ffbfaf968397904111",
+    "src/core/soma/fingers.js": "ad85d8d6c2a644032c32fc9547cfeb2951835430",
+    "src/core/soma/gait.js": "e75c5e2dad569a1c846e255184f1fb1d9f4abdea",
+    "src/core/soma/limbs.js": "8dc3468b5d8dbddcc0e0a2a0f44ad627cfc77c66",
+    "src/core/soma/limp.js": "aeeae379552a35dfee28ed02a0133ce98fedccfd",
+    "src/core/soma/mannequin.js": "413fcb507af16e3ed6aebbf712768f5b6a0a301f",
+    "src/core/soma/rig.js": "74ad87e357d1cc7c3482bf0b54bde47e13f1ed87",
+    "src/core/strands.js": "c434b0da997cad83dd5092acab7bc865dc7a593c",
+    "src/core/subtreeskip.js": "fad8a6536e0d4aa9ac9ec6009affb9dbd235bafc",
+    "src/core/surf.js": "498c9749eede719bd706597f59a6dd45237dca2e",
+    "src/core/terrain.js": "7f307ecc02f9ae97bbe82d3b9c508fcbd217fb1a",
+    "src/core/tune.js": "83876d3e68ba6ee977ea43632bf605b727bd9b9b",
+    "src/core/util.js": "930fd1906f4e2a022381a0c40a130d82162793ce",
+    "src/core/vcrash.js": "7189a1f2d112bf648dfeb85649ee520cd8e6b279",
+    "src/core/vdamage.js": "b0a23ef0f319f566f2d01ca2f36ccdc5d2186ec4",
+    "src/core/vehclasses.js": "7b6a91843ecfced94b795cbbe84379ded7649946",
+    "src/core/vehicle-detail.js": "0c4203901ba685513ac053985f28440721e267d7",
+    "src/core/vehicle.js": "6ed7cc1e0924ece48bc6c0f29b477a5cbf46729e",
+    "src/core/wake.js": "0622676966abefbe1f6e4bf1e1be3c331bc007ca",
+    "src/core/water.js": "f2029675a29dcb0ce7cdd7ef2849d7588e4a33c1",
+    "src/core/weaponanim.js": "2b734c67ad2edaaa051058a198adbe104797024b",
+    "src/core/weapondata.js": "7ae2454fd0beaad0fc3b56d00b6ff500d0725bf1",
+    "src/core/weaponpose.js": "887bb88dbd65e5b095794d068e793dd9013211c1",
+    "src/hairgen.js": "0948dee8d9f4b0b83d9c37b37bb6475e7a336c58",
+    "src/human.js": "9a25293986752392133f3fc04bd517c398fd5d85",
+    "src/hx/hair-gpu.js": "f0933780cf163308ece1d67be59ea01f51bc84f5",
+    "src/hx/hairline.js": "5323b0cb0d3a55bf51fe4dd7d9287a744f64d7fc",
+    "src/hx/hands.js": "27bdc4326c3fe87386c6d8af4d64d745f0734ba4",
+    "src/hx/joints.js": "a21b1a125be9d54528434d48180b2091f7fd21f2",
+    "src/hx/poses.js": "fdf2332e4cd2c51b00ca56514175bdb09debdf6e",
+    "src/hx/wardrobe-migrate.js": "cd564765908c1c84f19fae8d4953dda8fbbfac5d",
+    "src/identity.js": "e5f310a77b9c90cf79b03d4e418bf1595ddc075d",
+    "src/jewel.js": "e940e1c25fd2060c3a4e59a2ab53781c18544d20",
+    "src/matclone.js": "c3715747c1123a9a0882eb212f1284627ae211f0",
+    "src/portrait.js": "86265be0d7c0831cb497a0b81503b1c73a61b554",
+    "src/prints.js": "97936eae060094a28e482b8131623f67e804c4b0",
+    "src/separates.js": "1e01324f5c72ac1eff59766d37636e7eee971cb0",
+    "src/shapers.js": "f1401d4aa1f4e1f1f52a6e16c9fe9ab89f7a2968",
+    "src/skinlayers.js": "7e3af7563c1df31c157192815f06c1496a5d138d",
+    "src/skinshade.js": "0e23f246c3613e57fddc475ec31275531dd085d5",
+    "ui/mzanzi-presets.js": "b80db7a2775b1084dfbeb01d53b48356edfecf44",
+    "ui/mzanzi-state.js": "795e45b132626ecca280af8de6431fcf4a8d01a5"
+  },
+  "treeManifestSha256": "b84c5818bf4a23af0088858c2b363245b5f4f9d729a394629487402fbae24350",
+  "filesByRegion": {
+    "capetown": 1092,
+    "country": 2101,
+    "durban": 483,
+    "johannesburg": 506,
+    "robben": 30
+  },
+  "namedOccurrences": 75534,
+  "recognizedOccurrences": 17127,
+  "divertedOccurrences": 46,
+  "divertedByRegion": {
+    "capetown": 2,
+    "country": 41,
+    "johannesburg": 3
+  },
+  "divertedByBrand": {
+    "Cell Sea": {
+      "count": 13,
+      "rows": [
+        {
+          "region": "capetown",
+          "k": "shop:mobile_phone",
+          "rawAlias": "Cell C",
+          "count": 1,
+          "observed": {
+            "k": "shop:second_hand",
+            "n": "Cash Confusers Lower End"
+          }
+        },
+        {
+          "region": "country",
+          "k": "shop:mobile_phone",
+          "rawAlias": "Cell C",
+          "count": 10,
+          "observed": {
+            "k": "shop:second_hand",
+            "n": "Cash Confusers Lower End"
+          }
+        },
+        {
+          "region": "country",
+          "k": "shop:mobile_phone",
+          "rawAlias": "Cell-C",
+          "count": 1,
+          "observed": {
+            "k": "shop:second_hand",
+            "n": "Cash Confusers Bargain Bay"
+          }
+        },
+        {
+          "region": "johannesburg",
+          "k": "shop:mobile_phone",
+          "rawAlias": "Cell C",
+          "count": 1,
+          "observed": {
+            "k": "shop:second_hand",
+            "n": "Cash Confusers Lower End"
+          }
+        }
+      ]
+    },
+    "House-ish Home": {
+      "count": 13,
+      "rows": [
+        {
+          "region": "capetown",
+          "k": "shop:furniture",
+          "rawAlias": "House & Home",
+          "count": 1,
+          "observed": {
+            "k": "shop:second_hand",
+            "n": "Cash Confusers Crossroads"
+          }
+        },
+        {
+          "region": "country",
+          "k": "shop:furniture",
+          "rawAlias": "House & Home",
+          "count": 12,
+          "observed": {
+            "k": "shop:second_hand",
+            "n": "Cash Confusers Crossroads"
+          }
+        }
+      ]
+    },
+    "Mr. Replay": {
+      "count": 1,
+      "rows": [
+        {
+          "region": "country",
+          "k": "shop:video",
+          "rawAlias": "Mr.Video",
+          "count": 1,
+          "observed": {
+            "k": "shop:second_hand",
+            "n": "Cash Confusers Lower End"
+          }
+        }
+      ]
+    },
+    "Sheet Happens": {
+      "count": 19,
+      "rows": [
+        {
+          "region": "country",
+          "k": "shop:houseware",
+          "rawAlias": "Sheet Street",
+          "count": 17,
+          "observed": {
+            "k": "shop:second_hand",
+            "n": "Cash Confusers Crossroads"
+          }
+        },
+        {
+          "region": "johannesburg",
+          "k": "shop:houseware",
+          "rawAlias": "Sheet Street",
+          "count": 2,
+          "observed": {
+            "k": "shop:second_hand",
+            "n": "Cash Confusers Crossroads"
+          }
+        }
+      ]
+    }
+  },
+  "registryCombinationCount": 738,
+  "registryDivertedFixtures": [
+    {
+      "k": "shop:mobile_phone",
+      "n": "Vodacom Shop",
+      "title": "Skyf Cellular",
+      "r": {
+        "k": "shop:second_hand",
+        "n": "Cash Confusers Old Market"
+      },
+      "again": {
+        "k": "shop:mobile_phone",
+        "n": "Skyf Cellular"
+      },
+      "field": {
+        "id": 314,
+        "k": "shop:second_hand",
+        "n": "Cash Confusers Old Market",
+        "x": 10,
+        "z": 20,
+        "lat": -33,
+        "lon": 18,
+        "sourceName": "Vodacom Shop"
+      },
+      "index": {
+        "id": 314,
+        "k": "shop:second_hand",
+        "n": "Cash Confusers Old Market",
+        "sourceName": "Vodacom Shop"
+      },
+      "buildingDisplay": "Cash Confusers Old Market",
+      "diagnostic": {
+        "k": "shop:mobile_phone",
+        "n": "Skyf Cellular"
+      },
+      "normalShelf": [
+        "speaker",
+        "phone",
+        "camera",
+        "torch"
+      ],
+      "resolvedShelf": [
+        "glasses",
+        "radio",
+        "clock",
+        "kettle",
+        "plate",
+        "phone",
+        "camera",
+        "novel"
+      ],
+      "nativeRoute": {
+        "kind": "resale",
+        "name": "Cash Confusers Old Market",
+        "id": "m314"
+      },
+      "diagnosticRoute": {
+        "kind": "shop",
+        "name": "Skyf Cellular",
+        "id": 314
+      }
+    },
+    {
+      "k": "shop:electronics",
+      "n": "Vodacom Shop",
+      "title": "Skyf Cellular",
+      "r": {
+        "k": "shop:second_hand",
+        "n": "Cash Confusers Old Market"
+      },
+      "again": {
+        "k": "shop:electronics",
+        "n": "Skyf Cellular"
+      },
+      "field": {
+        "id": 314,
+        "k": "shop:second_hand",
+        "n": "Cash Confusers Old Market",
+        "x": 10,
+        "z": 20,
+        "lat": -33,
+        "lon": 18,
+        "sourceName": "Vodacom Shop"
+      },
+      "index": {
+        "id": 314,
+        "k": "shop:second_hand",
+        "n": "Cash Confusers Old Market",
+        "sourceName": "Vodacom Shop"
+      },
+      "buildingDisplay": "Cash Confusers Old Market",
+      "diagnostic": {
+        "k": "shop:electronics",
+        "n": "Skyf Cellular"
+      },
+      "normalShelf": [
+        "speaker",
+        "phone",
+        "camera",
+        "torch"
+      ],
+      "resolvedShelf": [
+        "glasses",
+        "radio",
+        "clock",
+        "kettle",
+        "plate",
+        "phone",
+        "camera",
+        "novel"
+      ],
+      "nativeRoute": {
+        "kind": "resale",
+        "name": "Cash Confusers Old Market",
+        "id": "m314"
+      },
+      "diagnosticRoute": {
+        "kind": "shop",
+        "name": "Skyf Cellular",
+        "id": 314
+      }
+    },
+    {
+      "k": "shop:mobile_phone",
+      "n": "Cell C",
+      "title": "Cell Sea",
+      "r": {
+        "k": "shop:second_hand",
+        "n": "Cash Confusers Lower End"
+      },
+      "again": {
+        "k": "shop:mobile_phone",
+        "n": "Cell Sea"
+      },
+      "field": {
+        "id": 314,
+        "k": "shop:second_hand",
+        "n": "Cash Confusers Lower End",
+        "x": 10,
+        "z": 20,
+        "lat": -33,
+        "lon": 18,
+        "sourceName": "Cell C"
+      },
+      "index": {
+        "id": 314,
+        "k": "shop:second_hand",
+        "n": "Cash Confusers Lower End",
+        "sourceName": "Cell C"
+      },
+      "buildingDisplay": "Cash Confusers Lower End",
+      "diagnostic": {
+        "k": "shop:mobile_phone",
+        "n": "Cell Sea"
+      },
+      "normalShelf": [
+        "speaker",
+        "phone",
+        "camera",
+        "torch"
+      ],
+      "resolvedShelf": [
+        "glasses",
+        "radio",
+        "clock",
+        "kettle",
+        "plate",
+        "phone",
+        "camera",
+        "novel"
+      ],
+      "nativeRoute": {
+        "kind": "resale",
+        "name": "Cash Confusers Lower End",
+        "id": "m314"
+      },
+      "diagnosticRoute": {
+        "kind": "shop",
+        "name": "Cell Sea",
+        "id": 314
+      }
+    },
+    {
+      "k": "shop:electronics",
+      "n": "Cell C",
+      "title": "Cell Sea",
+      "r": {
+        "k": "shop:second_hand",
+        "n": "Cash Confusers Lower End"
+      },
+      "again": {
+        "k": "shop:electronics",
+        "n": "Cell Sea"
+      },
+      "field": {
+        "id": 314,
+        "k": "shop:second_hand",
+        "n": "Cash Confusers Lower End",
+        "x": 10,
+        "z": 20,
+        "lat": -33,
+        "lon": 18,
+        "sourceName": "Cell C"
+      },
+      "index": {
+        "id": 314,
+        "k": "shop:second_hand",
+        "n": "Cash Confusers Lower End",
+        "sourceName": "Cell C"
+      },
+      "buildingDisplay": "Cash Confusers Lower End",
+      "diagnostic": {
+        "k": "shop:electronics",
+        "n": "Cell Sea"
+      },
+      "normalShelf": [
+        "speaker",
+        "phone",
+        "camera",
+        "torch"
+      ],
+      "resolvedShelf": [
+        "glasses",
+        "radio",
+        "clock",
+        "kettle",
+        "plate",
+        "phone",
+        "camera",
+        "novel"
+      ],
+      "nativeRoute": {
+        "kind": "resale",
+        "name": "Cash Confusers Lower End",
+        "id": "m314"
+      },
+      "diagnosticRoute": {
+        "kind": "shop",
+        "name": "Cell Sea",
+        "id": 314
+      }
+    },
+    {
+      "k": "shop:furniture",
+      "n": "House & Home",
+      "title": "House-ish Home",
+      "r": {
+        "k": "shop:second_hand",
+        "n": "Cash Confusers Crossroads"
+      },
+      "again": {
+        "k": "shop:furniture",
+        "n": "House-ish Home"
+      },
+      "field": {
+        "id": 314,
+        "k": "shop:second_hand",
+        "n": "Cash Confusers Crossroads",
+        "x": 10,
+        "z": 20,
+        "lat": -33,
+        "lon": 18,
+        "sourceName": "House & Home"
+      },
+      "index": {
+        "id": 314,
+        "k": "shop:second_hand",
+        "n": "Cash Confusers Crossroads",
+        "sourceName": "House & Home"
+      },
+      "buildingDisplay": "Cash Confusers Crossroads",
+      "diagnostic": {
+        "k": "shop:furniture",
+        "n": "House-ish Home"
+      },
+      "normalShelf": [
+        "lamp",
+        "clock",
+        "kettle",
+        "cat",
+        "torch"
+      ],
+      "resolvedShelf": [
+        "glasses",
+        "radio",
+        "clock",
+        "kettle",
+        "plate",
+        "phone",
+        "camera",
+        "novel"
+      ],
+      "nativeRoute": {
+        "kind": "resale",
+        "name": "Cash Confusers Crossroads",
+        "id": "m314"
+      },
+      "diagnosticRoute": {
+        "kind": "shop",
+        "name": "House-ish Home",
+        "id": 314
+      }
+    },
+    {
+      "k": "shop:houseware",
+      "n": "Sheet Street",
+      "title": "Sheet Happens",
+      "r": {
+        "k": "shop:second_hand",
+        "n": "Cash Confusers Crossroads"
+      },
+      "again": {
+        "k": "shop:houseware",
+        "n": "Sheet Happens"
+      },
+      "field": {
+        "id": 314,
+        "k": "shop:second_hand",
+        "n": "Cash Confusers Crossroads",
+        "x": 10,
+        "z": 20,
+        "lat": -33,
+        "lon": 18,
+        "sourceName": "Sheet Street"
+      },
+      "index": {
+        "id": 314,
+        "k": "shop:second_hand",
+        "n": "Cash Confusers Crossroads",
+        "sourceName": "Sheet Street"
+      },
+      "buildingDisplay": "Cash Confusers Crossroads",
+      "diagnostic": {
+        "k": "shop:houseware",
+        "n": "Sheet Happens"
+      },
+      "normalShelf": [
+        "lamp",
+        "clock",
+        "kettle",
+        "cat",
+        "torch"
+      ],
+      "resolvedShelf": [
+        "glasses",
+        "radio",
+        "clock",
+        "kettle",
+        "plate",
+        "phone",
+        "camera",
+        "novel"
+      ],
+      "nativeRoute": {
+        "kind": "resale",
+        "name": "Cash Confusers Crossroads",
+        "id": "m314"
+      },
+      "diagnosticRoute": {
+        "kind": "shop",
+        "name": "Sheet Happens",
+        "id": 314
+      }
+    },
+    {
+      "k": "shop:electronics",
+      "n": "Hi Fi Corporation",
+      "title": "Hi-Fi-ish Corporation",
+      "r": {
+        "k": "shop:second_hand",
+        "n": "Cash Confusers Corner"
+      },
+      "again": {
+        "k": "shop:electronics",
+        "n": "Hi-Fi-ish Corporation"
+      },
+      "field": {
+        "id": 314,
+        "k": "shop:second_hand",
+        "n": "Cash Confusers Corner",
+        "x": 10,
+        "z": 20,
+        "lat": -33,
+        "lon": 18,
+        "sourceName": "Hi Fi Corporation"
+      },
+      "index": {
+        "id": 314,
+        "k": "shop:second_hand",
+        "n": "Cash Confusers Corner",
+        "sourceName": "Hi Fi Corporation"
+      },
+      "buildingDisplay": "Cash Confusers Corner",
+      "diagnostic": {
+        "k": "shop:electronics",
+        "n": "Hi-Fi-ish Corporation"
+      },
+      "normalShelf": [
+        "speaker",
+        "phone",
+        "camera",
+        "torch"
+      ],
+      "resolvedShelf": [
+        "glasses",
+        "radio",
+        "clock",
+        "kettle",
+        "plate",
+        "phone",
+        "camera",
+        "novel"
+      ],
+      "nativeRoute": {
+        "kind": "resale",
+        "name": "Cash Confusers Corner",
+        "id": "m314"
+      },
+      "diagnosticRoute": {
+        "kind": "shop",
+        "name": "Hi-Fi-ish Corporation",
+        "id": 314
+      }
+    }
+  ],
+  "unmappedSame": 58407,
+  "unmappedPolicyChange": 0,
+  "explicitCash": 55,
+  "scope": "Static source-native resolver, Goods.stock, native Daily.use with instrumented target actions, and exact checked-in map occurrence counts, not unique establishments or rendered live play. The canonical-first diagnostic changes only aliases whose display name differs and is not a migration."
+}
