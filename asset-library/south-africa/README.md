@@ -563,8 +563,21 @@ Reusable native models, GLBs, source files, previews and curated brand artwork f
 | [wave53-395-second-step-part04](packs/wave53-395-second-step-part04.zip) | SECOND STEP Gauteng original footwear care and service furnishings (part 04) | 1 |
 | [wave53-396-sterpad-part01](packs/wave53-396-sterpad-part01.zip) | STERPAD, Sutherland-inspired original dark-sky public visitor courtyard art (part 01) | 14 |
 | [wave53-396-sterpad-part02](packs/wave53-396-sterpad-part02.zip) | STERPAD, Sutherland-inspired original dark-sky public visitor courtyard art (part 02) | 1 |
+| [397-veld-letter](packs/397-veld-letter.zip) | Eastern Free State correspondence and letter-writing public amenity | 14 |
+| [398-veld-rain](packs/398-veld-rain.zip) | Mpumalanga Lowveld rain garden public visual furniture and planting | 14 |
+| [399-turn-tile-part01](packs/399-turn-tile-part01.zip) | Tshwane community tabletop recreation and portable game-day furniture (part 1/3) | 7 |
+| [399-turn-tile-part02](packs/399-turn-tile-part02.zip) | Tshwane community tabletop recreation and portable game-day furniture (part 2/3) | 7 |
+| [399-turn-tile-part03](packs/399-turn-tile-part03.zip) | Tshwane community tabletop recreation and portable game-day furniture (part 3/3) | 1 |
+| [400-paw-stoep-part01](packs/400-paw-stoep-part01.zip) | Gauteng public animal welfare visitor and volunteer venue scenery (part 1/3) | 7 |
+| [400-paw-stoep-part02](packs/400-paw-stoep-part02.zip) | Gauteng public animal welfare visitor and volunteer venue scenery (part 2/3) | 8 |
+| [400-paw-stoep-part03](packs/400-paw-stoep-part03.zip) | Gauteng public animal welfare visitor and volunteer venue scenery (part 3/3) | 1 |
+| [401-tide-note-part01](packs/401-tide-note-part01.zip) | Eastern Cape public coastal leisure promenade scenery (part 1/3) | 8 |
+| [401-tide-note-part02](packs/401-tide-note-part02.zip) | Eastern Cape public coastal leisure promenade scenery (part 2/3) | 6 |
+| [401-tide-note-part03](packs/401-tide-note-part03.zip) | Eastern Cape public coastal leisure promenade scenery (part 3/3) | 1 |
+| [402-second-bell-part01](packs/402-second-bell-part01.zip) | Northern Cape anonymous uniform exchange and volunteer support furnishings (part 1/2) | 14 |
+| [402-second-bell-part02](packs/402-second-bell-part02.zip) | Northern Cape anonymous uniform exchange and volunteer support furnishings (part 2/2) | 1 |
 
-[Catalog](catalog.json) lists each exact SHA-256, byte count, original source pack, geometry output hashes, and validation status. Older vehicle studies in 02 are archived, not current choices. The preferred refined models are in 03. The 16 architecture Wave 02 outputs already live inside 01; do not duplicate that pack. The total of 10749 distinct GLB outputs includes two archived studies and assemblies; it is not a count of unique gameplay objects.
+[Catalog](catalog.json) lists each exact SHA-256, byte count, original source pack, geometry output hashes, and validation status. Older vehicle studies in 02 are archived, not current choices. The preferred refined models are in 03. The 16 architecture Wave 02 outputs already live inside 01; do not duplicate that pack. The total of 10838 distinct GLB outputs includes two archived studies and assemblies; it is not a count of unique gameplay objects.
 
 ## Agent workflow
 
@@ -707,3 +720,5 @@ Living Ground is split for transport into six ZIPs (49-living-ground-part01 thro
 [MZANZI Local Enterprise Wave 50](references/SA-MZANZI-LOCAL-ENTERPRISE-WAVE50.md) ([model index](references/SA-WAVE50-LOCAL-ENTERPRISE-INDEX.csv)): 98 unique original editable static candidates for public nightlife, taxi business, ordinary couriers, personal possessions, civic service and small-town commerce. Art only; runtime integration untested.
 
 [MZANZI Everyday Places Wave 53](references/SA-MZANZI-EVERYDAY-PLACES-WAVE53.md) ([model index](references/SA-WAVE53-EVERYDAY-PLACES-INDEX.csv)): 90 original editable native GLBs across six distinct regional everyday public-life families, 4,153,050 independently decoded triangles, exact reexports and actual rendered previews; static art only.
+
+[MZANZI Community Amenities Wave 54](references/SA-MZANZI-COMMUNITY-AMENITIES-WAVE54.md) ([model index](references/SA-WAVE54-COMMUNITY-AMENITIES-INDEX.csv)): 89 original editable native GLBs across six South African community daily-life, outdoor and public-service families. All are static design-time candidates; 3,735,548 independently decoded triangles, zero degenerate/nonfinite, exact reexports and source/rights/placement proof.
