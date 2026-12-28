@@ -86,7 +86,9 @@
   <script defer src="studio-app/timeline-view.js"></script>
   <script defer src="studio-app/motion.js"></script>
   <script defer src="studio-app/anim-ui.js"></script>
-<script src="touch-guard.js"></script><link rel="manifest" href="manifest.webmanifest"></head>
+<script src="touch-guard.js"></script><link rel="manifest" href="manifest.webmanifest">  <link rel="stylesheet" href="studio-app/live.css">
+  <script defer src="studio-app/live.js"></script>
+</head>
 <body>
 <div id="boot" class="boot" role="status" aria-label="Opening Studio"><canvas id="bootBody" aria-hidden="true"></canvas><p id="bootSay">Waking up</p></div>
 <script src="studio-app/n0body.js"></script>
@@ -113,7 +115,7 @@ window.n0iseBoot=(function(){
     <span class="n0b-headslot" id="n0bodyHead"></span>
     <button class="softbtn compact wsbtn" id="wsBtn" type="button" aria-haspopup="dialog"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><path d="M9.5 4.5v15M9.5 12h11"/></svg><span class="wsname">Studio Default</span><i class="wsdot" hidden aria-hidden="true"></i></button>
     <button class="viewpill" id="viewPill" type="button" aria-haspopup="dialog" aria-label="View and zoom">100%</button>
-    <div class="topright" data-n-launch>
+    <div class="topright" data-n-launch><button class="softbtn compact" id="liveDesk" aria-label="Live mixer">Live</button>
       <button class="iconbtn" id="undo" aria-label="Undo" title="Undo (Ctrl/⌘ Z)">↶</button>
       <button class="iconbtn" id="redo" aria-label="Redo" title="Redo (Ctrl/⌘ Shift Z)">↷</button>
       <button class="iconbtn" id="toggleLayers" aria-label="Toggle layers" title="Toggle layers">☷</button>

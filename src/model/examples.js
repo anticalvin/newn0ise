@@ -399,4 +399,8 @@ depth = 0.05 # @param 0.04 0.12 0.005
 corner = 0.008 # @param 0.002 0.018 0.001
 body = rbox(width, height, depth, corner) | ground() | mat("paint", "#218275", metallic=0.12, roughness=0.42)
 ` },
+  { id: 'orrery_weave', title: 'Orrery weave', about: 'Six twisted gold wires around a midnight enamel trefoil.', script:
+`core = filament(2, 0.82, 0.125, steps=432, sides=20) | mat("ink", "#184968", metallic=0.65, roughness=0.18)
+lace = filament(2, 0.82, 0.032, strands=6, spread=0.171, turns=24, steps=576, sides=10) | mat("gold_wire", "#ffc071", metallic=0.9, roughness=0.23)
+` },
 ];

@@ -122,6 +122,7 @@ Each part: size, volume, area, watertight, pieces, holes (genus), wall thickness
 - `terrain(f, w, d, nx=60, nz=60, base=0.2)`: Ground from a height function: fn hills(x, z) = noise(x*0.5, z*0.5)*2. A closed block with a flat underside, base thick at its lowest.
 - `thread(r, length, pitch, depth=none, segs=40, left=false)`: A screw thread, outside radius r. Union it to a head for a bolt; cut a slightly larger one for a nut. depth defaults to 0.6 of the pitch.
 - `knurl(r, h, count=32, depth=0.02)`: A cylinder with a diamond grip: dials, knobs, tool handles.
+- `filament(R, orbit, wire, p=2, q=3, strands=1, spread=0, turns=0, steps=240, sides=10, phase=0)`: Closed braided cables on a torus. Coprime p and q set the knot. Spread is the strand centre radius, phase is degrees. Use more steps for tighter twists.
 - `spring(r, wire, height, turns=5, segs=24)`: A coil spring with closed ends.
 
 ### Combine
@@ -759,3 +760,14 @@ body = rbox(width, height, depth, corner) | ground() | mat("paint", "#218275", m
 ```
 
 Parts: body. 1452 triangles.
+
+### Orrery weave
+
+Six twisted gold wires around a midnight enamel trefoil.
+
+```
+core = filament(2, 0.82, 0.125, steps=432, sides=20) | mat("ink", "#184968", metallic=0.65, roughness=0.18)
+lace = filament(2, 0.82, 0.032, strands=6, spread=0.171, turns=24, steps=576, sides=10) | mat("gold_wire", "#ffc071", metallic=0.9, roughness=0.23)
+```
+
+Parts: core, lace. 86400 triangles.

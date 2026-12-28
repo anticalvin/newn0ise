@@ -1,5 +1,7 @@
 # Modeling for agents: the short guide
 
+[Path-traced stills, braided geometry and live Studio compositing](LIVE_AND_TRACE.md)
+
 Write a script, build it, look at it, fix what it tells you. No browser, no GPU, no human UI needed. Same language everywhere (reference: [MODELING.md](MODELING.md), gallery: [model-gallery/index.html](model-gallery/index.html)).
 
 ## The loop (do this)

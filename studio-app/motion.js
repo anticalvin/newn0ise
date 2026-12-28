@@ -853,7 +853,8 @@
     let stream;
     try { stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: facing, width: { ideal: 1280 }, height: { ideal: 720 } }, audio: false }); }
     catch (e) { M().notice(e?.name === 'NotAllowedError' ? 'Camera access was blocked. Allow the camera for this site in your browser settings, then try again.' : 'No camera could be opened. Check that one is connected and not in use by another app.'); return; }
-    const existing = doc().layers.filter(l => l.type === 'video' && M().R.media.live(l.videoId));
+    if (opts.cancelled?.()) { stream.getTracks().forEach(t=>t.stop()); return; }
+    const existing = doc().layers.filter(l => l.type === 'video' && M().R.media.live(l.videoId) && !l.videoId.startsWith('live:screen:'));
     if (existing.length) {
       for (const l of existing) { M().R.media.registerStream(l.videoId, stream); missing.delete(l.videoId); }
       M().schedule(); queueRefresh(); M().notice(opts.flip ? 'Switched camera.' : 'Camera reconnected.'); return;
@@ -867,6 +868,7 @@
     M().notice('Live camera added. Add effects to it like any layer.');
   }
   function releaseProject(next){
+    window.dispatchEvent(new Event('studio-project-release'));
     if(!M())return;
     cancelExport?.('Export canceled because the project changed.');
     pause(false);
