@@ -522,8 +522,27 @@ Reusable native models, GLBs, source files, previews and curated brand artwork f
 | [hero-chomi-cold](packs/hero-chomi-cold.zip) | CHOMI COLD original South African corner-shop drinks cabinet with real glass, four stocked shelves and individually editable curved-art goods (static visual hero) | 1 |
 | [hero-stoep-post-commuter](packs/hero-stoep-post-commuter.zip) | STOEP POST original upright commuter parcel bicycle, curved enamel livery, separate spokes, saddle stitch and perforated metal rack (static hero art) | 1 |
 | [hero-stoep-tea-kettle](packs/hero-stoep-tea-kettle.zip) | STOEP TEA original lagoon enamel home kettle visual prop with rolled metal trim, curved art and independent subtle clearcoat finish | 1 |
+| [385-stoep-line-neighborhood-thresholds](packs/385-stoep-line-neighborhood-thresholds.zip) | STOEP LINE: 14 original open door surrounds and sheltered threshold modules with two visual studies | 14 |
+| [386-upperline-jozi-roof-edge-part01](packs/386-upperline-jozi-roof-edge-part01.zip) | UPPERLINE: 14 original Jozi-inspired parapet, coping, cornice, stair and terrace detail modules | 14 |
+| [386-upperline-jozi-roof-edge-part02](packs/386-upperline-jozi-roof-edge-part02.zip) | UPPERLINE: 2 composed rooftop silhouette/finish studies, not complete routes or buildings | 2 |
+| [387-bay-387-garage-part01](packs/387-bay-387-garage-part01.zip) | BAY 387: 8 distinct parking stops, utility mats, catch tray, storage crates and boxes | 8 |
+| [387-bay-387-garage-part02](packs/387-bay-387-garage-part02.zip) | BAY 387: 5 garage storage/work modules: louvre bins, open shelves, pegboard, sorter and sewn cushion | 5 |
+| [387-bay-387-garage-part03](packs/387-bay-387-garage-part03.zip) | BAY 387: detailed composed garage corner art, restrained material palette | 1 |
+| [388-glassline-stoep-part01](packs/388-glassline-stoep-part01.zip) | GLASSLINE & STOEP: original detailed exterior joinery and finish studies, Cape/Jozi/Durban (part of 14-output collection) | 3 |
+| [388-glassline-stoep-part02](packs/388-glassline-stoep-part02.zip) | GLASSLINE & STOEP: original detailed exterior joinery and finish studies, Cape/Jozi/Durban (part of 14-output collection) | 5 |
+| [388-glassline-stoep-part03](packs/388-glassline-stoep-part03.zip) | GLASSLINE & STOEP: original detailed exterior joinery and finish studies, Cape/Jozi/Durban (part of 14-output collection) | 1 |
+| [388-glassline-stoep-part04](packs/388-glassline-stoep-part04.zip) | GLASSLINE & STOEP: original detailed exterior joinery and finish studies, Cape/Jozi/Durban (part of 14-output collection) | 1 |
+| [388-glassline-stoep-part05](packs/388-glassline-stoep-part05.zip) | GLASSLINE & STOEP: original detailed exterior joinery and finish studies, Cape/Jozi/Durban (part of 14-output collection) | 1 |
+| [388-glassline-stoep-part06](packs/388-glassline-stoep-part06.zip) | GLASSLINE & STOEP: original detailed exterior joinery and finish studies, Cape/Jozi/Durban (part of 14-output collection) | 1 |
+| [388-glassline-stoep-part07](packs/388-glassline-stoep-part07.zip) | GLASSLINE & STOEP: original detailed exterior joinery and finish studies, Cape/Jozi/Durban (part of 14-output collection) | 1 |
+| [388-glassline-stoep-part08](packs/388-glassline-stoep-part08.zip) | GLASSLINE & STOEP: original detailed exterior joinery and finish studies, Cape/Jozi/Durban (part of 14-output collection) | 1 |
+| [389-stoep-stall-market-pickup-part01](packs/389-stoep-stall-market-pickup-part01.zip) | STOEP STALL: 13 original market pickup fixtures, bags, basket wire/reed, signage, shelf and customer counter | 13 |
+| [389-stoep-stall-market-pickup-part02](packs/389-stoep-stall-market-pickup-part02.zip) | STOEP STALL: 1 composed indoor collection study | 1 |
+| [389-stoep-stall-market-pickup-part03](packs/389-stoep-stall-market-pickup-part03.zip) | STOEP STALL: 1 composed shaded public market study | 1 |
+| [390-vlaktekant-rolbal-part01](packs/390-vlaktekant-rolbal-part01.zip) | VLAKTEKANT ROLBAL: 14 original Free State bowls club props, sideline furniture, score boards, tea service | 14 |
+| [390-vlaktekant-rolbal-part02](packs/390-vlaktekant-rolbal-part02.zip) | VLAKTEKANT ROLBAL: 1 original composed Free State community-club sideline art study | 1 |
 
-[Catalog](catalog.json) lists each exact SHA-256, byte count, original source pack, geometry output hashes, and validation status. Older vehicle studies in 02 are archived, not current choices. The preferred refined models are in 03. The 16 architecture Wave 02 outputs already live inside 01; do not duplicate that pack. The total of 10571 distinct GLB outputs includes two archived studies and assemblies; it is not a count of unique gameplay objects.
+[Catalog](catalog.json) lists each exact SHA-256, byte count, original source pack, geometry output hashes, and validation status. Older vehicle studies in 02 are archived, not current choices. The preferred refined models are in 03. The 16 architecture Wave 02 outputs already live inside 01; do not duplicate that pack. The total of 10659 distinct GLB outputs includes two archived studies and assemblies; it is not a count of unique gameplay objects.
 
 ## Agent workflow
 

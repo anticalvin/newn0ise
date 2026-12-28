@@ -70995,9 +70995,822 @@
         }
       ],
       "runtimeIntegrated": false
+    },
+    {
+      "id": "385-stoep-line-neighborhood-thresholds",
+      "file": "packs/385-stoep-line-neighborhood-thresholds.zip",
+      "source": "SA-STOEP-LINE-WAVE52.zip",
+      "description": "STOEP LINE: 14 original open door surrounds and sheltered threshold modules with two visual studies",
+      "validation": "All strict exact, 425,888 sampled triangle refs, 3,005 clearance/support probes. Actual PBR review; static art.",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 10641310,
+      "sha256": "899b9c29111d7212c4c62989d3120666436dace7a993bef1fce11798cf6ac43b",
+      "files": 65,
+      "glbCount": 14,
+      "glbs": [
+        {
+          "member": "glb/01-lime-fanlight-deep-reveal.glb",
+          "sha256": "19e37426bb70f7cb9bb63a50ebf6bab904d1c6c21a3f4307a557e7ed7d605a6e",
+          "bytes": 1299756,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "glb/02-stepped-deco-reeded-reveal.glb",
+          "sha256": "479e96a59f65df331137631129cbdf497531367fc466a1cf75447c6d6c23de43",
+          "bytes": 1012316,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "glb/03-soldier-brick-arch-and-splayed-reveal.glb",
+          "sha256": "cb2f4b3db74efc817d51f593456803b2c3a03b5653425baa542225070c8791fd",
+          "bytes": 3814344,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "glb/04-deep-panelled-timber-architrave.glb",
+          "sha256": "0408d906cadbb6027227911c18f3c4327bf841eeed1ad6709ae384b7e4881354",
+          "bytes": 1675104,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "glb/05-high-louvered-open-overlight-casing.glb",
+          "sha256": "1dc8b7aa126a52b8c978e7b8efe018a36fc40ba05e5b4d798cb88f3321b19b4c",
+          "bytes": 912820,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "glb/06-open-lozenge-broekielace-fascia.glb",
+          "sha256": "4017589244ae7a1f2a5360162f91af08bc85226290078650eefdc38e5c885e86",
+          "bytes": 688160,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "glb/07-actual-corrugated-curved-bullnose-canopy.glb",
+          "sha256": "6828c90b6cf10d737d8084f0306e3dfc082c12feaa7095d894a1e8b9f1cd40e5",
+          "bytes": 1538792,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "glb/08-rounded-cast-eyebrow-and-soffit.glb",
+          "sha256": "e164fa2c81fa7fee352b73faad45a43b4c59e07274df4370ecfde6a6f702d019",
+          "bytes": 607316,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "glb/09-folded-zinc-angular-eyebrow.glb",
+          "sha256": "bb93c49f4efeeff0a162a1f461f410f4f59bcd98c8ed4c86e486653d6e00396d",
+          "bytes": 334520,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "glb/10-continuous-octagon-diamond-threshold-insert.glb",
+          "sha256": "a1d7778f1c0315e62ba4ac35316427237a24ccc07481c9488f9a2a00e4d0d3fe",
+          "bytes": 363572,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "glb/11-layered-dressed-sandstone-sill.glb",
+          "sha256": "2e64bcec0632d8df06ffcce1103d48981fb333c815bb268762f23fb1a4f45c0f",
+          "bytes": 1135980,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "glb/12-open-vestibule-glazed-sidelight-returns.glb",
+          "sha256": "041c327d6d364820dccfe7f4390b55049fac6205282d36cf463ac1e237904225",
+          "bytes": 880288,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "glb/13-paired-facebrick-stoep-wing-niche-returns.glb",
+          "sha256": "0abb64714d050849179b84ef21977be04ee86dd4a2ef221a3a3cb1a80cf3cbd3",
+          "bytes": 4506540,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "glb/14-true-open-high-plaster-frieze-transom.glb",
+          "sha256": "22462da41c354ad84ac290bfdd2c5639171d6397b519a9243755c900fc6b62c5",
+          "bytes": 424116,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "386-upperline-jozi-roof-edge-part01",
+      "file": "packs/386-upperline-jozi-roof-edge-part01.zip",
+      "source": "SA-UPPERLINE-WAVE52-386-part01-modules.zip",
+      "description": "UPPERLINE: 14 original Jozi-inspired parapet, coping, cornice, stair and terrace detail modules",
+      "validation": "Native exact reexport; full pack 630,134 tri refs and 1,913 sampled decorative support/height checks; see ledger. Static art candidates.",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 7566571,
+      "sha256": "451a6d178952a58acdce46026b6ac946e98a6a930e896b4efd8d5957e0c5d4a1",
+      "files": 58,
+      "glbCount": 14,
+      "glbs": [
+        {
+          "member": "UPPERLINE/glb/01-deco-fluted-step-crest.glb",
+          "sha256": "233b358f50837920f5633640a4944dd972feb46a47eb2a9d4ed2465aec7fd1fc",
+          "bytes": 967736,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "UPPERLINE/glb/02-curved-coping-quarter-return.glb",
+          "sha256": "2f76761a8a0460e03f21c323a4005da79eb98da3ea8d584d0a5f2ce75ef3631b",
+          "bytes": 433364,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "UPPERLINE/glb/03-glazed-coping-pier.glb",
+          "sha256": "172fc9d2b490beec886f01569ac5f85db5ace32824e99d3a56d96a86c1e4c44f",
+          "bytes": 828500,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "UPPERLINE/glb/04-fired-clay-and-jade-parapet.glb",
+          "sha256": "7310c3bfb53e4c945265f5bb057fd56ba541c3a9d2ae069a2f059b6d5b0e1fdb",
+          "bytes": 1281480,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "UPPERLINE/glb/05-continuous-fascia-cornice.glb",
+          "sha256": "65eb6a14ccc740d3668d27509caa4843ef0afca866c008289668540d3b97d3da",
+          "bytes": 473096,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "UPPERLINE/glb/06-rounded-cornice-return.glb",
+          "sha256": "2823c5c6c12f97d91ce5f9274496b0b7f7bb7cac72c05aaed0b32edd1815cf86",
+          "bytes": 495416,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "UPPERLINE/glb/07-raised-stone-paver-landing.glb",
+          "sha256": "1aaa2c6f2bd4f88914a0fcf46067484190224b224f719ab1c834bd5993c4dcd2",
+          "bytes": 1183052,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "UPPERLINE/glb/08-inset-geometric-seam-tile.glb",
+          "sha256": "aa20c79a1437cdec04e38fed7248d4e3d010fc28e9de6899de51c108394fc5ae",
+          "bytes": 1437612,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "UPPERLINE/glb/09-broad-four-step-terrace-art.glb",
+          "sha256": "93504aac6806c0880486f5db9f14bf98fdf7a19e54b8f0530c8751638e00627e",
+          "bytes": 493496,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "UPPERLINE/glb/10-semicircular-four-tier-terrace-art.glb",
+          "sha256": "d200ed537a01692cdf2fce671ab0cd1f98cc383fec6454ee2a20abe7db23fb99",
+          "bytes": 744236,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "UPPERLINE/glb/11-split-level-stone-landing.glb",
+          "sha256": "01a1e00a85f17bfa14986371f247cd8a2421d7cac29a491ff2c90c1c9d1b4dd9",
+          "bytes": 501840,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "UPPERLINE/glb/12-glazed-diamond-relief-frieze.glb",
+          "sha256": "cfbe6a210b79e5a3651672e6e1cf677628636681f6f151fd4372806d66671811",
+          "bytes": 867868,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "UPPERLINE/glb/13-perforated-ornament-fascia.glb",
+          "sha256": "184f27842c0d2c84e533e3388b7501ed9ae411e876ae0fde993e5a4386c028c7",
+          "bytes": 987648,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "UPPERLINE/glb/14-fictional-curved-roof-crest.glb",
+          "sha256": "65bbc0b50392586c7cb73aee3030e1e5ccdb9102ed9683028ffab666ef375a10",
+          "bytes": 1132080,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "386-upperline-jozi-roof-edge-part02",
+      "file": "packs/386-upperline-jozi-roof-edge-part02.zip",
+      "source": "SA-UPPERLINE-WAVE52-386-part02-studies.zip",
+      "description": "UPPERLINE: 2 composed rooftop silhouette/finish studies, not complete routes or buildings",
+      "validation": "Native exact reexport; shared full-pack independent QA and reference ledger. Do not combine studies with their duplicate modules.",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 6735842,
+      "sha256": "1ec8596d12a37d517054d1ee4dcbf352eb1cf9f29fbeaf9e3a9cd00eb57cc1d7",
+      "files": 22,
+      "glbCount": 2,
+      "glbs": [
+        {
+          "member": "UPPERLINE/glb/15-tiered-court-edge-study.glb",
+          "sha256": "4251358deef4c40c41f428b753b8cb8fc68e00c7c969adb6029934221dc02897",
+          "bytes": 6447736,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "UPPERLINE/glb/16-round-roofline-study.glb",
+          "sha256": "0591038d59c8ff8fa916c41ca19c06b0292338135a237cde88702a5c69bfaede",
+          "bytes": 6030148,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "387-bay-387-garage-part01",
+      "file": "packs/387-bay-387-garage-part01.zip",
+      "source": "SA-BAY-387-WAVE52-A-PARKING-UTILITY.zip",
+      "description": "BAY 387: 8 distinct parking stops, utility mats, catch tray, storage crates and boxes",
+      "validation": "Independent actual mesh/topology support validation, strict exact native reexports, static candidates.",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 6665601,
+      "sha256": "021de54e46b88849ee7a454a7bf987da26b5b12c252d4d4dd81e660132c4b77d",
+      "files": 38,
+      "glbCount": 8,
+      "glbs": [
+        {
+          "member": "BAY-387/glb/01-stoep-pair-wheel-guides.glb",
+          "sha256": "aa0e00059332b17a7b3782afa9ee14921c33fa25ff10ddf05f7358ed6fe1ac98",
+          "bytes": 660620,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "BAY-387/glb/02-moulded-recycled-garage-stop.glb",
+          "sha256": "b8d5aecaf7d5a3dc9601395d8b23faf7c02ab6f01c3f07d871c417d4d9699f8e",
+          "bytes": 1066920,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "BAY-387/glb/03-round-hole-drain-mat.glb",
+          "sha256": "55cb7899822befdc5f1e894e0bf82221a9fdefaed0b2fd300b9d9061e4f55e95",
+          "bytes": 1220288,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "BAY-387/glb/04-coin-pattern-modular-mat.glb",
+          "sha256": "a07159a828d217b5682b9e1c2a615842c3441152e5639e81dc238d07eb323d07",
+          "bytes": 1531084,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "BAY-387/glb/05-raised-rim-ribbed-catch-tray.glb",
+          "sha256": "7e9b63c6a5ea3a817c3e7d607dfd07d31b4b485d23015b3790fab926c69a00ac",
+          "bytes": 866128,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "BAY-387/glb/06-open-lattice-carry-crate.glb",
+          "sha256": "ea20a4a2f493ae30545727fb5920ff53d98edb73df2d1ed7aff1dd32c3ad0a78",
+          "bytes": 967544,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "BAY-387/glb/07-divided-open-scoop-bin.glb",
+          "sha256": "5f3a71514210ebe063a58a3a8772ac6ed130601cfa42e0d979db7b00065301a7",
+          "bytes": 677976,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "BAY-387/glb/08-stacked-frosted-store-boxes.glb",
+          "sha256": "6843673122d58d2a51b3adff1e4ec326c011b9f329d722ed2abe9fb5edbe881a",
+          "bytes": 1369932,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "387-bay-387-garage-part02",
+      "file": "packs/387-bay-387-garage-part02.zip",
+      "source": "SA-BAY-387-WAVE52-B-WORK-STORAGE.zip",
+      "description": "BAY 387: 5 garage storage/work modules: louvre bins, open shelves, pegboard, sorter and sewn cushion",
+      "validation": "Strict 0 findings, exact native reexport, independent physical apertures and support probes.",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 6501403,
+      "sha256": "505a63d52a1daf9fc0d7f4b2d42ba3e770a1b6223a8a5ae5dca0ba7de6e7c05e",
+      "files": 29,
+      "glbCount": 5,
+      "glbs": [
+        {
+          "member": "BAY-387/glb/09-louvre-wall-parts-organizer.glb",
+          "sha256": "d21237861651f9ce9c84be2c43da5b5334d9cc8e1e5b1ccaba3462009fd0bebe",
+          "bytes": 3005020,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "BAY-387/glb/10-open-grid-corner-shelving.glb",
+          "sha256": "11cfd17f14769e8765eea5ba4e220662c3bb36a3fcfb151c8287c9eafd3b7eca",
+          "bytes": 1463324,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "BAY-387/glb/11-stoep-pegboard-workbench.glb",
+          "sha256": "2a1aa8ffb1f7888c9c4cf64d4f81a65cc02556dc7509f47a83925b916c66e0dc",
+          "bytes": 2326568,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "BAY-387/glb/12-bench-top-drawer-sorter.glb",
+          "sha256": "133b743f3088314de361e04c453d595f45fbd95b4b8ebecfbca056c27164f2f8",
+          "bytes": 2045472,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "BAY-387/glb/13-sewn-kneeling-cushion.glb",
+          "sha256": "c703fa44d7cb6d883b77404be9189b83160e0bb0cc9ab0f8e4841038f837f3ca",
+          "bytes": 513384,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "387-bay-387-garage-part03",
+      "file": "packs/387-bay-387-garage-part03.zip",
+      "source": "SA-BAY-387-WAVE52-C-GARAGE-STUDY.zip",
+      "description": "BAY 387: detailed composed garage corner art, restrained material palette",
+      "validation": "Strict 0 findings, exact native reexport. Final material-only composition polish preserved all geometry, not runtime.",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 5846549,
+      "sha256": "0e5e153c6c2cd14b0c4d136826a0ee00c97ef78af21006fc93bea7b80eafb315",
+      "files": 17,
+      "glbCount": 1,
+      "glbs": [
+        {
+          "member": "BAY-387/glb/14-bay-387-garage-corner-study.glb",
+          "sha256": "4da9c054ee952dc5b74ce8998eff576e8a3cb5e951f642625517598c875d7d8e",
+          "bytes": 11462576,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "388-glassline-stoep-part01",
+      "file": "packs/388-glassline-stoep-part01.zip",
+      "source": "388-glassline-stoep-part01.zip",
+      "description": "GLASSLINE & STOEP: original detailed exterior joinery and finish studies, Cape/Jozi/Durban (part of 14-output collection)",
+      "validation": "Native exact reexport, independently decoded finite geometry and 275 full-pack ray probes. Art only, intentional visual contact and gap warnings disclosed.",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 3268620,
+      "sha256": "ce0259eaf0991da05771f12ef2a67c7a278d9e3afe6b58a629b909e9c81225c4",
+      "files": 9,
+      "glbCount": 3,
+      "glbs": [
+        {
+          "member": "models/01-painted-sash-material-junction.glb",
+          "sha256": "cad2cf492febcc346cd5c416c7883e6f9708e4a5b9ca7c6d3fa2096b6fa52354",
+          "bytes": 2170960,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/07-anodised-timber-window-depth.glb",
+          "sha256": "0fd07fa6aa19980947a52d18393d9c421d1e399abde995719c388b991d3802f4",
+          "bytes": 2323892,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/09-cast-veranda-fret-apron.glb",
+          "sha256": "fe8810e1a31f2ad7b8280c870e52014657db71e91786a77f9a8e0a4c89024db4",
+          "bytes": 1340760,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "388-glassline-stoep-part02",
+      "file": "packs/388-glassline-stoep-part02.zip",
+      "source": "388-glassline-stoep-part02.zip",
+      "description": "GLASSLINE & STOEP: original detailed exterior joinery and finish studies, Cape/Jozi/Durban (part of 14-output collection)",
+      "validation": "Native exact reexport, independently decoded finite geometry and 275 full-pack ray probes. Art only, intentional visual contact and gap warnings disclosed.",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 3237944,
+      "sha256": "a48c7fff87e184922aa021501e3bbf01015e96fa7cb0a956e3f337a84ee1467e",
+      "files": 10,
+      "glbCount": 5,
+      "glbs": [
+        {
+          "member": "models/02-radial-fanlight-moulding.glb",
+          "sha256": "4739f6d0873caa623363621b1227a14e0f8652cb481eb8743d5ebb5f68f85626",
+          "bytes": 973288,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/05-old-plaster-new-metal-rebate.glb",
+          "sha256": "0fcf51bad74adc8cff87161fea397f2ccfb9fd4c215df396cad36d90e4416a46",
+          "bytes": 1346580,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/10-turned-enamel-capital-insert.glb",
+          "sha256": "1bdd143fc998edaf413489fa1f78b42adab3b1f9644a455e7a13184182f33394",
+          "bytes": 1096476,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/11-deco-solid-fascia-relief.glb",
+          "sha256": "0502cd8dd9fb63de2bc76da741d5a7d3941b4ffb895d7569e837a93d69f2e815",
+          "bytes": 1041788,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/12-curved-stitched-canvas-shade.glb",
+          "sha256": "876c8a7f9924603ea5c9261e79a35f5932fe97f2ab5c0a25abdc1fa70c9436f1",
+          "bytes": 887400,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "388-glassline-stoep-part03",
+      "file": "packs/388-glassline-stoep-part03.zip",
+      "source": "388-glassline-stoep-part03.zip",
+      "description": "GLASSLINE & STOEP: original detailed exterior joinery and finish studies, Cape/Jozi/Durban (part of 14-output collection)",
+      "validation": "Native exact reexport, independently decoded finite geometry and 275 full-pack ray probes. Art only, intentional visual contact and gap warnings disclosed.",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 3547893,
+      "sha256": "7ddb9f2e89040487330763cb3300fb3ffd9e8b8e4c2669ce71a4c6bc741dc72f",
+      "files": 6,
+      "glbCount": 1,
+      "glbs": [
+        {
+          "member": "models/03-faceted-bay-window-return.glb",
+          "sha256": "6d63e99c3bfdca4c092229b6366661f21c9f153f3f9836b9ebf6f956074a2d9b",
+          "bytes": 3105884,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "388-glassline-stoep-part04",
+      "file": "packs/388-glassline-stoep-part04.zip",
+      "source": "388-glassline-stoep-part04.zip",
+      "description": "GLASSLINE & STOEP: original detailed exterior joinery and finish studies, Cape/Jozi/Durban (part of 14-output collection)",
+      "validation": "Native exact reexport, independently decoded finite geometry and 275 full-pack ray probes. Art only, intentional visual contact and gap warnings disclosed.",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 3428387,
+      "sha256": "c4d4ac43496588186113accb57018feefa71a06bf8ac15401c2dfe8136dfa062",
+      "files": 4,
+      "glbCount": 1,
+      "glbs": [
+        {
+          "member": "models/04-industrial-glazing-bead-steel.glb",
+          "sha256": "3d7f2c585ca1425c85b3153f7d2484fd949433fcbcbb0abbdd4e36e374a47e0f",
+          "bytes": 3258808,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "388-glassline-stoep-part05",
+      "file": "packs/388-glassline-stoep-part05.zip",
+      "source": "388-glassline-stoep-part05.zip",
+      "description": "GLASSLINE & STOEP: original detailed exterior joinery and finish studies, Cape/Jozi/Durban (part of 14-output collection)",
+      "validation": "Native exact reexport, independently decoded finite geometry and 275 full-pack ray probes. Art only, intentional visual contact and gap warnings disclosed.",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 3549691,
+      "sha256": "38b657209fedefe7f2f24ff6d4b12ecfae10456f4580f39cbd780576e6559093",
+      "files": 8,
+      "glbCount": 1,
+      "glbs": [
+        {
+          "member": "models/06-frosted-coastal-glass-cassette.glb",
+          "sha256": "21d1947306217980b1aed2f2e392719b06d347525ab18f3c68c207d787e88160",
+          "bytes": 2953744,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "388-glassline-stoep-part06",
+      "file": "packs/388-glassline-stoep-part06.zip",
+      "source": "388-glassline-stoep-part06.zip",
+      "description": "GLASSLINE & STOEP: original detailed exterior joinery and finish studies, Cape/Jozi/Durban (part of 14-output collection)",
+      "validation": "Native exact reexport, independently decoded finite geometry and 275 full-pack ray probes. Art only, intentional visual contact and gap warnings disclosed.",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 3510013,
+      "sha256": "3baedac75e94fa8f911bf0e99accb09fa375f9d2d2b056c3ad5b3ac0f41648cd",
+      "files": 33,
+      "glbCount": 1,
+      "glbs": [
+        {
+          "member": "models/08-geometric-leaded-transom.glb",
+          "sha256": "ebf39d785272a439a3506df7b0022dab15064f5087e151d44673b12554732408",
+          "bytes": 1809852,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "388-glassline-stoep-part07",
+      "file": "packs/388-glassline-stoep-part07.zip",
+      "source": "388-glassline-stoep-part07.zip",
+      "description": "GLASSLINE & STOEP: original detailed exterior joinery and finish studies, Cape/Jozi/Durban (part of 14-output collection)",
+      "validation": "Native exact reexport, independently decoded finite geometry and 275 full-pack ray probes. Art only, intentional visual contact and gap warnings disclosed.",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 3555932,
+      "sha256": "d495d13fdcccec2e3133bc8c02773db7a5152752ca680e3bd5784666bbcd9ac8",
+      "files": 6,
+      "glbCount": 1,
+      "glbs": [
+        {
+          "member": "models/13-cape-repaired-veranda-study.glb",
+          "sha256": "afe88d4eb99375ea5199375406a81e57a4cdc02ad5f084bc6212e53f3a174045",
+          "bytes": 8171820,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "388-glassline-stoep-part08",
+      "file": "packs/388-glassline-stoep-part08.zip",
+      "source": "388-glassline-stoep-part08.zip",
+      "description": "GLASSLINE & STOEP: original detailed exterior joinery and finish studies, Cape/Jozi/Durban (part of 14-output collection)",
+      "validation": "Native exact reexport, independently decoded finite geometry and 275 full-pack ray probes. Art only, intentional visual contact and gap warnings disclosed.",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 3548537,
+      "sha256": "6c4c303ad0e7b01d81de1082df4d084fb71c87952fdb85d76e275654b6e6d7b9",
+      "files": 7,
+      "glbCount": 1,
+      "glbs": [
+        {
+          "member": "models/14-durban-modern-deco-bay-study.glb",
+          "sha256": "83a2bb683ceee6e5dc56412b140cd3cb8310c157251fa6260915bed4ed8dbde9",
+          "bytes": 4639424,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "389-stoep-stall-market-pickup-part01",
+      "file": "packs/389-stoep-stall-market-pickup-part01.zip",
+      "source": "SA-STOEP-STALL-WAVE52-389-part01-modules.zip",
+      "description": "STOEP STALL: 13 original market pickup fixtures, bags, basket wire/reed, signage, shelf and customer counter",
+      "validation": "Native exact exports, independently validated raw geometry and measured supports/openings; reviewed intentional contacts. Static art.",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 5226099,
+      "sha256": "1d7c4f6191069bcdd0741b0ded3362c278c6fe9e099f36c4ebda6f569932223d",
+      "files": 55,
+      "glbCount": 13,
+      "glbs": [
+        {
+          "member": "SA-STOEP-STALL-WAVE52-389/models/01-oval-reed-market-handbasket.glb",
+          "sha256": "4c68ce5ee9a6ac62ecaee68fd803d2c51c1ad1943dc1ab7e7acfd1ff6bd6ef14",
+          "bytes": 1507384,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-STOEP-STALL-WAVE52-389/models/02-galvanised-customer-wire-basket.glb",
+          "sha256": "042f3f838a7659b41880c90387af78ab9b4445ddc3c222d9b2510d423427e34f",
+          "bytes": 779876,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-STOEP-STALL-WAVE52-389/models/03-open-canvas-afhaal-tote.glb",
+          "sha256": "d06da90c9fe95347c88aad1396a4a496fc8167adfbf2bc53d9f2efcf7eb44f2c",
+          "bytes": 1685396,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-STOEP-STALL-WAVE52-389/models/04-striped-polywoven-taxi-shopper.glb",
+          "sha256": "493b4ad108b8c91c929b4f16de88fab49e69191b6d120dcfdba064cb37efcd27",
+          "bytes": 599824,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-STOEP-STALL-WAVE52-389/models/05-kraft-market-order-bag-set.glb",
+          "sha256": "8d4984a564ae6713f7362c884cbbeed318dd241d8b60d3b8061806b795b08197",
+          "bytes": 822712,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-STOEP-STALL-WAVE52-389/models/06-orange-collapsible-claim-tray.glb",
+          "sha256": "fddc547a4d33f7ccafa37b79f48eebaa09c7992bf5776269c678cff95485224f",
+          "bytes": 840564,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-STOEP-STALL-WAVE52-389/models/07-countertop-paper-roll-and-twine.glb",
+          "sha256": "34f3021740e73f6a3f588ab12404cbb932dedabb9d1f3bc3ff7ea5a80de197df",
+          "bytes": 687840,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-STOEP-STALL-WAVE52-389/models/08-open-numbered-claim-shelf.glb",
+          "sha256": "7295df0b4f07478574b8d3edcfe3858b0dcd0d04829e511b26009fbb16488dba",
+          "bytes": 1087784,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-STOEP-STALL-WAVE52-389/models/09-timber-market-handoff-counter.glb",
+          "sha256": "7748209685f6452c654d69d4e37d79a2a0453e032e7cddd60361ce8336b21c71",
+          "bytes": 491156,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-STOEP-STALL-WAVE52-389/models/10-folding-afhaal-a-board.glb",
+          "sha256": "fc9f08f7403f3cbbba11c0e07be00cde9e62aad0460274b61320078a5947961c",
+          "bytes": 830344,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-STOEP-STALL-WAVE52-389/models/11-enamel-market-handoff-tray.glb",
+          "sha256": "8ea3f30e2b0a4941e3bd4abcc50249d41b72c5dd43f72d80903c3bf32ebbe6d7",
+          "bytes": 178020,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-STOEP-STALL-WAVE52-389/models/12-wooden-order-slip-clip-rail.glb",
+          "sha256": "fc5646c5c93e075db3b8a1d90508b1480c4068901f55f1282b29edc6edf20089",
+          "bytes": 928400,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-STOEP-STALL-WAVE52-389/models/13-folding-market-basket-rest-stand.glb",
+          "sha256": "870ec972a53ad72124e3eb50392d1713da28ff5865b114396e31d61d80ee8e8a",
+          "bytes": 500280,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "389-stoep-stall-market-pickup-part02",
+      "file": "packs/389-stoep-stall-market-pickup-part02.zip",
+      "source": "SA-STOEP-STALL-WAVE52-389-part02-collection-study.zip",
+      "description": "STOEP STALL: 1 composed indoor collection study",
+      "validation": "Native exact reexport, sampled support and aisle clearance; candidate only, not mission implementation.",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 3592208,
+      "sha256": "a038385f5c1c7c43852f09857893cad580b0477fe2a1a307a2301060e9aea105",
+      "files": 16,
+      "glbCount": 1,
+      "glbs": [
+        {
+          "member": "SA-STOEP-STALL-WAVE52-389/models/14-market-collection-counter-study.glb",
+          "sha256": "5dc1ac555b16956ac0b6231e662854236fa706897aa3e5a919e955befaf0534f",
+          "bytes": 9611524,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "389-stoep-stall-market-pickup-part03",
+      "file": "packs/389-stoep-stall-market-pickup-part03.zip",
+      "source": "SA-STOEP-STALL-WAVE52-389-part03-street-study.zip",
+      "description": "STOEP STALL: 1 composed shaded public market study",
+      "validation": "Native exact reexport; documented independent placement checks; static art only.",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 4322770,
+      "sha256": "a34d3c297d7224301f6fb99478445c7b9987f9d8cb87814c85ffb97eecd47f43",
+      "files": 17,
+      "glbCount": 1,
+      "glbs": [
+        {
+          "member": "SA-STOEP-STALL-WAVE52-389/models/15-shaded-street-order-pickup-study.glb",
+          "sha256": "08cf140656e2602491af29a16a347f07f75020e703958c54b61e83da475a20fc",
+          "bytes": 11182956,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "390-vlaktekant-rolbal-part01",
+      "file": "packs/390-vlaktekant-rolbal-part01.zip",
+      "source": "SA-VLAKTEKANT-ROLBAL-WAVE52-390-part01-modules.zip",
+      "description": "VLAKTEKANT ROLBAL: 14 original Free State bowls club props, sideline furniture, score boards, tea service",
+      "validation": "Exact native reexports, sampled actual geometry/support/openings with disclosed visual close-contact advisories.",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 6884071,
+      "sha256": "fd645849b389c49efb0566a43925c979d97e2967e5d981d3d674df412848619c",
+      "files": 54,
+      "glbCount": 14,
+      "glbs": [
+        {
+          "member": "VLAKTEKANT-ROLBAL-WAVE52-390/pack/models/01-biased-resin-lawn-bowl.glb",
+          "sha256": "eeb63e4d9aa95a5c634497d2b7c7faa043abbfc267aba0f06c85f9bd113244cd",
+          "bytes": 426588,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "VLAKTEKANT-ROLBAL-WAVE52-390/pack/models/02-ivory-jack.glb",
+          "sha256": "b99480fd7c9c3a69c8b02afdd1029d9a1c78cad00c083a581319fcd92298dcea",
+          "bytes": 96520,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "VLAKTEKANT-ROLBAL-WAVE52-390/pack/models/03-ribbed-delivery-mat.glb",
+          "sha256": "2e0cffb84293ed5c7c1be982f713a7999d5234494e526f98d7c816429159abe2",
+          "bytes": 1041652,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "VLAKTEKANT-ROLBAL-WAVE52-390/pack/models/04-open-four-bowl-carrier.glb",
+          "sha256": "7053c1dfaf0fbb01637dbeb01efdc98ca2338a792c89367a70a6f778a9e69991",
+          "bytes": 1748964,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "VLAKTEKANT-ROLBAL-WAVE52-390/pack/models/05-reversible-tally-stand.glb",
+          "sha256": "f6f075a9a46094a00bddb8e16c8b28d192f09c7a49eac38686c7f8d6a81c5fed",
+          "bytes": 849764,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "VLAKTEKANT-ROLBAL-WAVE52-390/pack/models/06-club-tab-draw-board.glb",
+          "sha256": "bf95c7bb7b8204b1197065963ad86fdf3513c460b614ff620000bea7a80df58d",
+          "bytes": 3478732,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "VLAKTEKANT-ROLBAL-WAVE52-390/pack/models/07-open-green-side-measuring-kit.glb",
+          "sha256": "334be418ffbdecf3d0007eb039f9fd7b626b8f0cd592aced1495de30042af131",
+          "bytes": 254868,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "VLAKTEKANT-ROLBAL-WAVE52-390/pack/models/08-green-windsock-pole.glb",
+          "sha256": "70fb34f89aecacb4160d18e49befcc7fcb999f99997f766704360f2ed2f4c83f",
+          "bytes": 343136,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "VLAKTEKANT-ROLBAL-WAVE52-390/pack/models/09-green-bank-and-ditch-section.glb",
+          "sha256": "8c38827fdc0cab3936915194eb0408cacf5fcb0b6c17828483c90731f32516ee",
+          "bytes": 521232,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "VLAKTEKANT-ROLBAL-WAVE52-390/pack/models/10-green-entry-foot-brush.glb",
+          "sha256": "523ed365cfa5cce4d5c7a63270d8bf0ac6d994eba101b6c9ad885812ac18ef2f",
+          "bytes": 426192,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "VLAKTEKANT-ROLBAL-WAVE52-390/pack/models/11-stoep-shade-and-slat-bench.glb",
+          "sha256": "8b29aee5aec7ba6f52a750ce64e49b7e835b59cd1d717cff6bf078a037726731",
+          "bytes": 2577652,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "VLAKTEKANT-ROLBAL-WAVE52-390/pack/models/12-clubhouse-tea-service-hatch.glb",
+          "sha256": "94905ae06756280ec861c37fe5eb9310a54a4e5f14a6d12b25dbef4e4951ddd8",
+          "bytes": 987100,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "VLAKTEKANT-ROLBAL-WAVE52-390/pack/models/13-urn-and-enamel-tea-tray.glb",
+          "sha256": "c2579be1a7b1f8ea07a22fa7dc91091b5a3d664b3f4552694945bed903deea16",
+          "bytes": 535968,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "VLAKTEKANT-ROLBAL-WAVE52-390/pack/models/14-folding-scorecard-and-draw-table.glb",
+          "sha256": "73a8f19908152545a168ddd1b57c08314d3bb16b7221a99da0d9f11c3cc9394c",
+          "bytes": 764104,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "390-vlaktekant-rolbal-part02",
+      "file": "packs/390-vlaktekant-rolbal-part02.zip",
+      "source": "SA-VLAKTEKANT-ROLBAL-WAVE52-390-part02-study.zip",
+      "description": "VLAKTEKANT ROLBAL: 1 original composed Free State community-club sideline art study",
+      "validation": "Exact native reexport, actual static support and opening validation. No playable sport or physics claims.",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 6002969,
+      "sha256": "3a95020262062328a665f03e21c637ba995b4ace103e8d7114cf277aaa443cbc",
+      "files": 15,
+      "glbCount": 1,
+      "glbs": [
+        {
+          "member": "VLAKTEKANT-ROLBAL-WAVE52-390/pack/models/15-vlaktekant-rolbal-community-study.glb",
+          "sha256": "e158f92f80f878eee1815b276167a8c1d7a3f6c37746d6ef189e9abbb9c57b00",
+          "bytes": 14314628,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
     }
   ],
-  "glbTotal": 10571,
+  "glbTotal": 10659,
   "archivedSuperseded": 2,
   "brandFamilies": 97,
   "sourceRoot": "asset-library/south-africa",
