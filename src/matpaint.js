@@ -132,14 +132,14 @@ export function createPainter(c){
   }
   function hitAt(o,e){
     const rc=dom.getBoundingClientRect();v2.set((e.clientX-rc.left)/rc.width*2-1,-((e.clientY-rc.top)/rc.height)*2+1);
-    ray.setFromCamera(v2,camera);return ray.intersectObjects(meshesOf(o),false).find(x=>x.uv)||null;
+    ray.setFromCamera(v2,camera);return ray.intersectObjects(meshesOf(o).filter(n=>!c.inInspectionView||c.inInspectionView(o,n)),false).find(x=>x.uv)||null;
   }
   function mirrorHit(o,h){
     try{const rootInv=new THREE.Matrix4().copy(o.holder.matrixWorld).invert(),pw=h.point.clone().applyMatrix4(rootInv);pw.x=-pw.x;
       const n=h.face?h.face.normal.clone().transformDirection(h.object.matrixWorld):new THREE.Vector3(0,1,0);const nl=n.clone().transformDirection(rootInv);nl.x=-nl.x;
       const nw=nl.transformDirection(o.holder.matrixWorld).normalize(),pwW=pw.applyMatrix4(o.holder.matrixWorld);
       const box=new THREE.Box3().setFromObject(o.holder),dist=box.getSize(new THREE.Vector3()).length()*.2+.05;
-      ray.set(pwW.clone().addScaledVector(nw,dist),nw.clone().negate());return ray.intersectObjects(meshesOf(o),false).find(x=>x.uv)||null;}catch(e){return null;}
+      ray.set(pwW.clone().addScaledVector(nw,dist),nw.clone().negate());return ray.intersectObjects(meshesOf(o).filter(n=>!c.inInspectionView||c.inInspectionView(o,n)),false).find(x=>x.uv)||null;}catch(e){return null;}
   }
 
   /* ---- strokes ---- */

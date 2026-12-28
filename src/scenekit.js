@@ -115,7 +115,8 @@ export function createSceneKit(ctx){
   })();
 
   /* ================= LAYERS ================= */
-  const lay={sel:null,iso:null,open:new Set(),host:null,o:null,matIdx:0,boxH:null};
+  const inspection=ctx.inspection;
+  const lay={sel:null,open:new Set(),host:null,o:null,matIdx:0,boxH:null};
   const L=o=>{o.meta=o.meta||{};return o.meta.layers||(o.meta.layers={});};
   const E=(o,p)=>{const l=L(o);return l[p]||(l[p]={});};
   function zero(n){if(!n.userData._l0)n.userData._l0={name:n.name,vis:n.visible,p:n.position.toArray(),q:n.quaternion.toArray(),s:n.scale.toArray()};return n.userData._l0;}
@@ -128,13 +129,11 @@ export function createSceneKit(ctx){
   const meshCount=o=>{let k=0;o.root.traverse(n=>{if(n.isMesh)k++;});return k;};
   function materialCount(o){const s=new Set();o.root.traverse(n=>{if(n.isMesh)matOf(n).forEach(m=>s.add(m));});return s.size;}
 
-  /* visibility = your eye toggle, and (when a part is isolated) only that part with its parents and children */
+  /* Eye state is document state; part solo is an independent render scope. */
   function applyVis(o){
-    const iso=lay.iso&&lay.iso.oid===o.id?nodeAt(o.root,lay.iso.path):null;
-    const rel=n=>{if(!iso)return true;let a=n;while(a){if(a===iso)return true;a=a.parent;}a=iso;while(a){if(a===n)return true;a=a.parent;}return false;};
     const walk=n=>{const p=pathOf(o.root,n),e=L(o)[p];if(n.userData._base==null)n.userData._base=n.visible;
-      n.visible=(e&&e.vis===false?false:n.userData._base!==false)&&rel(n);n.children.forEach(walk);};
-    walk(o.root);bump();
+      n.visible=(e&&e.vis===false?false:n.userData._base!==false);n.children.forEach(walk);};
+    walk(o.root);inspection.prune(S.objs);bump();
   }
   function setNodeVis(o,n,v){const p=pathOf(o.root,n);zero(n);const e=E(o,p);if(v){delete e.vis;}else e.vis=false;if(n.userData._base==null)n.userData._base=true;applyVis(o);markDirty();}
 
@@ -167,18 +166,18 @@ export function createSceneKit(ctx){
   function resetAll(o){
     o.root.traverse(n=>{const z=n.userData._l0;if(z){n.name=z.name;n.position.fromArray(z.p);n.quaternion.fromArray(z.q);n.scale.fromArray(z.s);n.userData._base=z.vis;n.visible=z.vis;}
       matOf(n).forEach(m=>{const z0=m.userData._l0;if(!z0)return;if(m.color&&z0.c!=null)m.color.setHex(z0.c);if(m.emissive&&z0.e!=null)m.emissive.setHex(z0.e);if(z0.r!=null)m.roughness=z0.r;if(z0.m!=null)m.metalness=z0.m;m.opacity=z0.o;m.transparent=z0.t;m.depthWrite=true;m.side=z0.ds?THREE.DoubleSide:THREE.FrontSide;m.wireframe=z0.w;m.needsUpdate=true;});});
-    delete o.meta.layers;lay.iso=null;bump();markDirty();
+    delete o.meta.layers;inspection.clearPart();bump();markDirty();
   }
 
   /* selection box for the chosen part, drawn on top like the object's own */
-  function dropIso(){if(lay.iso){const po=objById(lay.iso.oid);lay.iso=null;if(po)applyVis(po);}}
+  function dropIso(){if(inspection.clearPart())bump();}
   function clearSel(){dropIso();lay.o=null;lay.sel=null;updateBox();}
   function updateBox(){
     if(lay.boxH){overlay.remove(lay.boxH);lay.boxH.geometry.dispose();lay.boxH=null;}
     const o=lay.o&&objById(lay.o.id);if(!o||!lay.sel)return;const n=nodeAt(o.root,lay.sel);if(!n||n===o.root&&!n.isMesh)return;
     const b=new THREE.BoxHelper(n,0xe9dfcb);b.material.depthTest=false;b.material.transparent=true;b.userData.noView=true;b.renderOrder=999;lay.boxH=b;overlay.add(b);
   }
-  function tick(){if(lay.boxH){const o=lay.o&&objById(lay.o.id),n=o&&lay.sel!=null?nodeAt(o.root,lay.sel):null;if(!n){updateBox();return;}lay.boxH.visible=!S.exporting&&!S.walk&&n.visible;lay.boxH.update();}}
+  function tick(){if(lay.boxH){const o=lay.o&&objById(lay.o.id),n=o&&lay.sel!=null?nodeAt(o.root,lay.sel):null;if(!n){updateBox();return;}lay.boxH.visible=!S.exporting&&!S.walk&&inspection.nodeVisible(o,n);lay.boxH.update();}}
 
   /* ---------- the panel ---------- */
   function layersPanel(parent,o){
@@ -187,7 +186,7 @@ export function createSceneKit(ctx){
     const nodes=nodesOf(o),mc=meshCount(o);
     const s=sec(parent,'Layers',mc+' part'+(mc===1?'':'s')+' · '+materialCount(o)+' material'+(materialCount(o)===1?'':'s'));s.classList.add('layersec');
     const listHost=el('div','lhost'),edHost=el('div','led');s.append(listHost,edHost);
-    s.appendChild(el('div','note',o.meta&&o.meta.src&&o.meta.src.ext==='glb'?'Edits are saved with the project.':'Edits last while this scene is open. Import a .glb to keep them in the project.'));
+    s.appendChild(el('div','note',(o.meta&&o.meta.src&&o.meta.src.ext==='glb'?'Edits are saved with the project.':'Edits last while this scene is open. Import a .glb to keep them in the project.')+' Inspecting a part is view only; eye toggles change the saved model.'));
     lay.host={list:listHost,ed:edHost,o};
     renderList(o);renderEditor(o);updateBox();
     return s;
@@ -208,18 +207,19 @@ export function createSceneKit(ctx){
       const eye=el('button','le',off?'○':'◉');eye.type='button';eye.title=off?'Show':'Hide';eye.setAttribute('aria-label',(off?'Show ':'Hide ')+(n.name||'part'));eye.addEventListener('click',()=>{setNodeVis(o,n,off);renderList(o);});
       const kind=n.isSkinnedMesh?'skinned':n.isMesh?'mesh':n.isLight?'light':n.isCamera?'camera':k.length?'group':'node';
       const nm=el('button','ln');nm.type='button';nm.innerHTML='<span></span><small></small>';nm.querySelector('span').textContent=n===o.root&&/^(AuxScene|Scene|RootNode|Sketchfab_Scene|)$/.test(n.name||'')?o.name:(n.name||'(unnamed '+kind+')');nm.querySelector('small').textContent=kind;
-      nm.addEventListener('click',()=>{lay.sel=lay.sel===path?null:path;lay.matIdx=0;renderList(o);renderEditor(o);updateBox();});
-      const iso=el('button','li'+(lay.iso&&lay.iso.oid===o.id&&lay.iso.path===path?' on':''),'◎');iso.type='button';iso.title='Isolate this part';iso.setAttribute('aria-label','Isolate '+(n.name||'part'));iso.setAttribute('aria-pressed',!!(lay.iso&&lay.iso.oid===o.id&&lay.iso.path===path));
-      iso.addEventListener('click',()=>{const on=lay.iso&&lay.iso.oid===o.id&&lay.iso.path===path;lay.iso=on?null:{oid:o.id,path};applyVis(o);renderList(o);});
+      nm.addEventListener('click',()=>{if(inspection.part?.object===o&&!inspection.nodeVisible(o,n)){inspection.clearPart();bump();}lay.sel=lay.sel===path?null:path;lay.matIdx=0;renderList(o);renderEditor(o);updateBox();});
+      const isolated=inspection.part?.object===o&&inspection.part?.node===n;
+      const iso=el('button','li'+(isolated?' on':''),'◎');iso.type='button';iso.title='Temporarily inspect this part (model exports unchanged)';iso.setAttribute('aria-label','Isolate '+(n.name||'part'));iso.setAttribute('aria-pressed',isolated);
+      iso.addEventListener('click',()=>{if(isolated)inspection.clearPart();else if(!inspection.soloPart(o,n)){toast('Show the part and its parents before inspecting it.');return;}bump();renderList(o);});
       row.append(car,eye,nm,iso);list.appendChild(row);
     });
     host.appendChild(list);
     const a=el('div','chips');
-    a.append(btn('Show all','',()=>{const l=L(o);Object.values(l).forEach(e=>delete e.vis);lay.iso=null;applyVis(o);renderList(o);markDirty();}),
+    a.append(btn('Show all','',()=>{const l=L(o);Object.values(l).forEach(e=>delete e.vis);inspection.clearPart();applyVis(o);renderList(o);markDirty();}),
       btn('Expand all','',()=>{nodesOf(o).forEach(x=>lay.open.add(x.path));renderList(o);}),
       btn('Collapse','',()=>{lay.open=new Set();renderList(o);}),
       btn('Reset layers','',()=>{resetAll(o);renderList(o);renderEditor(o);updateBox();}));
-    if(lay.iso&&lay.iso.oid===o.id)a.prepend(btn('Show everything','pri',()=>{lay.iso=null;applyVis(o);renderList(o);}));
+    if(inspection.part?.object===o)a.prepend(btn('Show everything','pri',()=>{inspection.clearPart();bump();renderList(o);}));
     host.appendChild(a);
   }
   function renderEditor(o){

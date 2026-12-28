@@ -1,6 +1,6 @@
 /* Scene tools for the 3D page: flat (orthographic looking) views, picking several objects to line up, space or stack them, showing one object alone, and measuring. */
-export function createSceneTools({THREE, S, camera, controls, canvas, overlay, objById, holderBox, frameObj, frameAll, bump, toast, uPush, renderObjList, btn, el, host, draw}) {
-  const picked = new Set(); let flat = 0, alone = null, tape = null;
+export function createSceneTools({THREE, S, camera, controls, canvas, overlay, objById, holderBox, frameObj, frameAll, bump, toast, uPush, renderObjList, btn, el, host, draw, inspection}) {
+  const picked = new Set(); let flat = 0, tape = null;
   const live = () => { for (const id of [...picked]) if (!objById(id)) picked.delete(id); return [...picked].map(objById); };
 
   /* a very long lens from far away: lines stay parallel to within a hair, and every tool that uses the camera keeps working */
@@ -20,8 +20,13 @@ export function createSceneTools({THREE, S, camera, controls, canvas, overlay, o
     else return false; bump(); uPush && uPush(); return true;
   }
 
-  /* only this object: the rest is hidden until it is pressed again */
-  function isolate(o) { if (alone) { for (const id of alone.hidden) { const q = objById(id); if (q) { q.vis = true; q.holder.visible = true; } } alone = null; renderObjList(); bump(); return false; } if (!o) { toast('Select an object first.', 2200); return false; } alone = {id: o.id, hidden: S.objs.filter(q => q !== o && q.vis).map(q => q.id)}; for (const id of alone.hidden) { const q = objById(id); q.vis = false; q.holder.visible = false; } frameObj(o); renderObjList(); bump(); toast('Only ' + o.name + ' is shown. Press Show all to bring the rest back.', 3200); return true; }
+  /* Solo is an inspection view. It does not change eyes, save data or model exports. */
+  function isolate(o) {
+    if(inspection.object){inspection.clearObject();refresh();renderObjList();bump();toast(inspection.part?'Object solo ended. Part inspection remains.':'Scene inspection ended.');return false;}
+    if(!o||!inspection.objectVisible(o)){toast('Select a visible object first.',2200);return false;}
+    inspection.solo(o);frameObj(o);refresh();renderObjList();bump();
+    toast('Inspecting '+o.name+' only. Project and model exports keep the full scene.',4200);return true;
+  }
 
   /* tape: tap two points on any surface */
   const say = m => m >= 1 ? m.toFixed(3) + ' m' : m >= .01 ? (m * 100).toFixed(1) + ' cm' : (m * 1000).toFixed(2) + ' mm';
@@ -29,19 +34,20 @@ export function createSceneTools({THREE, S, camera, controls, canvas, overlay, o
     if (tape) { tape.stop(); return false; } const pts = [], ray = new THREE.Raycaster(), geo = new THREE.BufferGeometry(), line = new THREE.Line(geo, new THREE.LineBasicMaterial({color: 0xffb27a, depthTest: false})), dots = new THREE.Points(geo, new THREE.PointsMaterial({color: 0xffb27a, size: 10, sizeAttenuation: false, depthTest: false})), tag = el('div', 'tape', 'Tap two points'); line.frustumCulled = dots.frustumCulled = false; line.renderOrder = dots.renderOrder = 20; tag.setAttribute('role', 'status'); host.append(tag); overlay.add(line, dots); let down = null;
     const show = () => { geo.setFromPoints(pts); if (pts.length === 2) { const d = pts[1].clone().sub(pts[0]); tag.textContent = `${say(d.length())}   ·   across ${say(Math.hypot(d.x, d.z))}   ·   up ${say(Math.abs(d.y))}`; } else tag.textContent = pts.length ? 'Tap the second point' : 'Tap two points'; bump(); };
    
-    const pd = e => { down = [e.clientX, e.clientY]; }, pu = e => { if (!down || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 6) return; down = null; const r = canvas.getBoundingClientRect(); ray.setFromCamera(new THREE.Vector2((e.clientX - r.left) / r.width * 2 - 1, 1 - (e.clientY - r.top) / r.height * 2), camera); const h = ray.intersectObjects(S.objs.filter(o => o.vis).map(o => o.holder), true)[0]; e.stopImmediatePropagation(); if (!h) { toast('Tap on an object.', 1600); return; } if (pts.length > 1) pts.length = 0; pts.push(h.point.clone()); show(); };
+    const pd = e => { down = [e.clientX, e.clientY]; }, pu = e => { if (!down || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 6) return; down = null; const r = canvas.getBoundingClientRect(); ray.setFromCamera(new THREE.Vector2((e.clientX - r.left) / r.width * 2 - 1, 1 - (e.clientY - r.top) / r.height * 2), camera); const h = ray.intersectObjects(inspection.pickables(S.objs), false)[0]; e.stopImmediatePropagation(); if (!h) { toast('Tap on an object.', 1600); return; } if (pts.length > 1) pts.length = 0; pts.push(h.point.clone()); show(); };
     canvas.addEventListener('pointerdown', pd, true); canvas.addEventListener('pointerup', pu, true); tape = {get points() { return pts.map(p => p.toArray()); }, get text() { return tag.textContent; }, stop() { canvas.removeEventListener('pointerdown', pd, true); canvas.removeEventListener('pointerup', pu, true); overlay.remove(line, dots); geo.dispose(); line.material.dispose(); dots.material.dispose(); tag.remove(); tape = null; bump(); }}; show(); return true;
   }
 
   /* the block under the object list */
   function panel(parent) {
     const box = el('div', 'arrange'), row = () => { const r = el('div', 'row2 wrapbtns'); box.append(r); return r; }, note = el('div', 'note', ''); let axis = 'x';
-    const top = row(), more = el('div', 'arrange-more'); const b1 = btn('Pick several', '', () => { S.picking = !S.picking; if (!S.picking) picked.clear(); refresh(); renderObjList(); }), b2 = btn('Show only this', '', () => { isolate(objById(S.sel)); refresh(); }), b3 = btn('Measure', '', () => { measure(); refresh(); }); top.append(btn('Draw a shape', '', () => draw && draw()), b1, b2, b3);
+    const top = row(), more = el('div', 'arrange-more'); const b1 = btn('Pick several', '', () => { S.picking = !S.picking; if (!S.picking) picked.clear(); refresh(); renderObjList(); }), b2 = btn('Inspect only this', '', () => { isolate(objById(S.sel)); refresh(); }), b3 = btn('Measure', '', () => { measure(); refresh(); }); top.append(btn('Draw a shape', '', () => draw && draw()), b1, b2, b3);
+    box.append(el('div','note','Solo is a temporary view. Scene/Selected GLB and project saves keep authored visibility; Inspection GLB exports the inspected subset.'));
     more.append(note); const ax = el('div', 'row2 wrapbtns'); ax.setAttribute('role', 'group'); ax.setAttribute('aria-label', 'Direction'); const axb = [['x', 'Left, right'], ['y', 'Up, down'], ['z', 'Front, back']].map(([k, t]) => { const b = btn(t, '', () => { axis = k; refresh(); }); b.dataset.k = k; ax.append(b); return b; }); more.append(ax);
     const acts = el('div', 'row2 wrapbtns'); for (const [k, t] of [['low', 'Line up start'], ['middle', 'Line up middle'], ['high', 'Line up end'], ['space', 'Space evenly'], ['row', 'Side by side'], ['stack', 'Stack'], ['grid', 'Grid'], ['ring', 'Ring']]) acts.append(btn(t, '', () => arrange(k, axis))); more.append(acts); box.append(more);
-    refresh = () => { b1.setAttribute('aria-pressed', !!S.picking); b2.textContent = alone ? 'Show all' : 'Show only this'; b2.setAttribute('aria-pressed', !!alone); b3.setAttribute('aria-pressed', !!tape); more.hidden = !S.picking; const n = live().length; note.textContent = n ? `${n} picked. The first one stays where it is.` : 'Tick objects in the list above.'; axb.forEach(b => b.setAttribute('aria-pressed', b.dataset.k === axis)); }; refresh(); parent.append(box);
+    refresh = () => { b1.setAttribute('aria-pressed', !!S.picking); b2.textContent = inspection.object ? 'End solo view' : 'Inspect only this'; b2.setAttribute('aria-pressed', !!inspection.object); b3.setAttribute('aria-pressed', !!tape); more.hidden = !S.picking; const n = live().length; note.textContent = n ? `${n} picked. The first one stays where it is.` : 'Tick objects in the list above.'; axb.forEach(b => b.setAttribute('aria-pressed', b.dataset.k === axis)); }; refresh(); parent.append(box);
   }
   let refresh = () => {};
   function tick(o) { const b = el('button', 'pick', picked.has(o.id) ? '✓' : ''); b.type = 'button'; b.setAttribute('role', 'checkbox'); b.setAttribute('aria-checked', picked.has(o.id)); b.setAttribute('aria-label', 'Pick ' + o.name); b.addEventListener('click', () => { picked.has(o.id) ? picked.delete(o.id) : picked.add(o.id); refresh(); renderObjList(); }); return b; }
-  return {picked, arrange, isolate, measure, panel, tick, setFlat, get flat() { return !!flat; }, get tape() { return tape; }, get alone() { return alone?.id ?? null; }, refresh: () => refresh()};
+  return {picked, arrange, isolate, measure, panel, tick, setFlat, get flat() { return !!flat; }, get tape() { return tape; }, get alone() { return inspection.object?.id ?? null; }, refresh: () => refresh()};
 }
