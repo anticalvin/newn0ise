@@ -20,7 +20,13 @@ import { modelItem, newProject, readProject, writeProject, updateObject, diagnos
 
 // The working commands (help, new, view, review, looks …) live in model-cli.mjs; the flag form below stays exactly as it was.
 if (!process.argv[2] || process.argv[2] === '--help' || process.argv[2] === '-h') process.argv[2] = 'help';
-if (COMMANDS.includes(process.argv[2])) process.exit(await modelMain(process.argv.slice(2)));
+if (COMMANDS.includes(process.argv[2])) {
+  const code = await modelMain(process.argv.slice(2));
+  // A large inspect/diff JSON report may still be queued when stdout is a pipe.
+  // Wait until both streams have flushed before exit; preserve the command's status.
+  await Promise.all([new Promise(resolve => process.stdout.write('', resolve)), new Promise(resolve => process.stderr.write('', resolve))]);
+  process.exit(code);
+}
 const a = process.argv.slice(2), flag = n => a.includes('--' + n), val = n => { const i = a.indexOf('--' + n); return i >= 0 ? a[i + 1] : null; };
 if (flag('functions')) { for (const f of functions()) console.log(`${f.signature}${f.pipe ? '  (pipe)' : ''}: ${f.doc}`); process.exit(0); }
 if (flag('parts')) { for (const p of [...EXAMPLES.map(e => ({ ...e, kind: 'example' })), ...REGISTRY]) console.log(`${p.id} (${p.kind}): ${p.about}`); for (const p of P5_EXAMPLES) console.log(`${p.id} (p5 sketch): ${p.about}`); process.exit(0); }

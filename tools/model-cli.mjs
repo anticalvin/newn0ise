@@ -10,6 +10,7 @@ import { insideMesh } from '../src/model/bvh.js';
 import { PHOTO_MODES } from '../src/model/photo.js';
 import { inspectionReport } from '../src/model/inspection.js';
 import { writeTiledPhoto } from './model-tile-png.mjs';
+import { modelDiff, renderModelComparison } from './model-diff.mjs';
 
 const HELP = `n0 model: build detailed 3D models from a short script. Y is up, sizes in metres unless units() says otherwise.
 
@@ -48,7 +49,11 @@ const HELP = `n0 model: build detailed 3D models from a short script. Y is up, s
     inspect chair.pipe --out details --only leg --view hero,back --size 960x720
                                               individual part contact sheets + report.json; --offset and --limit (default 12)
     measure chair.pipe [part] [part]         sizes; with two parts, the gap or overlap between them
-    diff old.pipe new.pipe                   what changed between two versions
+    diff old.pipe new.pipe                   actual per-part positions/indices/material changes
+    diff old.pipe new.pipe --details --json  structured exact and canonical geometry/material audit
+    diff old.pipe new.pipe --out compare.png --view hero,front --size 1800x1000
+                                             matched orthographic before/after/absolute difference sheet
+                                             use --only/--focus/--target/--span for specific details
     build … --lods 0.5,0.2 --collision --textures 1024      for games: LOD parts, UCX_ hulls, texture size (0 for none)
 
   - reads the script from standard input. --json answers in JSON. Other n0ise tools: node tools/n0.mjs`;
@@ -80,7 +85,9 @@ METHOD
      For an entire assembled model at 4K/8K, view --tiled --size 7680x4320 --aa 1 streams one full-camera PNG
      with bounded render tiles, not an upscaled thumbnail. Use one view per large image.
   8  inspect --json gives triangle metrics, bounds and material channels per part. inspect --out details writes isolated
-     contact sheets (page them with --offset N --limit N); compare --mode roughness, uv, normal, wire. Fix and repeat.
+     contact sheets (page them with --offset N --limit N); compare --mode roughness, uv, normal, wire.
+  9  diff baseline.pipe revised.pipe --details --json catches same-size/same-count edits; add --out compare.png
+     to compare precise matched camera frames, not auto-framed thumbnails. Fix and repeat.
 
 CHOOSING A TOOL
   hard surfaces     box rbox cyl tube extrude revolve + cut bevel inset extrude_face shell
@@ -134,7 +141,7 @@ class Stop extends Error {}
 const stop = m => { throw new Stop(m); };
 
 export async function modelMain(argv) {
-  const cmd = argv[0], opt = {}, pos = [], BOOL = ['json', 'labels', 'collision', 'strict', 'transparent', 'no-floor', 'force', 'ortho', 'tiled'];
+  const cmd = argv[0], opt = {}, pos = [], BOOL = ['json', 'labels', 'collision', 'strict', 'transparent', 'no-floor', 'force', 'ortho', 'tiled', 'details'];
   for (let i = 1; i < argv.length; i++) { const x = argv[i]; if (!x.startsWith('--')) { pos.push(x); continue; } const [k, inl] = x.slice(2).split(/=(.*)/s); if (BOOL.includes(k)) opt[k] = true; else { const v = inl ?? argv[++i]; if (v === undefined) { console.error(`--${k} needs a value.`); return 1; } (opt[k] ??= []).push(v); } }
   const KNOWN = [...BOOL, 'out', 'from', 'view', 'az', 'el', 'zoom', 'fov', 'focus', 'only', 'hide', 'section', 'mode', 'size', 'lods', 'textures', 'once', 'target', 'span', 'aa', 'limit', 'offset', 'tile-size'], bad = Object.keys(opt).find(k => !KNOWN.includes(k)); if (bad) { console.error(`There is no option --${bad}. See: n0 model help`); return 1; }
   const one = k => opt[k]?.at(-1), many = k => opt[k]?.flatMap(v => v.split(',')).map(v => v.trim()).filter(Boolean), num = k => { const v = one(k); if (v === undefined) return undefined; if (!Number.isFinite(+v)) stop(`--${k} must be a number.`); return +v; }, say = (data, text) => console.log(opt.json ? JSON.stringify(data, null, 1) : text), deflate = b => zlib.deflateSync(b);
@@ -160,6 +167,7 @@ export async function modelMain(argv) {
   try {
     if (opt.tiled && cmd !== 'view') stop('--tiled is a single-view export option: n0 model view script.pipe --tiled --size 3840x2160.');
     if (!opt.tiled && one('tile-size') != null) stop('--tile-size needs --tiled.');
+    if (opt.details && cmd !== 'diff') stop('--details is a diff option. Use inspect --json for the part inventory.');
     if (cmd === 'help') { if (pos[0]) return modelMain(['fn', ...pos]); console.log(HELP); return 0; }
     if (cmd === 'guide') { console.log(GUIDE); return 0; }
     if (cmd === 'fn') { const w = pos.join(' ').toLowerCase(), all = functions(), exact = all.filter(f => f.name === w), hits = exact.length ? exact : all.filter(f => !w || (f.name + ' ' + f.doc + ' ' + f.group).toLowerCase().includes(w)); if (!hits.length) stop(`Nothing matches "${w}". Try a plain word: round, repeat, text, hole.`); if (opt.json) { console.log(JSON.stringify(hits)); return 0; } if (!w) { const g = {}; for (const f of hits) (g[f.group] ??= []).push(f.name); for (const [k, l] of Object.entries(g)) console.log(`${k.padEnd(14)}${l.join(' ')}`); console.log('\nfn <name> shows how to call one; fn <word> searches the descriptions.'); } else for (const f of hits) console.log(`${f.signature}\n    ${f.doc}`); return 0; }
@@ -215,7 +223,17 @@ export async function modelMain(argv) {
       const [a, b] = [find(pos[1]), find(pos[2])], gap = (p, q) => { const T = buildBVH(q.mesh), n = p.mesh.pos.length / 3, st = Math.max(1, Math.floor(n / 4000)); let g = Infinity, deep = 0; for (let i = 0; i < n; i += st) { const v = [p.mesh.pos[i * 3], p.mesh.pos[i * 3 + 1], p.mesh.pos[i * 3 + 2]], d = closestDist(T, v); if (insideMesh(T, v)) deep = Math.max(deep, d); g = Math.min(g, d); } return [g, deep]; }, A = gap(a, b), B = gap(b, a), deep = Math.max(A[1], B[1]), g = deep > 0 ? 0 : Math.min(A[0], B[0]), ca = a.bbox.min.map((v, i) => (v + a.bbox.max[i]) / 2), cb = b.bbox.min.map((v, i) => (v + b.bbox.max[i]) / 2);
       say({ gap: fx(g), overlap: fx(deep), centre_to_centre: cb.map((v, i) => fx(v - ca[i])) }, `${deep > 1e-6 ? `${a.name} and ${b.name} overlap, up to ${fx(deep)} deep` : g < 1e-6 ? `${a.name} and ${b.name} touch` : `the gap between ${a.name} and ${b.name} is about ${fx(g)}`}\nfrom centre to centre: ${cb.map((v, i) => fx(v - ca[i])).join(', ')}`); return 0;
     }
-    if (cmd === 'diff') { const [A, B] = [0, 1].map(i => model(read(pos[i]), { render: false, svg: false, lint: false })); for (const m of [A, B]) if (!m.ok) return fail(m); const a = new Map(A.meshes.map(m => [m.name, m])), b = new Map(B.meshes.map(m => [m.name, m])), L = [], s = m => m.bbox.max.map((v, i) => +(v - m.bbox.min[i]).toPrecision(4)).join(' × '); for (const [n, m] of b) if (!a.has(n)) L.push(`+ ${n}  ${s(m)}`); for (const [n, m] of a) if (!b.has(n)) L.push(`- ${n}  ${s(m)}`); for (const [n, m] of b) if (a.has(n)) { const o = a.get(n), mv = m.bbox.min.map((v, i) => +((v + m.bbox.max[i] - o.bbox.min[i] - o.bbox.max[i]) / 2).toPrecision(3)), bits = []; if (s(o) !== s(m)) bits.push(`${s(o)} → ${s(m)}`); if (mv.some(v => Math.abs(v) > 1e-6)) bits.push(`moved ${mv.join(', ')}`); if (o.triangles !== m.triangles) bits.push(`${o.triangles} → ${m.triangles} triangles`); if (bits.length) L.push(`~ ${n}  ${bits.join(';  ')}`); } say(L, L.join('\n') || 'No difference in parts, sizes or places.'); return 0; }
+    if (cmd === 'diff') {
+      const [A, B] = [0, 1].map(i => model(read(pos[i]), { render: false, svg: false, lint: false })); for (const m of [A,B]) if(!m.ok) return fail(m);
+      const r = modelDiff(A._result,B._result,{only:many('only'),hide:many('hide')});
+      if(one('out')){
+        const out=one('out');if(path.extname(out).toLowerCase()!=='.png')stop('diff --out writes a .png comparison sheet.');
+        const {views,renderOpts}=photoOptions();r.visual=renderModelComparison(A._result,B._result,out,{...renderOpts,views});
+      }
+      const detail = opt.details ? '\n' + r.summary.modified + ' modified, ' + r.summary.added + ' added, ' + r.summary.removed + ' removed, ' + r.summary.unchanged + ' unchanged.' + r.changes.filter(x=>x.kind==='modified').map(x=>'\n  '+x.name+': '+x.geometry.canonicalStatus+'; material slots: '+x.material.assignmentBasis+x.material.definitions.flatMap(d=>d.fields?.map(f=>'\n    '+d.name+'.'+f.field+': '+JSON.stringify(f.before)+' → '+JSON.stringify(f.after))||[]).join('')).join('') : '';
+      say(opt.details?r:r.lines,(r.lines.join('\n')||'No difference in compared mesh or material payloads.')+detail+(r.visual?'\nwrote '+r.visual.file+' ('+r.visual.width+'×'+r.visual.height+'; '+r.visual.rows.map(v=>v.view+': '+(v.compared?v.changedPixels+'/'+v.pixels+' changed px':'absent side (no RGB count)')).join(', ')+')':''));
+      return 0;
+    }
     if (cmd === 'watch') { const f = pos[0]; if (!f || !fs.existsSync(f)) stop('watch needs a script file.'); let busy = 0, last = ''; const go = () => { let s; try { s = fs.readFileSync(f, 'utf8'); } catch (e) { return; } if (s === last) return; last = s; console.log(`\n${new Date().toTimeString().slice(0, 8)}`); try { buildOnce(f); } catch (e) { console.error(e.message); } }; go(); if (one('once')) return 0; fs.watch(path.dirname(path.resolve(f)), (e, n) => { if (n && n !== path.basename(f)) return; clearTimeout(busy); busy = setTimeout(go, 80); }); console.log('watching for changes; Ctrl+C stops'); return await new Promise(() => {}); }
   } catch (e) { if (opt.json) console.log(JSON.stringify({ ok: false, error: e.message })); else console.error(e instanceof Stop || /^No part matches/.test(e.message) ? e.message : e.stack); return 1; }
   console.error(HELP); return 1;
