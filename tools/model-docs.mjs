@@ -50,7 +50,7 @@ rot(45)                            # trig functions use degrees
 
 ## Limits
 
-- \`text3d\` uses built-in stylized glyph geometry rather than arbitrary font outlines; inspect lettering at the intended macro scale.
+- \`text3d\` uses built-in stylized glyph geometry rather than arbitrary font outlines. Opt-in quality 2–4 provides finer outlines; inspect lettering at the intended macro scale.
 - \`sweep\` follows an open path (\`path([...], bend)\`), not a closed loop.
 - Bevel works on convex edges. A size that does not fit the neighbouring faces is an error with the largest size that does.
 - Booleans are exact on planar faces and well behaved on curves up to a few thousand triangles. Past \`maxTris\` or \`timeLimit\` you get a LIMIT error, not a hang.

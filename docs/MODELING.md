@@ -53,7 +53,7 @@ rot(45)                            # trig functions use degrees
 
 ## Limits
 
-- `text3d` uses built-in stylized glyph geometry rather than arbitrary font outlines; inspect lettering at the intended macro scale.
+- `text3d` uses built-in stylized glyph geometry rather than arbitrary font outlines. Opt-in quality 2–4 provides finer outlines; inspect lettering at the intended macro scale.
 - `sweep` follows an open path (`path([...], bend)`), not a closed loop.
 - Bevel works on convex edges. A size that does not fit the neighbouring faces is an error with the largest size that does.
 - Booleans are exact on planar faces and well behaved on curves up to a few thousand triangles. Past `maxTris` or `timeLimit` you get a LIMIT error, not a hang.
@@ -79,7 +79,7 @@ Each part: size, volume, area, watertight, pieces, holes (genus), wall thickness
 - `superquad(w, h, d, round_v=0.4, round_h=0.4, segs=40)`: Between a box and an ellipsoid. 0.1 is nearly a box, 1 is a sphere, 2 is a diamond: soaps, pebbles, helmets, product bodies.
 - `tube(r, h, wall, segs=48)`: A hollow pipe standing on Y.
 - `wedge(w, h, d)`: A ramp: full height at the back, nothing at the front.
-- `text3d(text, size=1, depth=0.2, weight=0.16, style="round", align="center", tracking=0, leading=1)`: Raised lettering facing the front, centred. size is the capital height, weight the stroke width as a share of it (0.06 fine, 0.16 regular, 0.26 heavy), style round or block. Union it on, or cut it out to engrave. Use \n in the text for a new line.
+- `text3d(text, size=1, depth=0.2, weight=0.16, style="round", align="center", tracking=0, leading=1, quality=1)`: Raised lettering facing the front, centred. size is the capital height, weight the stroke width as a share of it (0.06 fine, 0.16 regular, 0.26 heavy), style round or block. quality=1 is the original stroke outline; choose 2–4 for finer adaptive contours and smooth macro lettering. Union it on, or cut it out to engrave. Use \n in the text for a new line.
 - `svg_solid(path, size=1, depth=0.2)`: Give any SVG path depth, holes included: svg_solid("M0 0H10V10H0Z M3 3V7H7V3Z", 1, 0.2). size is the longest side. Take the path from Studio, Illustrator or an icon to turn a logo into a solid.
 - `blob(balls, blend=0.1, detail=none)`: Metaballs: a soft body from [x, y, z, radius] balls that flow into each other. Creatures, clouds, clay, muscles.
 - `implicit(f, w, h, d, detail=none)`: A solid from a formula: inside is where f(x, y, z) is below 0. fn g(x, y, z) = abs(sin(x*360)*cos(y*360) + sin(y*360)*cos(z*360) + sin(z*360)*cos(x*360)) - 0.4 makes a gyroid lattice.

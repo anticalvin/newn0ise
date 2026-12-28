@@ -7,11 +7,12 @@
 //   rbox superquad surface heightfield deform     shapes from numbers and functions
 //   scatterOn wire        copies on a surface, struts along edges
 //   relax decimate        smooth without shrinking, fewer triangles with the same silhouette
-import { triCount, vtx, sub, add, mul, dot, cross, norm, len, dist, lerp, bbox, cleanSoup, orient, mergeMeshes, transformMesh, triNormal } from './geom.js';
+import { triCount, vtx, sub, add, mul, dot, cross, norm, len, dist, lerp, bbox, cleanSoup, orient, mergeMeshes, transformMesh, triNormal, analyze } from './geom.js';
 import { gridMesh, ear } from './shapes.js';
 import { sharpEdges } from './select.js';
 import { svgPoints } from './inserts.js';
 import { rng, LibError } from './lib.js';
+import { detailedGlyphLoops } from './letter-detail.js';
 
 const TAU = Math.PI * 2, soupOf = () => ({ p: [], m: [] }), tri = (s, a, b, c, m = 0) => { s.p.push(...a, ...b, ...c); s.m.push(m); };
 
@@ -98,10 +99,13 @@ function thin(l, eps) {   // drop points that sit on the line between their neig
 }
 export function lettering(text, size, depth, o = {}) {
   const w = Math.max(0.25, Math.min(1.9, (o.weight ?? 0.16) * 6)), k = size / 6, gap = 0.75 + (o.tracking || 0) * 6, lead = 8.6 * (o.leading || 1), lines = String(text).split('\n'), s = [], wide = [];
+  const quality=o.quality??1,maxTris=o.maxTris??400000;let estimated=0;
+  if(!Number.isInteger(quality)||quality<1||quality>4)throw new LibError('text3d(): quality must be 1–4.');
   if (!String(text).trim()) throw new LibError('text3d(): there is no text.', 'Write text3d("HELLO", 1, 0.2).'); if (String(text).length > 400) throw new LibError('text3d(): that is more than 400 characters.', 'Split it into several parts.');
   const missing = [...new Set([...String(text)].filter(c => !/\s/.test(c) && !FONT[c]))]; if (missing.length) throw new LibError(`text3d(): the built-in lettering has no "${missing.join('')}".`, 'It covers A-Z a-z 0-9 and common punctuation.');
-  lines.forEach((line, li) => { let x = 0; const row = []; for (const ch of line) { if (/\s/.test(ch)) { x += 2.6 + gap - 0.75; continue; } const L = glyphLoops(ch, w, o.style === 'block'), a = Math.min(...L.flat().map(p => p[0])), b = Math.max(...L.flat().map(p => p[0])); row.push([L, x - a]); x += b - a + gap; } wide[li] = x - (row.length ? gap : 0); s.push(row); });
-  const W = Math.max(...wide), align = { left: 0, center: 0.5, right: 1 }[o.align || 'center'] ?? 0.5, parts = []; s.forEach((row, li) => { for (const [L, dx] of row) parts.push(extrudeLoops(L.map(l => l.map(([x, y]) => [(x + dx + (W - wide[li]) * align - W / 2) * k, (y - 3 - li * lead + (lines.length - 1) * lead / 2) * k])), depth)); });
+  lines.forEach((line, li) => { let x = 0; const row = []; for (const ch of line) { if (/\s/.test(ch)) { x += 2.6 + gap - 0.75; continue; } const L = quality===1?glyphLoops(ch,w,o.style==='block'):detailedGlyphLoops(ch,FONT[ch],w,o.style==='block',quality), a = Math.min(...L.flat().map(p => p[0])), b = Math.max(...L.flat().map(p => p[0])); if(quality>1){estimated+=4*L.reduce((sum,l)=>sum+l.length,0)+4*L.length;if(estimated>maxTris)throw new LibError('text3d(): high-detail outlines exceed the triangle budget.','Use shorter labels or a lower quality.');o.check?.();} row.push([L, x - a, ch]); x += b - a + gap; } wide[li] = x - (row.length ? gap : 0); s.push(row); });
+  const W = Math.max(...wide), align = { left: 0, center: 0.5, right: 1 }[o.align || 'center'] ?? 0.5, parts = []; let actual=0;
+  s.forEach((row, li) => { for (const [L, dx, ch] of row) { const m=extrudeLoops(L.map(l => l.map(([x, y]) => [(x + dx + (W - wide[li]) * align - W / 2) * k, (y - 3 - li * lead + (lines.length - 1) * lead / 2) * k])), depth); if(quality>1){actual+=triCount(m);const st=analyze(m);if(!st.watertight||st.inverted||!st.triangles)throw new LibError('text3d(): detailed glyph '+JSON.stringify(ch)+' could not form a closed solid at this size.','Try larger local units, a different weight or lower quality.');if(actual>maxTris)throw new LibError('text3d(): high-detail lettering exceeds the triangle budget.');o.check?.();} parts.push(m); } });
   return mergeMeshes(parts);
 }
 
