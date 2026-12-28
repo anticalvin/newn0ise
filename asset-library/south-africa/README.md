@@ -542,7 +542,29 @@ Reusable native models, GLBs, source files, previews and curated brand artwork f
 | [390-vlaktekant-rolbal-part01](packs/390-vlaktekant-rolbal-part01.zip) | VLAKTEKANT ROLBAL: 14 original Free State bowls club props, sideline furniture, score boards, tea service | 14 |
 | [390-vlaktekant-rolbal-part02](packs/390-vlaktekant-rolbal-part02.zip) | VLAKTEKANT ROLBAL: 1 original composed Free State community-club sideline art study | 1 |
 
-[Catalog](catalog.json) lists each exact SHA-256, byte count, original source pack, geometry output hashes, and validation status. Older vehicle studies in 02 are archived, not current choices. The preferred refined models are in 03. The 16 architecture Wave 02 outputs already live inside 01; do not duplicate that pack. The total of 10659 distinct GLB outputs includes two archived studies and assemblies; it is not a count of unique gameplay objects.
+| [wave53-391-vlei-line-part01](packs/wave53-391-vlei-line-part01.zip) | VLEI LINE, North West original community football caretaker fixtures (part 01) | 7 |
+| [wave53-391-vlei-line-part02](packs/wave53-391-vlei-line-part02.zip) | VLEI LINE, North West original community football caretaker fixtures (part 02) | 7 |
+| [wave53-392-grain-shade-modules](packs/wave53-392-grain-shade-modules.zip) | GRAIN & SHADE, Limpopo Vhembe-inspired 14 carved timber craft and public visitor furnishing modules | 14 |
+| [wave53-392-grain-shade-studies](packs/wave53-392-grain-shade-studies.zip) | GRAIN & SHADE, two original composed visitor studies with open curved shades and craft surfaces | 2 |
+| [wave53-393-fold-makhanda-a](packs/wave53-393-fold-makhanda-a.zip) | FOLD 393 Makhanda, original laundry finishing/textile and public service furnishings (part a) | 6 |
+| [wave53-393-fold-makhanda-b](packs/wave53-393-fold-makhanda-b.zip) | FOLD 393 Makhanda, original laundry finishing/textile and public service furnishings (part b) | 7 |
+| [wave53-393-fold-makhanda-c](packs/wave53-393-fold-makhanda-c.zip) | FOLD 393 Makhanda, original laundry finishing/textile and public service furnishings (part c) | 1 |
+| [wave53-394-story-lab-part01](packs/wave53-394-story-lab-part01.zip) | STORY LAB Durban, original public library creative-literacy furniture and room study assets (part 01) | 1 |
+| [wave53-394-story-lab-part02](packs/wave53-394-story-lab-part02.zip) | STORY LAB Durban, original public library creative-literacy furniture and room study assets (part 02) | 3 |
+| [wave53-394-story-lab-part03](packs/wave53-394-story-lab-part03.zip) | STORY LAB Durban, original public library creative-literacy furniture and room study assets (part 03) | 1 |
+| [wave53-394-story-lab-part04](packs/wave53-394-story-lab-part04.zip) | STORY LAB Durban, original public library creative-literacy furniture and room study assets (part 04) | 4 |
+| [wave53-394-story-lab-part05](packs/wave53-394-story-lab-part05.zip) | STORY LAB Durban, original public library creative-literacy furniture and room study assets (part 05) | 4 |
+| [wave53-394-story-lab-part06](packs/wave53-394-story-lab-part06.zip) | STORY LAB Durban, original public library creative-literacy furniture and room study assets (part 06) | 1 |
+| [wave53-394-story-lab-part07](packs/wave53-394-story-lab-part07.zip) | STORY LAB Durban, original public library creative-literacy furniture and room study assets (part 07) | 1 |
+| [wave53-394-story-lab-part08](packs/wave53-394-story-lab-part08.zip) | STORY LAB Durban, original public library creative-literacy furniture and room study assets (part 08) | 1 |
+| [wave53-395-second-step-part01](packs/wave53-395-second-step-part01.zip) | SECOND STEP Gauteng original footwear care and service furnishings (part 01) | 5 |
+| [wave53-395-second-step-part02](packs/wave53-395-second-step-part02.zip) | SECOND STEP Gauteng original footwear care and service furnishings (part 02) | 8 |
+| [wave53-395-second-step-part03](packs/wave53-395-second-step-part03.zip) | SECOND STEP Gauteng original footwear care and service furnishings (part 03) | 1 |
+| [wave53-395-second-step-part04](packs/wave53-395-second-step-part04.zip) | SECOND STEP Gauteng original footwear care and service furnishings (part 04) | 1 |
+| [wave53-396-sterpad-part01](packs/wave53-396-sterpad-part01.zip) | STERPAD, Sutherland-inspired original dark-sky public visitor courtyard art (part 01) | 14 |
+| [wave53-396-sterpad-part02](packs/wave53-396-sterpad-part02.zip) | STERPAD, Sutherland-inspired original dark-sky public visitor courtyard art (part 02) | 1 |
+
+[Catalog](catalog.json) lists each exact SHA-256, byte count, original source pack, geometry output hashes, and validation status. Older vehicle studies in 02 are archived, not current choices. The preferred refined models are in 03. The 16 architecture Wave 02 outputs already live inside 01; do not duplicate that pack. The total of 10749 distinct GLB outputs includes two archived studies and assemblies; it is not a count of unique gameplay objects.
 
 ## Agent workflow
 
@@ -683,3 +705,5 @@ Living Ground is split for transport into six ZIPs (49-living-ground-part01 thro
 [MZANZI Daily Journeys Wave 49](references/SA-MZANZI-DAILY-JOURNEYS-WAVE49.md) ([model index](references/SA-WAVE49-DAILY-JOURNEYS-INDEX.csv)): 98 unique original editable static candidates for cycling, regional food, travel goods, coastal recreation, domestic character and community learning spaces. Art only; runtime integration untested.
 
 [MZANZI Local Enterprise Wave 50](references/SA-MZANZI-LOCAL-ENTERPRISE-WAVE50.md) ([model index](references/SA-WAVE50-LOCAL-ENTERPRISE-INDEX.csv)): 98 unique original editable static candidates for public nightlife, taxi business, ordinary couriers, personal possessions, civic service and small-town commerce. Art only; runtime integration untested.
+
+[MZANZI Everyday Places Wave 53](references/SA-MZANZI-EVERYDAY-PLACES-WAVE53.md) ([model index](references/SA-WAVE53-EVERYDAY-PLACES-INDEX.csv)): 90 original editable native GLBs across six distinct regional everyday public-life families, 4,153,050 independently decoded triangles, exact reexports and actual rendered previews; static art only.
