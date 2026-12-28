@@ -10,6 +10,10 @@ on:
       - 'tools/editor-detail-browser.mjs'
       - 'tools/inspection-view-browser.mjs'
       - 'src/inspection-view.js'
+      - 'src/scenekit.js'
+      - 'src/layer-search.js'
+      - 'ui/studio.css'
+      - 'tools/layer-search-browser.mjs'
       - 'tools/cdp.mjs'
       - '.github/workflows/3d-detail.yml'
   workflow_dispatch:
@@ -34,3 +38,4 @@ jobs:
       - run: npm ci
       - run: node tools/editor-detail-browser.mjs
       - run: node tools/inspection-view-browser.mjs
+      - run: node tools/layer-search-browser.mjs

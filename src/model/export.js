@@ -3,15 +3,18 @@
 //   toGLB()           binary glTF 2.0 with named parts and PBR materials
 //   toSTL() toOBJ()   plain geometry for printing and other tools
 import { triCount, vtx, sub, cross, norm, dot, len, bbox } from './geom.js';
-import { hasPattern, bake, faceAxis, longAxis, uvAt, projectedUV } from './surfaces.js';
+import { hasPattern, projectionPattern, bake, faceAxis, longAxis, uvAt, projectedUV } from './surfaces.js';
+import { makeSurfaceTangents } from './anisotropy.js';
 import { encodePNG } from './png.js';
 import { decimate, hull, pointsOf } from './solids.js';
+import { policyNormals } from './normal-policy.js';
 
 export const UNIT_M = { m: 1, cm: 0.01, mm: 0.001, in: 0.0254, ft: 0.3048 };
 
 // Per-corner smooth normals: for every triangle corner, the area-weighted average of the neighbouring faces that bend away by less than `crease` degrees.
 // Returns {face: Float64Array(nt*3) unit face normals, corner: Float64Array(nt*9)}. renderGeometry, the sheet renderer and the 3D page all shade from this.
 export function cornerNormals(mesh, crease = 38) {
+  if(mesh.normalPolicy)return policyNormals(mesh);
   const nt = triCount(mesh), nv = mesh.pos.length / 3, cs = Math.cos(crease * Math.PI / 180), N = new Float64Array(nt * 3), A = new Float64Array(nt), corner = new Float64Array(nt * 9);
   for (let t = 0; t < nt; t++) { const c = cross(sub(vtx(mesh, mesh.idx[t * 3 + 1]), vtx(mesh, mesh.idx[t * 3])), sub(vtx(mesh, mesh.idx[t * 3 + 2]), vtx(mesh, mesh.idx[t * 3]))), l = len(c); A[t] = l; if (l > 0) { N[t * 3] = c[0] / l; N[t * 3 + 1] = c[1] / l; N[t * 3 + 2] = c[2] / l; } }
   const around = Array.from({ length: nv }, () => []); for (let t = 0; t < nt; t++) for (let k = 0; k < 3; k++) around[mesh.idx[t * 3 + k]].push(t);
@@ -25,17 +28,26 @@ export function cornerNormals(mesh, crease = 38) {
 // Smooth where the surface bends gently, crisp where it creases (angle in degrees).
 // Give it {materials, unit} and corners on a patterned material also get texture coordinates, one repeat per unit.
 export function renderGeometry(mesh, crease = 38, tex = null) {
-  const nt = triCount(mesh), nv = mesh.pos.length / 3, cs = Math.cos(crease * Math.PI / 180), N = new Float64Array(nt * 3), A = new Float64Array(nt);
-  for (let t = 0; t < nt; t++) { const c = cross(sub(vtx(mesh, mesh.idx[t * 3 + 1]), vtx(mesh, mesh.idx[t * 3])), sub(vtx(mesh, mesh.idx[t * 3 + 2]), vtx(mesh, mesh.idx[t * 3]))), l = len(c); A[t] = l; if (l > 0) { N[t * 3] = c[0] / l; N[t * 3 + 1] = c[1] / l; N[t * 3 + 2] = c[2] / l; } }
-  const around = Array.from({ length: nv }, () => []); for (let t = 0; t < nt; t++) for (let k = 0; k < 3; k++) around[mesh.idx[t * 3 + k]].push(t);
+  const pn = mesh.normalPolicy ? policyNormals(mesh) : null;
+  const nt = triCount(mesh), nv = mesh.pos.length / 3, cs = Math.cos(crease * Math.PI / 180), N = pn ? pn.face : new Float64Array(nt * 3), A = pn ? null : new Float64Array(nt);
+  const around = pn ? null : Array.from({ length: nv }, () => []);
+  if (!pn) {
+    for (let t = 0; t < nt; t++) { const c = cross(sub(vtx(mesh, mesh.idx[t * 3 + 1]), vtx(mesh, mesh.idx[t * 3])), sub(vtx(mesh, mesh.idx[t * 3 + 2]), vtx(mesh, mesh.idx[t * 3]))), l = len(c); A[t] = l; if (l > 0) { N[t * 3] = c[0] / l; N[t * 3 + 1] = c[1] / l; N[t * 3 + 2] = c[2] / l; } }
+    for (let t = 0; t < nt; t++) for (let k = 0; k < 3; k++) around[mesh.idx[t * 3 + k]].push(t);
+  }
   const groups = new Map(), pos = [], nor = [], idxByMat = new Map(); let count = 0;
-  const pats = tex ? tex.materials.map(m => hasPattern(m) ? m.pattern : null) : [], textured = tex && mesh.mat.some(i => pats[i]), uv = [], unit = tex ? UNIT_M[tex.unit] || 1 : 1, box = textured ? bbox(mesh) : null, long = box ? longAxis(box.size) : 1, center = box ? (tex.atlasCenter || box.center).map(v => v * unit) : null, G3 = { x: 0, y: 1, z: 2 };
+  const pats = tex ? tex.materials.map(projectionPattern) : [], textured = tex && mesh.mat.some(i => pats[i]), uv = [], unit = tex ? UNIT_M[tex.unit] || 1 : 1, box = textured ? bbox(mesh) : null, long = box ? longAxis(box.size) : 1, center = box ? (tex.atlasCenter || box.center).map(v => v * unit) : null, G3 = { x: 0, y: 1, z: 2 };
   for (let t = 0; t < nt; t++) {
     const tri = []; const mt = mesh.mat[t], pt = pats[mt], ax = pt ? faceAxis([N[t * 3], N[t * 3 + 1], N[t * 3 + 2]]) : 0;
     for (let k = 0; k < 3; k++) {
-      const v = mesh.idx[t * 3 + k]; let sx = 0, sy = 0, sz = 0;
-      for (const u of around[v]) { if (N[u * 3] * N[t * 3] + N[u * 3 + 1] * N[t * 3 + 1] + N[u * 3 + 2] * N[t * 3 + 2] >= cs) { sx += N[u * 3] * A[u]; sy += N[u * 3 + 1] * A[u]; sz += N[u * 3 + 2] * A[u]; } }
-      const l = Math.hypot(sx, sy, sz) || 1, nx = sx / l, ny = sy / l, nz = sz / l, key = v + ':' + Math.round(nx * 500) + ',' + Math.round(ny * 500) + ',' + Math.round(nz * 500) + (pt ? ':' + mt + ':' + ax : '');
+      const v = mesh.idx[t * 3 + k]; let nx, ny, nz, normalKey;
+      if (pn) { const i = t * 3 + k; nx = pn.corner[i * 3]; ny = pn.corner[i * 3 + 1]; nz = pn.corner[i * 3 + 2]; normalKey = 'fan' + pn.island[i]; }
+      else {
+        let sx = 0, sy = 0, sz = 0;
+        for (const u of around[v]) { if (N[u * 3] * N[t * 3] + N[u * 3 + 1] * N[t * 3 + 1] + N[u * 3 + 2] * N[t * 3 + 2] >= cs) { sx += N[u * 3] * A[u]; sy += N[u * 3 + 1] * A[u]; sz += N[u * 3 + 2] * A[u]; } }
+        const l = Math.hypot(sx, sy, sz) || 1; nx = sx / l; ny = sy / l; nz = sz / l; normalKey = Math.round(nx * 500) + ',' + Math.round(ny * 500) + ',' + Math.round(nz * 500);
+      }
+      const key = v + ':' + normalKey + (pt ? ':' + mt + ':' + ax : '');
       let id = groups.get(key); if (id == null) { id = count++; groups.set(key, id); pos.push(mesh.pos[v * 3], mesh.pos[v * 3 + 1], mesh.pos[v * 3 + 2]); nor.push(nx, ny, nz); if (textured) { if (pt) { const P = [mesh.pos[v * 3] * unit, mesh.pos[v * 3 + 1] * unit, mesh.pos[v * 3 + 2] * unit], grain = pt.grain in G3 ? G3[pt.grain] : long; if (pt.weather?.atlas) uv.push(...projectedUV(pt, P, ax, grain, center)); else { const q = uvAt(P, ax, grain); uv.push(q[0] / pt.scale, q[1] / pt.scale); } } else uv.push(0, 0); } }
       tri.push(id);
     }
@@ -59,17 +71,19 @@ export function toGLB(result, opts = {}) {
     let weatherCoat;
     if (texSize && hasPattern(m)) { const b = bake(m, texSize), p = o.pbrMetallicRoughness, si = m.pattern.weather?.atlas ? 1 : 0; p.baseColorFactor = [1, 1, 1, m.opacity]; p.baseColorTexture = tex(b.color, texSize, m.name + ' colour', si); p.metallicFactor = 1; p.roughnessFactor = 1; p.metallicRoughnessTexture = tex(b.orm, texSize, m.name + ' roughness metal', si); if (b.normal) o.normalTexture = tex(b.normal, texSize, m.name + ' normal', si); if (b.coat) weatherCoat = tex(b.coat, texSize, m.name + ' clearcoat mask roughness', si); }
     if (m.coat) use('clearcoat', { clearcoatFactor: m.coat, ...(weatherCoat ? { clearcoatTexture: weatherCoat, clearcoatRoughnessFactor: 1, clearcoatRoughnessTexture: weatherCoat } : { clearcoatRoughnessFactor: m.coatRoughness || 0 }) }); if (m.glass) { use('transmission', { transmissionFactor: m.glass }); use('ior', { ior: m.ior || 1.5 }); use('volume', { thicknessFactor: 0.01 }); } if (m.sheen) use('sheen', { sheenColorFactor: m.color.map(v => lin(v) * m.sheen), sheenRoughnessFactor: 0.5 }); if (m.iridescence) use('iridescence', { iridescenceFactor: m.iridescence, iridescenceIor: 1.4, iridescenceThicknessMaximum: 400 });
+    if (m.anisotropy > 0) use('anisotropy', { anisotropyStrength: m.anisotropy, anisotropyRotation: m.anisotropyRotation || 0 });
     if (Object.keys(E).length) o.extensions = E; gm.push(o); used.set(i, gm.length - 1); return gm.length - 1;
   };
   const meshOf = new Map();   // mesh object -> glTF mesh index: instances of one definition share their geometry
   const addMesh = (mesh, name, atlasCenter) => {
     if (meshOf.has(mesh)) return meshOf.get(mesh);
-    const g = renderGeometry(mesh, 38, texSize ? { materials: mats, unit: result.unit, atlasCenter } : null), pos = new Float32Array(g.positions.length); for (let i = 0; i < pos.length; i++) pos[i] = g.positions[i] * scale;
+    const directional = mesh.mat.some(i => mats[i]?.anisotropy > 0), g = renderGeometry(mesh, 38, texSize || directional ? { materials: mats, unit: result.unit, atlasCenter } : null), tangents = makeSurfaceTangents(g,mats), pos = new Float32Array(g.positions.length); for (let i = 0; i < pos.length; i++) pos[i] = g.positions[i] * scale;
     let mn = [Infinity, Infinity, Infinity], mx = [-Infinity, -Infinity, -Infinity]; for (let i = 0; i < pos.length; i += 3) for (let k = 0; k < 3; k++) { mn[k] = Math.min(mn[k], pos[i + k]); mx[k] = Math.max(mx[k], pos[i + k]); }
     const pv = addView(pos, 34962), nv2 = addView(g.normals, 34962);
     accessors.push({ bufferView: pv, componentType: 5126, count: pos.length / 3, type: 'VEC3', min: mn, max: mx }); const pa = accessors.length - 1;
     accessors.push({ bufferView: nv2, componentType: 5126, count: g.normals.length / 3, type: 'VEC3' }); const na = accessors.length - 1; let ta = -1; if (g.uvs) { const fl = Float32Array.from(g.uvs, (v, i) => i % 2 ? 1 - v : v); accessors.push({ bufferView: addView(fl, 34962), componentType: 5126, count: fl.length / 2, type: 'VEC2' }); ta = accessors.length - 1; }
-    const prims = g.groups.map(gr => { const iv = addView(gr.indices, 34963); accessors.push({ bufferView: iv, componentType: 5125, count: gr.indices.length, type: 'SCALAR' }); return { attributes: { POSITION: pa, NORMAL: na, ...(ta >= 0 ? { TEXCOORD_0: ta } : {}) }, indices: accessors.length - 1, material: matOf(gr.material), mode: 4 }; });
+    let tangentAccessor = -1; if (tangents) { accessors.push({ bufferView: addView(tangents,34962), componentType:5126, count:tangents.length/4,type:'VEC4' }); tangentAccessor=accessors.length-1; }
+    const prims = g.groups.map(gr => { const iv = addView(gr.indices, 34963); accessors.push({ bufferView: iv, componentType: 5125, count: gr.indices.length, type: 'SCALAR' }); return { attributes: { POSITION: pa, NORMAL: na, ...(tangentAccessor >= 0 ? { TANGENT:tangentAccessor } : {}), ...(ta >= 0 ? { TEXCOORD_0: ta } : {}) }, indices: accessors.length - 1, material: matOf(gr.material), mode: 4 }; });
     meshes.push({ name, primitives: prims }); meshOf.set(mesh, meshes.length - 1); return meshes.length - 1;
   };
   const rnd = x => Math.round(x * 1e9) / 1e9 + 0;

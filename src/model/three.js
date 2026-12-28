@@ -1,5 +1,6 @@
 // n0ise modeling kit: the bridge to three.js. Takes an evaluate() result and builds a Group with one Mesh per part.
 // Kept apart from the evaluator so the kit itself stays free of three.js (and runs in node).
+import { makeSurfaceTangents } from './anisotropy.js';
 import { renderGeometry } from './export.js';
 import { hasPattern, isRich, bake } from './surfaces.js';
 
@@ -14,6 +15,7 @@ export function threeMaterial(THREE, m, size) {
   const srgb = c => new THREE.Color().setRGB(c[0], c[1], c[2], THREE.SRGBColorSpace), base = { name: m.name, color: srgb(m.color), metalness: m.metallic, roughness: m.roughness, emissive: srgb(m.emissive), transparent: m.opacity < 1, opacity: m.opacity, side: THREE.FrontSide };
   if (!isRich(m)) return new THREE.MeshStandardMaterial(base);
   const r = new THREE.MeshPhysicalMaterial(base); if (m.coat) { r.clearcoat = m.coat; r.clearcoatRoughness = m.coatRoughness || 0; } if (m.glass) { r.transmission = m.glass; r.ior = m.ior || 1.5; r.thickness = 0.01; } if (m.sheen) { r.sheen = m.sheen; r.sheenColor = srgb(m.color); r.sheenRoughness = 0.5; } if (m.iridescence) { r.iridescence = m.iridescence; r.iridescenceIOR = 1.4; }
+  if (m.anisotropy > 0) { r.anisotropy=m.anisotropy; r.anisotropyRotation=m.anisotropyRotation||0; }
   if (hasPattern(m)) { const t = mapsFor(THREE, m, size); r.map = t.map; r.color.set(0xffffff); r.roughnessMap = r.metalnessMap = t.orm; r.roughness = r.metalness = 1; if (t.normalMap) r.normalMap = t.normalMap; if (t.coat) { r.clearcoatMap = r.clearcoatRoughnessMap = t.coat; r.clearcoatRoughness = 1; } }
   return r;
 }
@@ -25,6 +27,7 @@ export function buildGroup(THREE, result, o = {}) {
   const geoOf = mesh => {
     let geo = geos.get(mesh); if (geo) return geo;
     const g = renderGeometry(mesh, 38, { materials: result.materials, unit: result.unit }); geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(g.positions, 3)); geo.setAttribute('normal', new THREE.BufferAttribute(g.normals, 3)); if (g.uvs) geo.setAttribute('uv', new THREE.BufferAttribute(g.uvs, 2));
+    const tangents=makeSurfaceTangents(g,result.materials); if(tangents) geo.setAttribute('tangent',new THREE.BufferAttribute(tangents,4));
     // Copy material ranges rather than spreading a whole draw call into function arguments.
     const Index = g.positions.length / 3 > 65535 ? Uint32Array : Uint16Array;
     const index = new Index(mesh.idx.length); let start = 0; geo.userData.mats = [];
