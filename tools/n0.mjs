@@ -1,5 +1,7 @@
 #!/usr/bin/env node
 /* n0: one command for making anything in n0ise from a terminal or an AI agent. Requires private CLI access, npm ci and an installed Chrome.
+     node tools/n0.mjs studio help                       Studio designs, project rendering and PBR texture packs
+     node tools/n0.mjs model stage set.json --out set.glb     instanced models for Core, PNGs or MP4 camera moves
      node tools/n0.mjs find chrome                       effects, sketches and 3D parts that match
      node tools/n0.mjs guide                             the whole recipe format on one page (give this to an agent)
      node tools/n0.mjs make recipe.json --out art.png    sketches, 3D, effects, pictures and a layout in one go (.mp4 when the recipe has seconds)
@@ -15,9 +17,15 @@ import {spawnSync} from 'node:child_process';
 import {fileURLToPath} from 'node:url';
 import {enforceCliAccess} from './cli-access.mjs';
 const [cmd,...rest] = process.argv.slice(2), here = dirname(fileURLToPath(import.meta.url)), die = (m,code = 1) => { console.error(m); process.exit(code); };
-await enforceCliAccess({forward:['poster','design','model'].includes(cmd)});
+const studioDesign=cmd==='studio'&&['make','templates','revise','list','serve'].includes(rest[0]);
+await enforceCliAccess({forward:studioDesign||['poster','design','model'].includes(cmd)});
 const pass = file => process.exit(spawnSync(process.execPath,[resolve(here,file),...rest],{stdio:'inherit'}).status ?? 1);
-if (cmd === 'poster' || cmd === 'design') pass('design/cli.mjs');
+if (studioDesign || cmd === 'poster' || cmd === 'design') pass('design/cli.mjs');
+if (cmd === 'studio') {
+  try { await (await import('./studio-cli.mjs')).studioMain(rest); }
+  catch(e) { die(e.message); }
+  process.exit(0);
+}
 if (cmd === 'model') pass('model.mjs');
 if (cmd === 'film') { await (await import('./film/cli.mjs')).filmMain(rest); process.exit(0); }
 const flags = {}, pos = []; for (let i = 0; i < rest.length; i++) { const a = rest[i]; if (!a.startsWith('--')) { pos.push(a); continue; } const k = a.slice(2); if (['json','no-shadow'].includes(k)) flags[k] = true; else { if (rest[i+1] === undefined) die(`--${k} needs a value.`); (flags[k] ||= []).push(rest[++i]); } }

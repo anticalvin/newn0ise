@@ -29,6 +29,10 @@ export function cornerNormals(mesh, crease = 38) {
 // Smooth where the surface bends gently, crisp where it creases (angle in degrees).
 // Give it {materials, unit} and corners on a patterned material also get texture coordinates, one repeat per unit.
 export function renderGeometry(mesh, crease = 38, tex = null) {
+  if (mesh.packed && !tex?.materials[mesh.mat[0]]?.studioMaps) {
+    return {positions:mesh.pos, normals:mesh.packed.normals, colors:mesh.packed.colors, uvs:null,
+      groups:[{material:mesh.mat[0],indices:mesh.idx}]};
+  }
   const pn = mesh.normalPolicy ? policyNormals(mesh) : null;
   const nt = triCount(mesh), nv = mesh.pos.length / 3, cs = Math.cos(crease * Math.PI / 180), N = pn ? pn.face : new Float64Array(nt * 3), A = pn ? null : new Float64Array(nt);
   const around = pn ? null : Array.from({ length: nv }, () => []);
@@ -71,7 +75,7 @@ export function toGLB(result, opts = {}) {
     if (used.has(i)) return used.get(i); const m = mats[i] || mats[0], o = { name: m.name, pbrMetallicRoughness: { baseColorFactor: [...m.color.map(lin), m.opacity], metallicFactor: m.metallic, roughnessFactor: m.roughness } }, E = {}, use = (k, v) => { E['KHR_materials_' + k] = v; ext.add('KHR_materials_' + k); };
     if (m.emissive && m.emissive.some(v => v > 0)) o.emissiveFactor = m.emissive.map(v => lin(Math.min(1, v))); if (m.opacity < 1) o.alphaMode = 'BLEND';
     let weatherCoat, coatNormal;
-    if (texSize && hasPattern(m)) { const size = texturePlan?.byId.get(i) ?? texSize, b = bake(m, size), p = o.pbrMetallicRoughness, si = m.pattern.weather?.atlas ? 1 : 0; p.baseColorFactor = [1, 1, 1, m.opacity]; p.baseColorTexture = tex(b.color, size, m.name + ' colour', si); p.metallicFactor = 1; p.roughnessFactor = 1; p.metallicRoughnessTexture = tex(b.orm, size, m.name + ' roughness metal', si); if (b.normal) o.normalTexture = tex(b.normal, size, m.name + ' normal', si); if (b.coat) weatherCoat = tex(b.coat, size, m.name + ' clearcoat mask roughness', si); if (b.coatNormal) coatNormal = tex(b.coatNormal, size, m.name + ' clearcoat normal', si); }
+    if (texSize && hasPattern(m)) { const size = m.studioMaps?.size ?? texturePlan?.byId.get(i) ?? texSize, b = m.studioMaps || bake(m, size), p = o.pbrMetallicRoughness, si = m.pattern.weather?.atlas ? 1 : 0; p.baseColorFactor = [1, 1, 1, m.opacity]; p.baseColorTexture = tex(b.color, size, m.name + ' colour', si); p.metallicFactor = 1; p.roughnessFactor = 1; p.metallicRoughnessTexture = tex(b.orm, size, m.name + ' roughness metal', si); if (m.studioMaps) o.occlusionTexture = p.metallicRoughnessTexture; if (b.normal) o.normalTexture = tex(b.normal, size, m.name + ' normal', si); if (b.coat) weatherCoat = tex(b.coat, size, m.name + ' clearcoat mask roughness', si); if (b.coatNormal) coatNormal = tex(b.coatNormal, size, m.name + ' clearcoat normal', si); }
     if (m.coat) use('clearcoat', { clearcoatFactor: m.coat, ...(weatherCoat ? { clearcoatTexture: weatherCoat, clearcoatRoughnessFactor: 1, clearcoatRoughnessTexture: weatherCoat } : { clearcoatRoughnessFactor: m.coatRoughness || 0 }), ...(coatNormal ? {clearcoatNormalTexture:coatNormal} : {}) }); if (m.glass) { use('transmission', { transmissionFactor: m.glass }); use('ior', { ior: m.ior || 1.5 }); use('volume', { thicknessFactor: 0.01 }); } if (m.sheen) use('sheen', { sheenColorFactor: m.color.map(v => lin(v) * m.sheen), sheenRoughnessFactor: 0.5 }); if (m.iridescence) use('iridescence', { iridescenceFactor: m.iridescence, iridescenceIor: 1.4, iridescenceThicknessMaximum: 400 });
     if (m.anisotropy > 0) use('anisotropy', { anisotropyStrength: m.anisotropy, anisotropyRotation: m.anisotropyRotation || 0 });
     if (Object.keys(E).length) o.extensions = E; gm.push(o); used.set(i, gm.length - 1); return gm.length - 1;
@@ -84,8 +88,13 @@ export function toGLB(result, opts = {}) {
     const pv = addView(pos, 34962), nv2 = addView(g.normals, 34962);
     accessors.push({ bufferView: pv, componentType: 5126, count: pos.length / 3, type: 'VEC3', min: mn, max: mx }); const pa = accessors.length - 1;
     accessors.push({ bufferView: nv2, componentType: 5126, count: g.normals.length / 3, type: 'VEC3' }); const na = accessors.length - 1; let ta = -1; if (g.uvs) { const fl = Float32Array.from(g.uvs, (v, i) => i % 2 ? 1 - v : v); accessors.push({ bufferView: addView(fl, 34962), componentType: 5126, count: fl.length / 2, type: 'VEC2' }); ta = accessors.length - 1; }
+    let colorAccessor = -1;
+    if (g.colors) {
+      colorAccessor=accessors.length;
+      accessors.push({bufferView:addView(g.colors,34962), componentType:5126, count:g.colors.length/3,type:'VEC3'});
+    }
     let tangentAccessor = -1; if (tangents) { accessors.push({ bufferView: addView(tangents,34962), componentType:5126, count:tangents.length/4,type:'VEC4' }); tangentAccessor=accessors.length-1; }
-    const prims = g.groups.map(gr => { const iv = addView(gr.indices, 34963); accessors.push({ bufferView: iv, componentType: 5125, count: gr.indices.length, type: 'SCALAR' }); return { attributes: { POSITION: pa, NORMAL: na, ...(tangentAccessor >= 0 ? { TANGENT:tangentAccessor } : {}), ...(ta >= 0 ? { TEXCOORD_0: ta } : {}) }, indices: accessors.length - 1, material: matOf(gr.material), mode: 4 }; });
+    const prims = g.groups.map(gr => { const iv = addView(gr.indices, 34963); accessors.push({ bufferView: iv, componentType: 5125, count: gr.indices.length, type: 'SCALAR' }); return { attributes: { POSITION: pa, NORMAL: na, ...(colorAccessor >= 0 ? {COLOR_0:colorAccessor} : {}), ...(tangentAccessor >= 0 ? { TANGENT:tangentAccessor } : {}), ...(ta >= 0 ? { TEXCOORD_0: ta } : {}) }, indices: accessors.length - 1, material: matOf(gr.material), mode: 4 }; });
     meshes.push({ name, primitives: prims }); meshOf.set(mesh, meshes.length - 1); return meshes.length - 1;
   };
   const rnd = x => Math.round(x * 1e9) / 1e9 + 0;

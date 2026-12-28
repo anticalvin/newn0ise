@@ -7,8 +7,8 @@ import { hasPattern, isRich, bake } from './surfaces.js';
 // Baked maps are kept, so the same look on many parts or after a rebuild costs nothing.
 const MAPS = new Map();
 export function mapsFor(THREE, m, size = 512) {
-  const key = JSON.stringify([m.color, m.metallic, m.roughness, m.pattern, size, ...(m.pattern?.weather ? [m.coat, m.coatRoughness] : [])]); let t = MAPS.get(key); if (t) return t;
-  const b = bake(m, size), make = (rgb, srgb) => { const N = b.size, d = new Uint8Array(N * N * 4); for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const s = ((N - 1 - y) * N + x) * 3, k = (y * N + x) * 4; d[k] = rgb[s]; d[k + 1] = rgb[s + 1]; d[k + 2] = rgb[s + 2]; d[k + 3] = 255; } const q = new THREE.DataTexture(d, N, N, THREE.RGBAFormat); q.wrapS = q.wrapT = m.pattern.weather?.atlas ? THREE.ClampToEdgeWrapping : THREE.RepeatWrapping; q.magFilter = THREE.LinearFilter; q.minFilter = THREE.LinearMipmapLinearFilter; q.generateMipmaps = true; q.anisotropy = 8; if (srgb) q.colorSpace = THREE.SRGBColorSpace; q.needsUpdate = true; return q; };
+  const key = m.studioMaps || JSON.stringify([m.color, m.metallic, m.roughness, m.pattern, size, ...(m.pattern?.weather ? [m.coat, m.coatRoughness] : [])]); let t = MAPS.get(key); if (t) return t;
+  const b = m.studioMaps || bake(m, size), make = (rgb, srgb) => { const N = b.size, d = new Uint8Array(N * N * 4); for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const s = ((N - 1 - y) * N + x) * 3, k = (y * N + x) * 4; d[k] = rgb[s]; d[k + 1] = rgb[s + 1]; d[k + 2] = rgb[s + 2]; d[k + 3] = 255; } const q = new THREE.DataTexture(d, N, N, THREE.RGBAFormat); q.wrapS = q.wrapT = m.pattern.weather?.atlas ? THREE.ClampToEdgeWrapping : THREE.RepeatWrapping; q.magFilter = THREE.LinearFilter; q.minFilter = THREE.LinearMipmapLinearFilter; q.generateMipmaps = true; q.anisotropy = 8; if (srgb) q.colorSpace = THREE.SRGBColorSpace; q.needsUpdate = true; return q; };
   t = { map: make(b.color, true), orm: make(b.orm), normalMap: b.normal ? make(b.normal) : null, ...(b.coat ? { coat: make(b.coat) } : {}), ...(b.coatNormal ? { coatNormal:make(b.coatNormal) } : {}) }; MAPS.set(key, t); return t;
 }
 export function threeMaterial(THREE, m, size) {
@@ -27,6 +27,10 @@ export function buildGroup(THREE, result, o = {}) {
   const geoOf = mesh => {
     let geo = geos.get(mesh); if (geo) return geo;
     const g = renderGeometry(mesh, 38, { materials: result.materials, unit: result.unit }); geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(g.positions, 3)); geo.setAttribute('normal', new THREE.BufferAttribute(g.normals, 3)); if (g.uvs) geo.setAttribute('uv', new THREE.BufferAttribute(g.uvs, 2));
+    if (g.colors) {
+      geo.setAttribute('color', new THREE.BufferAttribute(g.colors,3));
+      for (const gr of g.groups) mats[gr.material].vertexColors=true;
+    }
     const tangents=makeSurfaceTangents(g,result.materials); if(tangents) geo.setAttribute('tangent',new THREE.BufferAttribute(tangents,4));
     // Copy material ranges rather than spreading a whole draw call into function arguments.
     const Index = g.positions.length / 3 > 65535 ? Uint32Array : Uint16Array;

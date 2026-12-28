@@ -1,0 +1,5 @@
+{
+  "size":[512,512],
+  "seed":127,
+  "steps":[{"id":"tile","frames":1,"sketch":"function setup(){createCanvas(512,512); noLoop()} function draw(){randomSeed(72); background('#a09785'); noStroke(); for(let i=0;i<16500;i++){let x=random(width),y=random(height),r=random(0.3, i<650?8:1.6); fill(random(['#716957','#ddd1b9','#cfc6b6','#7d7a71','#9d775e','#e0d8cb'])); beginShape(); for(let k=0;k<5;k++){let a=k*TAU/5;vertex(x+cos(a)*r*random(.55,1),y+sin(a)*r*random(.55,1))}endShape(CLOSE)} fill('#6d665b');rect(0,0,2,height);rect(0,0,width,2)}"}]
+}

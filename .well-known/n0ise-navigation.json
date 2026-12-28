@@ -60,13 +60,15 @@
       }
     },
     "studio": {
-      "countAtSnapshot": 82,
+      "countAtSnapshot": 84,
       "registry": "/.well-known/n0ise-tools.json",
       "examples": [
         "canvas.resize",
         "shape.add",
         "text.add",
         "adjust.grain",
+        "adjust.hueband",
+        "adjust.tritonegrade",
         "mask.set"
       ],
       "guidance": "Read parameters and ranges from the registry; do not assume every UI action has a remote tool."

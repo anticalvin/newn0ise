@@ -4,6 +4,8 @@
 - [Workspace map](https://n0ise.art/.well-known/n0ise-navigation.json): actual routes, native formats, handoffs and limitations. [Workspace guide](https://n0ise.art/docs/AGENT-NAVIGATION.md) · [Map JSON Schema](https://n0ise.art/.well-known/n0ise-navigation.schema.json).
 
 ## Make 3D models from text (agents)
+
+[Studio texture packs, Core scene assembly and path-traced MP4](docs/studio-stage/README.md) · `node tools/n0.mjs studio help` · `node tools/n0.mjs model core-assets bench --json`
 - [Agent guide + cheat sheet](docs/MODELING_AGENT.md): one call, strict errors with fixes, four-view PNG, ten rules, common mistakes
 - [Language reference + 10 worked examples](docs/MODELING.md): generated from the code
 - [Gallery of 23 models with renders](docs/model-gallery/index.html)
