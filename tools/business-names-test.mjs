@@ -1,0 +1,8 @@
+import assert from 'node:assert/strict';
+import { BUSINESS_ALIASES,displayBusinessName } from '../projects/templates/open-world/business-names.js';
+const tests=[
+ ['amenity:fuel','ENGEN','Tank You'],['amenity:fuel','BP Garage','Big Pump'],['amenity:fast_food',"McDonald’s",'Patty Parade'],['amenity:cafe','Vida e Caffè','Vibe & Koffie'],['shop:supermarket','Spar','Spare Grocer'],['shop:alcohol','Tops at Spar','Spare Top Shelf'],['shop:chemist','DIS CHEM','Discount Chemistry'],['shop:mobile_phone','MTN shop (cellphones)','Izzit Mobile'],['shop:houseware','@Home','@somewhere'],['shop:supermarket','Shell Cottage','Shell Cottage'],['highway:residential','Shell','Shell'],['highway:residential','Engen Garage','Engen Garage'],['place:suburb','Checkers','Checkers'],['amenity:hospital','Clicks','Clicks'],['amenity:bank','Fee & B','Fee & B'],['shop:second_hand','Cash Confusers Corner','Cash Confusers Corner'],['shop:supermarket','Mr Smith Family Store','Mr Smith Family Store'],['shop:supermarket','Sparrow Market','Sparrow Market'],['tourism:hotel','Shell House','Shell House'],['shop:houseware','Home','Home'],['shop:car','Toyota Road','Toyota Road'],['amenity:fast_food','Patty Parade','Patty Parade'],['shop:chemist','',''],['unknown',null,null]
+];
+for(const [k,n,expected] of tests)assert.equal(displayBusinessName(k,n),expected,k+' '+n);
+for(const [title,raw,cats] of BUSINESS_ALIASES)for(const k of cats){assert.equal(displayBusinessName(k,title),title);for(const n of raw)assert.equal(displayBusinessName(k,n),title)}
+console.log('PASS fixtures',tests.length,'all registry aliases and idempotence controls');

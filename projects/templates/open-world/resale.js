@@ -4,7 +4,7 @@
 import * as THREE from 'three';
 import { GOODS, COND, title, worth, bulk } from './goods.js';
 import { h1 } from './stalls.js';
-import { chained } from './invented.js';
+import { chained, cashConfusersName } from './cash-confusers-brand.js';
 
 export const RESALE = 'Cash Confusers', PAYS = .65, EXTRA = .9, RACKS = 6;
 export const RHALF = [3.05, 3.05], RKEEP = [-1.35, -2.1], RFRONT = 4.1;
@@ -46,16 +46,16 @@ export function dressShop(s, kit, d, day) {
 export class Resale {
   constructor(life) { this.l = life; this.w = life.w; }
   /* what they give you: how the business with the guitar ended counts here */
-  gives(i, s) { if (i.by === 'bought' && i.place === s.name) return offer(i, s.id, this.day);   /* their own shelf: what you did for the chain does not count, so it can never be sold back for more than it cost */ return Math.round(offer(i, s.id, this.day) * (this.l.cases?.perks.sell || 1) / 5) * 5; }
+  gives(i, s) { if (i.by === 'bought' && cashConfusersName(i.place) === cashConfusersName(s.name)) return offer(i, s.id, this.day);   /* their own shelf: what you did for the chain does not count, so it can never be sold back for more than it cost */ return Math.round(offer(i, s.id, this.day) * (this.l.cases?.perks.sell || 1) / 5) * 5; }
   get day() { return Math.floor(this.l.daily.goods.d.clock / 24); }
   log(s) { const all = this.l.data.me.resale ||= {}, L = all[s.id]; if (L?.day === this.day) return L; for (const k in all) if (all[k].day !== this.day) delete all[k]; return all[s.id] = { day: this.day, got: [] }; }
   /* what they would take: what you carry, and what is in the car when it stands outside. Never what you wear, never food */
   mine() { const g = this.l.daily.goods; return [...g.in('bag'), ...(this.l.haul.nearCar(30) ? g.in('car') : [])].filter(i => GOODS[i.def]); }
   page(head, body, foot) { this.w.shell.open(`<header><b>${esc(this.s.name)}</b><span>${rand(this.l.daily.cash)}</span></header><p>${head}</p><div class="z-menu">${body}</div><footer style="margin-top:18px">${foot.map(([z, t]) => `<button class="z-btn" data-z="${z}">${t}</button>`).join('')}</footer>`, this.s.name); }
   open(s, said) {
-    this.s = s; const l = this.mine().sort((a, b) => this.gives(b, s) - this.gives(a, s)), sum = l.reduce((a, i) => a + this.gives(i, s), 0), far = !this.l.haul.nearCar(30) && this.l.daily.goods.in('car').length;
+    const name = cashConfusersName(s.name); if(name !== s.name) s = { ...s, name }; this.s = s; const l = this.mine().sort((a, b) => this.gives(b, s) - this.gives(a, s)), sum = l.reduce((a, i) => a + this.gives(i, s), 0), far = !this.l.haul.nearCar(30) && this.l.daily.goods.in('car').length;
     this.page((said ? esc(said) + '. ' : '') + `Today we pay more for ${wants(s.id, this.day).toLowerCase()}. ` + (l.length ? 'Cash now, or list it on Stoep Market and wait for more.' : 'Bring us what you no longer need.') + (far ? ' Park outside and we can look in the boot too.' : ''),
-      l.map(i => `<button class="z-row" data-z="life:resale:sell:${i.id}"><span>${esc(title(i))}<small>${COND[i.cond]} · ${i.at === 'car' ? 'in the car' : 'in your bag'}${i.by === 'bought' && i.place === s.name ? ' · bought here' : ''}${GOODS[i.def][1] === wants(s.id, this.day) ? ' · wanted today' : ''}</small></span><span>${rand(this.gives(i, s))}</span></button>`).join('') || '<div class="z-row"><span>Nothing to sell<small>Your bag is empty, and so is the car</small></span></div>',
+      l.map(i => `<button class="z-row" data-z="life:resale:sell:${i.id}"><span>${esc(title(i))}<small>${COND[i.cond]} · ${i.at === 'car' ? 'in the car' : 'in your bag'}${i.by === 'bought' && cashConfusersName(i.place) === cashConfusersName(s.name) ? ' · bought here' : ''}${GOODS[i.def][1] === wants(s.id, this.day) ? ' · wanted today' : ''}</small></span><span>${rand(this.gives(i, s))}</span></button>`).join('') || '<div class="z-row"><span>Nothing to sell<small>Your bag is empty, and so is the car</small></span></div>',
       [...(l.length > 1 ? [['life:resale:all', `Sell all ${l.length} · ${rand(sum)}`]] : []), ['life:resale:look', 'Look at the shelves'], ['close', 'Leave']]);
   }
   look(said) {
@@ -67,5 +67,5 @@ export class Resale {
     if (k === 'sell' || k === 'all') { let sum = 0, n = 0, one = ''; for (const i of this.mine()) if (k === 'all' || i.id === +v) { const p = this.gives(i, s); if (g.use(i.id)) { sum += p; n++; one = title(i); } } if (n) { this.l.pay(sum); this.l.event = 'sold'; } this.l.save(); return this.open(s, n ? `${n > 1 ? n + ' things' : one} for ${rand(sum)}` : ''); }
     if (k === 'buy') { const L = this.log(s), o = racks(s.id, this.day, L.got)[+v]; if (!o || o.gone || this.l.daily.cash < o.price) return this.look(); const how = { by: 'bought', cond: o.cond, place: s.name }, big = bulk(o.def) > 1, car = this.l.haul.nearCar(30), it = big && car && g.add(o.def, { ...how, at: 'car' }) || g.add(o.def, how) || car && g.add(o.def, { ...how, at: 'car' }); if (!it) return this.look('There is no room for it'); this.l.daily.spend(o.price); L.got.push(o.i); this.l.event = 'buy'; this.l.save(); return this.look(`${title(it)} is in your ${it.at === 'car' ? 'car' : 'bag'}`); }
   }
-  way() { const w = this.w, me = w.focus(), a = this.l.stalls.near(me.x, me.z, 4000, 'resale'), far = q => Math.hypot(q.x - me.x, q.z - me.z), b = (w.land?.on ? w.land.pois(me.x, me.z, 40000, p => chained(p.n)) : []).sort((p, q) => far(p) - far(q))[0], s = a && (!b || far(a) <= far(b)) ? a : b && { x: b.x, z: b.z, name: b.n, mapped: true }; w.play.close(); if (!s) return w.say(`No ${RESALE} in the streets around you`, 3000); const p = s.mapped ? s : this.l.stalls.front(s), l = w.frame.toLatLon(p.x, p.z); this.l.setNav({ lat: l.lat, lon: l.lon, n: s.name }); }
+  way() { const w = this.w, me = w.focus(), a = this.l.stalls.near(me.x, me.z, 4000, 'resale'), far = q => Math.hypot(q.x - me.x, q.z - me.z), b = (w.land?.on ? w.land.pois(me.x, me.z, 40000, p => chained(p.n)) : []).sort((p, q) => far(p) - far(q))[0], s = a && (!b || far(a) <= far(b)) ? a : b && { x: b.x, z: b.z, name: b.n, mapped: true }; w.play.close(); if (!s) return w.say(`No ${RESALE} in the streets around you`, 3000); const p = s.mapped ? s : this.l.stalls.front(s), l = w.frame.toLatLon(p.x, p.z); this.l.setNav({ lat: l.lat, lon: l.lon, n: cashConfusersName(s.name) }); }
 }
