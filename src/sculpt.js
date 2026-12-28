@@ -52,7 +52,7 @@ export function createSculpt(c){
   function hitAt(x,y){
     const r=canvas.getBoundingClientRect();v2.set((x-r.left)/r.width*2-1,-((y-r.top)/r.height)*2+1);ray.setFromCamera(v2,camera);
     const o=S.sel!=null?objById(S.sel):null;const root=o?o.holder:null;if(!root)return null;
-    const meshes=[];root.traverseVisible(n=>{if(n.isMesh&&!n.userData.live&&!n.isSkinnedMesh)meshes.push(n);});
+    const meshes=[];root.traverseVisible(n=>{if(n.isMesh&&!n.userData.live&&!n.isSkinnedMesh&&(!c.inInspectionView||c.inInspectionView(o,n)))meshes.push(n);});
     const h=ray.intersectObjects(meshes,false)[0];return h||null;
   }
   /* apply one brush dab around a local point */

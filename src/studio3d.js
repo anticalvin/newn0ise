@@ -1,4 +1,5 @@
 import {createSceneTools} from './scene-tools.js';
+import {createInspectionView} from './inspection-view.js';
 import {readCameraPose,readCameraViews,cameraViewFileLabel,mountCameraViews} from './camera-views.js';
 import {frameDistance,orbitLimits,detailClip,detailPose} from './detail-camera.js';
 import {gear,chronometer} from './machining.js';
@@ -110,6 +111,7 @@ const noGL=msg=>{const e=$('#err');e.hidden=false;e.textContent=msg+' '+NOGL_OMI
 const stage=$('#stage'),canvas=$('#gl');
 const S={objs:[],sel:null,view:'shaded',fx:true,hold:false,grid:true,spin:false,gizmo:null,q:.8,
   mask:{mode:2,focus:3,range:1.2,soft:.6,inv:false,amt:1},bg:'#0b0b0c',env:.5,liveUntil:0,ver:0,hwText:localStorage.getItem('n0.hwtext')==='1'};
+const inspection=createInspectionView();
 const AI={ws:null,url:'ws://localhost:8787',state:'off',btn:null};
 let renderer=null,gl=null;
 try{
@@ -392,7 +394,7 @@ function removeObj(id){
 }
 function selectObj(id){queueMicrotask(()=>{try{updateFxNote();}catch(e){}});
   if(id!=null&&LGT.sel)LGT.select(null);
-  S.pivot=false;S.sel=id;const o=objById(id);if(o){lookSwitch(S.fxTarget,id);S.fxTarget=id;}
+  S.pivot=false;S.sel=id;const o=objById(id);if(inspection.selection(o))sceneToolsMade?.refresh();if(o){lookSwitch(S.fxTarget,id);S.fxTarget=id;}
   try{if(window.__volPanel)window.__volPanel.refresh();}catch(e){}
   try{surfRefresh();if(MS)MS.selectionChanged();}catch(e){} // screen FX may keep a target; materials follow selection
   if(tc.object&&(!o||tc.object!==o.holder))tc.detach();
@@ -420,7 +422,7 @@ function setSelBox(){
 function frameAll(){
   clearDetail(false);
   if(S.rest&&objById(S.rest.id)&&S.rest.cage){enterRest(objById(S.rest.id));return;}
-  const b=new THREE.Box3();S.objs.forEach(o=>{if(o.vis)b.union(holderBox(o.holder));});
+  const b=new THREE.Box3();inspection.prune(S.objs);S.objs.forEach(o=>{if(inspection.objectVisible(o))b.union(holderBox(o.holder));});
   if(b.isEmpty()){controls.target.set(0,.9,0);return;}
   const c=b.getCenter(new THREE.Vector3()),r=b.getSize(new THREE.Vector3()).length()*.5||1;
   const vis=clamp(1-sheet.coverPx()/Math.max(1,stage.clientHeight),.4,1);
@@ -1033,7 +1035,7 @@ canvas.addEventListener('pointerup',e=>{
   const r=canvas.getBoundingClientRect();
   ray.setFromCamera(new THREE.Vector2((e.clientX-r.left)/r.width*2-1,-((e.clientY-r.top)/r.height*2-1)),camera);
   {const lp=LGT.pick(ray.ray.origin,ray.ray.direction);if(lp){LGT.select(lp.item,lp.part);return;}}
-  const hits=ray.intersectObjects(S.objs.filter(o=>o.vis).map(o=>o.holder),true);
+  const hits=ray.intersectObjects(inspection.pickables(S.objs),false);
   if(!hits.length&&LGT.sel){LGT.select(null);return;}
   if(hits.length){let n=hits[0].object;while(n&&n.userData.objId==null)n=n.parent;if(n)selectObj(n.userData.objId);}
   else if(S.sel!=null)selectObj(null);
@@ -1134,13 +1136,13 @@ function renderSkyMask(){
 /* mask of the look target. Meshes: the target draws white and everything else draws black into the same depth buffer, so an object in
    front of the target hides it and the look can never show through. Splats can't take a material: their own alpha is the mask. */
 function renderSelMask(oo){
-  const o=oo||objById(S.fxTarget!=null?S.fxTarget:S.sel);if(!o||!maskRT){if(maskRT){renderer.setRenderTarget(maskRT);renderer.setClearColor(0x000000,0);renderer.clear();}S.maskA=0;return false;}
+  const o=oo||objById(S.fxTarget!=null?S.fxTarget:S.sel);if(!o||!maskRT||(!PSEUDO.includes(o)&&!inspection.objectVisible(o))){if(maskRT){renderer.setRenderTarget(maskRT);renderer.setClearColor(0x000000,0);renderer.clear();}S.maskA=0;return false;}
   if(o===SKY)return renderSkyMask();
   if(o===LIGHTO){S.maskA=0;renderer.setRenderTarget(maskRT);renderer.setClearColor(0x000000,0);renderer.clear();return true;} // the lighting mask is computed from the picture's brightness in the composite
   if(o===GROUNDO)return renderGroundMask();
   const isSp=o.kind==='splat'||(o.meta&&o.meta.mode==='splats');S.maskA=isSp?1:0;
   const vis=S.objs.map(x=>x.holder.visible);
-  if(isSp)S.objs.forEach(x=>{x.holder.visible=x===o&&x.vis;});
+  if(isSp)S.objs.forEach((x,i)=>{x.holder.visible=x===o&&x.vis&&vis[i];});
   const gv=grid.visible,sbv=selBox?selBox.visible:false,tv=tcHelper.visible;
   grid.visible=false;if(selBox)selBox.visible=false;tcHelper.visible=false;
   const bgOld=scene.background,envOld=scene.environment,fogOld=scene.fog;scene.environment=null;scene.fog=null;LGT.skyVis(false);
@@ -1271,6 +1273,7 @@ function frame(ts){
   requestAnimationFrame(frame);
   if(!renderer||document.hidden||spinRendering||document.body.dataset.rendering)return;
   const t=ts/1000,dt=clamp(t-lastT,.001,.1);lastT=t;
+  let finishInspection=()=>{};
   try{
 
     if(needResize)resize();
@@ -1298,6 +1301,7 @@ function frame(ts){
     SURF.tick(t);MAT.tick(t);LGT.tick(t,dt);if(BLD)BLD.tick(dt);
     S.animating=!!(SURF.any()||S.walk||S.spin||(typeof sim!=='undefined'&&sim.playing)||(typeof stRec!=='undefined'&&stRec.state==='recording')||AUTO.on||S.objs.some(o=>(o.kind==='viz'&&o.vis)||(o.kind==='relief'&&o.meta&&(o.meta.breathe||o.meta.furMats))));
     if(S.animating){S.ver++;N0.SRC.ver=S.ver;S.liveUntil=performance.now()+120;}
+    finishInspection=inspection.begin(S.objs);
     drawSceneColour(rt);
     const wantMask=S.fx&&!S.hold&&S.mask.mode===2&&!(S.engine!=='stack'&&anyLook());
     if(wantMask)renderSelMask();
@@ -1333,7 +1337,7 @@ function frame(ts){
     console.error(e);errN++;
     if(errN===3)noGL('Rendering stopped: '+String(e.message||e).slice(0,200)+' — reload to try again.');
     try{renderer.resetState();}catch(_){}
-  }
+  }finally{finishInspection();}
 }
 function boot3d(){
   if(!renderer)return;
@@ -2431,7 +2435,7 @@ let modifyEl=null,objListEl,inspEl,inspSyncs=[],physHost=null;
 let MODELS=null,MKP=null;
 const KIT=createSceneKit({THREE,S,tc,overlay,stage,el,btn,sec,chipRow,sliderRow,bump,toast,objById,refreshInspector,applyView,importFiles,setTab,
   markDirty,uPush,addSync:f=>inspSyncs.push(f),allRoots:()=>S.objs.map(o=>o.root),afterImport:()=>{if(MODELS)MODELS.show();},
-  frameBox:b=>{const c=b.getCenter(new THREE.Vector3()),d=Math.max(.5,b.getSize(new THREE.Vector3()).length()*1.4),dir=camera.position.clone().sub(controls.target).normalize();controls.target.copy(c);camera.position.copy(c).addScaledVector(dir,d);bump();}});
+  inspection,frameBox:b=>{clearDetail(false);const c=b.getCenter(new THREE.Vector3()),r=b.getSize(new THREE.Vector3()).length()*.5,dir=camera.position.clone().sub(controls.target);if(dir.lengthSq()<1e-12)dir.set(1,.6,1);dir.normalize();const visible=clamp(1-sheet.coverPx()/Math.max(1,stage.clientHeight),.4,1),d=frameDistance(r,{fov:camera.fov,zoom:camera.zoom,aspect:camera.aspect,visible});controls.target.copy(c);camera.position.copy(c).addScaledVector(dir,d);Object.assign(controls,orbitLimits(d,controls.maxDistance));Object.assign(camera,detailClip(d,camera.far));camera.updateProjectionMatrix();controls.update();bump();}});
 window.__kit=KIT;
 function buildScenePane(){
   const p=paneEls.scene;
@@ -2512,7 +2516,7 @@ function buildScenePane(){
   syncQuick(S.tab);
 }
 let sceneToolsMade=null;
-function sceneTools(){return sceneToolsMade||(window.__sceneTools=sceneToolsMade=createSceneTools({THREE,S,camera,controls,canvas,overlay,objById,holderBox,frameObj,frameAll,bump,toast,uPush:()=>uPush(),renderObjList:()=>renderObjList(),btn,el,draw:()=>openDraw(),host:document.getElementById('stage')||document.body}));}
+function sceneTools(){return sceneToolsMade||(window.__sceneTools=sceneToolsMade=createSceneTools({THREE,S,camera,controls,canvas,overlay,objById,holderBox,frameObj,frameAll,bump,toast,uPush:()=>uPush(),renderObjList:()=>renderObjList(),btn,el,draw:()=>openDraw(),host:document.getElementById('stage')||document.body,inspection}));}
 /* a drawn outline, spun or pushed out (src/drawshape.js). With a drawn object selected, the sheet opens its own outline again. */
 async function addDrawn(doc){const v=validateFormFile(JSON.stringify(doc));if(!v.ok){toast('That outline can’t be used: '+((v.report.errors[0]||{}).msg||'invalid'),5000);return null;}
   const o=await FORM.make(FORM.recipeFromDoc(v.doc),{origin:'local',name:doc.name});if(o)selectObj(o.id);return o||null;}
@@ -2520,6 +2524,7 @@ function openDraw(){if(!FORM)return null;const o=objById(S.sel),at=o&&o.meta&&o.
   return openDrawSheet({toast,start:at,make:addDrawn,change:doc=>FORM.regen(o,{data:doc.data})});}
 async function drawShape(kind,points,opts){return addDrawn(shapeDoc(kind,points,opts));}
 function renderObjList(){
+  if(inspection.prune(S.objs))sceneToolsMade?.refresh();
   if(!objListEl)return;objListEl.innerHTML='';
   if(!S.objs.length&&!LGT.rig.length){objListEl.appendChild(el('div','note','Nothing in the scene yet.'));return;}
   S.objs.slice().reverse().forEach(o=>{
@@ -2956,8 +2961,9 @@ function detailPixels(plan,view=camera,reuse=null){
   const target=renderer.getRenderTarget(),face=renderer.getActiveCubeFace(),mip=renderer.getActiveMipmapLevel();
   const clear=renderer.getClearColor(new THREE.Color()),alpha=renderer.getClearAlpha();
   const gridWas=grid.visible,glassWas=renderer.transmissionResolutionScale;
-  let out=null;
+  let out=null,finishInspection=()=>{};
   try{
+    if(!spinRendering)finishInspection=inspection.begin(S.objs);
     // Use the live camera/projected framing without setting its aspect, pose, or view offset.
     // Re-use its id as well: Three keys its glass pass's temporary texture by camera.
     grid.visible=false;renderer.transmissionResolutionScale=transmissionScale;
@@ -2972,7 +2978,7 @@ function detailPixels(plan,view=camera,reuse=null){
     if(gl.isContextLost()||gl.getError()!==gl.NO_ERROR)throw new Error('The graphics device could not finish the picture.');
     return flipPngRows(rgba,w,h);
   }finally{
-    grid.visible=gridWas;renderer.transmissionResolutionScale=glassWas;
+    finishInspection();grid.visible=gridWas;renderer.transmissionResolutionScale=glassWas;
     if(out&&!reuse)G.freeRT(out);
     renderer.resetState();renderer.setRenderTarget(target,face,mip);renderer.setClearColor(clear,alpha);
     if(!reuse)still.dispose();
@@ -3066,17 +3072,23 @@ function recordLive(){
     onDone:async r=>{await deliver(r.blob,'n0ise-live.'+r.ext);}
   }).catch(e=>toast(e?.message||'Recording failed.'));
 }
-function exportGLB(small){
-  const warning=glbMaterialWarningText(glbMaterialLimits(S.objs));
-  if(warning&&!confirm(warning))return;
+function exportGLB(small,mode='scene'){
+  inspection.prune(S.objs);const target=mode==='inspection'?(inspection.object||inspection.part?.object):mode==='selected'?objById(S.sel):null;
+  if(mode!=='scene'&&!target){toast(mode==='inspection'?'Inspect an object or part first.':'Select an object first.');return;}
+  const list=S.objs.filter(o=>o.vis&&o.kind!=='splat'&&(mode==='scene'||o===target));
+  if(!list.length){toast('Nothing exportable. Splats can’t go into a GLB.');return;}
+  const warning=glbMaterialWarningText(glbMaterialLimits(list));if(warning&&!confirm(warning))return;
   const prevView=S.view;S.view='shaded';applyView();
-  const g=new THREE.Group();
-  S.objs.filter(o=>o.vis&&o.kind!=='splat').forEach(o=>{const c=o.holder.clone(true);g.add(c);});
-  if(!g.children.length){toast('Nothing exportable. Splats can’t go into a GLB.');S.view=prevView;applyView();return;}
+  const g=new THREE.Group(),clone=()=>{list.forEach(o=>g.add(o.holder.clone(true)));};
+  // Ordinary Scene/Selected GLB always uses authored visibility. An explicit
+  // inspection export clones only the solo object and its currently inspected
+  // branch; the source scene's flags are restored before asynchronous encoding.
+  if(mode==='inspection')inspection.withView(S.objs,clone);else clone();
+  const name=mode==='scene'?'n0ise-scene':(String(target.name||'object').replace(/[^\w-]+/g,'-').toLowerCase()||'model')+(mode==='inspection'?'-inspection':'');
   new GLTFExporter().parse(g,async res=>{
     let out=res;
     if(small===true){toast('Making the file smaller…',1800);try{out=await optimizeGLB(res);const k=v=>(v.byteLength/1048576).toFixed(2)+' MB';toast('Smaller GLB: '+k(res)+' to '+k(out)+'.',4500);}catch(e){console.warn(e);out=res;toast('Couldn’t optimise (needs a connection the first time). Saved the normal GLB.',5000);}}
-    await deliver(new Blob([out],{type:'model/gltf-binary'}),small===true?'n0ise-scene-small.glb':'n0ise-scene.glb');S.view=prevView;applyView();
+    await deliver(new Blob([out],{type:'model/gltf-binary'}),name+(small===true?'-small':'')+'.glb');S.view=prevView;applyView();
   },err=>{console.error(err);toast('GLB export failed.');S.view=prevView;applyView();},{binary:true,onlyVisible:true});
 }
 function exportPLY(o){
@@ -3115,8 +3127,8 @@ function buildExportPane(){
   liveRecordButton=btn('Record live','',recordLive);v.append(liveRecordButton);
   const m=sec(p,'Model');
   const mb=el('div','chips');
-  mb.append(btn('Open in Effects','pri',()=>openInEffects()),btn('Scene → GLB','',()=>exportGLB()),btn('Scene → smaller GLB','',()=>exportGLB(true)),btn('Selected → PLY','',()=>{const o=objById(S.sel);if(!o)toast('Select an object first.');else exportPLY(o);}));m.appendChild(mb);
-  m.appendChild(el('div','note','GLB carries meshes and points with standard PBR materials and supported extensions. Metallic and roughness share one texture; bump needs EXT_materials_bump support in the receiving app. n0ise procedural shader effects, Screen FX and editable material graphs are not exported as live effects. Keep a native project ZIP to edit them. Splats stay in their own format.'));
+  mb.append(btn('Open in Effects','pri',()=>openInEffects()),btn('Scene → GLB','',()=>exportGLB()),btn('Scene → smaller GLB','',()=>exportGLB(true)),btn('Selected → GLB','',()=>exportGLB(false,'selected')),btn('Inspection → GLB','',()=>exportGLB(false,'inspection')),btn('Selected → PLY','',()=>{const o=objById(S.sel);if(!o)toast('Select an object first.');else exportPLY(o);}));m.appendChild(mb);
+  m.appendChild(el('div','note','Scene GLB preserves every authored-visible object, even in a solo view. Selected GLB exports the complete selected object; Inspection GLB intentionally exports only the inspected object or part. GLB carries meshes and points with standard PBR materials and supported extensions. Metallic and roughness share one texture; bump needs EXT_materials_bump support in the receiving app. n0ise procedural shader effects, Screen FX and editable material graphs are not exported as live effects. Keep a native project ZIP to edit them. Splats stay in their own format.'));
   const printHost=el('div');p.append(printHost);queueMicrotask(()=>PRO&&PRO.exports(printHost));
   const k=sec(p,'Look');
   const kb=el('div','chips');
@@ -3177,7 +3189,7 @@ function mountDetail(){
     scene.updateMatrixWorld(true);camera.updateMatrixWorld(true);
     pick.setFromCamera(new THREE.Vector2((e.clientX-r.left)/r.width*2-1,1-(e.clientY-r.top)/r.height*2),camera);
     const meshes=[],owners=new Map();
-    for(const o of S.objs.filter(o=>o.vis))o.holder.traverseVisible(m=>{if(m.isMesh&&!m.isSplatMesh&&!m.userData.noView&&!m.userData.live){meshes.push(m);owners.set(m,o);}});
+    for(const o of S.objs.filter(o=>inspection.objectVisible(o)))o.holder.traverseVisible(m=>{if(m.isMesh&&!m.isSplatMesh&&!m.userData.noView&&!m.userData.live&&inspection.nodeVisible(o,m)){meshes.push(m);owners.set(m,o);}});
     const hit=pick.intersectObjects(meshes,false).find(h=>{const z=-h.point.clone().applyMatrix4(camera.matrixWorldInverse).z;return z>=camera.near&&z<=camera.far;});
     if(!hit){toast('That tap missed a surface. Try another spot.');return;}
     const box=holderBox(owners.get(hit.object).holder),vis=clamp(1-sheet.coverPx()/Math.max(1,stage.clientHeight),.4,1);
@@ -3199,6 +3211,11 @@ function mountDetail(){
 /* ---------- HUD & wiring ---------- */
 function buildHud(){
   mountDetail();
+  const solo=el('button','chipb','End inspection');solo.id='bEndInspection';solo.type='button';solo.hidden=true;solo.style.display='none';
+  solo.title='Restore the scene and keep authored visibility';solo.setAttribute('aria-label',solo.title);
+  const placeSolo=()=>{const p=mqDesk.matches?$('#hudBL'):$('#viewslot');if(p){solo.classList.toggle('pill',p.id==='viewslot');p.appendChild(solo);}};
+  placeSolo();mqDesk.addEventListener('change',placeSolo);
+  solo.onclick=()=>{if(inspection.clear()){sceneTools().refresh();refreshInspector();renderObjList();bump();toast('Inspection ended.');}if($('#dialog')?.open)$('#dialog').close();};
   const seg=$('#viewSeg');
   [['shaded','Shaded'],['clay','Clay'],['normal','Normal'],['depth','Depth'],['wire','Wire']].forEach(([k,l])=>{
     const b=el('button','',l);b.setAttribute('aria-pressed',S.view===k);b.addEventListener('click',()=>{S.view=k;seg.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));applyView();});seg.appendChild(b);});
@@ -3238,7 +3255,7 @@ function buildHud(){
   });
   $('#bUndo').addEventListener('click',()=>undo3());$('#bRedo').addEventListener('click',()=>redo3());$('#bSave').addEventListener('click',()=>saveProject());
   {const cx=$('#ctx');let last='';const TN={scene:'Scene',world:'World',build:'Build',draw:'Sigil',scan:'Scan',look:'Look',mat:'Material',surf:'Surface',look:'Screen',export:'Export'};
-   const upd=()=>{if(document.hidden)return;const o=objById(S.sel),tool=S.gizmo?{translate:'Move',rotate:'Rotate',scale:'Scale'}[S.gizmo]:'Orbit';const h=(TN[S.tab]||S.tab||'')+' · '+(o?'<b>'+o.name.replace(/[<>&]/g,'')+'</b> selected · '+tool:'nothing selected');if(h!==last){last=h;cx.innerHTML=h;}};
+   const upd=()=>{if(document.hidden)return;const o=objById(S.sel),tool=S.gizmo?{translate:'Move',rotate:'Rotate',scale:'Scale'}[S.gizmo]:'Orbit';solo.hidden=!inspection.active;solo.style.display=inspection.active?'':'none';const scope=(inspection.object?' · solo '+inspection.object.name.replace(/[<>&]/g,''):'')+(inspection.part?' · part '+(inspection.part.node.name||'inspection').replace(/[<>&]/g,''):'');const h=(TN[S.tab]||S.tab||'')+' · '+(o?'<b>'+o.name.replace(/[<>&]/g,'')+'</b> selected · '+tool:'nothing selected')+scope;if(h!==last){last=h;cx.innerHTML=h;}};
    upd();setInterval(upd,400);}
   $('#eImport').addEventListener('click',()=>$('#file').click());{const eb=$('#eBrowse');if(eb)eb.addEventListener('click',browseModels);}$('#eDraw').addEventListener('click',()=>{try{SGS.open();}catch(e){setTab('draw');}});
   $('#eShape').addEventListener('click',()=>{const o=addPrimitive('Cube');selectObj(o.id);bump();});
@@ -3254,7 +3271,7 @@ function buildHud(){
   stage.addEventListener('drop',e=>{e.preventDefault();stage.classList.remove('drag');importFiles(e.dataTransfer.files);});
   addEventListener('dragover',e=>e.preventDefault());addEventListener('drop',e=>e.preventDefault());
   addEventListener('paste',e=>{const f=[...(e.clipboardData?.files||[])];if(f.length)importFiles(f);});
-  addEventListener('keydown',e=>{if(e.target.matches('input,textarea,select'))return;{const v={1:'0,0,1',3:'1,0,0',7:'0,1,0.0001',5:'flat'}[e.key];if(v&&!e.metaKey&&!e.ctrlKey&&!e.altKey&&!document.body.dataset.walk&&!document.querySelector('.renderview')){const q=v==='flat'?document.getElementById('flatView'):document.querySelector('[data-angle="'+v+'"]');q&&q.click();return;}}if(e.key==='f'&&!e.metaKey&&!e.ctrlKey){if(S.sel!=null&&objById(S.sel))frameObj(objById(S.sel));else frameAll();}if(e.key===' '){e.preventDefault();S.hold=true;}if(e.key==='Delete'||e.key==='Backspace'){if(window.__edit&&window.__edit.active){window.__edit.op(window.__edit.state.mode==='face'?'delete':'erase');return;}if(S.sel!=null)removeObj(S.sel);}});
+  addEventListener('keydown',e=>{if(e.target.matches('input,textarea,select'))return;if(e.shiftKey&&e.key.toLowerCase()==='f'&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&!S.walk){e.preventDefault();sceneTools().isolate(objById(S.sel));return;}{const v={1:'0,0,1',3:'1,0,0',7:'0,1,0.0001',5:'flat'}[e.key];if(v&&!e.metaKey&&!e.ctrlKey&&!e.altKey&&!document.body.dataset.walk&&!document.querySelector('.renderview')){const q=v==='flat'?document.getElementById('flatView'):document.querySelector('[data-angle="'+v+'"]');q&&q.click();return;}}if(e.key==='f'&&!e.metaKey&&!e.ctrlKey){if(S.sel!=null&&objById(S.sel))frameObj(objById(S.sel));else frameAll();}if(e.key===' '){e.preventDefault();S.hold=true;}if(e.key==='Delete'||e.key==='Backspace'){if(window.__edit&&window.__edit.active){window.__edit.op(window.__edit.state.mode==='face'?'delete':'erase');return;}if(S.sel!=null)removeObj(S.sel);}});
   addEventListener('keyup',e=>{if(e.key===' ')S.hold=false;});
   mqDesk.addEventListener('change',()=>{needResize=true;});
   addEventListener('resize',()=>{needResize=true;sheet.setIdx(sheet.idx,false);});
@@ -3262,7 +3279,7 @@ function buildHud(){
 
 /* ---------- boot ---------- */
 PR=window.__pose=createPoseRig({THREE,overlay,camera,canvas,controls,tc,S,objById,bump,toast,markDirty});PR.onChange=()=>{try{refreshInspector();}catch(e){}};
-window.__sheet=sheet;studioDefaults();buildTabs();initPen({canvas,toast});const SCU=window.__scu=createSculpt({begin:o=>MX.begin(o),commit:o=>MX.commit(o),THREE,camera,canvas,S,objById,bump,toast,onChange:()=>{try{const so=objById(S.sel);if(so&&so.root&&so.root.isMesh){so.meta=so.meta||{};so.meta.customGeo=true;}markDirty();uPush();}catch(e){}}});const BOOL=window.__bool=createBoolean({THREE,S,objById,registerObject,selectObj,addPrimitive,toast,bump,uPush,renderObjList:()=>{try{renderObjList&&renderObjList();}catch(e){}},markDirty:()=>{try{markDirty();}catch(e){}}});window.__gp=createGamepad({THREE,camera,controls,S,toast,sheet,bump,canvas,getWalk:()=>walk,scene:{empty:()=>!S.objs.length,import:()=>$('#file').click(),draw:()=>{try{SGS.open();}catch(e){setTab('draw');}},demo:()=>{try{setTab('world');worldEd.starter();wsShow();}catch(e){toast('Open the World tab for the demo.');}},character:()=>addMyCharacter(),sel:()=>{let o=objById(S.sel);if(!o&&S.objs.length){selectObj(S.objs[S.objs.length-1].id);o=objById(S.sel);}return o;},shapes:Object.keys(PRIMS),add:k=>{const o=addPrimitive(k);selectObj(o.id);bump();},dup:()=>dupObj(objById(S.sel)),del:()=>{removeObj(S.sel);},sculpt:()=>{if(!SCU.on&&!S.objs.length){selectObj(addPrimitive('Clay').id);}SCU.toggle();},sculpting:()=>SCU.on,mat:()=>setTab('mat'),commit:()=>{try{markDirty();uPush();}catch(e){}}},undo:()=>{if(S.tab==='build'&&BLD)BLD.undo();else undo3();},cycle:d=>{if(SCU.on)SCU.cycleBrush(d);else if(S.tab==='build'&&BLD)BLD.cycleTool(d);else if(S.tab==='mat'){const n=[...document.querySelectorAll('#pane_mat .ms-nav button[data-k]')].filter(b=>b.dataset.k!=='_pv');const i=n.findIndex(b=>b.getAttribute('aria-selected')==='true');if(n.length)n[(i+d+n.length)%n.length].click();}else{const L=S.objs;if(L.length){let i=L.findIndex(o=>o.id===S.sel);i=(i+d+L.length)%L.length;selectObj(L[i].id);bump();toast(L[i].name,900);}}},vert:d=>{if(SCU.on){SCU.size(d);return true;}if(S.tab==='build'&&BLD){BLD.levelStep(d);return true;}return false;}});BLD=createBuild({THREE,addGroup,objById,S,dom:canvas,camera,controls,toast,bump,el,btn,sec,addModel:addPhModel,pane:paneEls.build,scene,stage:$('#stage'),changed:()=>markDirty(),save:()=>saveProject(),open:()=>{const f=$('#file'),prev=f.accept;const reset=()=>{f.accept=prev;f.removeEventListener('change',reset);f.removeEventListener('cancel',reset);};f.accept='.zip';f.addEventListener('change',reset);f.addEventListener('cancel',reset);f.click();},LGT,walkIn:pos=>{try{if(S.walk)walk.exit();walk.enter({pos,yaw:0,noJump:true});}catch(e){toast('Couldn’t start walking.');}},peek:()=>{if(!mqDesk.matches)sheet.setIdx(1);}});MS=createMatStudio({undo:()=>undo3(),redo:()=>redo3(),commit:()=>{try{markDirty();uPush();}catch(e){}},THREE,sigilUse:d=>{try{SIG.B.mat='custom';SIG.B.mp=recipeMP(d);if(d.col)SIG.B.col=d.col;toast('The Sigil brush now uses this material. Open Sigil and draw.',4000);}catch(e){console.error(e);}},RoomEnvironment,el,btn,sliderRow,chipRow,sec,toast,objById,S,bump,MAT,SURF,ngApply,ngClear,openGraph:openNodeGraph,setEnvHdr,dom:canvas,camera,controls,LGT,renderScene,fxOpen,openWorkshop:materialWorkshop,chooseSceneObject:()=>showPage(S.objs.length?'objects':'add'),gotoTab:k=>{if(k==='light')materialToLighting();else setTab(k);if(!mqDesk.matches&&sheet.idx<2)sheet.setIdx(2);},peek:()=>{if(!mqDesk.matches)sheet.setIdx(1);},openLook:()=>{const pp=document.getElementById('lookpop');window.__lookPop&&window.__lookPop.open('selected',document.getElementById('tab_mat'));},setEnvStrength:LGT.setEnvironment,pane:paneEls.mat});placeTabs();mqDesk.addEventListener('change',placeTabs);buildQuick();buildHud();buildScenePane();MODELS=KIT.modelsPane(paneEls.models);MKP=buildModelKit();buildScanPane();GARM=createGarments({THREE,S,registerObject,objById,removeObj,selectObj,bump,el,sec,btn,sliderRow,chipRow,toast,markDirty,pane:paneEls.garm});DOC.setGarmHooks({snap:o=>GARM.isGarmObject(o)?GARM.snap():null,apply:(o,d)=>GARM.applySnap(d)});
+window.__sheet=sheet;studioDefaults();buildTabs();initPen({canvas,toast});const SCU=window.__scu=createSculpt({begin:o=>MX.begin(o),commit:o=>MX.commit(o),THREE,camera,canvas,S,objById,bump,toast,inInspectionView:(o,n)=>inspection.nodeVisible(o,n),onChange:()=>{try{const so=objById(S.sel);if(so&&so.root&&so.root.isMesh){so.meta=so.meta||{};so.meta.customGeo=true;}markDirty();uPush();}catch(e){}}});const BOOL=window.__bool=createBoolean({THREE,S,objById,registerObject,selectObj,addPrimitive,toast,bump,uPush,renderObjList:()=>{try{renderObjList&&renderObjList();}catch(e){}},markDirty:()=>{try{markDirty();}catch(e){}}});window.__gp=createGamepad({THREE,camera,controls,S,toast,sheet,bump,canvas,getWalk:()=>walk,scene:{empty:()=>!S.objs.length,import:()=>$('#file').click(),draw:()=>{try{SGS.open();}catch(e){setTab('draw');}},demo:()=>{try{setTab('world');worldEd.starter();wsShow();}catch(e){toast('Open the World tab for the demo.');}},character:()=>addMyCharacter(),sel:()=>{let o=objById(S.sel);if(!o&&S.objs.length){selectObj(S.objs[S.objs.length-1].id);o=objById(S.sel);}return o;},shapes:Object.keys(PRIMS),add:k=>{const o=addPrimitive(k);selectObj(o.id);bump();},dup:()=>dupObj(objById(S.sel)),del:()=>{removeObj(S.sel);},sculpt:()=>{if(!SCU.on&&!S.objs.length){selectObj(addPrimitive('Clay').id);}SCU.toggle();},sculpting:()=>SCU.on,mat:()=>setTab('mat'),commit:()=>{try{markDirty();uPush();}catch(e){}}},undo:()=>{if(S.tab==='build'&&BLD)BLD.undo();else undo3();},cycle:d=>{if(SCU.on)SCU.cycleBrush(d);else if(S.tab==='build'&&BLD)BLD.cycleTool(d);else if(S.tab==='mat'){const n=[...document.querySelectorAll('#pane_mat .ms-nav button[data-k]')].filter(b=>b.dataset.k!=='_pv');const i=n.findIndex(b=>b.getAttribute('aria-selected')==='true');if(n.length)n[(i+d+n.length)%n.length].click();}else{const L=S.objs;if(L.length){let i=L.findIndex(o=>o.id===S.sel);i=(i+d+L.length)%L.length;selectObj(L[i].id);bump();toast(L[i].name,900);}}},vert:d=>{if(SCU.on){SCU.size(d);return true;}if(S.tab==='build'&&BLD){BLD.levelStep(d);return true;}return false;}});BLD=createBuild({THREE,addGroup,objById,S,dom:canvas,camera,controls,toast,bump,el,btn,sec,addModel:addPhModel,pane:paneEls.build,scene,stage:$('#stage'),changed:()=>markDirty(),save:()=>saveProject(),open:()=>{const f=$('#file'),prev=f.accept;const reset=()=>{f.accept=prev;f.removeEventListener('change',reset);f.removeEventListener('cancel',reset);};f.accept='.zip';f.addEventListener('change',reset);f.addEventListener('cancel',reset);f.click();},LGT,walkIn:pos=>{try{if(S.walk)walk.exit();walk.enter({pos,yaw:0,noJump:true});}catch(e){toast('Couldn’t start walking.');}},peek:()=>{if(!mqDesk.matches)sheet.setIdx(1);}});MS=createMatStudio({undo:()=>undo3(),redo:()=>redo3(),commit:()=>{try{markDirty();uPush();}catch(e){}},THREE,sigilUse:d=>{try{SIG.B.mat='custom';SIG.B.mp=recipeMP(d);if(d.col)SIG.B.col=d.col;toast('The Sigil brush now uses this material. Open Sigil and draw.',4000);}catch(e){console.error(e);}},RoomEnvironment,el,btn,sliderRow,chipRow,sec,toast,objById,S,bump,MAT,SURF,ngApply,ngClear,openGraph:openNodeGraph,setEnvHdr,dom:canvas,camera,controls,LGT,renderScene,fxOpen,inInspectionView:(o,n)=>inspection.nodeVisible(o,n),openWorkshop:materialWorkshop,chooseSceneObject:()=>showPage(S.objs.length?'objects':'add'),gotoTab:k=>{if(k==='light')materialToLighting();else setTab(k);if(!mqDesk.matches&&sheet.idx<2)sheet.setIdx(2);},peek:()=>{if(!mqDesk.matches)sheet.setIdx(1);},openLook:()=>{const pp=document.getElementById('lookpop');window.__lookPop&&window.__lookPop.open('selected',document.getElementById('tab_mat'));},setEnvStrength:LGT.setEnvironment,pane:paneEls.mat});placeTabs();mqDesk.addEventListener('change',placeTabs);buildQuick();buildHud();buildScenePane();MODELS=KIT.modelsPane(paneEls.models);MKP=buildModelKit();buildScanPane();GARM=createGarments({THREE,S,registerObject,objById,removeObj,selectObj,bump,el,sec,btn,sliderRow,chipRow,toast,markDirty,pane:paneEls.garm});DOC.setGarmHooks({snap:o=>GARM.isGarmObject(o)?GARM.snap():null,apply:(o,d)=>GARM.applySnap(d)});
 {const ss=sec(paneEls.surf,'Surface looks');surfBox=el('div');ss.appendChild(surfBox);}
 buildLookPane();
 buildExportPane();
@@ -3591,7 +3608,7 @@ function colliderFor(o){
 }
 let colSeq=0;
 const walk=createWalk({THREE,camera,controls,canvas,S,holderBox,sheet,onShot:shot=>{try{window.__render.open({shot});}catch(e){toast('Could not start the render.');}},bump,leaveRest,scene,colliderFor,debugLines:t=>debugLines(THREE,t),faceOffset:PLAYERFACE(),onTick:p=>goalCheck(p),tcDetach:()=>tc.detach(),onExit:()=>{if(PLAYER.hidden){PLAYER.hidden.holder.visible=true;PLAYER.hidden=null;bump();}}});
-const enterWalk=walk.enter;walk.enter=opts=>{clearDetail(true);return enterWalk(opts);};
+const enterWalk=walk.enter;walk.enter=opts=>{clearDetail(true);if(inspection.clear()){sceneTools().refresh();refreshInspector();renderObjList();}return enterWalk(opts);};
 /* World: you are the character. The human model is the default player; it runs, jumps and collides with what you place. */
 const PLAYER={goalHit:false};
 function PLAYERFACE(){return 0;}
@@ -4001,7 +4018,7 @@ function shortcutSheet(){
   const ex=document.getElementById('n0keys');if(ex){ex.remove();return;}
   const sh=document.createElement('div');sh.id='n0keys';sh.style.cssText='position:fixed;inset:0;z-index:92;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.5)';
   const box=document.createElement('div');box.className='glass';box.style.cssText='width:min(440px,calc(100vw - 24px));max-height:86dvh;overflow:auto;padding:16px;border-radius:18px;background:rgba(18,18,20,.88);backdrop-filter:blur(22px);color:#f2efe9;font:14px/1.5 system-ui,sans-serif';
-  const rows=[['W · E · R','Move · rotate · scale handles'],['Q','Orbit only'],['/','Find any tool'],['F','Frame the selection (or everything)'],['Detail (View controls)','Tap a surface to orbit close up; Back view or Esc restores the prior camera'],['1 · 3 · 7 · 5','Front · right · top · flat view'],['Tab','Edit points, edges and faces'],['Ctrl/Cmd + D','Duplicate'],['Delete','Delete'],['Ctrl/Cmd + Z / Shift','Undo / redo'],['Esc','Deselect'],['G','Grid on or off'],['Space (hold)','Compare with the original picture'],['Click a number','Type an exact value'],['Walk mode','WASD move · Space jump · E use or drive · F or click shoot · Esc back']];
+  const rows=[['W · E · R','Move · rotate · scale handles'],['Q','Orbit only'],['/','Find any tool'],['F','Frame the selection (or everything)'],['Shift + F','Inspect only the selected object; press again to end'],['Detail (View controls)','Tap a surface to orbit close up; Back view or Esc restores the prior camera'],['1 · 3 · 7 · 5','Front · right · top · flat view'],['Tab','Edit points, edges and faces'],['Ctrl/Cmd + D','Duplicate'],['Delete','Delete'],['Ctrl/Cmd + Z / Shift','Undo / redo'],['Esc','Deselect'],['G','Grid on or off'],['Space (hold)','Compare with the original picture'],['Click a number','Type an exact value'],['Walk mode','WASD move · Space jump · E use or drive · F or click shoot · Esc back']];
   const h=document.createElement('div');h.textContent='Shortcuts';h.style.cssText='font-weight:700;font-size:16px;margin-bottom:8px';box.appendChild(h);
   rows.forEach(([a,b])=>{const r=document.createElement('div');r.style.cssText='display:flex;gap:12px;padding:4px 0;border-bottom:1px solid rgba(255,255,255,.08)';const x=document.createElement('b');x.textContent=a;x.style.cssText='flex:0 0 150px';const y=document.createElement('span');y.textContent=b;r.append(x,y);box.appendChild(r);});
   const c=document.createElement('button');c.type='button';c.textContent='Close';c.style.cssText='margin-top:12px;min-height:44px;padding:8px 18px;border-radius:12px;border:1px solid rgba(255,255,255,.3);background:rgba(255,255,255,.08);color:inherit;font:inherit';c.addEventListener('click',()=>sh.remove());box.appendChild(c);
@@ -4354,7 +4371,7 @@ async function openInEffects(){
     await handoffPut(blob,{from:'3d'});location.href='effects.html#from=3d';}catch(e){S.exporting=false;toast('Couldn’t hand the picture over');}
 }
 /* Edit mode: tap faces of the selected object, then extrude, inset, bevel (editmode.js, maths in polyedit.js) */
-{window.__edit=createEditMode({tc,begin:o=>MX.begin(o),commit:o=>MX.commit(o),THREE,S,scene,camera,canvas,controls,toast,objById,markDirty,selectObj,host:document.getElementById('stage')||document.body});window.__setTool=t=>setTool(t);window.__frameEdit=o=>{try{frameObj(o);const d=camera.position.clone().sub(controls.target);camera.position.copy(controls.target).addScaledVector(d,1.5);controls.target.y-=d.length()*.12;controls.update();}catch(e){}};
+{window.__edit=createEditMode({tc,begin:o=>MX.begin(o),commit:o=>MX.commit(o),THREE,S,scene,camera,canvas,controls,toast,objById,markDirty,selectObj,host:document.getElementById('stage')||document.body,inInspectionView:(o,n)=>inspection.nodeVisible(o,n)});window.__setTool=t=>setTool(t);window.__frameEdit=o=>{try{frameObj(o);const d=camera.position.clone().sub(controls.target);camera.position.copy(controls.target).addScaledVector(d,1.5);controls.target.y-=d.length()*.12;controls.update();}catch(e){}};
   addEventListener('keydown',e=>{if(e.key!=='Tab'||e.metaKey||e.ctrlKey||e.altKey||(e.target.matches&&e.target.matches('input,textarea,select,[contenteditable]')))return;if(S.tab==='draw'||document.body.dataset.rendering)return;if(!objById(S.sel)&&!window.__edit.active)return;e.preventDefault();window.__edit.toggle();paintBar();});}
 /* Render: the Rust path tracer in a worker, in a full-screen viewer (see render3d.js) */
 {const RND=createRender({THREE,scene,camera,controls,S,canvas,toast,handoffPut,renderer,viewFill});const rb=document.getElementById('render-btn');if(rb)rb.addEventListener('click',()=>{if(!renderer){toast('Render needs WebGL 2, which this browser cannot start. '+NOGL_OMITS,9000);return;}RND.open();});
@@ -4389,7 +4406,7 @@ setTimeout(async()=>{const m=location.hash.match(/^#from=(\w+)/);if(!m)return;
   if(rec.meta&&rec.meta.world){const L=document.getElementById('launch');if(L)L.hidden=true;await importFiles([new File([rec.blob],rec.meta.name||'world.n0world')]);return;}   // from the world file viewer (n0world.html)
   if(rec.meta&&rec.meta.form&&FORM){try{const j=JSON.parse(await rec.blob.text());await importFormFile(null,j,'local');}catch(e){toast('Couldn’t open the generator: '+(e.message||e),5000);}return;}
   await photoToRelief(new File([rec.blob],'from-'+m[1]+'.png',{type:rec.blob.type||'image/png'}));toast('Opened from '+m[1]);},1400);
-window.__studio={drawShape,openDraw,canvas,tc,holderBox,rust:RUST,initRust:initRustCore,roundTrip:async()=>{const {files}=await projectFiles();const z=zipStore(files);await loadProject(z instanceof Blob?new Uint8Array(await z.arrayBuffer()):z);},get GARM(){return GARM;},applyLabPath,labPull,studioMeshOf,sendToStudio,get MS(){return MS;},LIGHTO,GROUNDO,loadPlace,MECH:()=>MECH,CAR:()=>CAR,COLC,FORM:()=>FORM,importFormFile,NW:()=>NW,worldImportSheet,exportWorldFile,validateWorld,addGroup,frame,get maskRT(){return maskRT;},renderSelMask,SKY,pickSky,followPlayer,DOC,LGT,MAT,openMatLab:c=>openMatLab({THREE,RoomEnvironment,el,btn,sliderRow,chipRow,toast,MAT,...c}),undo3,redo3,uPush,UH,apprOf,apprPut,apprWatch,autoPlace,SURF,addPhoto,sampleCanvas,S,N0,selectObj,addLook,removeLook,openInEffects,worldEd,api,walk,aiConnect,zipStore,zipRead,projectFiles,loadProject,saveProject,AUTO,autoStep,fxRandomise,fxEnsure,fxClear,FX3,SG,addViz,AU,buildViz,vizUpdate,enterRest,leaveRest,restTick,setFx,autoDepth,buildDepth,restD,MATTERS,CUT,autoCut,refineMask,applyAlpha,THREE,scene,camera,controls,renderer,importFiles,addPrimitive,sheet,SC,carve,surfaceNets,buildScan,makeRelief,pseudoDepth,photoToRelief,objById,removeObj,bump,setTab,rebuildRelief,applyView,frameAll,exportImage,get rt(){return rt;}};
+window.__studio={drawShape,openDraw,canvas,tc,holderBox,inspection,rust:RUST,initRust:initRustCore,roundTrip:async()=>{const {files}=await projectFiles();const z=zipStore(files);await loadProject(z instanceof Blob?new Uint8Array(await z.arrayBuffer()):z);},get GARM(){return GARM;},applyLabPath,labPull,studioMeshOf,sendToStudio,get MS(){return MS;},LIGHTO,GROUNDO,loadPlace,MECH:()=>MECH,CAR:()=>CAR,COLC,FORM:()=>FORM,importFormFile,NW:()=>NW,worldImportSheet,exportWorldFile,validateWorld,addGroup,frame,get maskRT(){return maskRT;},renderSelMask,SKY,pickSky,followPlayer,DOC,LGT,MAT,openMatLab:c=>openMatLab({THREE,RoomEnvironment,el,btn,sliderRow,chipRow,toast,MAT,...c}),undo3,redo3,uPush,UH,apprOf,apprPut,apprWatch,autoPlace,SURF,addPhoto,sampleCanvas,S,N0,selectObj,addLook,removeLook,openInEffects,worldEd,api,walk,aiConnect,zipStore,zipRead,projectFiles,loadProject,saveProject,AUTO,autoStep,fxRandomise,fxEnsure,fxClear,FX3,SG,addViz,AU,buildViz,vizUpdate,enterRest,leaveRest,restTick,setFx,autoDepth,buildDepth,restD,MATTERS,CUT,autoCut,refineMask,applyAlpha,THREE,scene,camera,controls,renderer,importFiles,addPrimitive,sheet,SC,carve,surfaceNets,buildScan,makeRelief,pseudoDepth,photoToRelief,objById,removeObj,bump,setTab,rebuildRelief,applyView,frameAll,exportImage,get rt(){return rt;}};
 
 /* ---------- button icons ----------
    One stroke icon set (24px grid, 1.7 stroke, round caps, currentColor) for the text buttons and chips on this page, matched by label.
