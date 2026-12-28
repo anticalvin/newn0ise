@@ -11,6 +11,7 @@ import { PHOTO_MODES } from '../src/model/photo.js';
 import { inspectionReport } from '../src/model/inspection.js';
 import { writeTiledPhoto } from './model-tile-png.mjs';
 import { modelDiff, renderModelComparison } from './model-diff.mjs';
+import { SHOTS_SCHEMA, SHOT_LIMITS, readShotPlan, runShotAudit } from './model-shots.mjs';
 
 const HELP = `n0 model: build detailed 3D models from a short script. Y is up, sizes in metres unless units() says otherwise.
 
@@ -48,6 +49,8 @@ const HELP = `n0 model: build detailed 3D models from a short script. Y is up, s
     inspect chair.pipe --json                exact bounds, topology, per-material area, sliver targets, texture density
     inspect chair.pipe --out details --only leg --view hero,back --size 960x720
                                               individual part contact sheets + report.json; --offset and --limit (default 12)
+    shots chair.pipe shots.json --out audit  named camera/channel audit in metre-space; native PNGs, contact pages
+                                              and a locked replay manifest. New output directory only; --json reports coverage.
     measure chair.pipe [part] [part]         sizes; with two parts, the gap or overlap between them
     diff old.pipe new.pipe                   actual per-part positions/indices/material changes
     diff old.pipe new.pipe --details --json  structured exact and canonical geometry/material audit
@@ -136,7 +139,7 @@ joint("body", "feet")
 joint("body", "label")
 `;
 
-export const COMMANDS = ['help', 'new', 'build', 'view', 'review', 'watch', 'fn', 'looks', 'patterns', 'examples', 'show', 'guide', 'tools', 'measure', 'diff', 'inspect'];
+export const COMMANDS = ['help', 'new', 'build', 'view', 'review', 'watch', 'fn', 'looks', 'patterns', 'examples', 'show', 'guide', 'tools', 'measure', 'diff', 'inspect', 'shots'];
 class Stop extends Error {}
 const stop = m => { throw new Stop(m); };
 
@@ -179,7 +182,7 @@ export async function modelMain(argv) {
     }
     if (cmd === 'examples') { const L = [...EXAMPLES.map(e => ({ ...e, kind: 'example' })), ...REGISTRY].filter(e => !pos[0] || (e.id + ' ' + e.about).toLowerCase().includes(pos[0].toLowerCase())); say(L.map(e => ({ id: e.id, kind: e.kind, about: e.about })), L.map(e => `${e.id.padEnd(22)}${e.about}`).join('\n')); return 0; }
     if (cmd === 'show') { console.log(read(pos[0])); return 0; }
-    if (cmd === 'tools') { const t = { commands: COMMANDS, photoModes: PHOTO_MODES, tiledPhoto: { command: 'view', flag: '--tiled', largestAxis: 8192, maxCoreSamples: 72_000_000, maxRegionSamples: 1_800_000, unsupported: ['depth', 'wire', 'labels', 'multi-view'] }, operations: functions(), looks: Object.keys(LOOKS), patterns: PATTERNS, views: VIEWS, examples: [...EXAMPLES, ...REGISTRY].map(e => e.id) }; console.log(opt.json ? JSON.stringify(t) : `${t.operations.length} operations, ${t.looks.length} looks, ${Object.keys(PATTERNS).length} patterns, ${t.examples.length} examples. Add --json for all of it.`); return 0; }
+    if (cmd === 'tools') { const t = { commands: COMMANDS, photoModes: PHOTO_MODES, namedShots: { command: 'shots', schema: SHOTS_SCHEMA, limits: SHOT_LIMITS, replayManifest: 'locked-shots.json' }, tiledPhoto: { command: 'view', flag: '--tiled', largestAxis: 8192, maxCoreSamples: 72_000_000, maxRegionSamples: 1_800_000, unsupported: ['depth', 'wire', 'labels', 'multi-view'] }, operations: functions(), looks: Object.keys(LOOKS), patterns: PATTERNS, views: VIEWS, examples: [...EXAMPLES, ...REGISTRY].map(e => e.id) }; console.log(opt.json ? JSON.stringify(t) : `${t.operations.length} operations, ${t.looks.length} looks, ${Object.keys(PATTERNS).length} patterns, ${t.examples.length} examples. Add --json for all of it.`); return 0; }
     if (cmd === 'new') { const f = pos[0] || 'model.pipe'; if (fs.existsSync(f) && !opt.force) stop(`${f} already exists. Pick another name, or add --force to replace it.`); const s = one('from') ? read(one('from')) : STARTER.replace('{NAME}', path.basename(f).replace(/\.\w+$/, '')); fs.writeFileSync(f, s); console.log(`wrote ${f}\nnext: n0 model view ${f} --out look.png`); return 0; }
     if (cmd === 'build') return buildOnce(pos[0]);
     if (cmd === 'view') { const m = model(read(pos[0]), { lint: false }); if (!m.ok) return fail(m); const out = one('out') || (pos[0] === '-' || !fs.existsSync(pos[0]) ? 'model' : pos[0].replace(/\.\w+$/, '')) + '.png'; let p;
@@ -191,6 +194,14 @@ export async function modelMain(argv) {
       } else p = shoot(m._result, out);
       say({ ok: true, file: out, width: p.width, height: p.height, views: p.views, cameraFrames: p.cameraFrames, renderedParts: p.renderedParts, ...(p.tiled ? { tiled: p.tiled } : {}), ...(p.depthRanges ? { depthRanges: p.depthRanges, depthUnit: m.unit } : {}), parts: m.meshes.map(x => x.name) }, `wrote ${out} (${p.width}×${p.height}; ${p.views.join(', ')})\n${summary(m)}: ${m.meshes.slice(0, 24).map(x => x.name).join(', ')}${m.meshes.length > 24 ? '…' : ''}`); return 0; }
     if (cmd === 'review') { const m = model(read(pos[0]), { render: false, svg: false }); if (!m.ok) return fail(m); const v = review(m._result); say(v, `${v.score}/100  ${v.stats.parts} parts, ${v.stats.materials} materials, ${v.stats.triangles} triangles, ${v.stats.size_m.join(' × ')} m\n${v.notes.map(n => `- ${n.message}\n    try: ${n.try}`).join('\n') || 'No quick fixes left. That is not a verdict on the design: look closer with view --focus <part> --zoom 2'}`); return 0; }
+    if (cmd === 'shots') {
+      if(pos.length!==2 || !one('out') || opt.out.length!==1)stop('Use: n0 model shots model.pipe shots.json --out NEW_FOLDER [--json]');
+      const unexpected=Object.keys(opt).find(k=>!['out','json'].includes(k));if(unexpected)stop('shots takes camera and channel options from the manifest, not --'+unexpected+'.');
+      const plan=readShotPlan(pos[1]),src=read(pos[0]),m=model(src,{render:false,svg:false,lint:false});if(!m.ok)return fail(m);
+      const report=runShotAudit(m._result,plan,one('out'),src);
+      say(report,`wrote ${report.totalImages} native images and ${report.contactPages.length} contact pages to ${one('out')}\nReplay: locked-shots.json • Details: report.json\n${report.shots.map(x=>x.id+': '+x.channels.map(c=>c.mode+' '+c.visiblePixels+' px covered').join(', ')).join('\n')}`);
+      return 0;
+    }
     if (cmd === 'inspect') {
       const m = model(read(pos[0]), { render: false, svg: false, lint: false }); if (!m.ok) return fail(m);
       const only = pos[1] ? [pos[1]] : many('only'), hide = many('hide'), report = inspectionReport(m._result, { only, hide, textureSize: num('textures') ?? 512 });

@@ -82,7 +82,9 @@ Object.assign(LOOKS, {
 export const lookNames = () => Object.keys(LOOKS);
 export const findLook = n => LOOKS[String(n).toLowerCase().replace(/[_-]+/g, ' ').trim()] || null;
 export const hasPattern = m => !!(m && m.pattern && DEFS[m.pattern.kind]);
-export const isRich = m => !!(m && (m.pattern || m.coat || m.glass || m.sheen || m.iridescence));
+// Non-patterned directional materials still need a local tangent projection, not a baked uniform map.
+export const projectionPattern = m => hasPattern(m) ? m.pattern : m?.anisotropy > 0 ? {scale:1,grain:m.anisotropyGrain} : null;
+export const isRich = m => !!(m && (m.pattern || m.coat || m.glass || m.sheen || m.iridescence || m.anisotropy));
 
 // Optional wear masks layer a second physical surface over a base colour or pattern.
 // All masks are periodic (same projection/repeat as the base), seeded, and monotonic in amount.

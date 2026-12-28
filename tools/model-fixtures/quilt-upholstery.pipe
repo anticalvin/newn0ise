@@ -1,0 +1,5 @@
+# Neutral original stitched automotive interior padding / removable seat insert.
+# Continuous diamond relief geometry, not a tile texture or separate pillows.
+backing = rbox(.665,.025,.525,.010,segs=10) | ground() | mat("dark charcoal backing","#322b28",look="leather",roughness=.72)
+padded_insert = quilt_panel(.63,.49,.034,cols=4,rows=3,res=36,pattern="diamond",base=.007,channel=.08,rounding=.10,gather=.11,seed=17,fullness=.98) | ground() | move(0,.025,0) | mat("caramel hide","#a36c43",look="leather",color2="#936443",scale=.10,bump=.00006,roughness=.51,sheen=.15)
+layered("backing",["padded_insert"],tol=.01)

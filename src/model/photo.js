@@ -3,8 +3,9 @@
 //   photo(result, {view, az, el, fov, zoom, focus, only, hide, target, span, orthographic, section, mode, labels, width, height, floor, aa})
 //   span is the vertical field in scene units at target; orthographic makes it a constant scale.
 //   photoSheet(result, [views], opts) -> {png, width, height, views}
-import { cornerNormals, UNIT_M } from './export.js';
-import { hasPattern, sample, sampleWeathered, faceAxis, longAxis, uvAt, projectedUV } from './surfaces.js';
+import { cornerNormals, renderGeometry, UNIT_M } from './export.js';
+import { makeSurfaceTangents, anisotropicGGX, rotatedFrame } from './anisotropy.js';
+import { hasPattern, projectionPattern, sample, sampleWeathered, faceAxis, longAxis, uvAt, projectedUV } from './surfaces.js';
 import { encodePNG } from './png.js';
 import { textStrokes } from './solids.js';
 import { bbox, triNormal } from './geom.js';
@@ -103,7 +104,28 @@ function renderPhoto(result, o, region, cache) {
         for (let t = 0; t < nt; t++) if (result.materials[local.mat[t]]?.pattern?.weather?.atlas) axes[t] = faceAxis(triNormal(local,t));
         atlas = { mesh: local, axes, long: longAxis(b.size), center: b.center.map(v => v * scaleM), frames: new Map() };
       }
-      T.push({ p, pi, CN, off: T.length ? T.at(-1).off + T.at(-1).nt : 0, nt, long: longAxis(bbox(p.mesh).size), inst: 0, screenBounds: region ? projected(p) : null, ...(atlas ? { atlas } : {}) });
+      // Directional finish uses the exact local render-geometry tangent seam
+      // split as the browser and GLB. Preserve raster corner order on mirrors.
+      let directional=null;
+      if (local.mat.some(i=>result.materials[i]?.anisotropy>0) && !['clay','parts','depth','wire'].includes(mode)) {
+        const g=renderGeometry(local,38,{materials:result.materials,unit:result.unit}), tangent=makeSurfaceTangents(g,result.materials),
+          groups=new Map(g.groups.map(gr=>[gr.material,{ix:gr.indices,at:0}]));
+        directional={frames:new Float32Array(nt*12),uvs:new Float32Array(nt*6)};
+        const M=p.matrix;
+        for(let t=0;t<nt;t++) {
+          const mid=local.mat[t],gr=groups.get(mid),at=gr.at;gr.at+=3;
+          if(!result.materials[mid]?.anisotropy)continue;
+          for(let k=0;k<3;k++) {
+            const worldVertex=p.mesh.idx[t*3+k];
+            let localCorner=0;while(localCorner<2 && local.idx[t*3+localCorner]!==worldVertex)localCorner++;
+            const vi=gr.ix[at+localCorner]*4, v=Array.from(tangent.subarray(vi,vi+3));
+            const world=M?[M[0]*v[0]+M[4]*v[1]+M[8]*v[2],M[1]*v[0]+M[5]*v[1]+M[9]*v[2],M[2]*v[0]+M[6]*v[1]+M[10]*v[2]]:v;
+            directional.frames.set([...unit(world),tangent[vi+3]], t*12+k*4);
+            directional.uvs.set(g.uvs.subarray(vi/2,vi/2+2),t*6+k*2);
+          }
+        }
+      }
+      T.push({ p, pi, CN, off: T.length ? T.at(-1).off + T.at(-1).nt : 0, nt, long: longAxis(bbox(p.mesh).size), inst: 0, screenBounds: region ? projected(p) : null, ...(atlas ? { atlas } : {}), ...(directional ? { directional } : {}) });
     });
     if (cache) cache.T = T;
   }
@@ -174,13 +196,23 @@ function renderPhoto(result, o, region, cache) {
     const back = dot3(fn, vd) > 0; if (back && cut && !CHANNELS.has(mode)) return { cap: true, P, q }; if (back) n = n.map(v => -v); let mt = result.materials[m.mat[t]] || result.materials[0]; if (mode === 'clay') mt = { color: [0.74, 0.72, 0.69], metallic: 0, roughness: 0.75, emissive: [0, 0, 0], opacity: 1 }; if (mode === 'parts') mt = { color: pal(q.pi + 1), metallic: 0, roughness: 0.8, emissive: [0, 0, 0], opacity: 1 };
     if (mode === 'depth') { const d = depthMax > depthMin + 1e-12 ? 1 - (z - depthMin) / (depthMax - depthMin) : 1; return { rgb: [d, d, d], q, P, n }; }
     let col = mt.color, rough = mt.roughness, metal = mt.metallic, coat = mt.coat || 0, coatRoughness = mt.coatRoughness || 0.03;
+    // Opt-in directional materials use actual local corner UVs, including
+    // translated/rotated assemblies and even a textureless tangent projection.
+    let directedUV=null, directedT=null, directedHand=1, directedFrame=null;
+    if (mt.anisotropy>0 && q.directional) {
+      const uv=q.directional.uvs,o=t*6, d=q.directional.frames,j=t*12;
+      directedUV=[0,1].map(k=>c0*uv[o+k]+c1*uv[o+2+k]+c2*uv[o+4+k]);
+      directedT=[0,1,2].map(k=>c0*d[j+k]+c1*d[j+4+k]+c2*d[j+8+k]);
+      directedHand=d[j+3];
+      directedFrame=rotatedFrame(n,directedT,directedHand,0);
+    }
     if (mode === 'uv') {
       // Purple = no pattern/export UV on this surface. Otherwise alternate blue/gold
       // checker regions and use scene-projected UV scale, exactly as GLB does.
-      if (!hasPattern(mt)) return { rgb: [0.53, 0.32, 0.62], q, P, n };
-      const p = mt.pattern, ax = faceAxis(fn), lg = ['x', 'y', 'z'].includes(p.grain) ? 'xyz'.indexOf(p.grain) : q.long;
+      if (!projectionPattern(mt)) return { rgb: [0.53, 0.32, 0.62], q, P, n };
+      const p = projectionPattern(mt), ax = faceAxis(fn), lg = ['x', 'y', 'z'].includes(p.grain) ? 'xyz'.indexOf(p.grain) : q.long;
       const localized = p.weather?.atlas ? atlasAt(q,t,c0,c1,c2,p,z) : null;
-      const [u, v] = localized ? localized.uv : uvAt(P.map(c => c * scaleM), ax, lg).map(c => c / p.scale);
+      const [u, v] = directedUV || (localized ? localized.uv : uvAt(P.map(c => c * scaleM), ax, lg).map(c => c / p.scale));
       const foot = localized ? Math.max(...localized.feet) : pxW(z) * scaleM / p.scale, line = Math.min(fract(u), 1 - fract(u), fract(v), 1 - fract(v)) < Math.max(0.018, foot * 0.75);
       const checker = (Math.floor(u * 2) + Math.floor(v * 2)) & 1;
       const rgb = foot > 0.2 ? [0.63, 0.65, 0.64] : line ? [0.12, 0.16, 0.18] : checker ? [0.92, 0.75, 0.36] : [0.27, 0.65, 0.81];
@@ -199,19 +231,39 @@ function renderPhoto(result, o, region, cache) {
         n=unit(n.map((v,k)=>v-a.dirs[0][k]*hu-a.dirs[1][k]*hv));
       }
     } else if (hasPattern(mt) && mt.pattern.weather) {
-      const p = mt.pattern, ax = faceAxis(fn), lg = ['x', 'y', 'z'].includes(p.grain) ? 'xyz'.indexOf(p.grain) : q.long, at = uvAt(P.map(v => v * scaleM), ax, lg), u = at[0] / p.scale, v = at[1] / p.scale, foot = pxW(z) * scaleM / p.scale, fade = Math.max(0, 1 - foot * 9);
+      const p = mt.pattern, ax = faceAxis(fn), lg = ['x', 'y', 'z'].includes(p.grain) ? 'xyz'.indexOf(p.grain) : q.long, at = directedUV || uvAt(P.map(v => v * scaleM), ax, lg).map(v => v / p.scale), u = at[0], v = at[1], foot = pxW(z) * scaleM / p.scale, fade = Math.max(0, 1 - foot * 9);
       const read = (u, v) => sampleWeathered(mt, u, v), taps = foot < 0.006 ? [[0,0]] : [[-0.36, -0.12], [0.12, -0.36], [0.36, 0.12], [-0.12, 0.36], [0, 0], [-0.3, 0.3], [0.3, -0.3]], values = taps.map(d => read(u + d[0] * foot * 1.6, v + d[1] * foot * 1.6)), avg = f => values.reduce((s, a) => s + f(a), 0) / values.length;
       col = [0, 1, 2].map(k => avg(s => s.color[k])); rough = avg(s => s.roughness); metal = avg(s => s.metallic); coat *= avg(s => s.coatMask); coatRoughness = avg(s => s.coatRoughness);
-      if (!CHANNELS.has(mode) && (p.bump > 0 || p.weather.depth > 0) && fade > 0) { const e = Math.max(foot, 1 / 512), hu = (read(u + e, v).height - read(u - e, v).height) / (2 * e * p.scale) * fade, hv = (read(u, v + e).height - read(u, v - e).height) / (2 * e * p.scale) * fade, dU = [0, 1, 2].map(k => { const d = [0, 0, 0]; d[k] = 1; return uvAt(d, ax, lg); }); n = unit([0, 1, 2].map(k => n[k] - dU[k][0] * hu - dU[k][1] * hv)); }
+      if (!CHANNELS.has(mode) && (p.bump > 0 || p.weather.depth > 0) && fade > 0) { const e = Math.max(foot, 1 / 512), hu = (read(u + e, v).height - read(u - e, v).height) / (2 * e * p.scale) * fade, hv = (read(u, v + e).height - read(u, v - e).height) / (2 * e * p.scale) * fade, dU = [0, 1, 2].map(k => { const d = [0, 0, 0]; d[k] = 1; return uvAt(d, ax, lg); }); n = unit([0, 1, 2].map(k => n[k] - (directedFrame ? directedFrame.t[k] : dU[k][0]) * hu - (directedFrame ? directedFrame.b[k] : dU[k][1]) * hv)); }
     } else if (hasPattern(mt)) {
-      const p = mt.pattern, ax = faceAxis(fn), lg = ['x', 'y', 'z'].includes(p.grain) ? 'xyz'.indexOf(p.grain) : q.long, at = R => { const a = uvAt([R[0] * scaleM, R[1] * scaleM, R[2] * scaleM], ax, lg); return [a[0] / p.scale, a[1] / p.scale]; }, [u, v] = at(P), foot = pxW(z) * scaleM / p.scale, s = foot < 0.006 ? sample(p.kind, u, v) : [[-0.36, -0.12], [0.12, -0.36], [0.36, 0.12], [-0.12, 0.36], [0, 0], [-0.3, 0.3], [0.3, -0.3]].map(d => sample(p.kind, u + d[0] * foot * 1.6, v + d[1] * foot * 1.6)).reduce((a, b, i) => { for (const k in b) a[k] = (a[k] || 0) + b[k] / 7; return a; }, {}), fade = Math.max(0, 1 - foot * 9), c = p.color2 || mt.color;
+      const p = mt.pattern, ax = faceAxis(fn), lg = ['x', 'y', 'z'].includes(p.grain) ? 'xyz'.indexOf(p.grain) : q.long, at = R => { const a = uvAt([R[0] * scaleM, R[1] * scaleM, R[2] * scaleM], ax, lg); return [a[0] / p.scale, a[1] / p.scale]; }, [u, v] = directedUV || at(P), foot = pxW(z) * scaleM / p.scale, s = foot < 0.006 ? sample(p.kind, u, v) : [[-0.36, -0.12], [0.12, -0.36], [0.36, 0.12], [-0.12, 0.36], [0, 0], [-0.3, 0.3], [0.3, -0.3]].map(d => sample(p.kind, u + d[0] * foot * 1.6, v + d[1] * foot * 1.6)).reduce((a, b, i) => { for (const k in b) a[k] = (a[k] || 0) + b[k] / 7; return a; }, {}), fade = Math.max(0, 1 - foot * 9), c = p.color2 || mt.color;
       col = [0, 1, 2].map(k => (mt.color[k] + (c[k] - mt.color[k]) * cl(s.k)) * s.s); rough = Math.max(0.04, Math.min(1, rough + s.r)); if (s.m != null) metal *= s.m;
-      if (!CHANNELS.has(mode) && p.bump > 0 && fade > 0) { const e = Math.max(foot, 1 / 512), hu = (sample(p.kind, u + e, v).h - sample(p.kind, u - e, v).h) / (2 * e) * p.bump / p.scale * fade, hv = (sample(p.kind, u, v + e).h - sample(p.kind, u, v - e).h) / (2 * e) * p.bump / p.scale * fade, dU = [0, 1, 2].map(k => { const d = [0, 0, 0]; d[k] = 1; return uvAt(d, ax, lg); }); n = unit([0, 1, 2].map(k => n[k] - dU[k][0] * hu - dU[k][1] * hv)); }
+      if (!CHANNELS.has(mode) && p.bump > 0 && fade > 0) { const e = Math.max(foot, 1 / 512), hu = (sample(p.kind, u + e, v).h - sample(p.kind, u - e, v).h) / (2 * e) * p.bump / p.scale * fade, hv = (sample(p.kind, u, v + e).h - sample(p.kind, u, v - e).h) / (2 * e) * p.bump / p.scale * fade, dU = [0, 1, 2].map(k => { const d = [0, 0, 0]; d[k] = 1; return uvAt(d, ax, lg); }); n = unit([0, 1, 2].map(k => n[k] - (directedFrame ? directedFrame.t[k] : dU[k][0]) * hu - (directedFrame ? directedFrame.b[k] : dU[k][1]) * hv)); }
     }
     if (mode === 'albedo') return { rgb: col, q, P, n };
     if (mode === 'roughness' || mode === 'metallic') { const v = mode === 'roughness' ? rough : metal; return { rgb: [v, v, v], q, P, n }; }
     if (mode === 'normal') return { rgb: n.map(v => Math.pow(v * 0.5 + 0.5, 2.2)), q, P, n }; col = col.map(lin); const nv = Math.max(0.02, -dot3(n, vd)), R = [0, 1, 2].map(k => vd[k] + 2 * nv * n[k]), j = fract(Math.sin((x + ox) * 91.7 + (y + oy) * 37.3) * 9301.1), nl = Math.max(0, dot3(n, KEY)), sh = nl > 0 ? lit(P, n, 5, j) : 0, a = ao(x, y, z, P, n), F0 = [0, 1, 2].map(k => 0.04 + (col[k] - 0.04) * metal), fr5 = Math.pow(1 - nv, 5), Hh = unit([0, 1, 2].map(k => KEY[k] - vd[k])), nh = Math.max(0, dot3(n, Hh)), a2 = Math.max(0.0025, rough ** 4), Dg = a2 / (Math.PI * (nh * nh * (a2 - 1) + 1) ** 2), spec = Math.min(6, Dg / (4 * Math.max(0.15, nv * 0.5 + nl * 0.5)) * nl * sh), e = env(R, rough), ir = irradiance(n) * a, Fc = coat * (0.04 + 0.96 * fr5), ec = coat ? env(R, coatRoughness) : 0, sheen = (mt.sheen || 0) * Math.pow(1 - nv, 3) * 0.6;
-    return { q, P, n, nv, e, fr5, mt, col, rgb: [0, 1, 2].map(k => { const Fk = F0[k] + (Math.max(1 - rough, F0[k]) - F0[k]) * fr5; let v = col[k] * (1 - metal) * (ir + 0.85 * nl * sh) + Fk * e * (0.35 + 0.65 * a) + F0[k] * spec + col[k] * sheen; if (mt.iridescence) v += Fk * 0 + mt.iridescence * 0.18 * (0.5 + 0.5 * Math.cos(6.283 * (1.4 * (1 - nv) + k / 3))); v = v * (1 - Fc) + Fc * ec; return v + lin(Math.min(1, mt.emissive ? mt.emissive[k] : 0)) * 1.1; }) };
+    // The original isotropic pipeline is unchanged. For an authored axis,
+    // use anisotropic GGX + a directionally bent studio environment sample.
+    let sd=spec,ed=e;
+    if (directedT) {
+      const frame=rotatedFrame(n,directedT,directedHand,mt.anisotropyRotation||0);
+      if(frame) {
+        const D=anisotropicGGX(rough,mt.anisotropy,n,frame.t,frame.b,Hh);
+        sd=Math.min(6,D/(4*Math.max(.15,nv*.5+nl*.5))*nl*sh);
+        let bent=unit(cr(frame.b,vd)); bent=unit(cr(frame.b,bent));
+        if(dot3(bent,n)<0)bent=bent.map(v=>-v);
+        const blend=(1-mt.anisotropy*(1-rough))**4, nn=unit(n.map((v,k)=>v*blend+bent[k]*(1-blend))),
+          dnv=Math.max(.02,-dot3(nn,vd));
+        const rr=unit(vd.map((v,k)=>v+2*dnv*nn[k]));
+        // Extend the reflected highlight across the rougher tangent axis.
+        // This is a small analytic studio approximation, not a PMREM.
+        const spread=mt.anisotropy**2*(1-rough)*.22;
+        const side=sign=>unit(rr.map((v,k)=>v+sign*frame.t[k]*spread));
+        ed=.58*env(rr,rough)+.21*(env(side(-1),rough)+env(side(1),rough));
+      }
+    }
+    return { q, P, n, nv, e:ed, fr5, mt, col, rgb: [0, 1, 2].map(k => { const Fk = F0[k] + (Math.max(1 - rough, F0[k]) - F0[k]) * fr5; let v = col[k] * (1 - metal) * (ir + 0.85 * nl * sh) + Fk * ed * (0.35 + 0.65 * a) + F0[k] * sd + col[k] * sheen; if (mt.iridescence) v += Fk * 0 + mt.iridescence * 0.18 * (0.5 + 0.5 * Math.cos(6.283 * (1.4 * (1 - nv) + k / 3))); v = v * (1 - Fc) + Fc * ec; return v + lin(Math.min(1, mt.emissive ? mt.emissive[k] : 0)) * 1.1; }) };
   }
   const bgAt = y => { const t = (y + oy) / fh; return 0.86 - 0.14 * t; };
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
