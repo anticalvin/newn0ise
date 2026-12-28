@@ -1,0 +1,25 @@
+# Durban estuary / A. marina pencil-root study. Original interpretive model, not a site scan.
+units("m")
+bank_count = 24 # @param 12 36 1
+fn course(z) = 0.040*sin(215*z+12)+0.018*sin(495*z)
+fn bed(x,z) = 0.014+0.010*smoothstep(0.050,0.103,abs(x-course(z)))+0.0014*sin(900*x+280*z)+0.0009*cos(430*z-180*x)
+silt = material("silty bank","#534d3d",roughness=0.82,pattern="grain",color2="#655e49",scale=0.046,bump=0.00035)
+film = material("shallow runnel","#505042",roughness=0.30,coat=0.22,coat_rough=0.24)
+bark = material("grey brown root","#655f4b",roughness=0.84)
+mud_patch = terrain(bed,1.24,0.90,54,42,base=0.024) | mat(silt)
+fn level(x,z) = 0.0151
+fn meander(x,y,z) = [x+course(z),y,z]
+ebb_runnel = terrain(level,0.092,0.899,2,36,base=0.0012) | deform(meander) | mat(film)
+fn pencil(h,r,dx,dz) = loft_sections([[0,circle(r,8)],[h*0.36,circle(r*0.83,8),dx*0.19,dz*0.11],[h*0.78,circle(r*0.56,8),dx*0.62,dz*0.51],[h,circle(r*0.17,8),dx,dz]],samples=8,steps=1,smooth=false)
+fn rz(i) = -0.386+0.772*rand(i,91)
+fn rx(i,side) = course(rz(i))+side*(0.090+0.426*rand(i,54))
+fn sprout(i,side) = pencil(0.038+0.047*rand(i,17),0.0031+0.0029*rand(i,23),0.006*(rand(i,71)-0.5),0.008*(rand(i,45)-0.5)) | move(rx(i,side),bed(rx(i,side),rz(i))-0.0015,rz(i)) | mat(bark)
+fn west(i) = sprout(i,-1)
+fn east(i) = sprout(i+47,1)
+west_pencils = join(map(range(bank_count),west))
+east_pencils = join(map(range(bank_count),east))
+fn fold(x,y,z) = [x,y+0.0015*(1-abs(x)/0.012)+0.0005*sin(9900*z),z]
+fn settle(x,y,z) = [x,y+bed(x,z)+0.00035,z]
+_leaf = poly([[0,-0.034],[-0.008,-0.025],[-0.012,-0.010],[-0.011,0.007],[-0.007,0.020],[0,0.034],[0.007,0.022],[0.012,0.002],[0.011,-0.013],[0.006,-0.028]]) | extrude(0.0015) | deform(fold)
+olive_leaf = _leaf | rot(0,33,0) | move(-0.295,0,0.224) | deform(settle) | mat("olive blade","#62653e",roughness=0.69)
+silver_back = _leaf | rot(180,154,0) | move(-0.219,0.0010,0.213) | deform(settle) | mat("felted underside","#999c7e",roughness=0.91)

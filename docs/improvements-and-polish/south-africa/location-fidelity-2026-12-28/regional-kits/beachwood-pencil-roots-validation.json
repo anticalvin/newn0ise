@@ -1,0 +1,13 @@
+{
+  "id": "beachwood-pencil-roots-seated",
+  "summary": "6 parts, 8628 triangles, 5 findings",
+  "sha256": "1e437ea492d3877c6b2934a5e0b8c6b14177e88dc9e7b0f50eb9c14df8314b19",
+  "bytes": 363296,
+  "exact_reexport": true,
+  "findings": {
+    "INTERSECTING": 5
+  },
+  "errors": [],
+  "strict_exit": 2,
+  "render": true
+}
