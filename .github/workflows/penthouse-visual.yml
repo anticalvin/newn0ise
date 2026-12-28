@@ -5,6 +5,9 @@ on:
       - 'projects/templates/open-world/penthouse.js'
       - 'projects/templates/open-world/suite-*.js'
       - 'projects/templates/open-world/homeplan.js'
+      - 'projects/templates/open-world/daily.js'
+      - 'projects/templates/open-world/gym.js'
+      - 'projects/templates/open-world/sitting.js'
       - 'assets/world/penthouse/**'
       - 'tools/penthouse-*.mjs'
       - 'tools/cdp.mjs'
@@ -18,7 +21,7 @@ jobs:
       - uses: actions/setup-node@v4.4.0
         with: { node-version: 22 }
       - run: npm ci
-      - run: node --test tools/penthouse-geometry-test.mjs tools/penthouse-access-test.mjs tools/penthouse-pool-test.mjs tools/penthouse-roof-assets-test.mjs tools/homes-test.mjs
+      - run: node --test tools/penthouse-geometry-test.mjs tools/penthouse-access-test.mjs tools/penthouse-loft-test.mjs tools/penthouse-pool-test.mjs tools/penthouse-roof-assets-test.mjs tools/penthouse-pantry-test.mjs tools/homes-test.mjs
       - run: node tools/penthouse-visual-test.mjs
       - uses: actions/upload-artifact@v4.6.2
         if: always()

@@ -1,55 +1,71 @@
 {
   "stats": {
-    "count": 124,
-    "materials": 124,
-    "slots": 12,
+    "count": 192,
+    "materials": 192,
+    "slots": 20,
     "fallbacks": 0,
-    "oldProps": 24
+    "snacks": 17,
+    "oldProps": 21
   },
   "pool": {
-    "calls": 248,
-    "triangles": 1607284,
-    "programs": 23
+    "calls": 372,
+    "triangles": 2495694,
+    "programs": 28
   },
   "entry": {
-    "calls": 224,
-    "triangles": 1526796,
-    "programs": 23
+    "calls": 363,
+    "triangles": 2515556,
+    "programs": 28
   },
   "lounge": {
-    "calls": 223,
-    "triangles": 1282329,
-    "programs": 23
+    "calls": 308,
+    "triangles": 2128977,
+    "programs": 28
   },
   "garden": {
-    "calls": 141,
-    "triangles": 1106640,
-    "programs": 23
+    "calls": 226,
+    "triangles": 1966782,
+    "programs": 28
   },
   "bath": {
-    "calls": 130,
-    "triangles": 1043710,
-    "programs": 23
+    "calls": 200,
+    "triangles": 1691174,
+    "programs": 28
   },
   "art": {
-    "calls": 135,
-    "triangles": 1031139,
-    "programs": 23
+    "calls": 227,
+    "triangles": 1691195,
+    "programs": 28
+  },
+  "loft": {
+    "calls": 325,
+    "triangles": 2400734,
+    "programs": 28
+  },
+  "training": {
+    "calls": 209,
+    "triangles": 1594957,
+    "programs": 28
+  },
+  "pantry": {
+    "calls": 213,
+    "triangles": 1593238,
+    "programs": 28
   },
   "roof": {
-    "calls": 251,
-    "triangles": 1677090,
-    "programs": 23
+    "calls": 386,
+    "triangles": 2575980,
+    "programs": 28
   },
   "night": {
-    "calls": 248,
-    "triangles": 1607284,
-    "programs": 23
+    "calls": 372,
+    "triangles": 2495694,
+    "programs": 28
   },
   "water": {
-    "changed": 3278,
+    "changed": 3221,
     "pixels": 7400,
-    "meanChannelDelta": 1.2791441441441442,
+    "meanChannelDelta": 1.2397297297297298,
     "waterTransparent": true,
     "waterDepthWrite": false
   },

@@ -1,0 +1,18 @@
+# GAAN & GROEI • DRY DOCK — coast linen spa tray and folded towels
+# Original native static visual asset, interpretive botanical and decorative art.
+units("m")
+cloth=material("soft unbleached cotton","#eee5d5",pattern="weave",color2="#bcb0a0",scale=.015,bump=.00021,sheen=.19,roughness=.87)
+clothes2=material("soft coastal olive cotton","#808d79",pattern="weave",color2="#a2af96",scale=.018,bump=.00018,sheen=.18,roughness=.86)
+oak=material("natural white oak","#ac8560",pattern="wood",color2="#74523c",grain="x",scale=.12,bump=.0003,roughness=.74)
+tray_bottom=rbox(0.56,0.029,0.38,0.012,segs=3)|surface_normals("angle",crease=45)|mat(oak)|move(0,0.0145,0)
+tray_long_edge_0=rbox(0.565,0.053,0.027,0.006,segs=3)|surface_normals("angle",crease=45)|mat(oak)|move(0,0.039,-0.181)
+tray_long_edge_1=rbox(0.565,0.053,0.027,0.006,segs=3)|surface_normals("angle",crease=45)|mat(oak)|move(0,0.039,0.181)
+tray_short_edge_0=rbox(0.027,0.053,0.332,0.006,segs=3)|surface_normals("angle",crease=45)|mat(oak)|move(-0.265,0.039,0)
+tray_short_edge_1=rbox(0.027,0.053,0.332,0.006,segs=3)|surface_normals("angle",crease=45)|mat(oak)|move(0.265,0.039,0)
+soft_towel_0=soft_panel(0.465,0.293,0.061,nx=30,nz=24,rounding=.13,seam=.016,edge=.004,gather=.035,pleats=7,fullness=.75,seed=33,steps=450)|mat(cloth)|rot(0,2,0)|move(0,0.057,-0.008)
+soft_towel_1=soft_panel(0.447,0.275,0.061,nx=30,nz=24,rounding=.13,seam=.016,edge=.004,gather=.035,pleats=7,fullness=.75,seed=34,steps=450)|mat(clothes2)|rot(0,-2,0)|move(0,0.106,0)
+soft_towel_2=soft_panel(0.421,0.267,0.06,nx=30,nz=24,rounding=.13,seam=.016,edge=.004,gather=.035,pleats=7,fullness=.75,seed=35,steps=450)|mat(cloth)|rot(0,3,0)|move(0,0.156,0.01)
+batch_cloth=join(soft_towel_0,soft_towel_2)
+batch_clothes2=soft_towel_1
+batch_oak=join(tray_bottom,tray_long_edge_0,tray_long_edge_1,tray_short_edge_0,tray_short_edge_1)
+show(batch_cloth,batch_clothes2,batch_oak)

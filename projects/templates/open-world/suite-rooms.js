@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 
 export const BRAAI = { x: 6.0, z: 6.55 };
-const WHITE = 0xf4f2ec, STEEL = 0xb9bdbf, TILE = 0xcfd3cf, SLATE = 0x4d5355, OAK = 0x925a38, LINEN = 0xe9e2d4;
+const WHITE = 0xf4f2ec, STEEL = 0xb9bdbf, TILE = 0xc8beac, SLATE = 0x535751, OAK = 0x795638, LINEN = 0xe9e2d4;
 
 export function rooms(k) {
   const { add, box, solid } = k;
@@ -13,7 +13,7 @@ export function rooms(k) {
   const bowl = (x, y, z, pts, col, sx = 1, sz = 1, batch = 4) => add(new THREE.LatheGeometry(pts.map(p => new THREE.Vector2(...p)), 36).scale(sx, 1, sz), col, x, y, z, batch);
 
   // ---- bathroom: x 3.5..6.55, z -2.6..0.7. The door is on the passage side. ----
-  const X0 = 3.5, X1 = 6.55, Z0 = -2.6, Z1 = .7, H = 3.62;
+  const X0 = 3.5, X1 = 6.55, Z0 = -2.6, Z1 = .7, H = 2.71;
   box((X0 + X1) / 2, 0, Z0, X1 - X0, H, .1, TILE, true); box((X0 + X1) / 2, 0, Z1, X1 - X0, H, .1, TILE, true);
   // Genuine wide passage into the bathroom. The sliding timber pocket leaf
   // is visible in its open pocket; no invisible blocker spans the opening.
@@ -50,6 +50,11 @@ export function rooms(k) {
   const tx = 4.35, tz = Z0 + .36; soft(tx, .4, Z0 + .17, .42, .44, .19, .05, WHITE, 0, 0, 4); bowl(tx, 0, tz + .16, [[0, 0], [.13, 0], [.14, .05], [.115, .18], [.16, .32], [.2, .39], [.2, .41], [.15, .41], [.13, .34], [.05, .24], [0, .23]], WHITE, 1, 1.28);
   add(new THREE.TorusGeometry(.165, .028, 10, 32).rotateX(Math.PI / 2).scale(1, .7, 1.28), 0xfbfaf6, tx, .425, tz + .16, 4); cyl(tx, .845, Z0 + .17, .03, .03, .012, STEEL); solid.push([tx, tz + .05, .56, .72]);
   add(new THREE.CylinderGeometry(.055, .055, .11, 16).rotateZ(Math.PI / 2), WHITE, tx + .42, .72, Z0 + .12, 0);
+  // Real walnut towel display shelf above the toilet, supporting the
+  // measured CLI tray; tiny metal supports return to the masonry wall.
+  box(4.35,1.160,-2.31,.68,.045,.46,OAK);
+  for(const x of [4.11,4.59])box(x,1.105,-2.43,.035,.055,.23,STEEL,false,3);
+
   // shower in the corner by the window: glass, a rain head, a drain
   const sx = 5.98, sz = Z0 + .62; box(sx, .012, sz, 1.1, .03, 1.1, 0x3a3f41); box(sx - .56, .03, sz, .02, 2.1, 1.12, 0xafcdd7, true, 1); box(sx - .56, 2.13, sz, .035, .035, 1.12, STEEL, false, 3); box(sx + .3, .03, sz + .56, .5, 2.1, .02, 0xafcdd7, true, 1);
   cyl(sx, 1.0, Z0 + .09, .013, .013, 1.3, STEEL); add(new THREE.CylinderGeometry(.013, .013, .42, 12).rotateX(Math.PI / 2), STEEL, sx, 2.3, Z0 + .28, 3); cyl(sx, 2.25, Z0 + .48, .15, .15, .02, STEEL); box(sx, 1.08, Z0 + .09, .2, .06, .06, STEEL, false, 3); cyl(sx, .042, sz, .05, .05, .004, STEEL); box(sx + .4, 1.05, Z0 + .11, .26, .02, .12, WHITE, false, 4); for (let i = 0; i < 3; i++) cyl(sx + .32 + i * .08, 1.07, Z0 + .11, .025, .022, .15, [0x5a6b52, 0xd9cdb6, 0x3b4a52][i], 0, 12);
@@ -78,15 +83,21 @@ export function rooms(k) {
     box(x,2.205,4.98,.072,.012,.065,0xf3d9b3,false,2);
     box(x,1.93,4.98,.072,.012,.065,0xf3d9b3,false,2);
   }
-  // a built-in bench along the front with cushions, a low fire table
-  box(-6.3, 0, 7.35, 3.2, .34, .78, 0x8b6a50, true); for (let i = 0; i < 3; i++) { soft(-7.35 + i * 1.05, .34, 7.33, 1.02, .17, .74, .06, 0xd9d2c3); soft(-7.35 + i * 1.05, .5, 7.62, .98, .42, .2, .08, 0xcbc2b0); } soft(-7.55, .52, 7.42, .4, .36, .16, .07, 0xa7583f, .2); soft(-5.0, .52, 7.42, .4, .36, .16, .07, 0x586658, .2);
+  // A terrace banquette facing the open pool, not blocking the broad
+  // three-step connection. Soft cushions stay well beneath the glazing.
+  box(-6.3,0,5.53,3.2,.34,.78,0x6b523b,true);
   for(let i=0;i<3;i++){
     const x=-7.35+i*1.05;
-    // Piping and understated stitching read even under the terrace shade.
-    soft(x,.457,7.005,.98,.018,.018,.007,0xbcae96);
-    soft(x,.657,7.521,.94,.018,.016,.006,0xb9aa93);
-    box(x-.46,.345,7.33,.022,.12,.69,0xbcaf9a);
-    box(x+.46,.345,7.33,.022,.12,.69,0xbcaf9a);
+    soft(x,.34,5.55,1.02,.17,.74,.06,0xd9d2c3);
+    soft(x,.50,5.28,.98,.42,.20,.08,0xcbc2b0);
+    soft(x,.457,5.875,.98,.018,.018,.007,0xbcae96);
+    soft(x,.657,5.379,.94,.018,.016,.006,0xb9aa93);
+    box(x-.46,.345,5.55,.022,.12,.69,0xbcaf9a);
+    box(x+.46,.345,5.55,.022,.12,.69,0xbcaf9a);
   }
-box(-6.3, 0, 6.24, 1.2, .36, .44, 0xa9a297, true); box(-6.3, .36, 6.24, .8, .02, .22, 0x25211f); for (let i = 0; i < 10; i++) add(new THREE.IcosahedronGeometry(.045, 0), i % 2 ? 0x39302b : 0xff8a3c, -6.62 + (i % 5) * .16, .4, 6.19 + Math.floor(i / 5) * .1, i % 2 ? 0 : 2);
+  soft(-7.55,.52,5.46,.4,.36,.16,.07,0xa7583f,-.2);
+  soft(-5.0,.52,5.46,.4,.36,.16,.07,0x586658,-.2);
+  box(-6.3,0,6.62,1.2,.36,.44,0xa9a297,true);
+  box(-6.3,.36,6.62,.8,.02,.22,0x25211f);
+  for(let i=0;i<10;i++)add(new THREE.IcosahedronGeometry(.045,0),i%2?0x39302b:0xff8a3c,-6.62+(i%5)*.16,.4,6.57+Math.floor(i/5)*.1,i%2?0:2);
 }

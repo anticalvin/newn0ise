@@ -5,7 +5,7 @@ const w={tiles:new Map([['-2_4',{hf:{at:()=>0},data:{buildings:[{id:1125233758,p
 const h=suite(w); const s=Math.sin(h.angle),c=Math.cos(h.angle);
 const world=(u,v)=>({x:h.x+c*u+s*v,z:h.z-s*u+c*v});
 const local=({x,z})=>[(x-h.x)*c-(z-h.z)*s,(x-h.x)*s+(z-h.z)*c];
-const clear=(a,b,u,v)=>{w.walker=world(a,b);return local(h.resolve(...Object.values(world(u,v))));};
+const clear=(a,b,u,v)=>{w.walker={...world(a,b),y:h.y};return local(h.resolve(...Object.values(world(u,v))));};
 const step=.1,key=(u,v)=>Math.round(u/step)+','+Math.round(v/step),todo=[[0,-6.2]],seen=new Set([key(...todo[0])]); 
 while(todo.length){
   const [a,b]=todo.pop();
@@ -17,11 +17,10 @@ while(todo.length){
     seen.add(k);todo.push([u,v]);assert.ok(seen.size<90000);
   }
 }
-const targets=[['fridge',-5,-6.2,1.1],['wardrobe',2.9,-6.6,.85],['bed',5.27,-3.3,1.4],['desk',5.45,2.2,1.1],['couch',-2.85,1,1],['shelf',3.05,1.25,1],['basin',4.5,-.2,.8],['shower',5,-1.2,.72],['braai',6,5.6,1],['music',.4,2.2,.8],['lift',0,-6.9,.85],['west gallery',-7.45,3.8,.38],['east gallery',7.45,1.95,.38],['front terrace',0,6.5,.38],['pool centre',0,13,.38],['pool far',0,15.9,.38]];
+const targets=[['fridge',-5,-6.2,1.1],['wardrobe',2.9,-6.6,.85],['bed',5.27,-3.3,1.4],['desk',5.45,2.2,1.1],['couch',-2.85,1,1],['shelf',3.05,1.25,1],['basin',4.5,-.2,.8],['shower',5,-1.2,.72],['braai',6,5.6,1],['music',.4,2.2,.8],['lift',0,-6.9,.85],['west gallery',-7.45,3.8,.38],['east gallery',7.45,1.95,.38],['front terrace',0,6.5,.38],['pool centre',0,15,.38],['pool near',0,12.8,.38],['pantry',-2.30,-6.18,.68],['training bag',.05,-6.91,.40],['left garden',-5.2,13.5,.40],['right garden',5.2,13.5,.40]];
 const reach=(u,v,r)=>[...seen].some(k=>{const [a,b]=k.split(',').map(n=>+n*step);return Math.hypot(a-u,b-v)<r});
 const rows=targets.map(([n,u,v,r])=>({name:n,reachable:reach(u,v,r)})); console.log(rows,seen.size);
-for(const [a,b,u,v] of [[-3,7.51,-3,7.85],[3,7.51,3,7.85]]){const [x,z]=clear(a,b,u,v);console.log('rail',x,z);assert.ok(Math.abs(x-u)<.02 && z<7.55);}
-for(const [a,b,u,v] of [[0,7.45,0,7.85],[0,8.05,0,8.45]]){const [x,z]=clear(a,b,u,v);assert.ok(Math.abs(x-u)<.02&&Math.abs(v-z)<.02);}
+for(const x of [-6,-3,0,3,6]){const [a,b]=clear(x,7.51,x,7.85);assert.ok(Math.abs(a-x)<.02&&Math.abs(b-7.85)<.02,'broad terrace movement blocked or snapped');}
 assert.ok(rows.every(x=>x.reachable),JSON.stringify(rows.filter(x=>!x.reachable)));
 const glazing=h.group.getObjectByName('Suite clear glazing');assert.ok(glazing.material.transparent && glazing.material.opacity<.15);
 for(const m of h.group.children.filter(m=>m.isMesh)){const g=m.geometry;assert.ok(g.attributes.position.array.every(Number.isFinite));assert.ok(g.index?.array.every(i=>i>=0&&i<g.attributes.position.count));}

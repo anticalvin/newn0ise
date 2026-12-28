@@ -1,0 +1,17 @@
+# GAAN & GROEI • TIDAL TRACE — cast bronze double-loop on travertine
+# Original native static visual asset, interpretive botanical and decorative art.
+units("m")
+ash=material("honed ash limestone","#d1c4b2",look="concrete",color2="#a39b8d",scale=.13,bump=.00042,roughness=.69)
+bronze=material("cast champagne bronze","#a38858",metallic=.84,roughness=.35,anisotropy=.3)
+black=material("smoked architectural graphite","#353b39",roughness=.58,metallic=.42)
+stone_foot=rbox(0.43,0.08,0.29,0.023,segs=3)|surface_normals("angle",crease=45)|mat(ash)|move(0,0.04,0)
+graphite_shadow_reveal=rbox(0.39,0.022,0.25,0.005,segs=3)|surface_normals("angle",crease=45)|mat(black)|move(0,0.091,0)
+plinth_finish=rbox(0.41,0.037,0.27,0.008,segs=3)|surface_normals("angle",crease=45)|mat(ash)|move(0,0.121,0)
+bronze_large_loop=torus(.239,.034,segs=72,tsegs=12)|scale(.92,1,1.17)|mat(bronze)|rot(85,0,15)|move(-0.06,0.409,-0.025)
+bronze_inner_loop=torus(.178,.027,segs=64,tsegs=10)|scale(.86,1,1.16)|mat(bronze)|rot(79,0,-28)|move(0.126,0.361,0.056)
+bronze_mount_large=rbox(.083,.062,.067,.012,segs=3)|mat(bronze)|move(-0.111,0.17,-0.025)
+bronze_mount_small=rbox(.077,.062,.073,.012,segs=3)|mat(bronze)|move(0.208,0.17,0.056)
+batch_ash=join(stone_foot,plinth_finish)
+batch_bronze=join(bronze_large_loop,bronze_inner_loop,bronze_mount_large,bronze_mount_small)
+batch_black=graphite_shadow_reveal
+show(batch_ash,batch_bronze,batch_black)

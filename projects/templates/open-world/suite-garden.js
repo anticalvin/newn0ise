@@ -12,43 +12,34 @@ const palette = {
 };
 const midpoint = (a, b) => (a + b) / 2;
 
-// Small sculpted leaves, anchored to actual stems. Finite faces on both sides,
-// using ordinary material batches rather than unlit billboard blobs. Each
-// eight-triangle leaf has a bent midrib; the underside gets the same normals/UV set
-// as the rest of the suite's indexed batches.
-function leafMesh(length, width, bend, direction) {
-  const p = new Float32Array([
-    0,0,0, -width*.46,length*.31,bend*.44, 0,length*.36,bend*.68, width*.46,length*.31,bend*.44,
-    -width*.38,length*.70,bend*.91, 0,length*.73,bend, width*.38,length*.70,bend*.91, 0,length,bend*.7,
-  ]);
-  const faces=[0,2,1,0,3,2,1,2,4,2,5,4,2,3,5,3,6,5,4,5,7,5,6,7];
-  const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.BufferAttribute(p,3));
-  g.setAttribute('uv',new THREE.Float32BufferAttribute([.5,0,0,.31,.5,.36,1,.31,0,.70,.5,.73,1,.70,.5,1],2));
-  // Duplicate only the tiny leaves' backs, so ordinary FrontSide culling works
-  // from either view without changing the large shared shell material.
-  const both = [];
-  for(let i=0;i<faces.length;i+=3) { const a=faces[i],b=faces[i+1],c=faces[i+2]; both.push(a,b,c); }
-  g.setIndex(both);
-  g.computeVertexNormals();
-  const top = g.clone().toNonIndexed(), bottom = g.toNonIndexed();
-  const bp=bottom.attributes.position, bu=bottom.attributes.uv;
-  // Reverse each triangle and separate the two leaf surfaces by a tiny
-  // local thickness to avoid coincident z-fighting.
-  for(let i=0;i<bp.count;i+=3){
-    const ax=bp.getX(i+1),ay=bp.getY(i+1),az=bp.getZ(i+1),au=bu.getX(i+1),av=bu.getY(i+1);
-    bp.setXYZ(i+1,bp.getX(i+2),bp.getY(i+2),bp.getZ(i+2));bu.setXY(i+1,bu.getX(i+2),bu.getY(i+2));
-    bp.setXYZ(i+2,ax,ay,az);bu.setXY(i+2,au,av);
+// Ribbon leaf with a sculpted midrib, a curved tip and actual two-sided
+// geometry. Fine taper and cross-section replace angular cards. The face count
+// remains bounded for a whole merged garden, even for multiple foliage species.
+function leafMesh(length,width,bend,direction,type='leaf',roll=0){
+  const pos=[],uv=[],indices=[],segments=type==='aloe'?6:4,side=3;
+  for(let face=0;face<2;face++){
+    const first=pos.length/3;
+    for(let i=0;i<=segments;i++){
+      const t=i/segments;
+      const shape=type==='aloe'?Math.pow(Math.max(0,1-t),.64)*(.35+.65*Math.min(1,t*8)):
+        type==='grass'?(.22+.78*(1-t)):
+        Math.pow(Math.sin(Math.PI*t),type==='olive'?.76:.58);
+      const w=Math.max(.001,width*.5*shape);
+      const curve=bend*Math.sin(t*Math.PI*.85);
+      for(let j=0;j<side;j++){
+        const k=j-1,ridge=(1-Math.abs(k))*width*(type==='aloe'?.20:.07)*shape;
+        pos.push(k*w, length*t,curve+ridge+(face?-.0012:.0012));uv.push(j/(side-1),t);
+      }
+      if(i>0)for(let j=0;j<side-1;j++){
+        const a=first+(i-1)*side+j,b=a+1,c=a+side,d=c+1;
+        if(!face)indices.push(a,b,c,b,d,c);else indices.push(a,c,b,b,c,d);
+      }
+    }
   }
-  // Return the leaf front and back as one (non-indexed) geometry. add() assigns an index.
-  const bpos = Array.from(bp.array);for(let i=2;i<bpos.length;i+=3)bpos[i]-=.0008;
-  const full = new THREE.BufferGeometry();
-  full.setAttribute('position',new THREE.Float32BufferAttribute([...top.attributes.position.array,...bpos],3));
-  full.setAttribute('uv',new THREE.Float32BufferAttribute([...top.attributes.uv.array,...bu.array],2));
-  full.computeVertexNormals();
-  full.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0,1,0),direction.clone().normalize()));
-  g.dispose();top.dispose();bottom.dispose();
-  return full;
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));
+  g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));g.setIndex(indices);g.computeVertexNormals();
+  g.rotateY(roll);g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0,1,0),direction.clone().normalize()));
+  return g;
 }
 
 export function garden({ box, pot, add, detailProps = false }) {
@@ -62,220 +53,304 @@ export function garden({ box, pot, add, detailProps = false }) {
     g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(v3(0,1,0),v.normalize()));
     const m=a.clone().add(b).multiplyScalar(.5);add(g,col,m.x,m.y,m.z,batch);
   };
-  const leaf=(a,dir,len,w,col,bend=len*.14)=>add(leafMesh(len,w,bend,dir),col,a.x,a.y,a.z);
-  const shrub=(x,z,base,size)=>{
-    const n=8;
+  const leaf=(a,dir,len,w,col,bend=len*.14,type='leaf',roll=0)=>add(leafMesh(len,w,bend,dir,type,roll),col,a.x,a.y,a.z);
+  const twig=(a,b,r0,r1,col=0x74654c)=>rod(a,b,r0,r1,col,0,6);
+  // Mountain shrub: repeated subdivided stems with narrow, subtly curved
+  // silver-green leaves. Hand-picked colour variation, not random faceted balls.
+  const shrub=(x,z,base,size,flower=false)=>{
+    const n=7;
     for(let i=0;i<n;i++){
-      const a=i*TAU/n+rnd()*.25,h=size*(.52+.58*rnd()),d=size*(.25+.33*rnd());
-      const b=v3(x+Math.cos(a)*d,base+h,z+Math.sin(a)*d), root=v3(x,base,z);
-      rod(root,b,.013*size,.006*size,0x5d6550);
-      for(let j=0;j<6;j++){
-        const p=root.clone().lerp(b,.24+j*.14),s=a+(j%2?1:-1)*(.7+rnd()*.6);
-        leaf(p,v3(Math.cos(s),.52+rnd()*.25,Math.sin(s)),size*(.26+rnd()*.18),size*.10,C.tender[(i+j)%5]);
+      const a=i*TAU/n+rnd()*.4,h=size*(.60+.55*rnd()),d=size*(.30+.36*rnd());
+      const root=v3(x,base,z),b=v3(x+Math.cos(a)*d,base+h,z+Math.sin(a)*d),mid=root.clone().lerp(b,.50);
+      twig(root,mid,.017*size,.009*size);twig(mid,b,.009*size,.004*size);
+      for(let j=0;j<4;j++){
+        const q=mid.clone().lerp(b,j*.26),s=a+(j%2?1:-1)*(.7+rnd()*.6),tip=q.clone().add(v3(Math.cos(s)*size*.22,size*.12,Math.sin(s)*size*.22));
+        twig(q,tip,.005*size,.002*size);
+        for(let k=0;k<3;k++){
+          const th=s+k*Math.PI*.68;
+          leaf(q.clone().lerp(tip,.40+k*.25),v3(Math.cos(th),.52+rnd()*.4,Math.sin(th)),size*(.22+rnd()*.18),size*(.085+.012*rnd()),C.tender[(i+j+k)%5],size*.03,'olive',rnd()*TAU);
+        }
+      }
+      if(flower&&i%2===0){
+        const stem=b.clone().add(v3(Math.cos(a)*.02,.125,Math.sin(a)*.02));twig(b,stem,.009,.006,0x61704b);
+        const flowerBase=stem.clone();add(new THREE.SphereGeometry(.056,8,6).scale(1,.82,1),0xc89978,flowerBase.x,flowerBase.y,flowerBase.z);
+        for(let k=0;k<9;k++){
+          const q=k*TAU/9;leaf(flowerBase,v3(Math.cos(q),.64,Math.sin(q)),.082,.032,k%3?0xd9a3a2:0xf0d0af,-.018,'leaf',.2);
+        }
       }
     }
   };
   const rosette=(x,z,base,size)=>{
-    for(let layer=0;layer<2;layer++)for(let i=0;i<10;i++){
-      const a=TAU*i/10+layer*.34,dir=v3(Math.cos(a),layer?1.35:.32,Math.sin(a));
-      leaf(v3(x,base+.035,z),dir,size*(layer?.68:1)*( .8+.2*rnd()),size*.21,layer?0x718c74:0x547667,-size*.15);
+    for(let layer=0;layer<3;layer++)for(let i=0;i<(layer===2?6:10);i++){
+      const a=TAU*i/(layer===2?6:10)+layer*.43,dir=v3(Math.cos(a),layer===0?.21:layer===1?.75:1.55,Math.sin(a));
+      leaf(v3(x,base+.035+layer*.028,z),dir,size*(layer===0?1:layer===1?.76:.51)*(.85+.15*rnd()),size*(layer===0?.24:.19),[0x547667,0x78977d,0x90a77c][layer],-size*.23,'aloe',.1*(rnd()-.5));
     }
   };
   const restio=(x,z,base,size)=>{
-    for(let i=0;i<12;i++){
-      const a=rnd()*TAU,h=size*(.5+.65*rnd()),d=size*(.10+.22*rnd()),root=v3(x+(rnd()-.5)*.18,base,z+(rnd()-.5)*.18),mid=root.clone().add(v3(Math.cos(a)*d*.44,h*.57,Math.sin(a)*d*.44)),tip=root.clone().add(v3(Math.cos(a)*d,h,Math.sin(a)*d));
-      rod(root,mid,.009,.005,i%3?0x718358:0x9c9869,0,4);rod(mid,tip,.005,.002,0x9da67a,0,4);
-      if(i%4===0)rod(tip,tip.clone().add(v3(.008,.078,-.006)),.009,.004,0xb3a076,0,5);
+    for(let i=0;i<17;i++){
+      const a=rnd()*TAU,h=size*(.53+.71*rnd()),d=size*(.14+.26*rnd()),root=v3(x+(rnd()-.5)*.22,base,z+(rnd()-.5)*.22),mid=root.clone().add(v3(Math.cos(a)*d*.44,h*.54,Math.sin(a)*d*.44)),tip=root.clone().add(v3(Math.cos(a)*d,h,Math.sin(a)*d));
+      rod(root,mid,.008,.004,i%3?0x718358:0x9c9869,0,5);rod(mid,tip,.004,.002,0x9da67a,0,5);
+      for(let j=0;j<2;j++){
+        const q=root.clone().lerp(mid,.36+j*.44);
+        leaf(q,v3(Math.cos(a+j),.64,Math.sin(a+j)),h*.30,.018,0x82986b,-.025,'grass',0);
+      }
+      if(i%3===0)for(let j=0;j<3;j++)rod(tip.clone().add(v3(0,j*.018,0)),tip.clone().add(v3(Math.cos(a+j)*.024,.058+j*.016,Math.sin(a+j)*.024)),.006,.002,0xb3a076,0,5);
     }
   };
-  // Open raised trough (cap and honest soil, not a sealed block of vegetation).
-  const bed=(x,z,w,d)=>{
-    box(x,Y,z,w,.12,d,C.shadow);
-    const lip=.12,h=.50;
-    for(const s of [-1,1]){
-      box(x+s*(w-lip)/2,Y+.12,z,lip,h-.12,d,C.stone);
-      box(x,Y+.12,z+s*(d-lip)/2,w-2*lip,h-.12,lip,C.stone);
-      box(x+s*(w-.14)/2,Y+h,z,.16,.05,d+.05,C.edge);
-      box(x,Y+h,z+s*(d-.14)/2,w-.26,.05,.16,C.edge);
-    }
-    box(x,Y+.31,z,w-2*lip,.11,d-2*lip,C.earth);
-    const long=Math.max(w,d),n=Math.round(long/.86),wide=w>d;
+  const mulch=(x,z,base,w,d,n=18)=>{
     for(let i=0;i<n;i++){
-      const u=(i+.5)/n-.5,px=x+(wide?u*(w-.30):0),pz=z+(!wide?u*(d-.30):0),t=i%5;
-      if(t===0||t===3)rosette(px,pz,Y+.42,.43+rnd()*.18);
-      else if(t===1||t===4)restio(px,pz,Y+.42,.62+rnd()*.24);
-      else shrub(px,pz,Y+.42,.42+rnd()*.13);
+      const X=x+(rnd()-.5)*w,Z=z+(rnd()-.5)*d,r=.022+rnd()*.030;
+      const g=new THREE.IcosahedronGeometry(r,0).scale(1.0+rnd(),.42+rnd()*.22,.75+rnd()).rotateY(rnd()*TAU);
+      add(g,[0x817260,0x9b8770,0x6b5542,0x9d9787][i%4],X,base+.01,Z);
     }
   };
-  // Long oiled boards with staggered, supported joints, narrow dark gaps and
-  // matching deck top at -.35. Real planks, not a textured rectangle floating
-  // above the player's feet. Outer strips stay behind the terrace guardrail.
-  const minX=-10.8,maxX=10.8,minZ=8.35,maxZ=20.4,w=.30;
-  box(0,Y-.052,midpoint(minZ,maxZ),maxX-minX,.024,maxZ-minZ,0x493e36);
-  for(let i=0;i<72;i++){
-    const x=minX+(i+.5)*w; let z=minZ,j=0;
-    while(z<maxZ-.012){
-      const end=Math.min(maxZ,z+(j===0?1.06+(i%4)*.71:2.84)),d=end-z;
-      box(x,Y-.028,midpoint(z,end),w-.008,.028,Math.max(.001,d-.006),C.oak[(i+j*2)%5]);z=end;j++;
+  // Actual open stone trough: recessed plinth, routed seam/reveal, chamfered cap,
+  // visible particulate bark/mulch around the dense mixed endemic-inspired forms.
+  const bed=(x,z,w,d,baseY=Y)=>{
+    box(x,baseY,z,w-.08,.085,d-.08,C.shadow);
+    const lip=.105,h=.47;
+    for(const side of [-1,1]){
+      box(x+side*(w-lip)/2,baseY+.085,z,lip,h-.085,d,C.stone);
+      box(x,baseY+.085,z+side*(d-lip)/2,w-2*lip,h-.085,lip,C.stone);
+      box(x+side*(w-.12)/2,baseY+h,z,.145,.044,d+.035,C.edge);
+      box(x,baseY+h,z+side*(d-.12)/2,w-.235,.044,.145,C.edge);
     }
+    for(const s of [-1,1])box(x,baseY+.135,z+s*(d*.5+.003),w-.03,.016,.014,C.shadow);
+    box(x,baseY+.31,z,w-2*lip,.09,d-2*lip,C.earth);
+    mulch(x,z,baseY+.405,w-2*lip-.06,d-2*lip-.06,Math.round(Math.max(w,d)*6));
+    const long=Math.max(w,d),n=Math.round(long/.76),wide=w>d;
+    for(let i=0;i<n;i++){
+      const u=(i+.5)/n-.5,px=x+(wide?u*(w-.29):0),pz=z+(!wide?u*(d-.29):0),t=i%6;
+      if(t===0||t===4)rosette(px,pz,baseY+.40,.49+rnd()*.10);
+      else if(t===1||t===3)restio(px,pz,baseY+.40,.61+rnd()*.17);
+      else shrub(px,pz,baseY+.40,.45+rnd()*.16,t===5);
+      // A smaller offset succulent fills the near-side mulch gaps without
+      // pushing into the walk or outside the contained trough.
+      if(i%3===1)rosette(px+(wide?.20:0),pz+(!wide?.20:0),baseY+.40,.27+rnd()*.06);
+    }
+  };
+  // Broad three-step terrace approach (all top planes from homeplan). No
+  // dividing gate, railing or narrow corridor between suite and garden.
+  const slab=-.398,minX=-10.8,maxX=10.8,minZ=R.near,maxZ=20.4,plank=.30,
+    outer=P.half+P.wall,cz=midpoint(P.near,P.far),dz=P.far-P.near;
+  for(const [a,b,y] of R.steps){
+    box(0,slab,midpoint(a,b),2*R.gate,y-slab,b-a,C.stone);
+    box(0,y-.014,a+.027,2*R.gate-.018,.016,.045,C.edge);
+    // Small recessed warm strip below each stone nosing, no big glowing stair.
+    box(0,y-.071,a-.004,2*R.gate-.14,.013,.008,0xffd8ac,false,2);
   }
-  // Low service and drainage strips separate planting from the deck. They sit
-  // flush at the same walking level and never encroach on the stairs.
-  for(const x of [-9.05,9.05]){
-    box(x,Y-.015,14.0,.18,.015,11.2,0x565b58);
-    for(let i=0;i<39;i++)box(x,Y-.001,8.55+i*.28,.155,.002,.027,0x9caaa3);
+  // Load-bearing-looking platform volumes deliberately LEAVE A BASIN VOID.
+  // We don't overlay a big opaque floor across the water or cut tower geometry.
+  const support=(xa,xb,za,zb)=>{if(xb-xa>.01&&zb-za>.01)
+    box(midpoint(xa,xb),slab,midpoint(za,zb),xb-xa,Y-.029-slab,zb-za,0x918e82);};
+  support(minX,maxX,minZ,P.near-P.wall);
+  support(minX,-outer,P.near-P.wall,maxZ);support(outer,maxX,P.near-P.wall,maxZ);
+  // Lower apron behind the spill lip deliberately remains beneath the
+  // visible water horizon. There is no second glass barrier at the basin.
+  box(0,slab,midpoint(P.troughFar,maxZ),2*outer,.07,maxZ-P.troughFar,0x92908a);
+  // Planked top follows the same segmentation and never covers the pool.
+  const boards=(x,dw,za,zb,i)=>{
+    let z=za,j=0;while(z<zb-.012){
+      const end=Math.min(zb,z+(j===0?1.06+(i%4)*.71:2.84)),d=end-z;
+      box(x,Y-.028,midpoint(z,end),dw-.008,.028,Math.max(.001,d-.006),C.oak[(i+j*2)%5]);z=end;j++;
+    }
+  };
+  for(let i=0,x0=minX;x0<maxX-.012;i++,x0+=plank){
+    const x1=Math.min(maxX,x0+plank);
+    boards(midpoint(x0,x1),x1-x0,minZ,P.near-P.wall,i);
+    // Slice the boundary plank instead of approximating the void by its centre.
+    if(x0<-outer){const cut=Math.min(x1,-outer);if(cut-x0>.012)boards(midpoint(x0,cut),cut-x0,P.near-P.wall,maxZ,i);}
+    if(x1>outer){const cut=Math.max(x0,outer);if(x1-cut>.012)boards(midpoint(cut,x1),x1-cut,P.near-P.wall,maxZ,i);}
   }
-  // Raised swimming basin: exact bed height, a ceramic coping, continuous
-  // sidewalls, waterproof lining and submerged staircase. The near-wall
-  // opening is real, interrupted only by the walkable stair run.
-  const cz=midpoint(P.near,P.far),dz=P.far-P.near,fullW=2*(P.half+P.wall);
-  box(0,Y,cz,2*P.half,P.bed-.011-Y,dz,C.grout);
-  // Inlaid tiles (top exactly P.bed), restrained seams and shade variation.
-  const tile=.38,nx=Math.ceil(2*P.half/tile),nz=Math.ceil(dz/tile),tw=2*P.half/nx,td=dz/nz;
-  for(let i=0;i<nx;i++)for(let j=0;j<nz;j++)box(-P.half+(i+.5)*tw,P.bed-.011,P.near+(j+.5)*td,tw-.005,.011,td-.005,C.tiles[(i*13+j*7)%4]);
-  const wallH=P.rim-Y-.082;
+  // Fine horizontal fascia reveals, flush deck drains beside the guard line.
   for(const s of [-1,1]){
-    const side=s*(P.half+P.wall/2);
-    box(side,Y,cz,P.wall,wallH,dz+2*P.wall,C.stone);
-    box(side,Y+wallH,cz,P.wall+.06,.082,dz+2*P.wall+.04,C.edge);
-    const w2=P.half+P.wall-P.entry,frontX=s*(P.entry+w2/2);
-    box(frontX,Y,P.near-P.wall/2,w2,wallH,P.wall,C.stone);
-    box(frontX,Y+wallH,P.near-P.wall/2,w2,.082,P.wall+.04,C.edge);
-    // Partial immersed wall tile grid uses few narrow, real joints rather than
-    // expensive high-res tile models.
-    for(let row=0;row<6;row++){
-      const y=P.bed+(P.rim-P.bed)*row/6+.003, h=(P.rim-P.bed)/6-.006;
-      for(let j=0;j<10;j++)box(s*(P.half-.011),y,P.near+(j+.5)*dz/10,.022,h,dz/10-.005,C.tiles[(row+j)%4]);
-      for(let j=0;j<8;j++)box(s*(P.entry+(j+.5)*w2/8),y,P.near+.011,w2/8-.005,h,.022,C.tiles[(row*3+j)%4]);
-    }
-    // Exterior stone plinth / reveal and poolside skimmer.
-    box(s*(P.half+P.wall+.006),Y+.08,cz,.012,.032,dz+.51,C.shadow);
-    box(s*(P.half-.015),P.water-.085,cz-.72,.03,.105,.32,C.dark);
-    box(s*(P.half-.021),P.water-.073,cz-.72,.025,.018,.28,C.steel,false,3);
+    box(s*10.804,Y-.22,midpoint(minZ,maxZ),.008,.045,maxZ-minZ-.07,C.shadow);
+    box(s*9.05,Y-.012,14.75,.12,.012,10.6,0x535957);
+    for(let i=0;i<50;i++)box(s*9.05,Y+.001,9.55+i*.208,.103,.002,.025,0xa0a8a0);
   }
-  // Glazed city-facing edge: load-bearing sill and clean blue glass holds the
-  // shallow water behind it. The separate roof perimeter balustrade is behind.
-  box(0,Y,P.far+P.wall/2,fullW,.105,P.wall,C.stone);
-  box(0,Y+.105,P.far+P.wall/2,fullW,.06,P.wall,C.steel,false,3);
-  box(0,Y+.165,P.far+.018,2*P.half,P.rim-(Y+.165),.045,0x8dbfc1,false,1);
-  box(0,P.rim-.025,P.far+.018,fullW,.025,.12,C.steel,false,3);
-  for(let i=0;i<=4;i++)box(-P.half+i*P.half*.5,Y+.155,P.far+.05,.046,P.rim-(Y+.155),.07,C.steel,false,3);
-  // Exact top planes reproduce all five dry/wet step intervals. Thin contrasting
-  // nosings at the visible tread edge are on the surface, not extra obstacles.
+  // Recessed plunge basin: ceramic floor and liners. Tile tops and their
+  // grouted base are separated (no co-planar shimmering).
+  box(0,slab,cz,2*P.half,P.bed-.012-slab,dz,C.grout);
+  const tile=.34,nx=Math.ceil(2*P.half/tile),nz=Math.ceil(dz/tile),tw=2*P.half/nx,td=dz/nz;
+  for(let i=0;i<nx;i++)for(let j=0;j<nz;j++)box(-P.half+(i+.5)*tw,P.bed-.012,P.near+(j+.5)*td,tw-.004,.012,td-.004,C.tiles[(i*13+j*7)%4]);
+  const wallHeight=Y-slab-.043;
+  for(const s of [-1,1]){
+    const side=s*(P.half+P.wall/2);box(side,slab,cz,P.wall,wallHeight,dz+.15,C.stone);
+    // Elegant pale coping finished level with the timber decking.
+    box(side,Y-.043,cz,P.wall,.043,dz+.15,C.edge);
+    // Front coping only across dry edge; submerged access tread stays open.
+    const frontWidth=outer-P.entry,x=s*(P.entry+frontWidth/2);
+    box(x,slab,P.near-P.wall/2,frontWidth,wallHeight,P.wall,C.stone);
+    box(x,Y-.043,P.near-P.wall/2,frontWidth,.043,P.wall,C.edge);
+    for(let row=0;row<8;row++){
+      const y=P.bed+(Y-P.bed)*row/8+.002,h=(Y-P.bed)/8-.004;
+      for(let j=0;j<17;j++)box(s*(P.half-.009),y,P.near+(j+.5)*dz/17,.018,h,dz/17-.004,C.tiles[(row+j)%4]);
+      for(let j=0;j<8;j++)box(s*(P.entry+(j+.5)*frontWidth/8),y,P.near+.009,frontWidth/8-.004,h,.018,C.tiles[(row*3+j)%4]);
+    }
+    // Recessed skimmer/return fittings read in the shallow water.
+    box(s*(P.half-.023),P.water-.12,cz-.85,.018,.10,.31,C.dark);
+    box(s*(P.half-.034),P.water-.109,cz-.85,.010,.015,.26,C.steel,false,3);
+    for(let i=0;i<3;i++){
+      const a=P.near+1.1+i*1.7;add(new THREE.CylinderGeometry(.046,.046,.015,12).rotateZ(Math.PI/2),C.steel,s*(P.half-.034),.12,a,3);
+      add(new THREE.CylinderGeometry(.023,.023,.019,12).rotateZ(Math.PI/2),0x38595b,s*(P.half-.043),.12,a);
+    }
+  }
+  // Visually vanishing edge: a narrow stone knife at water level, lower
+  // spill face and dark catch channel. A thin animated spill sheet can be
+  // attached to this crest by overflow(world), separate from the pool surface.
+  const spill=P.far+.04;
+  box(0,slab,P.far+.015,2*P.half,.65,.075,0x4b6e70);
+  box(0,slab,P.far+.015,2*P.half,P.water-.018-slab,.045,0x638987);
+  box(0,P.water-.018,P.far+.012,2*P.half,.017,.095,0x9abdb6);
+  box(0,slab,midpoint(P.far+.055,P.troughFar),2*P.half,.105,P.troughFar-P.far-.055,0x363e3c);
+  box(0,slab+.105,midpoint(P.far+.055,P.troughFar),2*P.half,.02,P.troughFar-P.far-.055,0x385254,false,1);
+  // Slot drain and low lip sit deliberately below spill level, preserving
+  // the uninterrupted view. This is an authored non-functional game feature.
+  box(0,slab+.12,P.troughFar-.04,2*P.half,.10,.085,C.dark);
+  for(let i=0;i<44;i++)box(-P.half+(i+.5)*(2*P.half/44),slab+.218,P.troughFar-.04,.018,.004,.08,C.steel,false,3);
+  // Flush dry threshold over the central wall thickness, then entry treads descend
+  // INTO the basin; no freestanding rim or rails.
+  box(0,slab,P.near-P.wall/2,2*P.entry,Y-.034-slab,P.wall,C.stone);
+  box(0,Y-.034,P.near-P.wall/2,2*P.entry,.034,P.wall,C.edge);
   for(const [a,b,y] of P.steps){
-    const wet=a>=P.near;
-    box(0,Y,midpoint(a,b),2*P.entry,y-Y,b-a,wet?C.tiles[1]:C.edge);
-    box(0,y+.001,a+.019,2*P.entry-.03,.003,.038,wet?0x6c9693:0xb6ad9b);
+    box(0,slab,midpoint(a,b),2*P.entry,y-slab,b-a,C.tiles[1]);
+    box(0,y+.001,a+.019,2*P.entry-.018,.003,.038,0x6c9693);
+    for(let i=1;i<=6;i++)box(-P.entry+i*2*P.entry/7,y+.0005,midpoint(a,b),.004,.002,b-a-.035,C.grout);
   }
-  // Actual recessed-looking drain covers and underwater lamps: bounded glow
-  // at the lens, no oversized emissive bloom. They don't change standing floor.
-  for(const x of [-1.4,1.4]){
-    box(x,P.bed+.001,14.05,.22,.003,.15,C.steel,false,3);
-    for(let j=0;j<7;j++)box(x-.08+j*.027,P.bed+.0045,14.05,.010,.001,.125,C.dark);
+  for(const x of [-1.45,1.45]){
+    box(x,P.bed+.001,15.85,.24,.003,.16,C.steel,false,3);
+    for(let j=0;j<8;j++)box(x-.095+j*.027,P.bed+.0045,15.85,.012,.001,.13,C.dark);
   }
-  for(const x of [-3,-1.8,1.8,3]){
-    box(x,P.bed+.31,P.near+.019,.20,.12,.022,C.steel,false,3);
-    box(x,P.bed+.322,P.near+.032,.16,.095,.009,0xc4e8de,false,2);
+  // Bounded underwater light lenses; no giant emissive surface or rails.
+  for(const x of [-3,-1.95,1.95,3]){
+    box(x,P.bed+.31,P.near+.025,.19,.12,.025,C.steel,false,3);
+    box(x,P.bed+.323,P.near+.043,.15,.092,.008,0xc4e8de,false,2);
   }
-  // Curved, brushed stainless stair handrails stand on the actual coping,
-  // outside the collision-clear 1.8 m centre path. Tube has real cross-section.
+  // Planting outside the single perimeter guard. Rear troughs don't cross
+  // the infinity edge, so horizon remains completely open in the centre.
+  bed(-10.15,14.77,1.03,9.30);bed(10.15,14.77,1.03,9.30);
+  for(const s of [-1,1])bed(s*7.30,19.4,5.9,1.05);
+  // ONE glazed perimeter. Return sections only where the broad stair is
+  // narrower than the deck, and only on rear wings beside the vanishing edge.
+  // No raised basin rail, no second row behind pool and no front divider.
+  const railH=1.08;
+  const rail=(axis,other,a,b,base)=>{
+    const len=b-a,m=midpoint(a,b),post=.045,n=Math.max(1,Math.ceil(len/1.35));
+    if(axis==='z'){
+      box(other,base+.045,m,.033,railH-.10,len,0xd0e3db,false,1);
+      box(other,base+railH-.04,m,.062,.04,len+.02,C.dark,false,3);
+      for(let i=0;i<=n;i++)box(other,base,a+i*len/n,post,railH,post,C.dark,false,3);
+    }else{
+      box(m,base+.045,other,len,railH-.10,.033,0xd0e3db,false,1);
+      box(m,base+railH-.04,other,len+.02,.04,.062,C.dark,false,3);
+      for(let i=0;i<=n;i++)box(a+i*len/n,base,other,post,railH,post,C.dark,false,3);
+    }
+  };
   for(const s of [-1,1]){
-    const x=s*1.28;
-    const args=[v3(x,.14,10.20),v3(x,.60,10.37),v3(x,1.02,10.77),v3(x,1.16,11.05),v3(x,1.12,11.47)];
-    const curve=new THREE.CatmullRomCurve3(args);add(new THREE.TubeGeometry(curve,30,.024,10,false),C.steel,0,0,0,3);
-    rod(v3(x,-.05,10.205),args[0],.024,.024,C.steel,3,10);
-    rod(v3(x,P.rim,11.06),args[3],.024,.024,C.steel,3,10);
-    pot(x,P.rim,11.06,.076,.012,C.steel);
+    rail('z',s*R.half,R.near,R.far,Y);
+    rail('x',R.near,Math.min(s*R.gate,s*R.half),Math.max(s*R.gate,s*R.half),Y);
+    rail('x',R.far,Math.min(s*(outer+.28),s*R.half),Math.max(s*(outer+.28),s*R.half),Y);
+    // Only the two side handrails at the short terrace-to-deck stairs;
+    // they also connect the outer perimeter along the change in level.
+    for(const [a,b,y] of R.steps)rail('z',s*R.gate,a,b,y);
   }
-  // Planting at the gate and along the outside edge of the walk. No random
-  // placement can obstruct the pool aisle or native walk route.
-  for(const x of [-7.4,7.4])bed(x,9.3,5.4,1);
-  bed(0,19.45,20.4,1.05);
-  bed(-10.15,14.15,1.03,8.3);bed(10.15,14.15,1.03,8.3);
-  // Guardrail matches actual navigable extent. Back/side beds beyond it mask
-  // the building edge; all of this sits inside the surveyed upper roof part.
-  const railTop=Y+1.12,railH=.98;
-  for(const s of [-1,1]){
-    box(s*R.half,Y+railH/2-.49,midpoint(R.near,R.far),.042,railH,R.far-R.near,0xc7dfe0,false,1);
-    box(s*R.half,railTop-.055,midpoint(R.near,R.far),.09,.055,R.far-R.near+.06,C.dark,false,3);
-    for(let i=0;i<=6;i++)box(s*R.half,Y,R.near+i*(R.far-R.near)/6,.075,1.12,.075,C.dark,false,3);
-    // Short return along near edge: gate path is open; visual edge not
-    // mistaken for accessible adjacent lower roof.
-    const a=1.17,b=R.half;
-    box(s*midpoint(a,b),Y,R.near,b-a,railH,.04,0xc7dfe0,false,1);
-    box(s*midpoint(a,b),railTop-.055,R.near,b-a+.08,.055,.09,C.dark,false,3);
-    for(let i=0;i<=4;i++)box(s*(a+i*(b-a)/4),Y,R.near,.075,1.12,.075,C.dark,false,3);
-  }
-  box(0,Y,R.far,2*R.half,railH,.04,0xc7dfe0,false,1);
-  box(0,railTop-.055,R.far,2*R.half+.06,.055,.09,C.dark,false,3);
-  for(let i=0;i<=12;i++)box(-R.half+i*R.half/6,Y,R.far,.075,1.12,.075,C.dark,false,3);
-
   // Fallback loungers are inset from the rear guard and have non-rigid
   // upholstery. More detailed separate CLI props may replace these only when
   // ready; these footprints never obstruct the return from the pool.
   const soft=(x,y,z,w,h,d,r,c,rot=0)=>{
     add(new RoundedBoxGeometry(w,h,d,2,Math.min(r,w*.48,h*.48,d*.48)).rotateX(rot),c,x,y+h/2,z);
   };
-  if(!detailProps)for(const x of [-2.9,-1.3,1.3,2.9]){
+  if(!detailProps)for(const [x,z0] of R.loungers){
     for(const dx of [-.31,.31]){
-      box(x+dx,Y,17,.055,.27,1.85,C.dark,false,3);
-      for(const z of [16.22,17.77])box(x+dx,Y,z,.078,.32,.075,C.dark,false,3);
+      box(x+dx,Y,z0,.055,.27,1.85,C.dark,false,3);
+      for(const z of [z0-.78,z0+.77])box(x+dx,Y,z,.078,.32,.075,C.dark,false,3);
     }
-    soft(x,Y+.30,16.69,.74,.13,1.22,.06,0xe3d9c5);
-    soft(x,Y+.49,17.55,.74,.125,.66,.06,0xe3d9c5,-.61);
-    soft(x,Y+.425,16.4,.54,.027,.52,.012,0x7d9f98);
+    soft(x,Y+.30,z0-.31,.74,.13,1.22,.06,0xe3d9c5);
+    soft(x,Y+.49,z0+.55,.74,.125,.66,.06,0xe3d9c5,-.61);
+    soft(x,Y+.425,z0-.6,.54,.027,.52,.012,0x7d9f98);
   }
-  if(!detailProps)for(const x of [-2.1,2.1]){
-    pot(x,Y,16.75,.16,.09,C.dark);pot(x,Y+.09,16.75,.036,.34,C.steel);pot(x,Y+.43,16.75,.23,.045,C.edge);
+  if(!detailProps)for(const [x,z] of R.tables){
+    pot(x,Y,z,.16,.09,C.dark);pot(x,Y+.09,z,.036,.34,C.steel);pot(x,Y+.43,z,.23,.045,C.edge);
   }
-  // Potted trees: branching trunks and individually bent leaves; no green
-  // polyhedral blobs. Root balls sit entirely inside their large ceramic tubs.
-  const tree=(x,z)=>{
-    const shell=new THREE.LatheGeometry([new THREE.Vector2(.38,0),new THREE.Vector2(.50,.08),new THREE.Vector2(.57,.58),new THREE.Vector2(.56,.64),new THREE.Vector2(.49,.64),new THREE.Vector2(.48,.56),new THREE.Vector2(.34,.11)].map(v=>v),24);
-    add(shell,0x8d6251,x,Y,z);
-    pot(x,Y+.53,z,.47,.045,C.earth);const root=v3(x,Y+.57,z),top=v3(x+.05,Y+2.13,z+.04);
-    rod(root,top,.077,.038,0x665647,0,10);
-    for(let i=0;i<6;i++){
-      const a=i*TAU/6+rnd()*.6,mid=root.clone().lerp(top,.57+.25*rnd()),end=top.clone().add(v3(Math.cos(a)*.51,.20+rnd()*.34,Math.sin(a)*.51));
-      rod(mid,end,.028,.009,0x746450,0,7);
+  // Detailed turned planters: ribbed fired clay/charcoal vessel, rolled rim,
+  // drain gap feet, layered soil/mulch and radial root flare. Multiple forks,
+  // tapering trunks and hundreds of sharply sculpted leaves form distinct canopies.
+  const vessel=(x,z,r,h,col)=>{
+    const points=[[.56*r,0],[.71*r,.019],[.78*r,.055],[.82*r,.10],[.87*r,.19]];
+    for(let i=0;i<18;i++){
+      const y=.19+(h-.23)*i/17,r1=r*(.88+.095*i/17);
+      points.push([r1-(i%2?.014:.001),y]);
+    }
+    points.push([r,h-.031],[r+.012,h-.016],[r+.012,h+.012],[r-.025,h+.031],[r-.080,h+.031],[r-.090,h-.016],[r-.099,h-.092],[.71*r,.10],[.57*r,.06]);
+    add(new THREE.LatheGeometry(points.map(q=>new THREE.Vector2(...q)),40),col,x,Y+.036,z);
+    for(let i=0;i<3;i++){
+      const a=TAU*i/3;box(x+Math.cos(a)*r*.50,Y,z+Math.sin(a)*r*.50,.14,.040,.13,0x534c42);
+    }
+    pot(x,Y+h-.065,z,r-.112,.017,C.earth);
+    for(let i=0;i<24;i++){
+      const a=rnd()*TAU,d=(r-.13)*Math.sqrt(rnd()),p=.02+rnd()*.027,g=new THREE.IcosahedronGeometry(p,0).scale(1.2,.49+rnd()*.3,.85);
+      add(g,[0x665240,0x8c7b65,0xa7957d][i%3],x+Math.cos(a)*d,Y+h-.042,z+Math.sin(a)*d);
+    }
+    return Y+h-.048;
+  };
+  const tree=(x,z,n)=>{
+    const base=vessel(x,z,.635,.70,n%2?0xa18567:0x826655),root=v3(x,base,z);
+    const p1=root.clone().add(v3((n%2?.08:-.08),.49,.035)),p2=root.clone().add(v3(.10,1.04,-.06)),top=root.clone().add(v3(.17,1.60,.04));
+    twig(root,p1,.091,.064,0x635343);twig(p1,p2,.064,.043,0x74604c);twig(p2,top,.043,.029,0x7b6b56);
+    for(let j=0;j<5;j++){
+      const a=j*TAU/5,rp=root.clone().add(v3(Math.sin(a)*.26,-.018,Math.cos(a)*.26));
+      twig(rp,root.clone().add(v3(0,.22,0)),.027,.037,0x76624e);
+    }
+    for(let j=0;j<6;j++){
+      const a=j*TAU/6,m0=root.clone().add(v3(Math.cos(a)*.072,.12,Math.sin(a)*.072)),m1=p1.clone().add(v3(Math.cos(a)*.057,-.02,Math.sin(a)*.057));
+      twig(m0,m1,.008,.005,0x4b4639);
+    }
+    for(let i=0;i<7;i++){
+      const a=i*TAU/7+rnd()*.35,mid=p1.clone().lerp(top,.36+.35*rnd()),fork=mid.clone().add(v3(Math.cos(a)*.41,.23+rnd()*.36,Math.sin(a)*.41));
+      const end=top.clone().add(v3(Math.cos(a)*(.63+rnd()*.13),.13+rnd()*.45,Math.sin(a)*(.63+rnd()*.13)));
+      twig(mid,fork,.035,.016);twig(fork,end,.016,.007);
       for(let j=0;j<6;j++){
-        const q=mid.clone().lerp(end,.40+j*.10),b=a+(j%2?1:-1)*(.52+rnd()*.59),tip=q.clone().add(v3(Math.cos(b)*.22,.12+rnd()*.07,Math.sin(b)*.22));
-        rod(q,tip,.008,.004,0x665e4c,0,5);
-        for(let k=0;k<5;k++){
-          const t=b+k*TAU/5;leaf(tip,v3(Math.cos(t),.36+rnd()*.4,Math.sin(t)),.18+.12*rnd(),.10+.035*rnd(),C.tender[(i+j+k)%5]);
+        const q=fork.clone().lerp(end,.14+j*.17),b=a+(j%2?1:-1)*(.72+rnd()*.54),tip=q.clone().add(v3(Math.cos(b)*.26,.10+rnd()*.19,Math.sin(b)*.26));
+        twig(q,tip,.009,.003,0x6f6950);
+        for(let k=0;k<7;k++){
+          const t=b+k*2.4,at=q.clone().lerp(tip,.25+k*.117);
+          leaf(at,v3(Math.cos(t),.30+rnd()*.63,Math.sin(t)),.16+.13*rnd(),.075+.032*rnd(),C.tender[(i+j+k+n)%5],.023,'olive',rnd()*TAU);
         }
       }
     }
   };
-  for(const [x,z] of [[-5.2,17.4],[5.2,17.4],[-8.4,16],[8.4,16]])tree(x,z);
-  if(!detailProps)for(const x of [-8.1,8.1]){
-    pot(x,Y,11.2,.36,.52,0x876e5d);pot(x,Y+.49,11.2,.30,.046,C.earth);rosette(x,11.2,Y+.53,.57);
+  if(!detailProps)[...R.olives,...R.palms].forEach(([x,z],i)=>tree(x,z,i));
+  if(!detailProps)for(const [x,z] of R.planters){
+    const base=vessel(x,z,.37,.50,0x876e5d);rosette(x,z,base,.65);
   }
-  // Discrete bollard lamps along the pool edge: real housing, small warm lens,
-  // optical shade. Avoid bright full-surface emissive posts and extra lights.
-  if(!detailProps)for(const [x,z] of [[-4.65,11.2],[4.65,11.2],[-4.65,15.15],[4.65,15.15]]){
-    box(x,Y,z,.17,.045,.17,C.dark);
-    box(x,Y+.045,z,.11,.37,.11,C.dark);
-    for(const dx of [-1,1])box(x+dx*.05,Y+.415,z,.014,.087,.12,C.dark);
-    box(x,Y+.432,z,.085,.043,.085,0xffc985,false,2);
-    box(x,Y+.502,z,.16,.025,.16,C.dark);
+  if(!detailProps)for(const [x,z] of R.lanterns){
+    box(x,Y,z,.25,.055,.25,C.dark);
+    box(x,Y+.055,z,.20,.36,.20,0x858b8d,false,1);
+    for(const a of [-.096,.096])for(const b of [-.096,.096])box(x+a,Y+.04,z+b,.018,.44,.018,C.dark,false,3);
+    for(let i=0;i<5;i++){
+      box(x,Y+.096+i*.072,z-.106,.214,.014,.013,C.dark,false,3);
+      box(x,Y+.096+i*.072,z+.106,.214,.014,.013,C.dark,false,3);
+    }
+    box(x,Y+.15,z,.07,.12,.07,0xffc985,false,2);
+    box(x,Y+.48,z,.27,.034,.27,C.dark);
   }
   // Quiet roof plant behind existing suite: concrete service panels and a
   // ventilated screen, not occupiable scenery outside the permitted terrace.
-  for(const x of [-10.1,10.1])box(x,Y-.05,0,1.57,.05,16,0xb9b0a0);
-  box(0,Y-.05,-14.4,21.8,.05,12,0xaaa294);
+  const serviceY=-.35;
+  for(const x of [-10.1,10.1])box(x,serviceY-.05,0,1.57,.05,16,0xb9b0a0);
+  box(0,serviceY-.05,-14.4,21.8,.05,12,0xaaa294);
   for(const x of [-7,-3.4,.2,3.8]){
-    box(x,Y,-14,2.2,1.5,1.6,0xa4aaab);
+    box(x,serviceY,-14,2.2,1.5,1.6,0xa4aaab);
     for(const dx of [-.50,.50]){
-      pot(x+dx,Y+1.50,-14,.42,.10,C.dark);
+      pot(x+dx,serviceY+1.50,-14,.42,.10,C.dark);
       for(let i=0;i<9;i++){
         const g=new THREE.BoxGeometry(.72,.012,.025).rotateY(i*Math.PI/9);
-        add(g,0x707978,x+dx,Y+1.608,-14,3);
+        add(g,0x707978,x+dx,serviceY+1.608,-14,3);
       }
     }
-    for(let i=0;i<6;i++)box(x,Y+.22+i*.16,-13.194,1.8,.043,.014,C.dark);
+    for(let i=0;i<6;i++)box(x,serviceY+.22+i*.16,-13.194,1.8,.043,.014,C.dark);
   }
-  bed(0,-9.2,18,.9);
+  bed(0,-9.2,18,.9,serviceY);
 }
 
 /* Water is a bounded, shallow dielectric, not ocean or animated opaque blue
@@ -369,7 +444,7 @@ export function water(world) {
         #include <colorspace_fragment>
       }`,
   });
-  const g=new THREE.PlaneGeometry(2*half,depth,64,32).rotateX(-Math.PI/2);
+  const g=new THREE.PlaneGeometry(2*half,depth,64,48).rotateX(-Math.PI/2);
   const o=new THREE.Mesh(g,m);o.name='Roof pool';
   o.onBeforeRender=()=>{
     // Shared game clock when available; standalone previews may use the same
@@ -380,5 +455,37 @@ export function water(world) {
     const s=world?.a?.env?.lightDir;
     if(s&&Number.isFinite(s.x+s.y+s.z)&&s.lengthSq()>1e-7)uniforms.uSunWorld.value.copy(s).normalize();
   };
+  return o;
+}
+
+// Thin stylized overflow sheet on the OUTSIDE of the infinity weir. Local
+// shader only; no additional render pass or actual fluid/structural simulation.
+// Attach directly to the suite group (the coordinates are already suite-local).
+export function overflow(world) {
+  const top=P.water-.004,bottom=-.26,height=top-bottom;
+  const u={uT:{value:0},uN:{value:0}};
+  const m=new THREE.ShaderMaterial({
+    uniforms:u,transparent:true,depthWrite:false,side:THREE.DoubleSide,
+    vertexShader:`
+      varying vec2 vUv;
+      void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}
+    `,
+    fragmentShader:`
+      varying vec2 vUv;uniform float uT,uN;
+      void main(){
+        float x=vUv.x,y=vUv.y;
+        float thread=.5+.5*sin(x*325.0+sin(x*78.0)*.48);
+        float flow=.5+.5*sin(y*27.0+uT*4.2+x*19.0+sin(x*40.0)*.3);
+        float fine=pow(thread,4.0)*(.45+.55*flow);
+        float alpha=(.18+.32*fine)*smoothstep(.0,.035,x)*smoothstep(.0,.035,1.0-x);
+        vec3 colour=mix(vec3(.22,.44,.47)+fine*.14,vec3(.075,.23,.23)+fine*.08,uN);
+        gl_FragColor=vec4(colour,alpha);
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
+      }`,
+  });
+  const o=new THREE.Mesh(new THREE.PlaneGeometry(2*P.half-.01,height,1,1),m);
+  o.position.set(0,midpoint(bottom,top),P.far+.063);o.name='Infinity overflow sheet';
+  o.onBeforeRender=()=>{u.uT.value=(world?.a?.shared?.uTime?.value??performance.now()/1000)%1000;u.uN.value=THREE.MathUtils.clamp(world?.dark||0,0,1);};
   return o;
 }

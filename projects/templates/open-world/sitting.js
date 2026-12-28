@@ -1,6 +1,6 @@
 // Sitting down, anywhere there is a seat: the chairs, benches, crates and low walls of a street scene, and the sofas, chairs and beds of a room. You sit facing the way the seat faces, get your breath back,
 // and any movement stands you up where you came from. facing() and SEAT are pure (tools/sitting-test.mjs).
-import { toWorld } from './homeplan.js';
+import { ROOF,toWorld } from './homeplan.js';
 
 /* furniture in a room you can sit on: [how high, how far forward of its middle] */
 export const SEAT = { sofa: [.45, .08], chair: [.45, .05], bench: [.47, 0], bed: [.52, .75], single: [.5, .72], cot: [.44, 0], loo: [.43, .06] };
@@ -29,7 +29,7 @@ export class Sitting {
     const w = this.w, me = w.walker; if (!s || w.driving || w.swimming || me.swimming || w.tour.mode) return false; this.on = { ...s, back: { x: me.x, z: me.z, y: me.y }, home: s.home || null }; this.t = 0; w.brawl.holster?.(); w.a.input.keys.clear(); this.go = false; w.a.cam.yaw = s.yaw + Math.PI + .5; w.a.hap?.(); this.hold(0); return true;
   }
   /* a lounger on the roof, looking out over the pool */
-  lounger(H, u) { return this.sit({ ...toWorld(H, u, 16.9), y: H.y - .045, h: .31, yaw: H.angle + Math.PI, home: H }); }
+  lounger(H,u) { const spot=(ROOF.loungers||[]).find(q=>q[0]===u);if(!spot)return false;return this.sit({...toWorld(H,spot[0],spot[1]-.1),y:H.y+ROOF.deck+.41,h:.41,yaw:H.angle+Math.PI+(spot[2]||0),home:H}); }
   /* every frame you are down */
   hold(dt, mx = 0, mz = 0) {
     const w = this.w, s = this.on, P = w.a.player; if (!s) return; this.t += dt; if (this.t > .35 && Math.hypot(mx, mz) > .3 || s.home !== (w.home || null) || w.knocked) return this.stand();

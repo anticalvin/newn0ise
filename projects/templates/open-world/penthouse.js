@@ -1,9 +1,11 @@
 // Original rooftop suite aligned to the upper part of 16 on Bree.
 // Local +Z faces south-west. All furniture batches share one roof transform.
-import { garden, water } from './suite-garden.js';
+import { garden, water, overflow } from './suite-garden.js';
 import {dressSuite} from './suite-props.js';
 import {rooms} from './suite-rooms.js';
-import { ROOF, onRoof, roofFloor, inPool } from './homeplan.js';
+import { ROOF, POOL, onRoof, roofFloor, inPool } from './homeplan.js';
+import {LOFT,loftSupport,loftResolve,mezzanine,trainingNook} from './suite-loft.js';
+import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js';
 import {grain} from './finish.js';
 import * as THREE from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
@@ -57,9 +59,18 @@ export function suite(world) {
       z+=l;j++;
     }
   }
-  box(0,3.62,-1.5,13.2,.26,13,0xece2d3);
-  box(0,3.84,-1.5,13.42,.12,13.15,0x796d5a);
-  box(0,0,-7.95,13.2,3.62,.14,plaster);
+  // Double-height living volume. Dark slim beams and rhythmic walnut soffit
+  // slats give the room a designed architectural scale, not a blank ceiling.
+  box(0,LOFT.ceil,-1.5,13.2,.28,13,0xded2bd);
+  box(0,LOFT.ceil+.24,-1.5,13.48,.14,13.16,0x534c41);
+  box(0,0,-7.95,13.2,LOFT.ceil,.14,0xd6c9b2);
+  for(let i=0;i<38;i++)box(-6.42+i*.227,LOFT.ceil-.10,-1.5,.098,.10,12.8,0x6c4f36);
+  for(const z of [-5.1,-1.6,2.2])box(-2.15,LOFT.ceil-.22,z,8.68,.16,.115,0x303333,false,3);
+  for(const z of [-5.1,-1.6,2.2])for(const x of [-5.5,-2.2,.8])box(x,LOFT.ceil-.225,z,.38,.019,.055,0xf2d7aa,false,2);
+  // Honest vertical shadow joints and limestone seam courses behind the
+  // stair/lift zone, no opaque art on glazing.
+  for(let j=0;j<18;j++)box(0,0.14+j*.31,-7.875,12.9,.008,.009,0xaaa08f);
+  for(const x of [-4.40,-1.52,1.78,4.70])box(x,0,-7.873,.009,LOFT.ceil,.012,0xb1a38c);
   const glass=0xc2d8de, rail=0x333b3f;
   // Glazing is deliberately transparent, not a texture or an opaque art wall.
   // Side fixed panes end at each actual unobstructed gallery opening.
@@ -115,19 +126,31 @@ export function suite(world) {
     box(side*6.64,3.52,-1.52,.15,.25,13.1,0x807361);
     for(let j=0;j<16;j++)box(side*6.7,3.49,-7.62+j*.8,.25,.03,.036,black);
   }
+  // Upper-level glass and dark vertical rails. Complete the two-story
+  // envelope independently of the open lower slider positions.
+  for(const side of [-1,1]){
+    for(let j=0;j<6;j++){
+      const Z=-6.835+j*2.13;
+      box(side*6.6,3.62,Z,.025,LOFT.ceil-3.69,2.06,glass,false,1);
+      box(side*6.6,3.57,-7.90+j*2.13,.095,LOFT.ceil-3.57,.095,black,false,3);
+    }
+    box(side*6.6,3.57,4.87,.095,LOFT.ceil-3.57,.095,black,false,3);
+    box(side*6.6,LOFT.ceil-.155,-1.51,.13,.155,12.85,black,false,3);
+    box(side*6.65,LOFT.ceil-.01,-1.51,.14,.25,13.0,0x655847);
+  }
+  for(let j=0;j<6;j++){
+    const X=-5.50+j*2.2;
+    box(X,3.62,4.87,2.12,LOFT.ceil-3.69,.025,glass,false,1);
+    box(-6.6+j*2.2,3.57,4.87,.095,LOFT.ceil-3.57,.095,black,false,3);
+  }
+  box(6.6,3.57,4.87,.095,LOFT.ceil-3.57,.095,black,false,3);
+  box(0,LOFT.ceil-.15,4.87,13.2,.15,.11,black,false,3);
+  box(0,LOFT.ceil-.025,4.98,13.4,.26,.18,0x6f6353);
   // Recessed centre tracks and a broad flush threshold. A shallow reveal
   // covers the transition to the deck rather than a floating sill.
   for(const z of [4.74,4.87])box(0,.003,z,3.72,.017,.035,0x858b8d);
-  for(const side of [-1,1]){
-    for(let i=0;i<4;i++){
-      const X=side*(2.065+i*1.80);
-      box(X,.07,7.94,1.743,1.015,.035,glass,false,1);
-      box(X,0,7.94,1.8,.07,.13,rail);
-    }
-    box(side*4.8,1.1,7.94,7.3,.07,.09,rail);
-    for(let i=0;i<=4;i++)box(side*(1.17+i*1.8),0,7.94,.06,1.1,.06,rail);
-  }
-  box(0,-.35,8.175,2.3,.18,.35,stone);
+  // The garden owns the broad open terrace rise, continuous side wings
+  // and outer roof perimeter. Never double it with a gate or duplicate rail.
   box(0,3.49,4.86,13.2,.16,.12,black);
   box(0,3.53,4.72,13.2,.09,.13,0x8d7151);
   // Controlled, warm integrated linear light and a small engraved-like lift
@@ -151,8 +174,13 @@ export function suite(world) {
   // The rear envelope remains impassable even though the lift is modelled as
   // separate leaves. This is the ordinary "Take the lift down" interaction.
   solid.push([0,-7.92,6.95,.43]);
-  box(2,0,-5.5,.14,3.62,5,plaster,true);
-  box(2,0,1.3,.14,3.62,4.8,oak,true);
+  box(2,0,-5.5,.16,LOFT.underside,5,0xc7b9a1,true);
+  // Limestone stair back with a deliberate ribbed walnut accent at the
+  // training end, lit by a recessed bronze channel.
+  for(let i=0;i<13;i++)box(1.902,0,-7.65+i*.14,.042,LOFT.underside-.03,.055,0x705039);
+  for(let j=0;j<8;j++)box(1.909,.26+j*.302,-4.76,.012,.010,2.75,0x9f927e);
+  box(1.88,.15,-4.76,.025,.035,2.65,0xf0c98c,false,2);
+  box(2,0,1.3,.16,3.62,4.8,0x624a37,true);
   for(let i=0;i<29;i++) box(1.89,0,-1+i*.165,.09,3.6,.085,0x663f29);
   box(1.78,.99,1.32,.12,1.48,2.8,black);
   // Independent display surface so the world can attach playback without
@@ -161,23 +189,61 @@ export function suite(world) {
   const tvScreen=new THREE.Mesh(new THREE.PlaneGeometry(2.7,1.38),tvMaterial);
   tvScreen.rotation.y=-Math.PI/2;tvScreen.position.set(1.704,1.73,1.32);
   tvScreen.name='Suite television display';group.add(tvScreen);
-  // Linen seating, rug, stone coffee table, books.
-  box(-2,.005,1.35,5.1,.025,4.9,0xb25337);
-  for(let i=0;i<14;i++) box(-4.38+i*.36,.031,1.35,.055,.009,4.7,0xecbb77);
-  solid.push([-4.0,1.3,.98,1.62],[-2.2,-1.45,1.52,.86]);   // the sofas are models, placed by suite-props.js
-  pot(-1.47,.04,1.4,.59,.36,oak);pot(-1.47,.4,1.4,.94,.09,plaster);
+  // Layered designer seating: individual upholstered sections, shaped back
+  // bolsters, piping, bronze plinths and stitched loose cushions.
+  const soft=(X,Y,Z,w,h,d,r,col,ry=0)=>add(new RoundedBoxGeometry(w,h,d,3,Math.min(r,w*.48,h*.48,d*.48)).rotateY(ry),col,X,Y+h/2,Z);
+  const upholstery=(X,Z,yaw,col)=>{
+    const c=Math.cos(yaw),s=Math.sin(yaw),at=(u,v)=>[X+c*u+s*v,Z-s*u+c*v];
+    const piece=(u,y,v,w,h,d,r,col)=>{const [x,z]=at(u,v);soft(x,y,z,w,h,d,r,col,yaw);};
+    piece(0,.05,0,2.52,.12,.94,.055,0x4d4031);
+    piece(0,.16,0,2.53,.23,.97,.10,col);
+    for(let i=-1;i<=1;i++){
+      piece(i*.76,.38,.105,.75,.145,.70,.065,col);
+      piece(i*.76,.49,-.38,.73,.45,.22,.075,col);
+      piece(i*.76,.511,.395,.71,.014,.014,.006,0xa29983);
+      piece(i*.76,.83,-.25,.69,.016,.018,.006,0xa29983);
+    }
+    for(const side of [-1,1]){
+      piece(side*1.18,.36,0,.20,.28,.92,.08,col);
+      piece(side*.82,.53,-.11,.34,.31,.16,.065,side<0?0xb67b50:0xbeb29d);
+    }
+  };
+  upholstery(-4.0,1.3,Math.PI/2,0x666e5e);
+  upholstery(-2.2,-1.45,0,0xac9f89);
+  box(-2,.005,1.35,5.1,.023,4.9,0x675e51);
+  box(-2,.029,1.35,4.88,.006,4.68,0x9a8970);
+  // Original geometric woven border and alternating warm lines.
+  for(let i=0;i<31;i++)box(-4.40+i*.16,.036,1.35,.012,.003,4.56,i%4?0xaa987d:0x796954);
+  for(const z of [-.87,3.57])box(-2,.038,z,4.75,.004,.13,0x353e37);
+  solid.push([-4.0,1.3,.98,1.62],[-2.2,-1.45,1.52,.86]);
+  // Low sculptural stone table with warm halo, pedestal and chamfered top.
+  add(new THREE.CylinderGeometry(.46,.61,.33,40),0x69523d,-1.47,.205,1.4);
+  add(new THREE.CylinderGeometry(.93,.88,.105,48),0xd2c4ac,-1.47,.43,1.4);
+  add(new THREE.TorusGeometry(.89,.013,7,48).rotateX(Math.PI/2),0x9c8767,-1.47,.475,1.4,3);
   solid.push([-1.47,1.4,1.23,1.23]);
-  for(let i=0;i<3;i++)box(-1.42,.49+.052*i,1.48,.54,.05,.37,[black,brass,sage][i]);
+
   // Walnut cabinetry with honest appliance construction: steel fridge doors with
   // split freezer drawer, recessed handles, oven hob, sink and stone worktops.
-  box(-3.32,0,-7.36,2.98,.92,1,oak,true);
+  box(-3.32,0,-7.36,2.98,.92,1,0x68503a,true);
   box(-3.32,.92,-7.36,3.06,.075,1.08,plaster);
   for(let i=0;i<4;i++){
     const X=-4.43+i*.74;
     box(X,.08,-6.82,.71,.76,.055,0x74503b);
+    for(let j=0;j<9;j++)box(X-.31+j*.077,.10,-6.785,.016,.71,.012,0x926d49);
     box(X,.73,-6.78,.28,.025,.04,brass);
-    if(i>1){box(X,1.86,-7.56,.71,1.04,.59,oak);box(X,1.86,-7.246,.69,1.03,.038,0x78553d);box(X,1.91,-7.218,.27,.025,.025,brass);box(X,1.8,-7.43,.71,.033,.42,0xe8bd8d,false,2);}
+
   }
+  // Real open pantry: walnut carcass, calibrated shelf boards matching the
+  // shared Goods stock display, actual depth and recessed LED strip.
+  const pantry={x:-2.35,w:1.40,z:-7.44,d:.64};
+  box(pantry.x,1.44,-7.745,pantry.w,1.53,.035,0x705238);
+  for(const X of [-3.025,-1.675])box(X,1.44,pantry.z,.05,1.53,.64,0x705238);
+  for(const Y of [1.48,1.96,2.44,2.94]){
+    box(pantry.x,Y,pantry.z,pantry.w,.03,.64,walnutColour(),false);
+    box(pantry.x,Y+.006,-7.109,pantry.w,.022,.021,0x9f7a4d,false,3);
+  }
+  function walnutColour(){return 0x8c6848;}
+  for(const Y of [1.91,2.39,2.89])box(pantry.x,Y,-7.20,1.22,.015,.035,0xf4dcb0,false,2);
   // Full-height brushed stainless double door refrigerator, freezer below.
   box(-5.72,.055,-7.27,1.38,2.27,1.04,0x343738,true);
   box(-5.72,2.325,-7.27,1.38,.04,1.04,0x858b8d);
@@ -210,10 +276,16 @@ export function suite(world) {
     pot(X,2.46,-4.79,.02,1.16,black);
     add(new THREE.SphereGeometry(.19,12,8),0xffcc87,X,2.36,-4.79,2);
   }
+  // Deep green fluted island front, bronze toe-kick and articulated chairs.
+  for(let j=0;j<37;j++)box(-6.34+j*.10,.075,-4.11,.055,.86,.032,0x586356);
+  box(-4.55,.026,-4.075,3.65,.045,.045,0x9c7951,false,3);
+  for(let i=0;i<3;i++)box(-5.65+i*1.1,.94,-4.80,.38,.018,.32,0xbda88b);
   garden({box,pot,add,detailProps:true});
-  const pool=water(world); pool.position.set(0,ROOF.water,13.2); group.add(pool);
+  const pool=water(world); pool.position.set(0,ROOF.water,(POOL.near+POOL.far)/2); group.add(pool,overflow(world));
   // Suite, artwork, bedside lamps and music desk.
   solid.push([4.88,-5.72,1.88,2.35]); rooms({box,pot,add,solid});
+  mezzanine({box,pot,add,solid});
+  const training=trainingNook(group,{box,pot,add,solid},world,{x,z,y,angle});
   for(const side of [-1,1]){
     if(side<0){pot(3.02,0,-7,.28,.65,oak);pot(3.02,.65,-7,.16,.43,0xffbc70);}
     else {box(6.36,1.57,-7.78,.18,.25,.12,brass);box(6.36,1.6,-7.67,.19,.2,.14,0xe8bb83,false,2);}
@@ -236,12 +308,12 @@ export function suite(world) {
     panel(-w*.08,-.36*h,.071,w*.29,.006,.005,0xcbb79c);
   };
   const gallery=[[0xb5a68b,0x456067,0x6d7770,0xcb8750],[0xd1b69d,0x6f3e35,0xb26342,0xe4c17d],[0x9bb3b7,0x465768,0x718580,0xf0dfae]];
-  for(let i=0;i<3;i++)frame(3.28+i*1.35,2.36,-7.873,1.1,1.25,0,gallery[i],i); // rear plaster wall
-  for(let i=0;i<3;i++)frame(1.928,2.0,-6.92+i*1.22,1.02,1.48,-Math.PI/2,gallery[2-i],i+1); // west face of divider
+  for(let i=0;i<3;i++)frame(3.28+i*1.35,2.09,-7.862,1.1,1.10,0,gallery[i],i); // rear plaster wall
+  for(let i=0;i<3;i++)frame(-5.12+i*1.55,4.27,-7.862,1.40,1.62,0,gallery[2-i],i+1); // high rear limestone wall
   // Built-in shallow wardrobe front recessed within the east divider reveal,
   // rather than a freestanding object in the bedroom circulation lane.
   for(let i=0;i<3;i++){
-    box(2.11,.10,-6.85+i*.72,.06,2.65,.68,0x846143);
+    box(2.11,.10,-6.85+i*.72,.06,2.58,.68,0x846143);
     box(2.16,1.10,-6.85+i*.72+.24,.035,.34,.025,brass);
   }
   // Listening/display niche on the other opaque face of the existing TV wall.
@@ -293,7 +365,7 @@ export function suite(world) {
     box(-5.307,.56,z,.035,.025,.28,brass);
   }
   box(-6.07,.745,1.48,.06,.04,2.53,0xffae56,false,2);
-  solid.push([4.4,2.34,.57,.57],[-5.9,-1.8,.52,.52]);
+  solid.push([4.4,2.34,.57,.57],[-5.9,-1.8,.52,.52],[-3.75,3.78,.73,.73]);
   const materials=[new THREE.MeshStandardMaterial({vertexColors:true,roughness:.76}),
     new THREE.MeshStandardMaterial({vertexColors:true,color:0xf1f4f0,roughness:.115,metalness:0,transparent:true,opacity:.095,depthWrite:false,side:THREE.DoubleSide}),
     new THREE.MeshBasicMaterial({vertexColors:true,toneMapped:false}),
@@ -313,6 +385,20 @@ export function suite(world) {
       if(suitePos.y<.05) diffuseColor.rgb *= mix(.46,1.,smoothstep(0.,.55,contact));
     `);
   };
+  // Sculptural double-height pendant rings: bronze profiles and restrained
+  // luminous inner bands suspended from actual ceiling rods.
+  const hang=(X,Z,h,r)=>{
+    const cap=h+.43;
+    add(new THREE.CylinderGeometry(.014,.014,LOFT.ceil-cap,12),0x7c6a4e,X,(LOFT.ceil+cap)/2,Z,3);
+    add(new THREE.CylinderGeometry(.07,.07,.035,14),0x7c6a4e,X,cap,Z,3);
+    for(let j=0;j<3;j++){
+      const t=j*Math.PI*2/3,from=new THREE.Vector3(X,cap,Z),to=new THREE.Vector3(X+Math.cos(t)*r,h,Z+Math.sin(t)*r),v=to.clone().sub(from),center=from.clone().add(to).multiplyScalar(.5),g=new THREE.CylinderGeometry(.006,.006,v.length(),8);
+      g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0,1,0),v.normalize()));add(g,0x7c6a4e,center.x,center.y,center.z,3);
+    }
+    add(new THREE.TorusGeometry(r,.035,9,52).rotateX(Math.PI/2),0x9d7950,X,h,Z,3);
+    add(new THREE.TorusGeometry(r-.026,.017,8,52).rotateX(Math.PI/2),0xf0d0a1,X,h-.026,Z,2);
+  };
+  hang(-3.2,1.45,4.30,.80);hang(-2.65,.42,4.00,.59);hang(-4.05,2.40,4.65,.46);
   batches.forEach((items,i)=>{
     if(!items.length)return;
     const mesh=new THREE.Mesh(mergeGeometries(items),materials[i]);
@@ -330,36 +416,35 @@ export function suite(world) {
   // Deliberately unshadowed, short range and low intensity; never blow out
   // the pool or use an emissive wash over the whole roof.
   for(const [X,Y,Z,intensity,range] of [
-    [-4.65,.19,11.2,1.7,3.1],[4.65,.19,11.2,1.7,3.1],
+    [-4.75,1.06,11.8,1.7,3.1],[4.75,1.06,11.8,1.7,3.1],
     [-6.6,2.08,5.12,1.25,2.8],[6.6,2.08,5.12,1.25,2.8]
   ]){
     const light=new THREE.PointLight(0xffd7a0,intensity,range,2);
     light.position.set(X,Y,Z);light.name='Suite terrace local lighting';group.add(light);
   }
-  const undress=dressSuite(group);
-  return { group,y,x,z,angle,name:'16 on Bree',tvScreen,tvMaterial,couchSeat:{x:-3.86,z:1.30,y:.47,yaw:Math.PI/2},groundAt:(X,Z)=>y+roofFloor((X-x)*c-(Z-z)*s,(X-x)*s+(Z-z)*c),
+  const loftLamp=new THREE.PointLight(0xffd7a0,4.6,4.9,2);loftLamp.position.set(4.44,5.22,-3.9);loftLamp.name='Suite loft reading light';group.add(loftLamp);
+  const undress=dressSuite(group,world);
+  return { group,y,x,z,angle,name:'16 on Bree',tvScreen,tvMaterial,couchSeat:{x:-3.86,z:1.30,y:.47,yaw:Math.PI/2},loftHeight:LOFT.height,pantry:true,updatePantry:undress.updatePantry,trainingBagStrike:training.strike,updateTrainingBag:training.update,
+    groundAt:(X,Z,last)=>{const u=(X-x)*c-(Z-z)*s,v=(X-x)*s+(Z-z)*c,relative=Number.isFinite(last)?last-y:0;return y+(loftSupport(u,v,relative)??roofFloor(u,v));},
     waterAt:(X,Z)=>inPool((X-x)*c-(Z-z)*s,(X-x)*s+(Z-z)*c)?y+ROOF.water:null,
     resolve(X,Z){
       let u=(X-x)*c-(Z-z)*s,v=(X-x)*s+(Z-z)*c;
-      for(const [a,b,w,d] of solid){
-        const dx=u-a,dz=v-b;
-        if(Math.abs(dx)>=w||Math.abs(dz)>=d) continue;
-        if(w-Math.abs(dx)<d-Math.abs(dz)) u=a+(dx<0?-w:w);
-        else v=b+(dz<0?-d:d);
+      const prev=world.walker,pu=prev?(prev.x-x)*c-(prev.z-z)*s:u,pv=prev?(prev.x-x)*s+(prev.z-z)*c:v,last=prev&&Number.isFinite(prev.y)?prev.y-y:0;
+      const loft=loftResolve(u,v,pu,pv,last);u=loft.u;v=loft.v;
+      if(!loft.upper){
+        for(const [a,b,w,d] of solid){
+          const dx=u-a,dz=v-b;
+          if(Math.abs(dx)>=w||Math.abs(dz)>=d) continue;
+          if(w-Math.abs(dx)<d-Math.abs(dz))u=a+(dx<0?-w:w);
+          else v=b+(dz<0?-d:d);
+        }
+        // Broad full-width garden stairs replace the old narrow gate.
+        if(v>7.51&&Math.abs(u)<=ROOF.gate-.3 || v>=ROOF.near || pv>=ROOF.near&&v>7.51)[u,v]=onRoof(u,v);
+        else{u=THREE.MathUtils.clamp(u,-7.98,7.98);v=THREE.MathUtils.clamp(v,-7.51,7.51);}
       }
-      // The terrace is bounded by the front balustrade. Only its real central
-      // gate connects to the roof. Do not snap a walker at a closed section
-      // sideways into the central opening.
-      const gate=ROOF.gate-.3, prev=world.walker, pv=prev?(prev.x-x)*s+(prev.z-z)*c:undefined;
-      if(v>=ROOF.near || Math.abs(u)<=gate&&v>7.2){
-        [u,v]=onRoof(u,v);
-      } else if(v>7.51){
-        if(pv!=null&&pv>=ROOF.near)[u,v]=onRoof(u,ROOF.near);
-        else{u=THREE.MathUtils.clamp(u,-7.98,7.98);v=7.51;}
-      } else{u=THREE.MathUtils.clamp(u,-7.98,7.98);v=THREE.MathUtils.clamp(v,-7.51,7.51);}
       const X1=x+c*u+s*v,Z1=z-s*u+c*v;
       return {x:X1,z:Z1,moved:Math.hypot(X1-X,Z1-Z)>1e-5};
     },
-    dispose(){undress();group.removeFromParent();for(const mesh of group.children){mesh.geometry?.dispose();mesh.material?.dispose();}}
+    dispose(){training.dispose();undress();group.removeFromParent();for(const mesh of group.children){mesh.geometry?.dispose();mesh.material?.dispose();}}
   };
 }

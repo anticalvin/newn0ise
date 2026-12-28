@@ -1,0 +1,229 @@
+[
+  {
+    "id": "05-wild-olive-courtyard",
+    "bounds_m": [
+      [
+        -0.7790164351463318,
+        0.0,
+        -0.8353767991065979
+      ],
+      [
+        0.7759292125701904,
+        1.8123691082000732,
+        0.7561469078063965
+      ]
+    ],
+    "dimensions_m": [
+      1.5549456477165222,
+      1.8123691082000732,
+      1.5915237069129944
+    ],
+    "triangles": 39932,
+    "mesh_nodes": 9,
+    "materials": 9,
+    "embedded_images": 12,
+    "bytes": 1530840,
+    "sha256": "aab22cfaf9c1dc3f3e40f512ba7f91ee7d74ac214ba5de147bea06abc2b97c70",
+    "recipe_sha256": "9f890364e6c55eae82e11f111732a0325c7e5aa7b106c36891b3830c64d4b915",
+    "warnings": {
+      "INTERSECTING": 19,
+      "THIN_WALL": 1
+    },
+    "strict_exit": 2,
+    "nonblank_render": true,
+    "render_size": [
+      900,
+      680
+    ],
+    "render_std": 40.9693
+  },
+  {
+    "id": "06-green-crown-palm",
+    "bounds_m": [
+      [
+        -0.8019207119941711,
+        0.0,
+        -0.9426550269126892
+      ],
+      [
+        0.863601803779602,
+        2.1775171756744385,
+        0.9226049780845642
+      ]
+    ],
+    "dimensions_m": [
+      1.6655225157737732,
+      2.1775171756744385,
+      1.8652600049972534
+    ],
+    "triangles": 71496,
+    "mesh_nodes": 8,
+    "materials": 8,
+    "embedded_images": 12,
+    "bytes": 3335260,
+    "sha256": "15ca085ed75327729c915d5eac3bab40a42fc5ccffdf6ddb57b22bc3773e3936",
+    "recipe_sha256": "9b34c38e985856a045b5ec4f14eb9512ede5ebf27d73fbc2beba54fcf5b404e5",
+    "warnings": {
+      "INTERSECTING": 11,
+      "THIN_WALL": 2
+    },
+    "strict_exit": 2,
+    "nonblank_render": true,
+    "render_size": [
+      900,
+      680
+    ],
+    "render_std": 31.6296
+  },
+  {
+    "id": "07-tidal-trace-sculpture",
+    "bounds_m": [
+      [
+        -0.31613823771476746,
+        0.0,
+        -0.14499999582767487
+      ],
+      [
+        0.31631410121917725,
+        0.7229709625244141,
+        0.14499999582767487
+      ]
+    ],
+    "dimensions_m": [
+      0.6324523389339447,
+      0.7229709625244141,
+      0.28999999165534973
+    ],
+    "triangles": 5948,
+    "mesh_nodes": 3,
+    "materials": 3,
+    "embedded_images": 3,
+    "bytes": 278192,
+    "sha256": "4ddb8c7bd0e76cb729c31988c4170b81fdb6f460c199c4cadb652b1dbcaf7ac6",
+    "recipe_sha256": "3aaf3650647cfbabf2bd2001117e8f620863c566ce537836c0202862a9b1947a",
+    "warnings": {
+      "INTERSECTING": 2
+    },
+    "strict_exit": 2,
+    "nonblank_render": true,
+    "render_size": [
+      900,
+      680
+    ],
+    "render_std": 38.7019
+  },
+  {
+    "id": "08-spa-folded-towels",
+    "bounds_m": [
+      [
+        -0.2824999988079071,
+        0.0,
+        -0.19449999928474426
+      ],
+      [
+        0.2824999988079071,
+        0.1860000044107437,
+        0.19449999928474426
+      ]
+    ],
+    "dimensions_m": [
+      0.5649999976158142,
+      0.1860000044107437,
+      0.3889999985694885
+    ],
+    "triangles": 12228,
+    "mesh_nodes": 3,
+    "materials": 3,
+    "embedded_images": 9,
+    "bytes": 486900,
+    "sha256": "38e85276a06db84eb5b04b8f8c099ede27e80d5d55eebea9b4e1d50e98f87b48",
+    "recipe_sha256": "55261e26fed7b3ec5b6a0a92151bb4e6581049f9e000ba3d49b3686e0336d063",
+    "warnings": {
+      "INTERSECTING": 2,
+      "THIN_WALL": 1
+    },
+    "strict_exit": 2,
+    "nonblank_render": true,
+    "render_size": [
+      900,
+      680
+    ],
+    "render_std": 43.6686
+  },
+  {
+    "id": "09-evening-coffee-tray",
+    "bounds_m": [
+      [
+        -0.27000001072883606,
+        0.0,
+        -0.1860000044107437
+      ],
+      [
+        0.27000001072883606,
+        0.11900000274181366,
+        0.1860000044107437
+      ]
+    ],
+    "dimensions_m": [
+      0.5400000214576721,
+      0.11900000274181366,
+      0.3720000088214874
+    ],
+    "triangles": 9700,
+    "mesh_nodes": 7,
+    "materials": 7,
+    "embedded_images": 15,
+    "bytes": 491844,
+    "sha256": "9dcab731c974e3c192467b19234fe5034d63c3b5f2f35afe27e4dc2288c89aea",
+    "recipe_sha256": "5342c9524db4b1e24116dc8297d01319b62157ae4d5ec00d74a6e55a8768549f",
+    "warnings": {
+      "INTERSECTING": 5,
+      "NEAR_GAP": 2,
+      "THIN_WALL": 3
+    },
+    "strict_exit": 2,
+    "nonblank_render": true,
+    "render_size": [
+      900,
+      680
+    ],
+    "render_std": 45.2542
+  },
+  {
+    "id": "10-bracts-in-stone",
+    "bounds_m": [
+      [
+        -0.31924915313720703,
+        0.0,
+        -0.29653817415237427
+      ],
+      [
+        0.2812737226486206,
+        1.4669461250305176,
+        0.2793242335319519
+      ]
+    ],
+    "dimensions_m": [
+      0.6005228757858276,
+      1.4669461250305176,
+      0.5758624076843262
+    ],
+    "triangles": 10480,
+    "mesh_nodes": 11,
+    "materials": 11,
+    "embedded_images": 18,
+    "bytes": 633992,
+    "sha256": "3c88efcc20d4cf091b7b1a7a720d8dcbfd7aa3deed27f286659d4a898da4768b",
+    "recipe_sha256": "8af67f12cb1903548c4c1de3e199385bba193700e2976ca6ef1eedc6ab5b21b7",
+    "warnings": {
+      "INTERSECTING": 13
+    },
+    "strict_exit": 2,
+    "nonblank_render": true,
+    "render_size": [
+      900,
+      680
+    ],
+    "render_std": 26.3671
+  }
+]
