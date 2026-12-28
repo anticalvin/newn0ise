@@ -70890,9 +70890,51 @@
         }
       ],
       "runtimeIntegrated": false
+    },
+    {
+      "id": "hero-dorp-run-body-exterior",
+      "file": "packs/hero-dorp-run-body-exterior.zip",
+      "source": "DORP-RUN-PHASE8-BODY-512.zip",
+      "description": "DORP RUN original delivery bakkie, common-origin full-detail exterior/body (part 1 of 2, static art)",
+      "validation": "155 exact full-model named parts, 315782 triangles; reassembly companion cab-cargo preserves all 264 full asset parts, actual 512-map and accessor parity",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 7425474,
+      "sha256": "4d957c4404eb8df7de706112dc80f1aae0c28b1da9d99c893b0daca3b00deab6",
+      "files": 17,
+      "glbCount": 1,
+      "glbs": [
+        {
+          "member": "models/dorp-run-body-exterior-512.glb",
+          "sha256": "4e8ec8dbc06005f304a512a277e8b276ce593511b9a972202cbf3f16c6290dff",
+          "bytes": 13520212,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "hero-dorp-run-cab-cargo",
+      "file": "packs/hero-dorp-run-cab-cargo.zip",
+      "source": "DORP-RUN-PHASE8-CAB-CARGO-512.zip",
+      "description": "DORP RUN original delivery bakkie, common-origin full-detail cabin and cargo (part 2 of 2, static art)",
+      "validation": "109 exact full-model named parts, 203256 triangles; union of both packs exact named geometry, transforms, resolved materials and baked 512-map payloads",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 9979715,
+      "sha256": "6bcb9b53a626370e1a8a56b4b128b74bebb3092f3c30592004dda684dd1ff02c",
+      "files": 17,
+      "glbCount": 1,
+      "glbs": [
+        {
+          "member": "models/dorp-run-cab-cargo-insert-512.glb",
+          "sha256": "b71154fc22c1d134007fda4a31889fbcf0f61cc81b7893c9a3af6159d4c59552",
+          "bytes": 13673460,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
     }
   ],
-  "glbTotal": 10566,
+  "glbTotal": 10568,
   "archivedSuperseded": 2,
   "brandFamilies": 97,
   "sourceRoot": "asset-library/south-africa",
