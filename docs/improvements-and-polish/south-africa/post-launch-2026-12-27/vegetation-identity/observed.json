@@ -1,0 +1,174 @@
+{
+  "scope": "Native Flora.build/grow and Flora.wild actual generated InstancedMesh matrices. Synthetic 1km parcels and flat/sloped height callbacks and a single synthetic road-strip exclusion: representative palette IDs, not mapped vegetation surveys. Mid density matches manager (.5) and wilds (.4), near=1. Same-plant anchor retention requires same species within .5m; large=not small, including rocks/logs. No visual/GPU, stream frame loop, browser or real-world location claim.",
+  "measurements": [
+    {
+      "scenario": "Cape coastal/wooded park",
+      "mode": "grow",
+      "style": "cape",
+      "midDensity": 0.5,
+      "nearDensity": 1,
+      "midCount": 3492,
+      "nearCount": 28910,
+      "midLarge": 3492,
+      "nearLarge": 10124,
+      "exactMidAnchorsRetained": 0,
+      "withinHalfMetreSameSpecies": 10,
+      "midRetainedPercent": 0.286,
+      "midSpecies": {
+        "gum": 363,
+        "log": 110,
+        "milkwood": 361,
+        "oak": 347,
+        "pine": 400,
+        "silver": 179,
+        "snag": 159,
+        "tallpine": 1573
+      },
+      "nearSpecies": {
+        "gum": 1037,
+        "log": 337,
+        "milkwood": 1054,
+        "oak": 982,
+        "pine": 1077,
+        "silver": 520,
+        "snag": 497,
+        "tallpine": 4620
+      },
+      "roadCentreExclusions": 0,
+      "sameTierRepeatExact": true
+    },
+    {
+      "scenario": "Highveld park",
+      "mode": "grow",
+      "style": "highveld",
+      "midDensity": 0.5,
+      "nearDensity": 1,
+      "midCount": 574,
+      "nearCount": 18742,
+      "midLarge": 574,
+      "nearLarge": 1738,
+      "exactMidAnchorsRetained": 0,
+      "withinHalfMetreSameSpecies": 0,
+      "midRetainedPercent": 0,
+      "midSpecies": {
+        "gum": 47,
+        "jacaranda": 220,
+        "oak": 254,
+        "thorn": 53
+      },
+      "nearSpecies": {
+        "gum": 133,
+        "jacaranda": 703,
+        "oak": 740,
+        "thorn": 162
+      },
+      "roadCentreExclusions": 0,
+      "sameTierRepeatExact": true
+    },
+    {
+      "scenario": "Durban wooded slope",
+      "mode": "grow",
+      "style": "coast",
+      "midDensity": 0.5,
+      "nearDensity": 1,
+      "midCount": 3315,
+      "nearCount": 31170,
+      "midLarge": 3315,
+      "nearLarge": 10595,
+      "exactMidAnchorsRetained": 0,
+      "withinHalfMetreSameSpecies": 7,
+      "midRetainedPercent": 0.211,
+      "midSpecies": {
+        "banana": 821,
+        "flatcrown": 948,
+        "log": 89,
+        "mango": 878,
+        "palm": 424,
+        "snag": 155
+      },
+      "nearSpecies": {
+        "banana": 3388,
+        "flatcrown": 2576,
+        "granite": 35,
+        "log": 270,
+        "mango": 2630,
+        "palm": 1260,
+        "snag": 436
+      },
+      "roadCentreExclusions": 0,
+      "sameTierRepeatExact": true
+    },
+    {
+      "scenario": "Karoo open ground",
+      "mode": "wild",
+      "style": "karoo",
+      "midDensity": 0.4,
+      "nearDensity": 1,
+      "midCount": 25,
+      "nearCount": 1379,
+      "midLarge": 25,
+      "nearLarge": 59,
+      "exactMidAnchorsRetained": 0,
+      "withinHalfMetreSameSpecies": 0,
+      "midRetainedPercent": 0,
+      "midSpecies": {
+        "rock": 20,
+        "thorn": 5
+      },
+      "nearSpecies": {
+        "rock": 51,
+        "thorn": 8
+      },
+      "roadCentreExclusions": 0,
+      "sameTierRepeatExact": true
+    },
+    {
+      "scenario": "Veld outside east-coast city",
+      "mode": "wild",
+      "style": "coast",
+      "midDensity": 0.4,
+      "nearDensity": 1,
+      "midCount": 285,
+      "nearCount": 2980,
+      "midLarge": 285,
+      "nearLarge": 576,
+      "exactMidAnchorsRetained": 0,
+      "withinHalfMetreSameSpecies": 0,
+      "midRetainedPercent": 0,
+      "midSpecies": {
+        "banana": 40,
+        "flatcrown": 166,
+        "mango": 53,
+        "palm": 7,
+        "rock": 19
+      },
+      "nearSpecies": {
+        "banana": 71,
+        "flatcrown": 321,
+        "mango": 105,
+        "palm": 26,
+        "rock": 53
+      },
+      "roadCentreExclusions": 0,
+      "sameTierRepeatExact": true
+    }
+  ],
+  "source": [
+    {
+      "path": "projects/templates/open-world/flora.js",
+      "blob": "c786b86d076ac088e867070175c98038a8918080"
+    },
+    {
+      "path": "projects/templates/open-world/foliage.js",
+      "blob": "d9f7ba3e9268065d5bed7a0f4c198fdc218283af"
+    },
+    {
+      "path": "projects/templates/open-world/ground.js",
+      "blob": "a365a2bd273b092f5bf5cd676bcaf7062a492b2b"
+    },
+    {
+      "path": "projects/templates/open-world/identity.js",
+      "blob": "8e25903ab7ac13d74f0316f8e8d20edb74e6fe25"
+    }
+  ]
+}
