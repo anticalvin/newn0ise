@@ -69,7 +69,16 @@ for(const phone of [false,true]){
   return Buffer.from(base64,'base64');
  };
  const capture=async label=>{
-  await evaluate('window.__recipeDownload=null');await button(label);await wait('!!window.__recipeDownload');
+  await evaluate('window.__recipeDownload=null');
+  // Scrolling a distant Model export control into the mobile inspector sheet
+  // may consume the first touch to end scrolling. Re-tap the genuine, visible
+  // button only if no export Blob has arrived; never use a programmatic click.
+  for(let attempt=0;attempt<(phone?3:1);attempt++){
+   await button(label);
+   const until=Date.now()+1200;while(Date.now()<until&&!await evaluate('!!window.__recipeDownload'))await b.sleep(100);
+   if(await evaluate('!!window.__recipeDownload'))break;
+  }
+  await wait('!!window.__recipeDownload');
   const d=await evaluate('window.__recipeDownload');return {mime:d.type,bytes:Buffer.from(d.base64,'base64')};
  };
  try{
