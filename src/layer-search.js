@@ -41,3 +41,17 @@ export function searchLayers(records,query,page=0,limit=LAYER_SEARCH_PAGE){
   page=Math.min(pages-1,Math.max(0,Number.isFinite(page)?Math.floor(page):0));
   return {rows:matches.slice(page*limit,(page+1)*limit),total:matches.length,pages,page,first:matches.length?page*limit+1:0,last:Math.min(matches.length,(page+1)*limit)};
 }
+
+/* The editor has global keyboard controls (Space compares with the original).
+   Give a focused part button explicit activation. Prevent the browser's
+   default keyboard click, so keydown and keyup cannot toggle selection twice. */
+export function bindLayerActivation(button,activate){
+  const isActivation=e=>e.key==='Enter'||e.key===' '||e.key==='Spacebar';
+  button.addEventListener('click',activate);
+  button.addEventListener('keydown',e=>{
+    if(!isActivation(e))return;
+    e.preventDefault();e.stopPropagation();
+    if(!e.repeat)activate();
+  });
+  button.addEventListener('keyup',e=>{if(isActivation(e)){e.preventDefault();e.stopPropagation();}});
+}

@@ -5,7 +5,7 @@
    - Layers: every node of an imported model as a list: select, show or hide, isolate, rename, move/turn/scale one part, edit its materials.
    - Models: the Sketchfab model browser, mounted inline as a tab. */
 import {mountModelBrowser} from './sketchfab.js';
-import {layerRecords,searchLayers,visibleLayerRecords} from './layer-search.js';
+import {layerRecords,searchLayers,visibleLayerRecords,bindLayerActivation} from './layer-search.js';
 
 const AX=['x','y','z'],MIN_S=.001,MAX_S=1000;
 const clampS=v=>Math.min(MAX_S,Math.max(MIN_S,v));
@@ -244,7 +244,7 @@ export function createSceneKit(ctx){
         nm.title=[crumb,name,'#'+path,...materials,authored?'':'Hidden in model'].filter(Boolean).join(' / ');
         nm.setAttribute('aria-label','Select '+name+', '+(crumb?crumb+', ':'')+'tree path '+(path||'root')+(materials.length?', materials '+materials.join(', '):'')+(authored?'':', hidden in model'));
       }
-      nm.addEventListener('click',()=>{if(inspection.part?.object===o&&!inspection.nodeVisible(o,n)){inspection.clearPart();bump();}lay.sel=lay.sel===path?null:path;lay.matIdx=0;renderList(o);renderEditor(o);updateBox();});
+      bindLayerActivation(nm,()=>{if(inspection.part?.object===o&&!inspection.nodeVisible(o,n)){inspection.clearPart();bump();}lay.sel=lay.sel===path?null:path;lay.matIdx=0;renderList(o);renderEditor(o);updateBox();});
       const isolated=inspection.part?.object===o&&inspection.part?.node===n;
       const iso=el('button','li'+(isolated?' on':''),'◎');iso.type='button';iso.title='Temporarily inspect this part (model exports unchanged)';iso.setAttribute('aria-label','Isolate '+(n.name||'part')+(searching?', tree path '+(path||'root'):''));iso.setAttribute('aria-pressed',isolated);
       iso.addEventListener('click',()=>{if(isolated)inspection.clearPart();else if(!inspection.soloPart(o,n)){toast('Show the part and its parents before inspecting it.');return;}bump();renderList(o);});

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import {GLTFExporter} from 'three/addons/exporters/GLTFExporter.js';
 import {createLayerBaselines} from '../src/scenekit.js';
-import {layerRecords,searchLayers,visibleLayerRecords,LAYER_SEARCH_PAGE} from '../src/layer-search.js';
+import {layerRecords,searchLayers,visibleLayerRecords,LAYER_SEARCH_PAGE,bindLayerActivation} from '../src/layer-search.js';
 const group=(name,parent)=>{const n=new THREE.Group();n.name=name;parent?.add(n);return n;};
 const mesh=(name,parent,materialName)=>{const m=new THREE.Mesh(new THREE.BoxGeometry(),new THREE.MeshStandardMaterial({name:materialName}));m.name=name;parent.add(m);return m;};
 test('queries find nested descendant and named surface even when visibility or hierarchy would hide it',()=>{
@@ -64,4 +64,18 @@ test('actual layer selection reset-snapshot helper leaves scene and GLB unchange
   part.name=n.name;part.position.fromArray(n.p);part.material.roughness=m.r;
   assert.deepEqual(await exportScene(),before,'restore baseline gives identical geometry/material GLB bytes');
  }finally{if(old===undefined)delete globalThis.FileReader;else globalThis.FileReader=old;}
+});
+
+test('focused layer result activates once on Enter or Space despite editor keyboard shortcuts',()=>{
+ const handlers={},button={addEventListener(type,fn){handlers[type]=fn;}};
+ let count=0;bindLayerActivation(button,()=>{count++;});
+ const evt=(type,key,repeat=false)=>{const e={key,repeat,prevented:false,stopped:false,preventDefault(){this.prevented=true;},stopPropagation(){this.stopped=true;}};handlers[type](e);return e;};
+ const enter=evt('keydown','Enter');
+ assert.equal(count,1);assert.equal(enter.prevented,true);assert.equal(enter.stopped,true);
+ assert.equal(evt('keydown','Enter',true).prevented,true);assert.equal(count,1);
+ assert.equal(evt('keyup','Enter').prevented,true);assert.equal(count,1);
+ assert.equal(evt('keydown',' ').stopped,true);assert.equal(count,2);
+ assert.equal(evt('keyup',' ').stopped,true);assert.equal(count,2);
+ assert.equal(evt('keydown','Tab').prevented,false);assert.equal(count,2);
+ handlers.click({});assert.equal(count,3,'mouse/touch/assistive click still works');
 });

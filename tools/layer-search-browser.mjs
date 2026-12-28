@@ -59,8 +59,19 @@ for(const phone of [false,true]){
   await wait('document.querySelectorAll(".lmatch").length===1');assert.deepEqual(await names(),['NeedleWeld']);
   if(!phone){await b.tap('Enter');assert.equal(await b.eval('document.activeElement?.classList.contains("ln")'),true,'keyboard Enter focuses matching result');await b.tap('Enter');}
   else await click('.lmatch .ln');
-  await wait('!!document.querySelector(".led input[aria-label=\"Layer name\"]")');
-  assert.equal(await b.eval('document.querySelector(".led input[aria-label=\"Layer name\"]").value'),'NeedleWeld');
+  const selected=()=>b.eval('document.querySelector(".led input[aria-label=\"Layer name\"]")?.value||null');
+  try{await wait('!!document.querySelector(".led input[aria-label=\"Layer name\"]")');}catch(e){
+    const state=await b.eval('({selected:window.__kit.state.sel,active:document.activeElement?.outerHTML?.slice(0,200),row:document.querySelector(".lmatch")?.outerHTML?.slice(0,300)})');
+    throw Error(e.message+' : '+JSON.stringify(state));
+  }
+  assert.equal(await selected(),'NeedleWeld');
+  if(!phone){
+    // Space is also a global compare-view shortcut. It must activate selection
+    // exactly once, rather than reach the viewport or toggle twice.
+    await b.tap(' ');await wait('!document.querySelector(".led input[aria-label=\"Layer name\"]")');
+    await b.tap(' ');await wait('!!document.querySelector(".led input[aria-label=\"Layer name\"]")');
+    assert.equal(await selected(),'NeedleWeld');assert.equal(await b.eval('!!window.__studio.S.hold'),false);
+  }
   assert.deepEqual(await native(),before,'selecting a result must not alter saved items');
   assert.equal(await exportHash(),hash,'selection must not add view bookkeeping to GLB');
   // The selected part is real; isolation must affect only temporary view.
