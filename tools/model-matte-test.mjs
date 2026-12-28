@@ -76,3 +76,19 @@ test('streaming PNG is RGB data and every decoded pixel matches full frame; matt
   for(let y=0;y<opts.height;y++){assert.equal(raw[y*stride],0);assert.deepEqual(raw.subarray(y*stride+1,(y+1)*stride),Buffer.from(expected.rgb.subarray(y*opts.width*3,(y+1)*opts.width*3)));}
  }finally{fs.rmSync(d,{recursive:true,force:true});}
 });
+
+test('official n0 command produces aligned named matte and rejects invalid selector without overwriting',async()=>{
+ const {spawnFixtureCli}=await import('./cli-test-fixture.mjs');
+ const dir=fs.mkdtempSync(path.join(os.tmpdir(),'n0-matte-cli-'));
+ const source='rear = box(.8,.5,.05) | mat("blue","#326456")\nfront = box(.3,.2,.04) | move(.12,.12,.08) | mat("red","#bf553c")';
+ fs.writeFileSync(path.join(dir,'tray.pipe'),source);
+ const view=(...args)=>spawnFixtureCli('n0.mjs',['model','view','tray.pipe','--view','hero','--size','320x240','--aa','2',...args,'--json'],{cwd:dir,encoding:'utf8'});
+ const ok=(...args)=>{const r=view(...args);assert.equal(r.status,0,r.stdout+' '+r.stderr);return JSON.parse(r.stdout);};
+ try{
+  const beauty=ok('--out','beauty.png'), matte=ok('--mode','matte','--matte','rear,front','--out','mask.png');
+  assert.deepEqual(matte.cameraFrames,beauty.cameraFrames);assert.deepEqual(matte.matteParts,['rear','front']);assert.equal(matte.mattePolicy,'nearest-geometric-surface');
+  const orig=fs.readFileSync(path.join(dir,'mask.png'));
+  const bad=view('--mode','matte','--matte','missing-part','--out','mask.png');
+  assert.equal(bad.status,1);assert.deepEqual(fs.readFileSync(path.join(dir,'mask.png')),orig);
+ }finally{fs.rmSync(dir,{recursive:true,force:true});}
+});
