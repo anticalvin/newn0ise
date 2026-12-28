@@ -601,8 +601,18 @@ Reusable native models, GLBs, source files, previews and curated brand artwork f
 | [409-corner-carry-part02](packs/409-corner-carry-part02.zip) | CORNER & CARRY — detailed South African everyday street commerce props | 4 |
 | [410-poort-plek-part01](packs/410-poort-plek-part01.zip) | POORT & PLEK — regional stone and small-town scenic roadside rest assets | 13 |
 | [410-poort-plek-part02](packs/410-poort-plek-part02.zip) | POORT & PLEK — regional stone and small-town scenic roadside rest assets | 1 |
+| [411-dak-dorp-part01](packs/411-dak-dorp-part01.zip) | South African rooftop and everyday service modules | 9 |
+| [411-dak-dorp-part02](packs/411-dak-dorp-part02.zip) | South African rooftop and everyday service modules | 5 |
+| [412-northern-canopy-part01](packs/412-northern-canopy-part01.zip) | South African regional woodland and broadleaf plants | 2 |
+| [412-northern-canopy-part02](packs/412-northern-canopy-part02.zip) | South African regional woodland and broadleaf plants | 3 |
+| [412-northern-canopy-part03](packs/412-northern-canopy-part03.zip) | South African regional woodland and broadleaf plants | 2 |
+| [412-northern-canopy-part04](packs/412-northern-canopy-part04.zip) | South African regional woodland and broadleaf plants | 2 |
+| [412-northern-canopy-part05](packs/412-northern-canopy-part05.zip) | South African regional woodland and broadleaf plants | 2 |
+| [412-northern-canopy-part06](packs/412-northern-canopy-part06.zip) | South African regional woodland and broadleaf plants | 1 |
+| [413-inkstoep-part01](packs/413-inkstoep-part01.zip) | South African independent print and sign workshop objects | 7 |
+| [413-inkstoep-part02](packs/413-inkstoep-part02.zip) | South African independent print and sign workshop objects | 7 |
 
-[Catalog](catalog.json) lists each exact SHA-256, byte count, original source pack, geometry output hashes, and validation status. Older vehicle studies in 02 are archived, not current choices. The preferred refined models are in 03. The 16 architecture Wave 02 outputs already live inside 01; do not duplicate that pack. The total of 10950 distinct GLB outputs includes two archived studies and assemblies; it is not a count of unique gameplay objects.
+[Catalog](catalog.json) lists each exact SHA-256, byte count, original source pack, geometry output hashes, and validation status. Older vehicle studies in 02 are archived, not current choices. The preferred refined models are in 03. The 16 architecture Wave 02 outputs already live inside 01; do not duplicate that pack. The total of 10990 distinct GLB outputs includes two archived studies and assemblies; it is not a count of unique gameplay objects.
 
 ## Agent workflow
 

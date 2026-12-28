@@ -74439,9 +74439,399 @@
         }
       ],
       "runtimeIntegrated": false
+    },
+    {
+      "id": "411-dak-dorp-part01",
+      "file": "packs/411-dak-dorp-part01.zip",
+      "source": "411-dak-dorp-part01.zip",
+      "description": "South African rooftop and everyday service modules",
+      "validation": "14 unique GLBs, 128,344 decoded triangles, 287 parts; actual native renders, exact repeat export, grounded independent geometry, warnings disclosed; static art only.",
+      "provenance": "Original n0ise native art; public context source rights and model evidence in complementary packs",
+      "bytes": 9383807,
+      "sha256": "ccda8f3be8ffcf5219e1f4037618c12b54927a742564067dccb433d28462ebec",
+      "files": 64,
+      "glbCount": 9,
+      "glbs": [
+        {
+          "member": "glb/01-thermal-collector-cradle.glb",
+          "sha256": "5ffaf536a35cfebbc5d6b7d53d5990ea8c56168265079ad1975e0b830fb69281",
+          "bytes": 1110792,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "glb/02-twin-sun-panel-cassettes.glb",
+          "sha256": "27a8a8d20853174d9196e884206593afa36ec25f5efcf7178813405ae10ac1cf",
+          "bytes": 1142588,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "glb/03-paired-extract-hoods.glb",
+          "sha256": "2cfdee938b074ecfbd8f55c45f99556cb5323fba2837fddd59cceb95bde0e5ac",
+          "bytes": 1144732,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "glb/04-long-low-vent-monitor.glb",
+          "sha256": "062e856f83731eb0df231fe28cd1ab17dae6686eb110cb0bf00821b876ab7cf8",
+          "bytes": 1101748,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "glb/05-swept-roof-cowls.glb",
+          "sha256": "f290770f522c748cebd06a04a5cad1012c7ecfcf63495564a1d12adc4e10240c",
+          "bytes": 1053480,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "glb/06-wall-rainhead-screen.glb",
+          "sha256": "86058c4f116464713a595ce90208a21056ad885b9216f13647b52322bb2b30ba",
+          "bytes": 824656,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "glb/07-parapet-scupper-reveal.glb",
+          "sha256": "f0219b10378d993e750cb23902ac221f5975918616c6c3011698c7e4e79a194b",
+          "bytes": 734728,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "glb/08-three-row-tile-edge-sample.glb",
+          "sha256": "47cc2de909b306b8a7c2b1fb6a6d972af3f70bef4c41b9f67ae1a736acb05a7a",
+          "bytes": 1198504,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "glb/09-low-roof-access-landing.glb",
+          "sha256": "a35da79fbbf034a11e0bbcb78f01ab7c34c1ad732d436b2be198d40cd5d779ad",
+          "bytes": 772972,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "411-dak-dorp-part02",
+      "file": "packs/411-dak-dorp-part02.zip",
+      "source": "411-dak-dorp-part02.zip",
+      "description": "South African rooftop and everyday service modules",
+      "validation": "14 unique GLBs, 128,344 decoded triangles, 287 parts; actual native renders, exact repeat export, grounded independent geometry, warnings disclosed; static art only.",
+      "provenance": "Original n0ise native art; public context source rights and model evidence in complementary packs",
+      "bytes": 5491305,
+      "sha256": "54cdf83cf370e8190fbf169316093e433e10108ea78d480d700dead872e55ffa",
+      "files": 30,
+      "glbCount": 5,
+      "glbs": [
+        {
+          "member": "glb/10-pipe-gantry-visual.glb",
+          "sha256": "450b1382ffb90b98429b497b583b53c50f24b87d4ba84222d86729731e8e79d6",
+          "bytes": 1258112,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "glb/11-screen-basket-and-rack.glb",
+          "sha256": "e37820067a6ab884581b8ab8efbee0710df3ad0f7ffe4bb1bc8940337255ac3b",
+          "bytes": 771660,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "glb/12-translucent-barrel-rooflights.glb",
+          "sha256": "36f0e5fbb87862adb6da2da94af5ce28e108d50a0509a5fd2dec6c963b671e77",
+          "bytes": 1351524,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "glb/13-brick-patched-coping-end.glb",
+          "sha256": "c1c744fcb76ff0c0b2457533d35f979aab7f91fd32282817e187eb7659ad6eba",
+          "bytes": 1234660,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "glb/14-peg-rail-maintenance-stand.glb",
+          "sha256": "1dc02adcbc44a5c862f0850e52fa20cfc1bf8f55e1c44ce75176391cf8b3b964",
+          "bytes": 1360636,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "412-northern-canopy-part01",
+      "file": "packs/412-northern-canopy-part01.zip",
+      "source": "412-northern-canopy-part01.zip",
+      "description": "South African regional woodland and broadleaf plants",
+      "validation": "12 unique GLBs, 2,022,884 decoded triangles, 2,427 parts; actual native renders, exact repeat export, grounded independent geometry, warnings disclosed; static art only.",
+      "provenance": "Original n0ise native art; public context source rights and model evidence in complementary packs",
+      "bytes": 6346089,
+      "sha256": "25a33c568162ddbd6a6b636fe95df800592222c0d42a8e548fee9613dbcb5ab2",
+      "files": 29,
+      "glbCount": 2,
+      "glbs": [
+        {
+          "member": "glb/01-velvet-bushwillow-rounded.glb",
+          "sha256": "88b8b0859cf83221e96f13c51fa6d460049be8d2023f5fc13e740c89dde19025",
+          "bytes": 6442228,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "glb/02-silver-clusterleaf.glb",
+          "sha256": "5ad9fc77e9b486949eaad0f572608ad6c19e5594feebb172e8eae7630e1a6ce9",
+          "bytes": 3049228,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "412-northern-canopy-part02",
+      "file": "packs/412-northern-canopy-part02.zip",
+      "source": "412-northern-canopy-part02.zip",
+      "description": "South African regional woodland and broadleaf plants",
+      "validation": "12 unique GLBs, 2,022,884 decoded triangles, 2,427 parts; actual native renders, exact repeat export, grounded independent geometry, warnings disclosed; static art only.",
+      "provenance": "Original n0ise native art; public context source rights and model evidence in complementary packs",
+      "bytes": 9771117,
+      "sha256": "ecfb093c95d7ecc41a78fef729ed30625a289abb8c869b1e2136a8ad8580ab5e",
+      "files": 36,
+      "glbCount": 3,
+      "glbs": [
+        {
+          "member": "glb/03-blue-guarri.glb",
+          "sha256": "c6b62bcea7c317b9743923c114057f5d4c4b0bad5b58c375182f2a846b7b7b21",
+          "bytes": 6705456,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "glb/04-jacket-plum.glb",
+          "sha256": "0728f95d8164bfb3bf63169b0cd97a81de2de5cce2a2a7abd236642b4f264b71",
+          "bytes": 5522564,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "glb/05-lavender-tree-pale.glb",
+          "sha256": "ea861281091f2735b43223ed8d08cf5ff46e5d4549129b7a45385fd6f4c652df",
+          "bytes": 3792136,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "412-northern-canopy-part03",
+      "file": "packs/412-northern-canopy-part03.zip",
+      "source": "412-northern-canopy-part03.zip",
+      "description": "South African regional woodland and broadleaf plants",
+      "validation": "12 unique GLBs, 2,022,884 decoded triangles, 2,427 parts; actual native renders, exact repeat export, grounded independent geometry, warnings disclosed; static art only.",
+      "provenance": "Original n0ise native art; public context source rights and model evidence in complementary packs",
+      "bytes": 7823590,
+      "sha256": "ee8f88831cd4a17129e7b6d4a76120b302f038567bdfd85aac20293eb94c53fd",
+      "files": 29,
+      "glbCount": 2,
+      "glbs": [
+        {
+          "member": "glb/06-willow-beech-autumn.glb",
+          "sha256": "4c342c8156e146de7fcc217dec61e4069bac1e912d16676f0211dbb383e8c57e",
+          "bytes": 4240432,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "glb/07-marula-fruit.glb",
+          "sha256": "17c3208ecd13f03edf6522923c3883be1dc4a28d7e1fa8bac67a3d1591004f31",
+          "bytes": 8773024,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "412-northern-canopy-part04",
+      "file": "packs/412-northern-canopy-part04.zip",
+      "source": "412-northern-canopy-part04.zip",
+      "description": "South African regional woodland and broadleaf plants",
+      "validation": "12 unique GLBs, 2,022,884 decoded triangles, 2,427 parts; actual native renders, exact repeat export, grounded independent geometry, warnings disclosed; static art only.",
+      "provenance": "Original n0ise native art; public context source rights and model evidence in complementary packs",
+      "bytes": 9458757,
+      "sha256": "bfc8f97e65fb91f7314d414413c37e1af083845f51465566513e0a69c244923a",
+      "files": 29,
+      "glbCount": 2,
+      "glbs": [
+        {
+          "member": "glb/08-wild-seringa.glb",
+          "sha256": "e3d3875f727203f9159c2c20c97414add95fcdbc1f3f8f0e6293283e9f82772d",
+          "bytes": 12743900,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "glb/09-buffalo-thorn-fruit.glb",
+          "sha256": "3132ed4d4e096e040013b6e2757e0ae1d95930ddab1f03144315e803c3bdb0eb",
+          "bytes": 4077580,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "412-northern-canopy-part05",
+      "file": "packs/412-northern-canopy-part05.zip",
+      "source": "412-northern-canopy-part05.zip",
+      "description": "South African regional woodland and broadleaf plants",
+      "validation": "12 unique GLBs, 2,022,884 decoded triangles, 2,427 parts; actual native renders, exact repeat export, grounded independent geometry, warnings disclosed; static art only.",
+      "provenance": "Original n0ise native art; public context source rights and model evidence in complementary packs",
+      "bytes": 7122960,
+      "sha256": "4f79a2aadd0e7c88276e70778c3ac7502c265c695d303fdb6a960e0d4cc294e5",
+      "files": 29,
+      "glbCount": 2,
+      "glbs": [
+        {
+          "member": "glb/10-mopane-butterfly.glb",
+          "sha256": "ea8a29eeba2e1e8486b4cb10d6cf226e57afbf5ac47ed7841c16f82d1f15bf98",
+          "bytes": 5070136,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "glb/11-tree-wisteria.glb",
+          "sha256": "d66d5981bfb32a1268dae6b7495463abd0e1420e27232a373d9ee25e9943cdcc",
+          "bytes": 7015492,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "412-northern-canopy-part06",
+      "file": "packs/412-northern-canopy-part06.zip",
+      "source": "412-northern-canopy-part06.zip",
+      "description": "South African regional woodland and broadleaf plants",
+      "validation": "12 unique GLBs, 2,022,884 decoded triangles, 2,427 parts; actual native renders, exact repeat export, grounded independent geometry, warnings disclosed; static art only.",
+      "provenance": "Original n0ise native art; public context source rights and model evidence in complementary packs",
+      "bytes": 8103555,
+      "sha256": "9a292b2f1b0643718fad414099b3cf688718b18202e1ff244eb0ba0ba49c23b7",
+      "files": 22,
+      "glbCount": 1,
+      "glbs": [
+        {
+          "member": "glb/12-weeping-wattle.glb",
+          "sha256": "9a9ffa8e891ca71bbb6c7ce9eba44cd064241fc5a081a5c70816b2c8fdf4712f",
+          "bytes": 14650388,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "413-inkstoep-part01",
+      "file": "packs/413-inkstoep-part01.zip",
+      "source": "413-inkstoep-part01.zip",
+      "description": "South African independent print and sign workshop objects",
+      "validation": "14 unique GLBs, 232,040 decoded triangles, 401 parts; actual native renders, exact repeat export, grounded independent geometry, warnings disclosed; static art only.",
+      "provenance": "Original n0ise native art; public context source rights and model evidence in complementary packs",
+      "bytes": 2495546,
+      "sha256": "70112c5bd4f0adf0e10b469985b5c319e3ee69c827c0139e33ce0497f6cbcdf0",
+      "files": 53,
+      "glbCount": 7,
+      "glbs": [
+        {
+          "member": "glb/01-lamination-finish-station.glb",
+          "sha256": "49cc94b82a03f5e40b35fce7ca63b8b273a96a9d2710e56936c6a9e0c7be2c04",
+          "bytes": 435680,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "glb/02-desk-comb-binding-station.glb",
+          "sha256": "696ce9f3c9c9527451517799d793b46b6d619ca464cd1af98349006781654cc4",
+          "bytes": 463308,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "glb/03-spiral-document-orders.glb",
+          "sha256": "fcd5bc1afeff806727dcf63a7913e3d9e9f81f8e3e896150e17f7caf72b383b7",
+          "bytes": 455200,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "glb/04-business-card-stock-tray.glb",
+          "sha256": "1c437f86456dfdf2cc201638a20ffa79d26db63babcff77c5c77dad7b478c57b",
+          "bytes": 748420,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "glb/05-fluted-sign-board-job-rack.glb",
+          "sha256": "6b04af38cd00dc114ec3186a6d398abd437a9391c2d368cc233e103adc1564ac",
+          "bytes": 1297356,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "glb/06-dimensional-letter-sample-board.glb",
+          "sha256": "304daaa04d15e9556c595a3070a7aeb663740dc0d69c903236b70ddccbb44f74",
+          "bytes": 424300,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "glb/07-acrylic-nameplate-samples.glb",
+          "sha256": "4918769e03fe734d56d544b68d82705de481d8175197a02b867babf92350104f",
+          "bytes": 464000,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "413-inkstoep-part02",
+      "file": "packs/413-inkstoep-part02.zip",
+      "source": "413-inkstoep-part02.zip",
+      "description": "South African independent print and sign workshop objects",
+      "validation": "14 unique GLBs, 232,040 decoded triangles, 401 parts; actual native renders, exact repeat export, grounded independent geometry, warnings disclosed; static art only.",
+      "provenance": "Original n0ise native art; public context source rights and model evidence in complementary packs",
+      "bytes": 2850900,
+      "sha256": "8a120713fa2fed9579f9c5c539aab5a108006fcbce12c9f6e909c37edde402de",
+      "files": 53,
+      "glbCount": 7,
+      "glbs": [
+        {
+          "member": "glb/08-carbonless-invoice-pad-stack.glb",
+          "sha256": "92cc909435266a62810a7e6411881e33111ae1de14fe55846dd07c3ee02fd4a9",
+          "bytes": 482872,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "glb/09-label-stock-spindle-dispenser.glb",
+          "sha256": "e05f5d635548ee323bcc77d08dbeda639d02d5e73b0f5add97412df4e494c026",
+          "bytes": 315044,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "glb/10-banner-edge-eyelet-sample.glb",
+          "sha256": "75ee39cfe2d78c0bef64c43fdb18dba6aa101cc3cb86f375f61c5c446b3df226",
+          "bytes": 630236,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "glb/11-inkstoep-painted-services-board.glb",
+          "sha256": "e26f8e288235d1f0153da44e325303c2e8a16198ab937772a967593457ca662a",
+          "bytes": 780144,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "glb/12-vinyl-colour-fan.glb",
+          "sha256": "c1e1d92369a1176b8b5651cc32ac3efe1ed97ad9dbdc8dede63fe4c4114a5597",
+          "bytes": 291592,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "glb/13-numbered-collection-order-pockets.glb",
+          "sha256": "4dd1b76654d450c1338599108ef999d6017a7972c98e46a3db6fddd2448a06b7",
+          "bytes": 1025864,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "glb/14-original-rollup-print-showcase.glb",
+          "sha256": "d40a097e7af81198598961780928fd577b63cf670ac84138a9c1c1b58cb1edca",
+          "bytes": 540372,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
     }
   ],
-  "glbTotal": 10950,
+  "glbTotal": 10990,
   "archivedSuperseded": 2,
   "brandFamilies": 97,
   "sourceRoot": "asset-library/south-africa",
