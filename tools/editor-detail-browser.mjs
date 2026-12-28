@@ -35,6 +35,9 @@ for(const phone of [false,true]){
  const detail=async()=>{if(phone)await click('#bTools');await click('#bDetail');};
  const detailText=s=>`document.querySelector('#bDetail').textContent===${JSON.stringify(s)}`;
  const distance=s=>Math.hypot(...s.p.map((v,i)=>v-s.t[i]));
+ const camFields=({p,t,near,far,min,max})=>({p,t,near,far,min,max});
+ const sameAim=(a,c)=>close(a.p,c.p)&&close(a.t,c.t);
+ const diag=(...states)=>JSON.stringify(states.map(camFields));
  try{
    await b.send('Network.enable');await b.send('Network.setBypassServiceWorker',{bypass:true});
    await b.send('Network.setBlockedURLs',{urls:['https://*']});
@@ -44,8 +47,13 @@ for(const phone of [false,true]){
    assert.equal(await b.eval('!!(window.__renderer.ok&&window.__renderer.webgl===2)'),true,'real software WebGL2 required');
    if(await b.eval(visible('#launchx')))await click('#launchx');
    await click('[data-shape="Cube"]');await wait('!window.__studio.S.needFrame&&!!window.__studio.S.sel');
+   // addPrimitive deliberately schedules one narrow-canvas auto-fit at 450 ms.
+   // Let that settle before taking a pre-Detail baseline on slower software GL.
+   await b.sleep(650);
    const old=await b.eval(stateExpr);
    await detail();await wait(detailText('Cancel'));
+   const armed=await b.eval(stateExpr);
+   assert.ok(sameAim(old,armed),'Opening View/arming Detail moved camera: '+diag(old,armed));
    const aim=await b.eval(`(()=>{const {camera:c,controls:k}=window.__studio,r=document.querySelector('#gl').getBoundingClientRect(),
      v=k.target.clone().project(c),x=r.left+(v.x+1)*r.width/2,y=r.top+(1-v.y)*r.height/2;
      return {x,y,hit:document.elementFromPoint(x,y)?.id};})()`);
@@ -55,8 +63,8 @@ for(const phone of [false,true]){
    assert.ok(distance(picked)<distance(old),'surface inspection got closer');
    assert.equal(picked.sel,old.sel);assert.deepEqual(picked.geo,old.geo);assert.equal(picked.count,old.count);
    await detail();await wait(detailText('Detail'));const back=await b.eval(stateExpr);
-   assert.ok(close(old.p,back.p)&&close(old.t,back.t),'Back view restores exact aim');
-   for(const k of ['near','far','min','max'])assert.equal(back[k],old[k],k);
+   assert.ok(close(old.p,back.p)&&close(old.t,back.t),'Back view restores exact pre-Detail aim: '+diag(old,armed,picked,back));
+   for(const k of ['near','far','min','max'])assert.equal(back[k],old[k],k+' '+diag(old,armed,picked,back));
    await detail();await wait(detailText('Cancel'));await b.tap('Escape');await wait(detailText('Detail'));
    // Fixture size is synthetic; invoke the normal keyboard/frame path after shrinking it.
    await b.eval(`(()=>{const s=window.__studio.S,o=s.objs.find(o=>o.id===s.sel);o.holder.scale.setScalar(.005);o.holder.updateMatrixWorld(true);return true})()`);

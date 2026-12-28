@@ -43,11 +43,17 @@ async function surfacePixel(p){return p.evaluate(()=>{
       if(await p.locator('#launchx').isVisible())await a(p.locator('#launchx'));
       await a(p.locator('[data-shape="Cube"]'));
       await p.waitForFunction(()=>!window.__studio.S.needFrame&&!!window.__studio.S.sel);
-      // Camera is stationary for exact comparison.
+      // addPrimitive schedules a narrow-canvas auto-fit at 450ms. Let it settle
+      // before taking the exact pre-Detail baseline.
+      await p.waitForTimeout(650);
       const old=await snapshot(p);
       const detail=p.locator('#bDetail'),open=async()=>{if(phone)await a(p.locator('#bTools'));await a(detail);};
       await open();
       assert.equal(await detail.getAttribute('aria-pressed'),'true');
+      const armed=await snapshot(p);
+      const cameraFields=({p,t,near,far,min,max})=>({p,t,near,far,min,max});
+      const diag=(...states)=>JSON.stringify(states.map(cameraFields));
+      assert.ok(near(old.p,armed.p)&&near(old.t,armed.t),'Opening View/arming Detail moved camera: '+diag(old,armed));
       const aim=await surfacePixel(p);
       if(phone)await p.touchscreen.tap(aim.x,aim.y);else await p.mouse.click(aim.x,aim.y);
       await p.waitForFunction(()=>document.querySelector('#bDetail').textContent==='Back view',null,{timeout:6000});
@@ -56,8 +62,8 @@ async function surfacePixel(p){return p.evaluate(()=>{
       assert.ok(Math.hypot(...detailView.p.map((v,i)=>v-detailView.t[i]))<Math.hypot(...old.p.map((v,i)=>v-old.t[i])),'zoomed in');
       assert.equal(detailView.sel,old.sel);assert.deepEqual(detailView.geo,old.geo);assert.equal(detailView.count,old.count);
       await open();const returned=await snapshot(p);
-      assert.ok(near(old.p,returned.p)&&near(old.t,returned.t),'Back view exact');
-      for(const key of ['min','max','near','far'])assert.equal(returned[key],old[key],key+' restored');
+      assert.ok(near(old.p,returned.p)&&near(old.t,returned.t),'Back view exact pre-Detail aim: '+diag(old,armed,detailView,returned));
+      for(const key of ['min','max','near','far'])assert.equal(returned[key],old[key],key+' restored '+diag(old,armed,detailView,returned));
       await open();await p.keyboard.press('Escape');assert.equal(await detail.getAttribute('aria-pressed'),'false');
       // Actual tiny-asset framing through the normal Frame selection control.
       await p.evaluate(()=>{const s=window.__studio.S,o=s.objs.find(o=>o.id===s.sel);o.holder.scale.setScalar(.005);o.holder.updateMatrixWorld(true);});

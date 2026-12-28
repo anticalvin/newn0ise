@@ -3148,7 +3148,10 @@ function mountDetail(){
   b.onclick=()=>{
     if(detail.mode!=='off'){clearDetail(true);if($('#dialog')?.open)$('#dialog').close();return;}
     if(S.walk||S.rest||S.exporting||!S.objs.some(o=>o.vis)){toast('Add a visible model and exit Walk to inspect a detail.');return;}
-    detail.mode='armed';paintDetail();cameraIntent++;
+    // Snapshot the user's camera at explicit Detail entry, not later at the pick.
+    // Touch view menus and a pending mobile fit must not move the return anchor.
+    detail.previous={pose:cameraPose(),limits:{minDistance:controls.minDistance,maxDistance:controls.maxDistance}};
+    detail.mode='armed';paintDetail();cameraIntent++;S.needFrame=false;
     if($('#dialog')?.open)$('#dialog').close();
     toast('Tap a visible surface to orbit close up. Escape cancels.',4600);
   };
@@ -3180,7 +3183,7 @@ function mountDetail(){
     const box=holderBox(owners.get(hit.object).holder),vis=clamp(1-sheet.coverPx()/Math.max(1,stage.clientHeight),.4,1);
     const pose=detailPose(cameraPose(),hit.point.toArray(),box.getSize(new THREE.Vector3()).length(),camera.aspect,vis);
     if(!pose){toast('Too close for this camera. Frame the object and try again.');return;}
-    const before={pose:cameraPose(),limits:{minDistance:controls.minDistance,maxDistance:controls.maxDistance}};
+    const before=detail.previous;
     // restoreCameraPose clears an older detail session. Install this one afterwards.
     if(!restoreCameraPose(pose,{minDistance:pose.minDistance,maxDistance:Math.max(before.limits.maxDistance,pose.maxDistance)}))return;
     detail.mode='focused';detail.previous=before;paintDetail();toast('Detail view · orbit or zoom · Back view returns.',3500);
