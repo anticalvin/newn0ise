@@ -70701,9 +70701,30 @@
         }
       ],
       "runtimeIntegrated": false
+    },
+    {
+      "id": "hero-blue-route-passenger-bench",
+      "file": "packs/hero-blue-route-passenger-bench.zip",
+      "source": "blue-route-passenger-bench.zip",
+      "description": "Original South African minibus-style Blue Route three-place passenger bench with quilted blue weave, charcoal vinyl, individual raised threads and worn cosmetic supports",
+      "validation": "29 watertight parts,257170 triangles,981 components; 406 BVH pairs with 11 intended contacts and zero unintended intersections; no lint findings; two exact native phase5 reexports. Static art, not functional vehicle or runtime integration.",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 8558173,
+      "sha256": "c83ea3cb9cab255d552983da0493f363fd9b20e7dbf773b352d7dc8a7d0e3916",
+      "files": 11,
+      "glbCount": 1,
+      "glbs": [
+        {
+          "member": "taxi-passenger-bench.glb",
+          "sha256": "8dcf924aa93686cbecc58855eee2ff1784c7562995dc4bc459f9fb3cbe6251e4",
+          "bytes": 11288572,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
     }
   ],
-  "glbTotal": 10557,
+  "glbTotal": 10558,
   "archivedSuperseded": 2,
   "brandFamilies": 97,
   "sourceRoot": "asset-library/south-africa",
