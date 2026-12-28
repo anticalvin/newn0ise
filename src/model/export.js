@@ -3,6 +3,7 @@
 //   toGLB()           binary glTF 2.0 with named parts and PBR materials
 //   toSTL() toOBJ()   plain geometry for printing and other tools
 import { triCount, vtx, sub, cross, norm, dot, len, bbox } from './geom.js';
+import { resolveTexturePlan } from './texture-plan.js';
 import { hasPattern, projectionPattern, bake, faceAxis, longAxis, uvAt, projectedUV } from './surfaces.js';
 import { makeSurfaceTangents } from './anisotropy.js';
 import { encodePNG } from './png.js';
@@ -64,12 +65,13 @@ export function toGLB(result, opts = {}) {
   const gm = [];
   const lin = c => c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4);   // material colours are sRGB; glTF wants linear
   const images = [], textures = [], ext = new Set(), texSize = opts.textures === false ? 0 : Math.max(64, Math.min(2048, opts.textureSize || 512));
+  const texturePlan = opts.texturePlan == null ? null : resolveTexturePlan(result, opts.texturePlan, {baseSize:opts.textureSize ?? 512,textures:opts.textures!==false});
   const tex = (rgb, n, name, sampler = 0) => { images.push({ name, mimeType: 'image/png', bufferView: addView(encodePNG(rgb, n, n, opts.deflate)) }); textures.push({ source: images.length - 1, sampler, name }); return { index: textures.length - 1 }; };
   const matOf = (i) => {
     if (used.has(i)) return used.get(i); const m = mats[i] || mats[0], o = { name: m.name, pbrMetallicRoughness: { baseColorFactor: [...m.color.map(lin), m.opacity], metallicFactor: m.metallic, roughnessFactor: m.roughness } }, E = {}, use = (k, v) => { E['KHR_materials_' + k] = v; ext.add('KHR_materials_' + k); };
     if (m.emissive && m.emissive.some(v => v > 0)) o.emissiveFactor = m.emissive.map(v => lin(Math.min(1, v))); if (m.opacity < 1) o.alphaMode = 'BLEND';
     let weatherCoat;
-    if (texSize && hasPattern(m)) { const b = bake(m, texSize), p = o.pbrMetallicRoughness, si = m.pattern.weather?.atlas ? 1 : 0; p.baseColorFactor = [1, 1, 1, m.opacity]; p.baseColorTexture = tex(b.color, texSize, m.name + ' colour', si); p.metallicFactor = 1; p.roughnessFactor = 1; p.metallicRoughnessTexture = tex(b.orm, texSize, m.name + ' roughness metal', si); if (b.normal) o.normalTexture = tex(b.normal, texSize, m.name + ' normal', si); if (b.coat) weatherCoat = tex(b.coat, texSize, m.name + ' clearcoat mask roughness', si); }
+    if (texSize && hasPattern(m)) { const size = texturePlan?.byId.get(i) ?? texSize, b = bake(m, size), p = o.pbrMetallicRoughness, si = m.pattern.weather?.atlas ? 1 : 0; p.baseColorFactor = [1, 1, 1, m.opacity]; p.baseColorTexture = tex(b.color, size, m.name + ' colour', si); p.metallicFactor = 1; p.roughnessFactor = 1; p.metallicRoughnessTexture = tex(b.orm, size, m.name + ' roughness metal', si); if (b.normal) o.normalTexture = tex(b.normal, size, m.name + ' normal', si); if (b.coat) weatherCoat = tex(b.coat, size, m.name + ' clearcoat mask roughness', si); }
     if (m.coat) use('clearcoat', { clearcoatFactor: m.coat, ...(weatherCoat ? { clearcoatTexture: weatherCoat, clearcoatRoughnessFactor: 1, clearcoatRoughnessTexture: weatherCoat } : { clearcoatRoughnessFactor: m.coatRoughness || 0 }) }); if (m.glass) { use('transmission', { transmissionFactor: m.glass }); use('ior', { ior: m.ior || 1.5 }); use('volume', { thicknessFactor: 0.01 }); } if (m.sheen) use('sheen', { sheenColorFactor: m.color.map(v => lin(v) * m.sheen), sheenRoughnessFactor: 0.5 }); if (m.iridescence) use('iridescence', { iridescenceFactor: m.iridescence, iridescenceIor: 1.4, iridescenceThicknessMaximum: 400 });
     if (m.anisotropy > 0) use('anisotropy', { anisotropyStrength: m.anisotropy, anisotropyRotation: m.anisotropyRotation || 0 });
     if (Object.keys(E).length) o.extensions = E; gm.push(o); used.set(i, gm.length - 1); return gm.length - 1;

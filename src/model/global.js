@@ -10,13 +10,14 @@ import { REGISTRY } from './parts.js';
 import { renderSheet } from './render.js';
 import { photoSheet } from './photo.js';
 import { inspectionReport } from './inspection.js';
+import { recipeParameters, rewriteRecipeParameters } from './recipe-parameters.js';
 import { makeBundle, readBundle, evaluateMeshes, scriptForMeshes } from './p5bridge.js';
 
 export function installN0Model(host = {}) {
   const w = typeof window !== 'undefined' ? window : globalThis;
   const urlOf = bytes => { let bin = ''; for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000)); return 'data:image/png;base64,' + btoa(bin); };
   const api = {
-    model, check, functions, parts: REGISTRY,
+    model, check, functions, parts: REGISTRY, parameters: recipeParameters, rewriteParameters: rewriteRecipeParameters,
     png(script, o = {}) { const r = model(script); if (!r.ok) return null; return urlOf(renderSheet(r._result, o).png); },
     inspect(script, o = {}) { const r = model(script, { lint: false, meshes: o.meshes }); if (!r.ok) return { ok: false, errors: r.errors }; return { ok: true, ...inspectionReport(r._result, o) }; },
     photo(script, o = {}) {

@@ -10,6 +10,8 @@ The ideas (pipe syntax, semantic selectors, strict booleans, a lint report) were
 
 - **3D page, Model tab**: a code editor with line numbers, live build (about half a second after you stop typing), plain-language errors you can click to jump to the line, Undo and Redo, ten example scripts, the Checks report, and GLB, STL and OBJ export. **Add to scene** makes a real object (move, scale, paint). With a scripted object selected, **Update selected** rebuilds it in place. The script is saved with the scene and the object is rebuilt on load. Ctrl or Cmd plus Enter builds at once.
 
+**Recipe parameters** in the 3D Model tab: expose a top-level numeric literal using `width = 0.6 # @param 0.3 1.2 0.01` (minimum, maximum, step). Apply changes the script in one undoable edit only after a successful build. Nothing changes in the placed scene until you explicitly Add to scene or Update selected. [Recipe controls and CLI](MODEL-RECIPE-PARAMETERS.md).
+
 ## Detail tools and the p5 bridge
 
 Beyond the basics: user functions (`fn name(a, b = 1) = expression`), `map`, `scatter`, `grid`, `along`, `spline`, smooth `revolve`, `subdivide`, `displace`, `twist`/`taper`/`bend`, and face operations `extrude_face` and `inset`. A p5 3D sketch can publish meshes (`publishMesh`) that a script reads back with `mesh("name")`, and a script can be called from a sketch with `buildModel(...)`. Lab sends a sketch's meshes to the 3D page as a real scene object; the CLI takes a sketch or a `.n0model.json` bundle the same way. See MODELING_AGENT.md.
@@ -114,6 +116,7 @@ Each part: size, volume, area, watertight, pieces, holes (genus), wall thickness
 - `quilt_panel(w, d, h, cols=4, rows=4, res=24, pattern="diamond", base=none, channel=none, rounding=0.14, fullness=1, gather=0.095, seed=0, passes=360)`: Decorative square or diamond quilted padding with a real continuous recessed seam lattice, separately relaxed cell bulges and small deterministic gathers. w,d,h are total size; cols/rows count nominal pattern periods; res is even samples per period; base is minimum thickness, channel is fraction of seam spacing, rounding gently rounds the outline. gather=0..0.2, fullness=.75..1.6. Closed positive-thickness decorative geometry; not a cloth/body fit or material-strength simulation.
 - `svg_panel(viewbox, layers, width, depth=0.002)`: Static decorative artwork from independently colored closed absolute SVG paths sharing one canvas: svg_panel([0,0,100,50],[[d,materialName],[d2,materialValue,0.001]],0.2). Layers are [path,material] or [path,material,rise]; the whole canvas width is set in model units, and SVG Y points down. Supports M/L/H/V/C/Q/Z outlines including holes; convert arcs, shorthand and strokes to outlines. Each layer has true geometry and its material, not a live UI.
 - `solid | face_art(body, face="front", at=none, depth=0, lift=0, detail=0, mode="raise", center=false)` (pipe): Place closed XY-plane graphic geometry (text3d, svg_solid, svg_panel) over a selected body face, preserving colors and readable orientation. at=[horizontal,vertical] from the body centre as seen from front/back/left/right/top/bottom. The artwork origin is kept (center=true recentres its bounds). depth=0 keeps graphic thickness; lift=0 seats it; detail sets maximum sample edge on a curved body, 0 selects automatic detail. Unsupported or steep sampled surface is refused. mode=engrave returns a cutter for cut(), not a modified body.
+- `solid | curve_art(curve, along=none, offset=0, lift=0, normal=none, detail=0, sampling="auto")` (pipe): Wrap closed XY decorative relief (text3d, svg_solid, svg_panel) along an open sampled 3D route by arc length. along is distance from path start to artwork centre (default midpoint), offset is lateral shift; lift seats the artwork back relative to the supplied route, normal is initial outward direction. Transported trim frames preserve orientation, thickness and colors; detail bounds triangle X span on curves. sampling=auto chooses and may retry the validated sampler; adaptive splits long edges for precise glyph contours, slices efficiently clips broad low-density bands. Rejects unsafe envelope, folding, crossing triangle interiors and excessive budgets. Not automatic body projection or UV unwrapping; author and inspect the mounting route. Example text3d("CAFE",0.1,0.004)|curve_art(path([-0.2,0,0],[0,0,0.1],[0.2,0,0],bend=0.1),normal=[0,0,1]).
 - `hull(…things)`: The tightest skin around shapes or [x, y, z] points, like cling film: hull(sphere(0.2), sphere(0.1) | move(1)) is a smooth arm. Great for limbs, handles, hulls and housings.
 - `surface(f, nu=48, nv=24, wrap_u=false, wrap_v=false)`: A sheet from a function of u and v (0 to 1) that gives [x, y, z]. Wrap both ways for a closed solid; otherwise finish it with solidify(). Shells, petals, springs, horns, roofs.
 - `terrain(f, w, d, nx=60, nz=60, base=0.2)`: Ground from a height function: fn hills(x, z) = noise(x*0.5, z*0.5)*2. A closed block with a flat underside, base thick at its lowest.
@@ -740,3 +743,18 @@ layered("plate",["heading","day_label","day_number","name","name_small","footer_
 ```
 
 Parts: plate, graphics, heading, day_label, day_number, name, name_small, footer_label, bottom_copy. 15712 triangles.
+
+### Adjustable display block
+
+A display block with explicit numeric recipe controls for its dimensions and corner rounding.
+
+```
+# Change these in Recipe parameters, or headlessly via param-set.
+width = 0.20 # @param 0.12 0.40 0.01
+height = 0.12 # @param 0.08 0.30 0.01
+depth = 0.05 # @param 0.04 0.12 0.005
+corner = 0.008 # @param 0.002 0.018 0.001
+body = rbox(width, height, depth, corner) | ground() | mat("paint", "#218275", metallic=0.12, roughness=0.42)
+```
+
+Parts: body. 1452 triangles.

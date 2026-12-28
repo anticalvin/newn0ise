@@ -9,11 +9,13 @@ import { buildBVH, closestDist } from '../src/model/bvh.js';
 import { insideMesh } from '../src/model/bvh.js';
 import { PHOTO_MODES } from '../src/model/photo.js';
 import { inspectionReport } from '../src/model/inspection.js';
+import { recipeParameters, rewriteRecipeParameters, RECIPE_PARAMETER_LIMIT } from '../src/model/recipe-parameters.js';
 import { writeTiledPhoto } from './model-tile-png.mjs';
 import { modelDiff, renderModelComparison } from './model-diff.mjs';
 import { lodReview, writeLODReview, LOD_REVIEW_LIMITS } from './model-lod-review.mjs';
 import { writeLODPack, LOD_PACK_LIMITS } from './model-lod-pack.mjs';
 import { reviewTextureFile, TEXTURE_REVIEW_LIMITS } from './model-texture-review.mjs';
+import { resolveTexturePlan, TEXTURE_PLAN_SCHEMA, TEXTURE_PLAN_LIMITS } from '../src/model/texture-plan.js';
 import { SHOTS_SCHEMA, SHOT_LIMITS, readShotPlan, runShotAudit } from './model-shots.mjs';
 
 const HELP = `n0 model: build detailed 3D models from a short script. Y is up, sizes in metres unless units() says otherwise.
@@ -24,6 +26,9 @@ const HELP = `n0 model: build detailed 3D models from a short script. Y is up, s
     view chair.pipe --out look.png           a lit picture. This is how you see what you made
     review chair.pipe                        what still looks unfinished, and the line that fixes it
     watch chair.pipe --out look.png          rebuild and redraw on every save
+    params chair.pipe --json                 discover explicitly exposed numeric recipe values
+    param-set chair.pipe --set w=.7 --out wide.pipe
+                                              verify and write a NEW source preserving every other byte
 
   looking closer                             (options for view)
     --view hero,front,right,top              ${Object.keys(VIEWS).join(' ')}
@@ -66,6 +71,8 @@ const HELP = `n0 model: build detailed 3D models from a short script. Y is up, s
       independent compact GLBs per level, hashes and named source-part manifest; optional separate hull candidate
     lod-review model.pipe --lods .5,.2 --budget 40000 --out NEW_FOLDER
       inspect actual achieved LOD counts, topology, material seams, sampled deviation and projected aperture coverage
+    build … --textures 512 --texture-plan plan.json --out model.glb
+      explicit per-material PNG map sizes; same option works with lod-pack, no automatic reduction
     build … --lods 0.5,0.2 --collision --textures 1024      for games: LOD parts, UCX_ hulls, texture size (0 for none)
 
   - reads the script from standard input. --json answers in JSON. Other n0ise tools: node tools/n0.mjs`;
@@ -75,6 +82,7 @@ export const GUIDE = `BUILDING DETAILED MODELS WITH n0 model
 LANGUAGE  one statement per line; # comments; a line starting with | carries on the line above
   units("mm")                                  m cm mm in ft. Y is up. Shapes start centred on the origin
   w = 0.9                                      numbers, "text", true/false, [lists]
+  w = 0.9 # @param 0.5 1.2 0.01               optional Model recipe control (min max step)
   top = rbox(w, 0.04, 0.6, 0.012) | move(0, 0.74, 0) | mat("walnut")
   fn leg(x, z) = cyl(0.02, 0.72) | move(x, 0.36, z)            one line
   fn arm(a, b)                                                 or a block: the last line is the answer
@@ -125,9 +133,9 @@ WITH THE REST OF n0ise
   text3d("NAME", 1, 0.2) | cut(…)              Studio lettering as real solids`;
 
 const STARTER = `# {NAME}. Real sizes first; everything below follows from them.
-w = 0.6
-d = 0.35
-h = 0.42
+w = 0.6 # @param 0.3 1.2 0.01
+d = 0.35 # @param 0.25 0.75 0.01
+h = 0.42 # @param 0.25 0.8 0.01
 
 # the big masses
 body = rbox(w, h, d, 0.02) | ground() | move(0, 0.05, 0) | mat("oak")
@@ -148,17 +156,23 @@ joint("body", "feet")
 joint("body", "label")
 `;
 
-export const COMMANDS = ['help', 'new', 'build', 'view', 'review', 'watch', 'fn', 'looks', 'patterns', 'examples', 'show', 'guide', 'tools', 'measure', 'diff', 'inspect', 'shots', 'lod-review', 'lod-pack', 'texture-review'];
+export const COMMANDS = ['help', 'new', 'build', 'view', 'review', 'watch', 'fn', 'looks', 'patterns', 'examples', 'show', 'guide', 'tools', 'measure', 'diff', 'inspect', 'shots', 'lod-review', 'lod-pack', 'texture-review', 'params', 'param-set'];
 class Stop extends Error {}
 const stop = m => { throw new Stop(m); };
 
 export async function modelMain(argv) {
   const cmd = argv[0], opt = {}, pos = [], BOOL = ['json', 'labels', 'collision', 'strict', 'transparent', 'no-floor', 'force', 'ortho', 'tiled', 'details'];
   for (let i = 1; i < argv.length; i++) { const x = argv[i]; if (!x.startsWith('--')) { pos.push(x); continue; } const [k, inl] = x.slice(2).split(/=(.*)/s); if (BOOL.includes(k)) opt[k] = true; else { const v = inl ?? argv[++i]; if (v === undefined) { console.error(`--${k} needs a value.`); return 1; } (opt[k] ??= []).push(v); } }
-  const KNOWN = [...BOOL, 'out', 'from', 'view', 'az', 'el', 'zoom', 'fov', 'focus', 'only', 'hide', 'section', 'mode', 'size', 'lods', 'textures', 'once', 'target', 'span', 'aa', 'limit', 'offset', 'tile-size', 'budget', 'deviation', 'samples', 'mask-size', 'sizes', 'target-density'], bad = Object.keys(opt).find(k => !KNOWN.includes(k)); if (bad) { console.error(`There is no option --${bad}. See: n0 model help`); return 1; }
+  const KNOWN = [...BOOL, 'out', 'from', 'view', 'az', 'el', 'zoom', 'fov', 'focus', 'only', 'hide', 'section', 'mode', 'size', 'lods', 'textures', 'once', 'target', 'span', 'aa', 'limit', 'offset', 'tile-size', 'budget', 'deviation', 'samples', 'mask-size', 'sizes', 'target-density', 'texture-plan', 'set'], bad = Object.keys(opt).find(k => !KNOWN.includes(k)); if (bad) { console.error(`There is no option --${bad}. See: n0 model help`); return 1; }
   const one = k => opt[k]?.at(-1), many = k => opt[k]?.flatMap(v => v.split(',')).map(v => v.trim()).filter(Boolean), num = k => { const v = one(k); if (v === undefined) return undefined; if (!Number.isFinite(+v)) stop(`--${k} must be a number.`); return +v; }, say = (data, text) => console.log(opt.json ? JSON.stringify(data, null, 1) : text), deflate = b => zlib.deflateSync(b);
   const read = f => { if (!f) stop(`Which script? n0 model ${cmd} chair.pipe`); if (f === '-') return fs.readFileSync(0, 'utf8'); if (fs.existsSync(f)) return fs.readFileSync(f, 'utf8'); const e = [...EXAMPLES, ...REGISTRY].find(x => x.id === f); if (e) return e.script; if (/[(|\n]/.test(f)) return f; stop(`There is no file or example called ${f}.`); };
   const fail = m => { const text = m.errors.map(e => `line ${e.line}:${e.col}  ${e.message}${e.hint ? ' ' + e.hint : ''}${e.snippet ? '\n' + e.snippet : ''}${e.suggestion ? `\nfix: replace "${e.suggestion.replace}" with "${e.suggestion.with}"` : ''}${e.signature ? '\nuse: ' + e.signature : ''}`).join('\n\n'); if (opt.json) console.log(JSON.stringify({ ok: false, errors: m.errors })); else console.error(text); return 1; };
+  const readTexturePlan = () => {
+    const file=one('texture-plan');if(file==null)return null;
+    if(opt['texture-plan'].length!==1)stop('--texture-plan needs exactly one JSON file.');
+    if(!fs.existsSync(file)||!fs.statSync(file).isFile()||fs.statSync(file).size>65536)stop('Texture plan needs one existing JSON file of at most 64 KiB.');
+    try{return JSON.parse(fs.readFileSync(file,'utf8'));}catch(e){stop('Invalid texture plan JSON: '+e.message);}
+  };
   const photoOptions = (defaultViews = ['hero']) => {
     const mode = one('mode'), views = many('view') || defaultViews; if (mode && !PHOTO_MODES.includes(mode)) stop(`--mode is one of ${PHOTO_MODES.join(', ')}.`); for (const v of views) if (!VIEWS[v]) stop(`There is no view called ${v}. Views: ${Object.keys(VIEWS).join(', ')}`);
     let section; if (one('section')) { const m = /^([xyz])\s*=?\s*(-?[\d.]+)([+-])?$/.exec(one('section')); if (!m || !Number.isFinite(+m[2])) stop('--section is written x=0, y=0.4 or z=0-.'); section = [m[1], +m[2], m[3] || '+']; }
@@ -172,13 +186,15 @@ export async function modelMain(argv) {
     const { views, renderOpts } = photoOptions(), p = photoSheet(r, views.map(view => ({ view })), renderOpts);
     fs.mkdirSync(path.dirname(path.resolve(out)), { recursive: true }); fs.writeFileSync(out, p.png); return p;
   };
-  const save = (r, out) => { const ext = path.extname(out).toLowerCase(), lods = many('lods')?.map(Number); fs.mkdirSync(path.dirname(path.resolve(out)), { recursive: true }); if (lods?.some(v => !(v > 0 && v < 1))) stop('--lods are shares below 1, like 0.5,0.2.'); if (ext === '.glb') { const t = num('textures'); fs.writeFileSync(out, toGLB(r, { deflate, lods, collision: opt.collision, textures: t !== 0, textureSize: t || undefined })); } else if (ext === '.stl') fs.writeFileSync(out, toSTL(r)); else if (ext === '.obj') { const o = toOBJ(r, path.basename(out, ext)); fs.writeFileSync(out, o.obj); fs.writeFileSync(out.replace(/\.obj$/i, '.mtl'), o.mtl); } else if (ext === '.png') shoot(r, out); else stop(`${out}: save as .glb, .stl, .obj or .png.`); return `${out} (${Math.max(1, Math.round(fs.statSync(out).size / 1024))} KB)`; };
+  const save = (r, out, texturePlan) => { const ext = path.extname(out).toLowerCase(), lods = many('lods')?.map(Number); fs.mkdirSync(path.dirname(path.resolve(out)), { recursive: true }); if (lods?.some(v => !(v > 0 && v < 1))) stop('--lods are shares below 1, like 0.5,0.2.'); if (ext === '.glb') { const t = num('textures'); fs.writeFileSync(out, toGLB(r, { deflate, lods, collision: opt.collision, textures: t !== 0, textureSize: t || undefined, texturePlan })); } else if (ext === '.stl') fs.writeFileSync(out, toSTL(r)); else if (ext === '.obj') { const o = toOBJ(r, path.basename(out, ext)); fs.writeFileSync(out, o.obj); fs.writeFileSync(out.replace(/\.obj$/i, '.mtl'), o.mtl); } else if (ext === '.png') shoot(r, out); else stop(`${out}: save as .glb, .stl, .obj or .png.`); return `${out} (${Math.max(1, Math.round(fs.statSync(out).size / 1024))} KB)`; };
   const summary = m => { const n = m.meshes.reduce((s, x) => s + x.triangles, 0); return `${m.meshes.length} part${m.meshes.length === 1 ? '' : 's'}, ${n} triangles, ${m.ms} ms`; };
-  const buildOnce = file => { const src = read(file), c = check(src, { render: false, svg: false }); if (!c.ok) return fail(c); const m = model(src, { render: false, svg: false }), outs = (opt.out || []).map(o => save(m._result, o)), f = c.findings.filter(x => x.level === 'warn'), n = c.findings.length - f.length; say({ ok: true, summary: c.summary, wrote: opt.out || [], findings: c.findings, review: review(m._result) }, `${summary(m)}${outs.length ? '\nwrote ' + outs.join(', ') : ''}${f.map(x => `\ncheck ${x.part || ''}: ${x.message}${x.fix ? '\n  fix: ' + x.fix : ''}`).join('')}${n ? `\n${n} smaller note${n === 1 ? '' : 's'} (--json lists them)` : ''}`); return f.length && opt.strict ? 2 : 0; };
+  const buildOnce = file => { const texturePlan=readTexturePlan(); if(one('texture-plan')!=null&&(!opt.out?.length||opt.out.some(o=>path.extname(o).toLowerCase()!=='.glb')))stop('--texture-plan build needs one or more .glb outputs only.'); if(one('texture-plan')!=null&&texturePlan==null)stop('Texture plan JSON must be an object.'); const src = read(file), c = check(src, { render: false, svg: false }); if (!c.ok) return fail(c); const m = model(src, { render: false, svg: false }), t=texturePlan==null?undefined:num('textures'), plan=resolveTexturePlan(m._result,texturePlan,{baseSize:t??512,textures:t!==0}), outs = (opt.out || []).map(o => save(m._result, o,texturePlan)), f = c.findings.filter(x => x.level === 'warn'), n = c.findings.length - f.length; say({ ok: true, summary: c.summary, wrote: opt.out || [], findings: c.findings, review: review(m._result), ...(plan?{texturePlan:{schema:TEXTURE_PLAN_SCHEMA,materials:plan.entries},texturePlanBaseSize:plan.baseSize,estimatedPlanMapTexels:plan.mapTexels}:{}) }, `${summary(m)}${outs.length ? '\nwrote ' + outs.join(', ') : ''}${f.map(x => `\ncheck ${x.part || ''}: ${x.message}${x.fix ? '\n  fix: ' + x.fix : ''}`).join('')}${n ? `\n${n} smaller note${n === 1 ? '' : 's'} (--json lists them)` : ''}${plan?'\nTexture plan: base '+plan.baseSize+' px; '+plan.entries.map(p=>p.name+' '+p.size+' px').join(', '):''}`); return f.length && opt.strict ? 2 : 0; };
 
   try {
+    if (opt.set && cmd !== 'param-set') stop('--set belongs to param-set: n0 model param-set file.pipe --set width=0.8 --out new.pipe.');
     if (opt.tiled && cmd !== 'view') stop('--tiled is a single-view export option: n0 model view script.pipe --tiled --size 3840x2160.');
     if (!opt.tiled && one('tile-size') != null) stop('--tile-size needs --tiled.');
+    if (one('texture-plan')!=null&&cmd!=='build'&&cmd!=='lod-pack')stop('--texture-plan is for build and lod-pack GLB exports.');
     if (cmd !== 'texture-review' && ['sizes','target-density'].some(k=>one(k)!=null)) stop('--sizes and --target-density are texture-review options.');
     if (cmd !== 'lod-review' && ['budget','deviation','samples','mask-size'].some(k=>one(k)!=null)) stop('--budget, --deviation, --samples and --mask-size are lod-review options.');
     if (opt.details && cmd !== 'diff') stop('--details is a diff option. Use inspect --json for the part inventory.');
@@ -193,8 +209,36 @@ export async function modelMain(argv) {
     }
     if (cmd === 'examples') { const L = [...EXAMPLES.map(e => ({ ...e, kind: 'example' })), ...REGISTRY].filter(e => !pos[0] || (e.id + ' ' + e.about).toLowerCase().includes(pos[0].toLowerCase())); say(L.map(e => ({ id: e.id, kind: e.kind, about: e.about })), L.map(e => `${e.id.padEnd(22)}${e.about}`).join('\n')); return 0; }
     if (cmd === 'show') { console.log(read(pos[0])); return 0; }
-    if (cmd === 'tools') { const t = { commands: COMMANDS, photoModes: PHOTO_MODES, textureReview: {command:'texture-review',schema:'n0ise.model-texture-review.v1',limits:TEXTURE_REVIEW_LIMITS}, lodPack: {command:'lod-pack',schema:'n0ise.model-lod-pack.v1',limits:LOD_PACK_LIMITS}, lodReview: { command: 'lod-review', schema: 'n0ise.model-lod-review.v1', limits:LOD_REVIEW_LIMITS }, namedShots: { command: 'shots', schema: SHOTS_SCHEMA, limits: SHOT_LIMITS, replayManifest: 'locked-shots.json' }, tiledPhoto: { command: 'view', flag: '--tiled', largestAxis: 8192, maxCoreSamples: 72_000_000, maxRegionSamples: 1_800_000, unsupported: ['depth', 'wire', 'labels', 'multi-view'] }, operations: functions(), looks: Object.keys(LOOKS), patterns: PATTERNS, views: VIEWS, examples: [...EXAMPLES, ...REGISTRY].map(e => e.id) }; console.log(opt.json ? JSON.stringify(t) : `${t.operations.length} operations, ${t.looks.length} looks, ${Object.keys(PATTERNS).length} patterns, ${t.examples.length} examples. Add --json for all of it.`); return 0; }
+    if (cmd === 'tools') { const t = { commands: COMMANDS, recipeParameters:{commands:['params','param-set'],syntax:'value = 0.6 # @param 0.3 1.2 0.01',maxParameters:RECIPE_PARAMETER_LIMIT}, photoModes: PHOTO_MODES, texturePlan: {option:'--texture-plan',schema:TEXTURE_PLAN_SCHEMA,limits:TEXTURE_PLAN_LIMITS}, textureReview: {command:'texture-review',schema:'n0ise.model-texture-review.v1',limits:TEXTURE_REVIEW_LIMITS}, lodPack: {command:'lod-pack',schema:'n0ise.model-lod-pack.v1',limits:LOD_PACK_LIMITS}, lodReview: { command: 'lod-review', schema: 'n0ise.model-lod-review.v1', limits:LOD_REVIEW_LIMITS }, namedShots: { command: 'shots', schema: SHOTS_SCHEMA, limits: SHOT_LIMITS, replayManifest: 'locked-shots.json' }, tiledPhoto: { command: 'view', flag: '--tiled', largestAxis: 8192, maxCoreSamples: 72_000_000, maxRegionSamples: 1_800_000, unsupported: ['depth', 'wire', 'labels', 'multi-view'] }, operations: functions(), looks: Object.keys(LOOKS), patterns: PATTERNS, views: VIEWS, examples: [...EXAMPLES, ...REGISTRY].map(e => e.id) }; console.log(opt.json ? JSON.stringify(t) : `${t.operations.length} operations, ${t.looks.length} looks, ${Object.keys(PATTERNS).length} patterns, ${t.examples.length} examples. Add --json for all of it.`); return 0; }
     if (cmd === 'new') { const f = pos[0] || 'model.pipe'; if (fs.existsSync(f) && !opt.force) stop(`${f} already exists. Pick another name, or add --force to replace it.`); const s = one('from') ? read(one('from')) : STARTER.replace('{NAME}', path.basename(f).replace(/\.\w+$/, '')); fs.writeFileSync(f, s); console.log(`wrote ${f}\nnext: n0 model view ${f} --out look.png`); return 0; }
+    if (cmd === 'params' || cmd === 'param-set') {
+      if (pos.length !== 1) stop('Supply exactly one script file, example or - for standard input.');
+      const src = read(pos[0]), rep = recipeParameters(src);
+      const bad = errors => { say({ ok: false, errors }, errors.map(e => (e.line ? 'line '+e.line+': ' : '')+e.message).join('\n')); return 1; };
+      if (!rep.ok) return bad(rep.errors);
+      if (cmd === 'params') {
+        if (opt.out) stop('params only reads source. Use --json for machine-readable output.');
+        say(rep, rep.parameters.map(p => p.name+' = '+p.value+' ('+p.min+' … '+p.max+'; step '+p.step+')').join('\n') || 'No exposed numeric values. Example: width = 0.6 # @param 0.3 1.2 0.01');
+        return 0;
+      }
+      if (!opt.set?.length || opt.out?.length !== 1 || !/\.pipe$/i.test(one('out')) || opt.force) stop('param-set requires --set name=value (repeatable) and one NEW --out name.pipe; it never overwrites a file.');
+      const pairs=new Map();
+      for (const raw of opt.set) {
+        const at=raw.indexOf('='), name=raw.slice(0,at);
+        if (at<1 || pairs.has(name)) stop('--set must use a unique name=value each time.');
+        pairs.set(name,raw.slice(at+1));
+      }
+      const changed=rewriteRecipeParameters(src,Object.fromEntries(pairs));
+      if (!changed.ok) return bad(changed.errors);
+      const built=model(changed.source,{render:false,svg:false});
+      if (!built.ok) return fail(built);
+      const out=one('out');
+      // Exclusive creation protects the original source, aliases, and other work.
+      try { fs.writeFileSync(out,changed.source,{encoding:'utf8',flag:'wx'}); }
+      catch(e) { if(e.code==='EEXIST') stop(out+' already exists. Pick a new output file.'); throw e; }
+      say({ok:true,wrote:out,changed:changed.changed,parameters:recipeParameters(changed.source).parameters},'wrote '+out+'; '+changed.changed.length+' changed parameter(s).');
+      return 0;
+    }
     if (cmd === 'build') return buildOnce(pos[0]);
     if (cmd === 'view') { const m = model(read(pos[0]), { lint: false }); if (!m.ok) return fail(m); const out = one('out') || (pos[0] === '-' || !fs.existsSync(pos[0]) ? 'model' : pos[0].replace(/\.\w+$/, '')) + '.png'; let p;
       if (opt.tiled) {
@@ -227,11 +271,12 @@ export async function modelMain(argv) {
     }
     if (cmd === 'lod-pack') {
       if(pos.length!==1||!one('out')||opt.out.length!==1)stop('Use: n0 model lod-pack model.pipe --lods .5,.2 --out NEW_FOLDER [--collision]');
-      const unexpected=Object.keys(opt).find(k=>!['json','out','lods','textures','collision','only','hide'].includes(k));
+      const unexpected=Object.keys(opt).find(k=>!['json','out','lods','textures','collision','only','hide','texture-plan'].includes(k));
       if(unexpected)stop('lod-pack does not accept --'+unexpected+'.');
       if(fs.existsSync(one('out')))stop('LOD pack output folder already exists; choose a new folder.');
       const source=read(pos[0]),m=model(source,{render:false,svg:false,lint:false});if(!m.ok)return fail(m);
-      const manifest=writeLODPack(m._result,source,{lods:many('lods')?.map(Number),textures:num('textures'),collision:opt.collision,only:many('only'),hide:many('hide')},one('out'));
+      const texturePlan=readTexturePlan();if(one('texture-plan')!=null&&texturePlan==null)stop('Texture plan JSON must be an object.');
+      const manifest=writeLODPack(m._result,source,{lods:many('lods')?.map(Number),textures:num('textures'),texturePlan,collision:opt.collision,only:many('only'),hide:many('hide')},one('out'));
       say(manifest,'Wrote '+one('out')+'/manifest.json and independent assets:\n'+manifest.levels.map(l=>'  '+l.file+': '+l.triangles+' triangles, '+l.parts.length+' parts, '+l.bytes+' bytes'+(l.missedPartTargets==null?'':' • '+l.missedPartTargets+' part targets missed')).join('\n')+(manifest.collision?'\n  '+(manifest.collision.file||'No collision file')+': '+manifest.collision.triangles+' candidate triangles, '+manifest.collision.missingSourceParts.length+' source parts without a hull':'')+'\nLoad one render level at a time. No automatic runtime switching.');
       return 0;
     }

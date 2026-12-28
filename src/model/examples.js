@@ -391,4 +391,12 @@ layered("plate","graphics")
 layered("graphics",["heading","day_label","day_number","name","name_small","footer_label","bottom_copy"])
 layered("plate",["heading","day_label","day_number","name","name_small","footer_label","bottom_copy"])
 ` },
+  { id: 'adjustable_display_block', title: 'Adjustable display block', about: 'A display block with explicit numeric recipe controls for its dimensions and corner rounding.', script:
+`# Change these in Recipe parameters, or headlessly via param-set.
+width = 0.20 # @param 0.12 0.40 0.01
+height = 0.12 # @param 0.08 0.30 0.01
+depth = 0.05 # @param 0.04 0.12 0.005
+corner = 0.008 # @param 0.002 0.018 0.001
+body = rbox(width, height, depth, corner) | ground() | mat("paint", "#218275", metallic=0.12, roughness=0.42)
+` },
 ];

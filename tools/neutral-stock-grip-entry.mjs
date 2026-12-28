@@ -8,6 +8,7 @@ import {MZANZI_PRESETS} from '../ui/mzanzi-presets.js';
 import {cloneMaterial} from '../src/matclone.js';
 import {gripHand,covers,GRIP} from '../src/core/phone/grip.js';
 import {compileNeutralStudy,NEUTRAL_STUDY_SCHEMA} from '../src/neutral-study.js';
+import {createNativeGripStudy} from './neutral-native-grip-study.mjs';
 
 const V=(...x)=>new THREE.Vector3(...x),round=x=>Math.round(x*1e8)/1e8;
 const BW=.074,BH=.156,BD=.0085,screenZ=.0013; // existing Device handset dimensions, static study only
@@ -63,11 +64,17 @@ function wristBasis(model){
   return {nativeWristToKnuckle_m:round(native),normalizationScale:round(scale),normalizedWrist_m:W.clone().applyMatrix4(place).toArray().map(round),transformedKnuckle_m:K.clone().applyMatrix4(place).toArray().map(round)};
 }
 function roundedInside(x,y,w,h,r){const ax=Math.abs(x),ay=Math.abs(y);if(ax>w/2||ay>h/2)return false;return Math.hypot(Math.max(0,ax-(w/2-r)),Math.max(0,ay-(h/2-r)))<=r;}
-function probeGrip(grip,offset=[0,0,0]){
-  const parts=[],skinBack=[];let maxFront=0,frontTotal=0,insideTotal=0,maxCaseDepth=0,backSupportTotal=0,sideSupportTotal=0;
+function probeGrip(grip,offset=[0,0,0],includeSkinDisplacement=false){
+  const parts=[],skinBack=[];let maxFront=0,frontTotal=0,insideTotal=0,maxCaseDepth=0,backSupportTotal=0,sideSupportTotal=0,displacedVertices=0,maxDisplacement=0;
   const edge=(x,y)=>{const r=.011,dx=Math.abs(x)-(BW/2-r),dy=Math.abs(y)-(BH/2-r);return Math.hypot(Math.max(0,dx),Math.max(0,dy))+Math.min(Math.max(dx,dy),0)-r;};
-  grip.traverse(o=>{if(!o.isMesh)return;const p=o.geometry.attributes.position,kind=o.name==='grip.Body'?'skin':'garment',mats=[].concat(o.material);let front=0,inside=0,near=Infinity,caseDepth=0,backSupport=0,sideSupport=0;
-    for(let i=0;i<p.count;i++){const x=p.getX(i)-offset[0],y=p.getY(i)-offset[1],z=p.getZ(i)-offset[2];
+  grip.traverse(o=>{if(!o.isMesh)return;const attrs=o.geometry.attributes,p=attrs.position,kind=o.name==='grip.Body'?'skin':'garment',mats=[].concat(o.material),skinDisplacement=includeSkinDisplacement&&mats.some(m=>m.skinU);let front=0,inside=0,near=Infinity,caseDepth=0,backSupport=0,sideSupport=0;
+    for(let i=0;i<p.count;i++){const d=skinDisplacement?((attrs.clothUnder?.getX(i)||0)+(attrs.skTuck?.getX(i)||0)):0;
+      // Mirrors the existing skin VS begin-vertex displacement in this
+      // baked static mesh. Fragment normal perturbation changes lighting,
+      // not geometry. Report both raw and shader-position approximations.
+      const dx=d?attrs.normal.getX(i)*d:0,dy=d?attrs.normal.getY(i)*d:0,dz=d?attrs.normal.getZ(i)*d:0;
+      if(d){displacedVertices++;maxDisplacement=Math.max(maxDisplacement,Math.hypot(dx,dy,dz));}
+      const x=p.getX(i)-offset[0]-dx,y=p.getY(i)-offset[1]-dy,z=p.getZ(i)-offset[2]-dz;
       if(Math.abs(x)<(BW-.006)/2&&Math.abs(y)<(BH-.01)/2&&z>screenZ+.0002){front++;maxFront=Math.max(maxFront,z-screenZ);}
       if(roundedInside(x,y,BW-.0008,BH-.0008,.011)&&z> -BD+.0004&&z<-.0004){inside++;caseDepth=Math.max(caseDepth,Math.min(-edge(x,y),-z,z+BD));}
       if(kind==='skin'&&roundedInside(x,y,BW,BH,.011)&&z<=-BD&&z>=-BD-.0015)backSupport++;
@@ -77,13 +84,13 @@ function probeGrip(grip,offset=[0,0,0]){
     if(kind==='skin'&&Number.isFinite(near))skinBack.push(near);
     frontTotal+=front;insideTotal+=inside;maxCaseDepth=Math.max(maxCaseDepth,caseDepth);backSupportTotal+=backSupport;sideSupportTotal+=sideSupport;parts.push({name:o.name,kind,vertices:p.count,triangles:o.geometry.index.count/3,groups:o.geometry.groups.length,uv:!!o.geometry.attributes.uv,skinZone:!!o.geometry.attributes.skinZone,mapped:mats.some(m=>!!m.map),mapLoaded:mats.every(m=>!m.map||!!m.map.image?.width),skinShader:mats.some(m=>!!m.skinU),clothShader:mats.some(m=>!!m.cloth),displayFrontVertices:front,strictCaseInteriorVertices:inside,maximumStrictCaseDepth_m:round(caseDepth),nearRearSupportVertices:backSupport,nearSideSupportVertices:sideSupport,nearestBackPlaneVertexGap_m:Number.isFinite(near)?round(near):null});
   });
-  return {offset_m:offset,parts,frontTotal,caseInteriorTotal:insideTotal,maxStrictCaseDepth_m:round(maxCaseDepth),nearRearSupportVertices:backSupportTotal,nearSideSupportVertices:sideSupportTotal,maximumScreenFrontDepth_m:round(maxFront),existingCovers_m:offset.every(x=>x===0)?round(covers(grip,(BW-.006)/2,(BH-.01)/2)):null,nearestSkinBackPlaneVertexGap_m:skinBack.length?round(Math.min(...skinBack)):null};
+  return {offset_m:offset,...(includeSkinDisplacement?{geometryBasis:"raw position minus native skin vertex-shader tuck/cloth offsets",displacedVertices,maximumVertexDisplacement_m:round(maxDisplacement)}:{}),parts,frontTotal,caseInteriorTotal:insideTotal,maxStrictCaseDepth_m:round(maxCaseDepth),nearRearSupportVertices:backSupportTotal,nearSideSupportVertices:sideSupportTotal,maximumScreenFrontDepth_m:round(maxFront),existingCovers_m:!includeSkinDisplacement&&offset.every(x=>x===0)?round(covers(grip,(BW-.006)/2,(BH-.01)/2)):null,nearestSkinBackPlaneVertexGap_m:skinBack.length?round(Math.min(...skinBack)):null};
 }
 // Reversible phone shell placement only; native hand shape remains untouched.
-function placementStudy(grip,baseline){
+function placementStudy(grip,baseline,includeSkinDisplacement=false){
   const candidates=[];
   for(let i=1;i<=24;i++){
-    const p=probeGrip(grip,[0,0,i*.00025]);
+    const p=probeGrip(grip,[0,0,i*.00025],includeSkinDisplacement);
     candidates.push({offset_m:p.offset_m,caseInteriorTotal:p.caseInteriorTotal,maxStrictCaseDepth_m:p.maxStrictCaseDepth_m,frontTotal:p.frontTotal,nearRearSupportVertices:p.nearRearSupportVertices,nearSideSupportVertices:p.nearSideSupportVertices,nearestSkinBackPlaneVertexGap_m:p.nearestSkinBackPlaneVertexGap_m});
   }
   // Must still have rear and side points near the shell, stay screen-clear,
@@ -91,13 +98,27 @@ function placementStudy(grip,baseline){
   const eligible=candidates.filter(p=>p.frontTotal===0&&p.caseInteriorTotal<baseline.caseInteriorTotal&&p.nearRearSupportVertices>=3&&p.nearSideSupportVertices>=3&&p.nearestSkinBackPlaneVertexGap_m!==null&&p.nearestSkinBackPlaneVertexGap_m<.0003);
   eligible.sort((a,b)=>a.caseInteriorTotal-b.caseInteriorTotal||b.nearRearSupportVertices-a.nearRearSupportVertices||a.offset_m[2]-b.offset_m[2]);
   const selected=eligible[0]||null;
-  return {criterion:'Small forward shell translation; no hand deformation; zero display-front vertices plus 3 near-rear and near-side skin vertices within 1.5mm, closest outside rear below 0.3mm; minimum strict shell interior vertices, then rear-near count, then smallest transfer.',candidates,chosen:selected?probeGrip(grip,selected.offset_m):null};
+  return {criterion:'Small forward shell translation; no hand deformation; zero display-front vertices plus 3 near-rear and near-side skin vertices within 1.5mm, closest outside rear below 0.3mm; minimum strict shell interior vertices, then rear-near count, then smallest transfer.',candidates,chosen:selected?probeGrip(grip,selected.offset_m,includeSkinDisplacement):null};
+}
+// Secondary bounded ordinary-phone art fit experiment. It moves only the
+// rigid shell around an unchanged native hand; never alters the gameplay grip.
+function boundedOffsetStudy(grip,baseline){
+  let evaluated=0,eligibleCount=0,best=null;
+  const ranges={x_mm:[-4,-2,0,2,4],y_mm:[-4,-2,0,2,4],z_mm:Array.from({length:17},(_,i)=>i*.5),maxDistance_mm:9};
+  const mag=p=>Math.hypot(...p.offset_m),better=(a,b)=>a.caseInteriorTotal-b.caseInteriorTotal||a.maxStrictCaseDepth_m-b.maxStrictCaseDepth_m||b.nearRearSupportVertices-a.nearRearSupportVertices||mag(a)-mag(b);
+  for(const x of ranges.x_mm)for(const y of ranges.y_mm)for(const z of ranges.z_mm){
+    if(Math.hypot(x,y,z)>ranges.maxDistance_mm)continue;
+    const p=probeGrip(grip,[x*.001,y*.001,z*.001],true);evaluated++;
+    if(p.frontTotal!==0||p.caseInteriorTotal>=baseline.caseInteriorTotal||p.nearRearSupportVertices<3||p.nearSideSupportVertices<3||p.nearestSkinBackPlaneVertexGap_m===null||p.nearestSkinBackPlaneVertexGap_m>=.0003)continue;
+    eligibleCount++;if(!best||better(p,best)<0)best=p;
+  }
+  return {ranges,evaluated,eligibleCount,criterion:'Same skin/sleeve, rigid handset translation only. Zero front vertices, fewer strict interior vertices, at least 3 near exterior rear and side, closest rear <0.3mm; rank by interior count/depth/rear support/smallest distance.',chosen:best};
 }
 function view(s,p,span,az,el){const t=V(...p),d=V(Math.sin(az),Math.sin(el),Math.cos(az));d.normalize();camera.position.copy(t).addScaledVector(d,3);camera.lookAt(t);camera.left=-span*960/800/2;camera.right=span*960/800/2;camera.top=span/2;camera.bottom=-span/2;camera.updateProjectionMatrix();renderer.render(s,camera);return {triangles:renderer.info.render.triangles,calls:renderer.info.render.calls};}
-async function prepare(name){
+async function prepare(name,options={}){
   if(!Object.hasOwn(MZANZI_PRESETS,name))throw Error('Only stock Sienna and Jules.');
   const initial={...structuredClone(DEFAULT),...structuredClone(MZANZI_PRESETS[name])};
-  const H=await createHuman({THREE,base:'/assets/human/',initial,onTex:()=>{}});H.setTier('Low'); // existing supported low-quality renderer tier, native meshes & textures
+  const H=await createHuman({THREE,base:'/assets/human/',initial,onTex:()=>{}});H.setTier(options.native?'High':'Low'); // explicit native material comparison uses High skin tier
   const hair=H.groom();if(hair)await hair.update(true).catch(()=>{});
   await waitTextures(H.root);await H.skinLayers?.bake().catch(()=>{});await waitTextures(H.root);
   // Do not photograph a missing outfit. Keep actual stock defaults and report
@@ -117,24 +138,34 @@ async function prepare(name){
   if(!gripProof.parts.some(p=>p.kind==='skin'))throw Error('No actual skin triangles retained.');
   if(!gripProof.parts.some(p=>p.kind==='garment'))throw Error('No actual sleeve triangles retained.');
   const placement=placementStudy(grip,gripProof),group=new THREE.Group(),phone=phoneArt();group.add(phone,grip);gripScene.add(group);stockScene.add(stock);
+  let native=null;if(options.native){
+    const n=createNativeGripStudy(stock);n.group.visible=false;group.add(n.group);
+    const nativeProxy=probeGrip(n.group),shaderProxy=probeGrip(n.group,[0,0,0],true);native={group:n.group,report:{...n.report,proxy:nativeProxy,shaderPositionProxy:shaderProxy,placement:placementStudy(n.group,shaderProxy,true),boundedOffset:boundedOffsetStudy(n.group,shaderProxy)}};
+  }
   const schema={schema:NEUTRAL_STUDY_SCHEMA,rigId:'stock-'+name.toLowerCase(),prop:{kind:'phone',id:'stock-grip-'+name.toLowerCase(),anchors:[{id:'grip.right',position_m:GRIP.knuckle,quaternion:[0,0,0,1]},{id:'surface.screen',position_m:[0,0,screenZ],quaternion:[0,0,0,1]}]},contacts:[],keys:[0,350,700,1100,1500,1800].map((t,i)=>{
     const p=[[.07,-.20,0],[.035,-.085,0],[0,.015,0],[0,.015,0],[.035,-.085,0],[.07,-.20,0]][i],q=new THREE.Quaternion().setFromEuler(new THREE.Euler([-.25,-.10,0,0,-.10,-.25][i],0,[.07,.03,0,0,.03,.07][i]));
     return {time_ms:t,prop:{position_m:p,quaternion:q.toArray()},pose:{}};
   })};
   const clip=compileNeutralStudy(schema),times=[0,350,700,1100,1500,1800],samples=times.map(t=>clip.sample(t));
   if(JSON.stringify(samples)!==JSON.stringify(times.slice().reverse().map(t=>clip.sample(t)).reverse()))throw Error('Reverse replay mismatch');
-  report={name,stockTier:'Low (native geometry and textures)',ageYears:round(H.meta.ageYears()),stature_m:round(H.measure.stature),bones:H.bones.length,attire,validation,sourceParts:parts,stockCloneParts:sourceStats(stock),grip:gripProof,placement,cloneDiagnostics,wrist,knuckleMarkerActual_m:grip.userData.joints[3][0],knuckleTarget_m:GRIP.knuckle,sourceUnchanged:start===digest(H.root),cloneUnchanged:cloneStart===digest(stock),realRigCloneInverseBindArraysIndependent:stock.getObjectByName('Body').skeleton.boneInverses!==H.body.skeleton.boneInverses,sourceDigest:start,rigidNeutralMotion:true,absoluteClipReplay:true};
-  ctx={H,stock,grip,group,phone,clip,start,cloneStart,placement};
+  report={name,stockTier:options.native?'High (native shader comparison)':'Low (native geometry and textures)',ageYears:round(H.meta.ageYears()),stature_m:round(H.measure.stature),bones:H.bones.length,attire,validation,sourceParts:parts,stockCloneParts:sourceStats(stock),grip:gripProof,placement,cloneDiagnostics,wrist,...(native?{native:native.report}:{}),knuckleMarkerActual_m:grip.userData.joints[3][0],knuckleTarget_m:GRIP.knuckle,sourceUnchanged:start===digest(H.root),cloneUnchanged:cloneStart===digest(stock),realRigCloneInverseBindArraysIndependent:stock.getObjectByName('Body').skeleton.boneInverses!==H.body.skeleton.boneInverses,sourceDigest:start,rigidNeutralMotion:true,absoluteClipReplay:true};
+  ctx={H,stock,grip,group,phone,clip,start,cloneStart,placement,native};
   return report;
 }
 function render(kind,time=700){
   if(!ctx)throw Error('Prepare stock fixture first.');
   let r;if(kind==='stock')r=view(stockScene,[0,ctx.H.measure.stature*.51,0],ctx.H.measure.stature*1.2,.40,.04);
   else{
-    const adjusted=kind.startsWith('adjusted-');if(adjusted)kind=kind.slice('adjusted-'.length);
-    ctx.phone.position.fromArray(adjusted&&ctx.placement.chosen?ctx.placement.chosen.offset_m:[0,0,0]);
+    const native=kind.startsWith('native-');if(native)kind=kind.slice('native-'.length);
+    const adjusted=kind.startsWith('adjusted-');if(adjusted)kind=kind.slice('adjusted-'.length);const bounded=kind.startsWith('bounded-');if(bounded)kind=kind.slice('bounded-'.length);
+    if(native&&!ctx.native)throw Error('Native comparison not prepared.');
+    ctx.grip.visible=!native;if(ctx.native)ctx.native.group.visible=native;
+    const placement=native?ctx.native.report.placement:ctx.placement;
+    if(native&&adjusted&&!placement.chosen)throw Error('No eligible native-scale placement found.');
+    const fit=bounded&&native?ctx.native.report.boundedOffset.chosen:null;if(bounded&&!fit)throw Error('No eligible bounded native-scale shell placement found.');
+    ctx.phone.position.fromArray(fit?fit.offset_m:adjusted&&placement.chosen?placement.chosen.offset_m:[0,0,0]);
     if(kind==='motion'){const s=ctx.clip.sample(time);ctx.group.position.fromArray(s.prop.position_m);ctx.group.quaternion.fromArray(s.prop.quaternion);r=view(gripScene,[0,-.13,0],.48,.32,.15);}
-    else {ctx.group.position.set(0,0,0);ctx.group.quaternion.identity();const a={front:[0,.01],hero:[.60,.12],right:[Math.PI/2,.03],back:[Math.PI-.35,.08]}[kind];if(!a)throw Error('Unknown neutral study view.');r=view(gripScene,[0,-.085,0],.34,a[0],a[1]);}
+    else {ctx.group.position.set(0,0,0);ctx.group.quaternion.identity();const a={front:[0,.01],hero:[.60,.12],right:[Math.PI/2,.03],back:[Math.PI-.35,.08],macro:[Math.PI-.35,.08]}[kind];if(!a)throw Error('Unknown neutral study view.');r=view(gripScene,kind==='macro'?[.01,-.04,-.012]:[0,-.085,0],kind==='macro'?.14:(ctx.native? .40:.34),a[0],a[1]);}
   }
   return {...r,sourceUnchanged:ctx.start===digest(ctx.H.root),cloneUnchanged:ctx.cloneStart===digest(ctx.stock)};
 }
