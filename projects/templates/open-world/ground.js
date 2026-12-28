@@ -4,11 +4,12 @@
 import * as THREE from 'three';
 export const LAYER = { rock: 0, scree: 1, fynbos: 2, veld: 3, tar: 4 };
 const N = 1024, L = 5, MEAN = [[128, 116, 100], [112, 102, 88], [86, 90, 56], [146, 124, 84], [72, 72, 72]];
-const array = (data, n, srgb) => { const t = new THREE.DataArrayTexture(data, n, n, L); t.format = THREE.RGBAFormat; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.minFilter = n > 1 ? THREE.LinearMipmapLinearFilter : THREE.LinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = n > 1; t.anisotropy = 8; if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.needsUpdate = true; return t; };
+const array = (data, n, srgb, deep = L) => { const t = new THREE.DataArrayTexture(data, n, n, deep); t.format = THREE.RGBAFormat; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.minFilter = n > 1 ? THREE.LinearMipmapLinearFilter : THREE.LinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = n > 1; t.anisotropy = 8; if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.needsUpdate = true; return t; };
 const flat = () => new THREE.DataTexture(new Float32Array([-9999, 0]), 1, 1, THREE.RGFormat, THREE.FloatType);
 const empty = flat(); empty.needsUpdate = true; const dark = new THREE.DataTexture(new Float32Array([-9999]), 1, 1, THREE.RedFormat, THREE.FloatType); dark.needsUpdate = true;
 export const GROUND = {
   uSurfC: { value: array(new Uint8Array(MEAN.flatMap(c => [...c, 255])), 1, true) }, uSurfR: { value: array(new Uint8Array(MEAN.flatMap(() => [128, 128, 128, 255])), 1, false) },
+  uCity: { value: array(new Uint8Array([0, 1, 2, 3].flatMap(() => [128, 128, 128, 255])), 1, false, 4) },   // plaster, brick, concrete, sheet metal (tools/world/city.py): slope in r and g, light and dark in b
   uField: { value: empty }, uShade: { value: dark }, uFieldBox: { value: new THREE.Vector4(0, 0, 0, 0) },   // region metres: west, north, 1 / width, 1 / height; zero width = no field
   uNight: { value: 0 }, uFlood: { value: 0 },   // uFlood: the lights at the foot of Table Mountain (Cape Town only)
   uLampNear: { value: empty }, uLampBox: { value: new THREE.Vector4(0, 0, 0, 0) },   // the street lamps' light round the player, for everything that is not the ground (LampWindow)
@@ -18,13 +19,13 @@ export const GROUND = {
 let loading = null;
 /* 20 MB each, and the graphics card has its own copy after the first frame. If the card ever loses it, they are fetched again. */
 const letGo = t => { t.onUpdate = () => { t.onUpdate = null; t.image.data = null; }; return t; };
-globalThis.document?.addEventListener?.('webglcontextlost', () => { if (!loading) return; loading = null; for (const [k, c] of [['uSurfC', true], ['uSurfR', false]]) { const t = GROUND[k].value; GROUND[k].value = array(new Uint8Array(MEAN.flatMap(m => c ? [...m, 255] : [128, 128, 128, 255])), 1, c); t.dispose(); } loadSurfaces(); }, true);
+globalThis.document?.addEventListener?.('webglcontextlost', () => { if (!loading) return; loading = null; for (const [k, c] of [['uSurfC', true], ['uSurfR', false]]) { const t = GROUND[k].value; GROUND[k].value = array(new Uint8Array(MEAN.flatMap(m => c ? [...m, 255] : [128, 128, 128, 255])), 1, c); t.dispose(); } const t = GROUND.uCity.value; GROUND.uCity.value = array(new Uint8Array([0, 1, 2, 3].flatMap(() => [128, 128, 128, 255])), 1, false, 4); t.dispose(); loadSurfaces(); }, true);
 /** Fetch and unpack the texture arrays once. The world is playable before they arrive: until then each layer is its own average colour. */
 export function loadSurfaces(url = 'assets/world/surfaces-') {
   return loading ||= (async () => {
-    const read = async name => { const r = await fetch(url + name + '.webp'); if (!r.ok) throw Error(name + ' ' + r.status); const b = await createImageBitmap(await r.blob(), { colorSpaceConversion: 'none', premultiplyAlpha: 'none' }), c = new OffscreenCanvas(N, N), x = c.getContext('2d', { willReadFrequently: true }), out = new Uint8Array(N * N * 4 * L);
+    const read = async (name, L = 5, at = url + name) => { const r = await fetch(at + '.webp'); if (!r.ok) throw Error(name + ' ' + r.status); const b = await createImageBitmap(await r.blob(), { colorSpaceConversion: 'none', premultiplyAlpha: 'none' }), c = new OffscreenCanvas(N, N), x = c.getContext('2d', { willReadFrequently: true }), out = new Uint8Array(N * N * 4 * L);
       for (let i = 0; i < L; i++) { x.drawImage(b, 0, i * N, N, N, 0, 0, N, N); out.set(x.getImageData(0, 0, N, N).data, i * N * N * 4); await new Promise(r => setTimeout(r, 0)); } b.close(); return out; };
-    const [c, r] = await Promise.all([read('color'), read('relief')]); GROUND.uSurfC.value.dispose(); GROUND.uSurfR.value.dispose(); GROUND.uSurfC.value = letGo(array(c, N, true)); GROUND.uSurfR.value = letGo(array(r, N, false)); return true;
+    const [c, r, k] = await Promise.all([read('color'), read('relief'), read('city', 4, url.replace(/surfaces-$/, 'city')).catch(e => { console.warn('city surfaces', e); return null; })]); if (k) { GROUND.uCity.value.dispose(); GROUND.uCity.value = letGo(array(k, N, false, 4)); GROUND.uCity.value.anisotropy = 4; } GROUND.uSurfC.value.dispose(); GROUND.uSurfR.value.dispose(); GROUND.uSurfC.value = letGo(array(c, N, true)); GROUND.uSurfR.value = letGo(array(r, N, false)); return true;
   })().catch(e => { loading = null; console.warn('ground textures', e); return false; });
 }
 
@@ -134,14 +135,22 @@ if (uHole.z > 0.) { vec3 hp = cameraPosition - vViewPosition * mat3(viewMatrix);
   m.customProgramCacheKey = () => key() + '|room'; m.needsUpdate = true; return m;
 }
 export const inShadowAll = root => { root.traverse(o => { for (const m of [].concat(o.material || [])) inShadow(m); }); return root; };
+/* what a wall, a roof or a slab is made of. p metres on the surface, s how many metres one picture covers. Returns which way it leans along p (xy) and how light the spot is (z, 1 = as painted): a near copy for the grain, a wide turned one so no wall repeats */
+export const CITY_GLSL = `
+precision highp sampler2DArray;
+uniform sampler2DArray uCity; vec3 bumpW = vec3(0.);
+vec3 cityAt(float l, vec2 p, float s){
+  vec2 dx = dFdx(p), dy = dFdy(p); mat2 turn = mat2(.8, .6, -.6, .8); float w = s * 4.7; vec3 a = textureGrad(uCity, vec3(p / s, l), dx / s, dy / s).rgb, b = textureGrad(uCity, vec3(turn * p / w + .37, l), turn * dx / w, turn * dy / w).rgb;
+  vec2 up = vec2(1., -1.), bn = (b.rg * 2. - 1.) * up * turn; return vec3((a.rg * 2. - 1.) * up + bn * .45, a.b * 2. * mix(1., b.b * 2., .75)); }
+`;
 export const ROAD_GLSL = `
 precision highp sampler2DArray;
-uniform sampler2DArray uSurfC, uSurfR; vec3 bumpW = vec3(0.);
+uniform sampler2DArray uSurfC, uSurfR;
 `;
 export const SURFACE_GLSL = `
 precision highp sampler2DArray;
 uniform sampler2DArray uSurfC, uSurfR; uniform vec4 uRock; uniform vec2 uHigh; uniform float uFlood;
-vec3 bumpW = vec3(0.), gX, gY; float hG = .5, awayG = 0.;   // gX, gY: how far the ground moves per pixel, taken once outside every branch
+vec3 gX, gY; float hG = .5, awayG = 0.;   // gX, gY: how far the ground moves per pixel, taken once outside every branch
 float sh1(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 float sn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(sh1(i), sh1(i + vec2(1., 0.)), f.x), mix(sh1(i + vec2(0., 1.)), sh1(i + 1.), f.x), f.y); }
 float lum(vec3 c){ return dot(c, vec3(.3, .55, .15)); }
@@ -198,7 +207,7 @@ export function rockMaterial(far = false) {
         rm = modelMatrix * instanceMatrix;
       #endif
       vRP = (rm * vec4(position, 1.)).xyz; vRN = normalize(mat3(rm) * normal);`);
-    sh.fragmentShader = gateSun(sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec2 uOrg; uniform vec4 uHole; uniform float uHoleYaw; uniform vec2 uHoleY; varying vec3 vRP, vRN;\n' + FIELD_GLSL + SURFACE_GLSL).replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>
+    sh.fragmentShader = gateSun(sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec2 uOrg; uniform vec4 uHole; uniform float uHoleYaw; uniform vec2 uHoleY; varying vec3 vRP, vRN;\n' + FIELD_GLSL + CITY_GLSL + SURFACE_GLSL).replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>
 if (uHole.z > 0.) { vec2 hd = vRP.xz - uHole.xy; float hc = cos(uHoleYaw), hs = sin(uHoleYaw); if (vRP.y > uHoleY.x && vRP.y < uHoleY.y && abs(hd.x * hc - hd.y * hs) < uHole.z && abs(hd.x * hs + hd.y * hc) < uHole.w) discard; }   // no boulder in the room you are in`).replace('#include <color_fragment>', `#include <color_fragment>
       { vec3 P = vec3(vRP.x + uOrg.x, vRP.y, vRP.z + uOrg.y), N = normalize(vRN), n = pow(abs(N), vec3(4.)); n /= n.x + n.y + n.z; gX = dFdx(vRP); gY = dFdy(vRP); float s = 7.; vec3 c = vec3(0.), T = vec3(0., 0., 1.);
         c += n.x * wallAt(vec2(P.z, P.y), s, T, n.x, bumpW); T = vec3(1., 0., 0.); c += n.z * wallAt(vec2(P.x, P.y), s, T, n.z, bumpW);

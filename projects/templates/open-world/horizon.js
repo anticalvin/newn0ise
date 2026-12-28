@@ -8,7 +8,7 @@
 import * as THREE from 'three';
 import {Blocks} from './skyline.js';
 import {decodeHM,landColor,mountainDetail} from './terrain.js';
-import {GROUND,AIR,FIELD_GLSL,SURFACE_GLSL,BUMP,gateSun} from './ground.js';
+import {GROUND,AIR,FIELD_GLSL,SURFACE_GLSL,CITY_GLSL,BUMP,gateSun} from './ground.js';
 
 const KINDS=['','residential','commercial','industrial','park','','wood','dry','','beach','water'];   // codes written by horizon-land.mjs
 const cr=(a,b,c,d,t)=>b+.5*t*(c-a+t*(2*a-5*b+4*c-d+t*(3*(b-c)+d-a)));
@@ -151,7 +151,7 @@ function horizonMaterial(){
     sh.fragmentShader=sh.fragmentShader
       .replace('#include <common>',`#include <common>
 varying float vUrban; varying float vLand; varying float vTower; varying vec3 vP, vNo;
-${FIELD_GLSL}${SURFACE_GLSL}
+${FIELD_GLSL}${CITY_GLSL}${SURFACE_GLSL}
 uniform float uNight; vec3 cityGlow=vec3(0.);
 float hh(vec2 p){ return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453); }
 vec3 roofTone(float r, float kind){
