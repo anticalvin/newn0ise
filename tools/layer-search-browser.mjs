@@ -8,29 +8,42 @@ import {launch} from './cdp.mjs';
 const require=createRequire(import.meta.url),version=require('../node_modules/three/package.json').version;
 const html=readFileSync(new URL('../3d.html',import.meta.url),'utf8'),pin='https://cdn.jsdelivr.net/npm/three@'+version+'/';
 assert.ok(html.includes(pin));const candidate=html.split(pin).join('/node_modules/three/');
+// Runtime.evaluate receives JavaScript source, not a CSS selector literal.
+// Serialize once so embedded quotes survive the host string boundary.
+const labelSelector='.led input[aria-label="Layer name"]';
+const labelExpr='document.querySelector('+JSON.stringify(labelSelector)+')';
+assert.equal(new Function('document','return '+labelExpr)({querySelector:x=>x}),labelSelector,'selector expression preflight');
 for(const phone of [false,true]){
  const b=await launch({width:phone?390:1320,height:phone?844:900,mobile:phone,request(q,r){if(q.url.split('?')[0]!=='/3d.html')return false;r.writeHead(200,{'content-type':'text/html'});r.end(candidate);return true;}});
- const wait=async(expr,ms=25000)=>{const end=Date.now()+ms;do{if(await b.eval('Boolean('+expr+')')===true)return;await b.sleep(100);}while(Date.now()<end);throw Error(expr+' timed out: '+JSON.stringify(b.errors));};
+ const evaluate=async expr=>{
+   // Avoid treating a Runtime.evaluate syntax/exception string as a false
+   // condition until the timeout. Every fixture expression is a JS expression.
+   try{new Function('return ('+expr+');');}catch(e){throw Error('Invalid fixture expression: '+expr+' : '+e.message);}
+   const result=await b.eval(expr);
+   if(typeof result==='string'&&result.startsWith('threw:'))throw Error('Runtime.evaluate failed: '+expr+' : '+result);
+   return result;
+ };
+ const wait=async(expr,ms=25000)=>{const end=Date.now()+ms;do{if(await evaluate('Boolean('+expr+')')===true)return;await b.sleep(100);}while(Date.now()<end);throw Error(expr+' timed out: '+JSON.stringify(b.errors));};
  const click=async selector=>{
    const js=`(()=>{const e=document.querySelector(${JSON.stringify(selector)});if(!e)return null;e.scrollIntoView({block:'center',inline:'nearest'});const r=e.getBoundingClientRect(),x=r.x+r.width/2,y=r.y+r.height/2,hit=document.elementFromPoint(x,y);return {x,y,w:r.width,h:r.height,ok:!!hit&&(hit===e||e.contains(hit)),hit:hit?.outerHTML?.slice(0,120)};})()`;
-   let p;for(let i=0;i<20;i++){p=await b.eval(js);if(p?.ok)break;await b.sleep(150);}
+   let p;for(let i=0;i<20;i++){p=await evaluate(js);if(p?.ok)break;await b.sleep(150);}
    assert.ok(p?.ok,selector+' is covered: '+JSON.stringify(p));
    if(phone){await b.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:Math.round(p.x),y:Math.round(p.y)}]});await b.sleep(70);await b.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});}
    else await b.click(p.x,p.y);
  };
- const native=()=>b.eval(`(async()=>{const f=await window.__studio.projectFiles();return JSON.parse(new TextDecoder().decode(f.files['project.json'])).items;})()`);
- const exportHash=async()=>{const r=await b.eval('window.__studio.api.run({cmd:"export",format:"glb"})');assert.ok(r?.base64,'real GLB API export failed: '+JSON.stringify(r).slice(0,180));return createHash('sha256').update(Buffer.from(r.base64,'base64')).digest('hex');};
+ const native=()=>evaluate(`(async()=>{const f=await window.__studio.projectFiles();return JSON.parse(new TextDecoder().decode(f.files['project.json'])).items;})()`);
+ const exportHash=async()=>{const r=await evaluate('window.__studio.api.run({cmd:"export",format:"glb"})');assert.ok(r?.base64,'real GLB API export failed: '+JSON.stringify(r).slice(0,180));return createHash('sha256').update(Buffer.from(r.base64,'base64')).digest('hex');};
  const input='.lsearch input';
  const setQuery=async q=>{await click(input);await b.send('Input.insertText',{text:q});};
- const names=()=>b.eval('Array.from(document.querySelectorAll(".layersec .lrow .ln span:first-child"),e=>e.textContent)');
+ const names=()=>evaluate('Array.from(document.querySelectorAll(".layersec .lrow .ln span:first-child"),e=>e.textContent)');
  try{
   await b.send('Network.enable');await b.send('Network.setBypassServiceWorker',{bypass:true});await b.send('Network.setBlockedURLs',{urls:['https://*']});
   await b.send('Emulation.setTouchEmulationEnabled',{enabled:phone,maxTouchPoints:5});
   await b.send('Page.addScriptToEvaluateOnNewDocument',{source:"try{localStorage.setItem('n0ise.account-prompt.v1','1')}catch{}"});
   assert.equal(await b.open('/3d.html','!!window.__studio'),true);
-  assert.equal(await b.eval('!!(window.__renderer.ok&&window.__renderer.webgl===2)'),true,'actual WebGL2 required');
-  if(await b.eval('!!document.querySelector("#launch:not([hidden])")'))await click('#launchx');
-  const seed=await b.eval(`(async()=>{const T=await import('three'),{GLTFExporter}=await import('three/addons/exporters/GLTFExporter.js');const root=new T.Group();root.name='Fixture';let G=root;for(const name of ['Shell','Rear','Inner','Bracket']){const n=new T.Group();n.name=name;G.add(n);G=n;}
+  assert.equal(await evaluate('!!(window.__renderer.ok&&window.__renderer.webgl===2)'),true,'actual WebGL2 required');
+  if(await evaluate('!!document.querySelector("#launch:not([hidden])")'))await click('#launchx');
+  const seed=await evaluate(`(async()=>{const T=await import('three'),{GLTFExporter}=await import('three/addons/exporters/GLTFExporter.js');const root=new T.Group();root.name='Fixture';let G=root;for(const name of ['Shell','Rear','Inner','Bracket']){const n=new T.Group();n.name=name;G.add(n);G=n;}
     const geo=new T.BoxGeometry(.12,.12,.12),mat=new T.MeshStandardMaterial({name:'OrdinarySteel',color:0x777788}),special=new T.MeshStandardMaterial({name:'NeedleBrassOnly',color:0xff9922});
     for(let i=0;i<62;i++){const m=new T.Mesh(geo,mat);m.name='Seam_'+String(i).padStart(2,'0');m.position.set((i%8)*.16,Math.floor(i/8)*.16,0);G.add(m);}
     const m=new T.Mesh(geo,special);m.name='NeedleWeld';m.position.z=.12;G.add(m);
@@ -39,47 +52,47 @@ for(const phone of [false,true]){
   assert.equal(seed,1,'synthetic GLB import');
   await b.sleep(750);
   // Open the existing Layers disclosure using genuine touch/mouse if folded.
-  await b.eval(`(()=>{window.__studio.selectObj(window.__studio.S.objs[0].id);if(window.__sheet.idx<3)window.__sheet.setIdx(3);return true;})()`);
+  await evaluate(`(()=>{window.__studio.selectObj(window.__studio.S.objs[0].id);if(window.__sheet.idx<3)window.__sheet.setIdx(3);return true;})()`);
   await wait('!!document.querySelector(".layersec .lrow")');
-  const layers=await b.eval(`(()=>{const d=document.querySelector('.layersec').closest('details');if(!d||d.open)return null;d.dataset.fixtureLayers='1';return 'details[data-fixture-layers] summary';})()`);
+  const layers=await evaluate(`(()=>{const d=document.querySelector('.layersec').closest('details');if(!d||d.open)return null;d.dataset.fixtureLayers='1';return 'details[data-fixture-layers] summary';})()`);
   if(layers)await click(layers);
   await wait('!!document.querySelector(".lsearch input")?.getClientRects().length');
   assert.ok(!(await names()).includes('NeedleWeld'),'default collapsed hierarchy must hide deep leaf before search');
   const before=await native(),hash=await exportHash();
-  const original=await b.eval(`(()=>{const o=window.__studio.S.objs[0];return JSON.stringify([o.meta.layers||null,o.root.toJSON()]);})()`);
+  const original=await evaluate(`(()=>{const o=window.__studio.S.objs[0];return JSON.stringify([o.meta.layers||null,o.root.toJSON()]);})()`);
   await setQuery('seam');
   await wait('document.querySelectorAll(".lmatch").length===48');
-  assert.ok((await b.eval('document.querySelector(".lsearch-status").textContent')).includes('62'));
-  assert.ok((await b.eval('document.querySelector(".lsearch-nav .btn:last-child")?.getBoundingClientRect().height'))>=44);
+  assert.ok((await evaluate('document.querySelector(".lsearch-status").textContent')).includes('62'));
+  assert.ok((await evaluate('document.querySelector(".lsearch-nav .btn:last-child")?.getBoundingClientRect().height'))>=44);
   await click('[data-layer-page=next]');await wait('document.querySelectorAll(".lmatch").length===14');
   assert.ok((await names()).includes('Seam_61'));assert.ok(!(await names()).includes('Seam_00'));
   await click('.lsearch .btn');await wait('document.querySelectorAll(".lmatch").length===0');
   assert.ok(!(await names()).includes('NeedleWeld'),'clear returns original tree collapse state');
   await setQuery('needlebrassonly');
   await wait('document.querySelectorAll(".lmatch").length===1');assert.deepEqual(await names(),['NeedleWeld']);
-  if(!phone){await b.tap('Enter');assert.equal(await b.eval('document.activeElement?.classList.contains("ln")'),true,'keyboard Enter focuses matching result');await b.tap('Enter');}
+  if(!phone){await b.tap('Enter');assert.equal(await evaluate('document.activeElement?.classList.contains("ln")'),true,'keyboard Enter focuses matching result');await b.tap('Enter');}
   else await click('.lmatch .ln');
-  const selected=()=>b.eval('document.querySelector(".led input[aria-label=\"Layer name\"]")?.value||null');
-  try{await wait('!!document.querySelector(".led input[aria-label=\"Layer name\"]")');}catch(e){
-    const state=await b.eval('({selected:window.__kit.state.sel,active:document.activeElement?.outerHTML?.slice(0,200),row:document.querySelector(".lmatch")?.outerHTML?.slice(0,300)})');
+  const selected=()=>evaluate(labelExpr+'?.value||null');
+  try{await wait('!!'+labelExpr);}catch(e){
+    const state=await evaluate('({selected:window.__kit.state.sel,active:document.activeElement?.outerHTML?.slice(0,200),row:document.querySelector(".lmatch")?.outerHTML?.slice(0,300)})');
     throw Error(e.message+' : '+JSON.stringify(state));
   }
   assert.equal(await selected(),'NeedleWeld');
   if(!phone){
     // Space is also a global compare-view shortcut. It must activate selection
     // exactly once, rather than reach the viewport or toggle twice.
-    await b.tap(' ');await wait('!document.querySelector(".led input[aria-label=\"Layer name\"]")');
-    await b.tap(' ');await wait('!!document.querySelector(".led input[aria-label=\"Layer name\"]")');
-    assert.equal(await selected(),'NeedleWeld');assert.equal(await b.eval('!!window.__studio.S.hold'),false);
+    await b.tap(' ');await wait('!'+labelExpr);
+    await b.tap(' ');await wait('!!'+labelExpr);
+    assert.equal(await selected(),'NeedleWeld');assert.equal(await evaluate('!!window.__studio.S.hold'),false);
   }
   assert.deepEqual(await native(),before,'selecting a result must not alter saved items');
   assert.equal(await exportHash(),hash,'selection must not add view bookkeeping to GLB');
   // The selected part is real; isolation must affect only temporary view.
   await click('.lmatch .li');await wait('window.__studio.inspection.part?.node?.name==="NeedleWeld"');
-  assert.equal(await b.eval(`(()=>{const s=window.__studio,o=s.S.objs[0];let full=0,view=0;o.root.traverse(n=>{if(n.isMesh){full++;if(s.inspection.nodeVisible(o,n))view++;}});return full===63&&view===1;})()`),true);
+  assert.equal(await evaluate(`(()=>{const s=window.__studio,o=s.S.objs[0];let full=0,view=0;o.root.traverse(n=>{if(n.isMesh){full++;if(s.inspection.nodeVisible(o,n))view++;}});return full===63&&view===1;})()`),true);
   assert.deepEqual(await native(),before);
   assert.equal(await exportHash(),hash,'search and inspect must preserve byte-identical full GLB');
-  assert.equal(await b.eval(`(()=>{const o=window.__studio.S.objs[0];return JSON.stringify([o.meta.layers||null,o.root.toJSON()]);})()`),original,'search/selection/solo must not mutate authored model');
+  assert.equal(await evaluate(`(()=>{const o=window.__studio.S.objs[0];return JSON.stringify([o.meta.layers||null,o.root.toJSON()]);})()`),original,'search/selection/solo must not mutate authored model');
   await click('.lmatch .li');await wait('!window.__studio.inspection.part');
   if(phone)await click('.lsearch .btn');else{await click(input);await b.tap('Escape');}
   await wait('document.querySelector(".lsearch input").value===""');
