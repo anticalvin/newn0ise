@@ -1,0 +1,2966 @@
+{
+  "sources": {
+    "human": "9a25293986752392133f3fc04bd517c398fd5d85",
+    "jewel": "e940e1c25fd2060c3a4e59a2ab53781c18544d20",
+    "manifest": "a1471f65f12ee7aafa15523e3439a045523ee372",
+    "packed": "c68deb961132cb4aefaf6d63aa2cafee730cba4e"
+  },
+  "targets": {
+    "t/expression~units~caucasian~eye-left-opened-up.bin": "a353aa6be02c8348e7cb26444c5eb6ce8e9b59ea",
+    "t/expression~units~caucasian~eye-right-opened-up.bin": "400959758003a603529c82f7c73107255f00e355",
+    "t/expression~units~caucasian~eyebrows-left-down.bin": "8b13b3cb8c410335d8216b5294b769aab54a7508",
+    "t/expression~units~caucasian~eyebrows-left-up.bin": "fd9e09695bd9a623008adab097030782e8bf46d4",
+    "t/expression~units~caucasian~eyebrows-right-down.bin": "0c934f3cfa36b9c28a3672f476d3ae4fe36b7e82",
+    "t/expression~units~caucasian~eyebrows-right-up.bin": "b9f0177d80d41c825038db239139367b0a2a5269",
+    "t/expression~units~caucasian~mouth-corner-puller.bin": "b7dbeb432a6ce5b66f539b0acb6a80661c984ac7",
+    "t/expression~units~caucasian~mouth-depression.bin": "f5ec77b6b9372941e6ff9ccd87949392082affd8",
+    "t/expression~units~caucasian~mouth-elevation.bin": "03e1ebb461cebe16030666a1f460ebf422e84eff",
+    "t/expression~units~caucasian~mouth-open.bin": "1cf35282b9f7a923dd6ce02fcb0ebfd0090a11c9",
+    "t/expression~units~caucasian~mouth-pursing.bin": "0b7a060103de9546b5aae67b14824d1123729c92",
+    "t/macrodetails~african-female-old.bin": "ccd3128e4455f567cb705a382d612e3388612cda",
+    "t/macrodetails~african-female-young.bin": "10c4435ccb3b0d08ecd272a6b7ccd0c0412e775f",
+    "t/macrodetails~african-male-old.bin": "31b3a2c8e965be8046928cc35d06e1221095adbf",
+    "t/macrodetails~african-male-young.bin": "2326d98b7aadc153fcc8ea2425cc960355fb551f",
+    "t/macrodetails~asian-female-old.bin": "5304ac424c4c34dcbe6ba2bcc41bf40f7fb643bd",
+    "t/macrodetails~asian-female-young.bin": "72d9bba82e95044fef50d32f5aa550df576e8f4e",
+    "t/macrodetails~asian-male-old.bin": "be62cc91c43b41d58735e64371cd7a8cfeb91ae4",
+    "t/macrodetails~asian-male-young.bin": "aa187d653186d70f238d92ee8aa0f07581b1a59a",
+    "t/macrodetails~caucasian-female-old.bin": "026d13560af438dd19db499b7a1cbb0210fd652c",
+    "t/macrodetails~caucasian-female-young.bin": "c73132b5c9f517dfab686e5d2cc6dc78f046c008",
+    "t/macrodetails~caucasian-male-old.bin": "5b040172c0bf30443cab1def5e38d42d6f904870",
+    "t/macrodetails~caucasian-male-young.bin": "a4c09feea813b72251d1ffb9dd1a3a0ad41d620b",
+    "t/mouth~mouth-lowerlip-volume-decr.bin": "8beffecd813346e674c3b51a9fba4f9d61dac222",
+    "t/mouth~mouth-lowerlip-volume-incr.bin": "7147d1cd01274565b0c33c985539c29b078be913",
+    "t/mouth~mouth-scale-horiz-incr.bin": "fe139260be622294367320412ac8a1edb8d5f303",
+    "t/mouth~mouth-upperlip-volume-incr.bin": "ee8d65592d280950da0cf9e29f388374bd7c76ad",
+    "t/pelvis~bulge-incr.bin": "500203c1ff283f3c993ad7adf89e67d889ac0a3b"
+  },
+  "rows": [
+    {
+      "id": "1-neutral-25",
+      "ipMM": 58.716663,
+      "refs": [
+        {
+          "uv": 514,
+          "base": 466,
+          "neutralPosMm": [
+            0,
+            1556.596637,
+            160.956666
+          ],
+          "surpriseMouthOpenDeltaMm": [
+            0,
+            0,
+            -2.32
+          ]
+        },
+        {
+          "uv": 728,
+          "base": 496,
+          "neutralPosMm": [
+            0,
+            1540.946603,
+            157.159999
+          ],
+          "surpriseMouthOpenDeltaMm": [
+            0,
+            -24.4,
+            -18.48
+          ]
+        }
+      ],
+      "offGroups": 0,
+      "expressions": {
+        "Neutral": {
+          "centres": [
+            [
+              0,
+              1552.083013,
+              143.02139
+            ],
+            [
+              0,
+              1552.083013,
+              143.02139
+            ]
+          ],
+          "views": {
+            "0": {
+              "visiblePixels": 32,
+              "ahead1mmPixels": 32,
+              "noSkinPixels": 0,
+              "maxAheadMm": 97.346297
+            },
+            "30": {
+              "visiblePixels": 25,
+              "ahead1mmPixels": 25,
+              "noSkinPixels": 0,
+              "maxAheadMm": 91.174719
+            },
+            "-30": {
+              "visiblePixels": 25,
+              "ahead1mmPixels": 25,
+              "noSkinPixels": 0,
+              "maxAheadMm": 91.17472
+            }
+          }
+        },
+        "Smile": {
+          "centres": [
+            [
+              0,
+              1553.003013,
+              140.24139
+            ],
+            [
+              0,
+              1553.283013,
+              143.02139
+            ]
+          ],
+          "views": {
+            "0": {
+              "visiblePixels": 266,
+              "ahead1mmPixels": 266,
+              "noSkinPixels": 0,
+              "maxAheadMm": 94.65999
+            },
+            "30": {
+              "visiblePixels": 236,
+              "ahead1mmPixels": 236,
+              "noSkinPixels": 0,
+              "maxAheadMm": 88.518041
+            },
+            "-30": {
+              "visiblePixels": 236,
+              "ahead1mmPixels": 236,
+              "noSkinPixels": 0,
+              "maxAheadMm": 88.51755
+            }
+          }
+        },
+        "Surprise": {
+          "centres": [
+            [
+              0,
+              1552.083013,
+              140.70139
+            ],
+            [
+              0,
+              1527.683013,
+              124.54139
+            ]
+          ],
+          "views": {
+            "0": {
+              "visiblePixels": 260,
+              "ahead1mmPixels": 260,
+              "noSkinPixels": 0,
+              "maxAheadMm": 95.026291,
+              "diagnosticUpperRestOnlyVisiblePixels": 260,
+              "forward100mmPositiveControl": 2804
+            },
+            "30": {
+              "visiblePixels": 261,
+              "ahead1mmPixels": 261,
+              "noSkinPixels": 0,
+              "maxAheadMm": 82.417059
+            },
+            "-30": {
+              "visiblePixels": 261,
+              "ahead1mmPixels": 261,
+              "noSkinPixels": 0,
+              "maxAheadMm": 82.417062
+            }
+          }
+        },
+        "Kiss": {
+          "centres": [
+            [
+              0,
+              1554.183013,
+              150.02139
+            ],
+            [
+              0,
+              1546.883013,
+              151.02139
+            ]
+          ],
+          "views": {
+            "0": {
+              "visiblePixels": 16,
+              "ahead1mmPixels": 16,
+              "noSkinPixels": 0,
+              "maxAheadMm": 103.563204
+            },
+            "30": {
+              "visiblePixels": 21,
+              "ahead1mmPixels": 21,
+              "noSkinPixels": 0,
+              "maxAheadMm": 67.150714
+            },
+            "-30": {
+              "visiblePixels": 21,
+              "ahead1mmPixels": 21,
+              "noSkinPixels": 0,
+              "maxAheadMm": 67.151776
+            }
+          }
+        },
+        "Frown": {
+          "centres": [
+            [
+              0,
+              1552.003013,
+              141.66139
+            ],
+            [
+              0,
+              1554.563013,
+              143.02139
+            ]
+          ],
+          "views": {
+            "0": {
+              "visiblePixels": 0,
+              "ahead1mmPixels": 0,
+              "noSkinPixels": 0,
+              "maxAheadMm": 0
+            },
+            "30": {
+              "visiblePixels": 0,
+              "ahead1mmPixels": 0,
+              "noSkinPixels": 0,
+              "maxAheadMm": 0
+            },
+            "-30": {
+              "visiblePixels": 0,
+              "ahead1mmPixels": 0,
+              "noSkinPixels": 0,
+              "maxAheadMm": 0
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "1-neutral-45",
+      "ipMM": 58.278203,
+      "refs": [
+        {
+          "uv": 398,
+          "base": 455,
+          "neutralPosMm": [
+            0,
+            1547.100782,
+            156.165883
+          ],
+          "surpriseMouthOpenDeltaMm": [
+            0,
+            0,
+            -2.4
+          ]
+        },
+        {
+          "uv": 718,
+          "base": 495,
+          "neutralPosMm": [
+            0,
+            1532.935858,
+            152.272567
+          ],
+          "surpriseMouthOpenDeltaMm": [
+            0,
+            -24.64,
+            -17.76
+          ]
+        }
+      ],
+      "offGroups": 0,
+      "expressions": {
+        "Neutral": {
+          "centres": [
+            [
+              0,
+              1541.863713,
+              140.161257
+            ],
+            [
+              0,
+              1541.863713,
+              140.161257
+            ]
+          ],
+          "views": {
+            "0": {
+              "visiblePixels": 26,
+              "ahead1mmPixels": 26,
+              "noSkinPixels": 0,
+              "maxAheadMm": 97.887256
+            },
+            "30": {
+              "visiblePixels": 21,
+              "ahead1mmPixels": 21,
+              "noSkinPixels": 0,
+              "maxAheadMm": 91.152928
+            },
+            "-30": {
+              "visiblePixels": 21,
+              "ahead1mmPixels": 21,
+              "noSkinPixels": 0,
+              "maxAheadMm": 91.152926
+            }
+          }
+        },
+        "Smile": {
+          "centres": [
+            [
+              0,
+              1542.643713,
+              137.081257
+            ],
+            [
+              0,
+              1542.563713,
+              140.161257
+            ]
+          ],
+          "views": {
+            "0": {
+              "visiblePixels": 248,
+              "ahead1mmPixels": 248,
+              "noSkinPixels": 0,
+              "maxAheadMm": 95.410144
+            },
+            "30": {
+              "visiblePixels": 225,
+              "ahead1mmPixels": 225,
+              "noSkinPixels": 0,
+              "maxAheadMm": 89.665553
+            },
+            "-30": {
+              "visiblePixels": 225,
+              "ahead1mmPixels": 225,
+              "noSkinPixels": 0,
+              "maxAheadMm": 89.665554
+            }
+          }
+        },
+        "Surprise": {
+          "centres": [
+            [
+              0,
+              1541.863713,
+              137.761257
+            ],
+            [
+              0,
+              1517.223713,
+              122.401257
+            ]
+          ],
+          "views": {
+            "0": {
+              "visiblePixels": 150,
+              "ahead1mmPixels": 150,
+              "noSkinPixels": 0,
+              "maxAheadMm": 95.487248,
+              "diagnosticUpperRestOnlyVisiblePixels": 150,
+              "forward100mmPositiveControl": 2744
+            },
+            "30": {
+              "visiblePixels": 165,
+              "ahead1mmPixels": 165,
+              "noSkinPixels": 0,
+              "maxAheadMm": 79.218847
+            },
+            "-30": {
+              "visiblePixels": 165,
+              "ahead1mmPixels": 165,
+              "noSkinPixels": 0,
+              "maxAheadMm": 79.219144
+            }
+          }
+        },
+        "Kiss": {
+          "centres": [
+            [
+              0,
+              1544.063713,
+              146.861257
+            ],
+            [
+              0,
+              1537.063713,
+              149.361257
+            ]
+          ],
+          "views": {
+            "0": {
+              "visiblePixels": 16,
+              "ahead1mmPixels": 16,
+              "noSkinPixels": 0,
+              "maxAheadMm": 103.213252
+            },
+            "30": {
+              "visiblePixels": 8,
+              "ahead1mmPixels": 8,
+              "noSkinPixels": 0,
+              "maxAheadMm": 65.400649
+            },
+            "-30": {
+              "visiblePixels": 8,
+              "ahead1mmPixels": 8,
+              "noSkinPixels": 0,
+              "maxAheadMm": 65.401062
+            }
+          }
+        },
+        "Frown": {
+          "centres": [
+            [
+              0,
+              1541.783713,
+              138.561257
+            ],
+            [
+              0,
+              1544.503713,
+              140.161257
+            ]
+          ],
+          "views": {
+            "0": {
+              "visiblePixels": 0,
+              "ahead1mmPixels": 0,
+              "noSkinPixels": 0,
+              "maxAheadMm": 0
+            },
+            "30": {
+              "visiblePixels": 0,
+              "ahead1mmPixels": 0,
+              "noSkinPixels": 0,
+              "maxAheadMm": 0
+            },
+            "-30": {
+              "visiblePixels": 0,
+              "ahead1mmPixels": 0,
+              "noSkinPixels": 0,
+              "maxAheadMm": 0
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "1-neutral-65",
+      "ipMM": 57.839743,
+      "refs": [
+        {
+          "uv": 399,
+          "base": 362,
+          "neutralPosMm": [
+            0,
+            1536.922216,
+            150.154859
+          ],
+          "surpriseMouthOpenDeltaMm": [
+            0,
+            0,
+            -2.24
+          ]
+        },
+        {
+          "uv": 718,
+          "base": 495,
+          "neutralPosMm": [
+            0,
+            1521.971822,
+            147.308454
+          ],
+          "surpriseMouthOpenDeltaMm": [
+            0,
+            -24.64,
+            -17.76
+          ]
+        }
+      ],
+      "offGroups": 0,
+      "expressions": {
+        "Neutral": {
+          "centres": [
+            [
+              0,
+              1531.644431,
+              137.301136
+            ],
+            [
+              0,
+              1531.644431,
+              137.301136
+            ]
+          ],
+          "views": {
+            "0": {
+              "visiblePixels": 28,
+              "ahead1mmPixels": 28,
+              "noSkinPixels": 0,
+              "maxAheadMm": 98.336863
+            },
+            "30": {
+              "visiblePixels": 14,
+              "ahead1mmPixels": 14,
+              "noSkinPixels": 0,
+              "maxAheadMm": 90.807588
+            },
+            "-30": {
+              "visiblePixels": 14,
+              "ahead1mmPixels": 14,
+              "noSkinPixels": 0,
+              "maxAheadMm": 90.807588
+            }
+          }
+        },
+        "Smile": {
+          "centres": [
+            [
+              0,
+              1532.424431,
+              134.361136
+            ],
+            [
+              0,
+              1532.344431,
+              137.301136
+            ]
+          ],
+          "views": {
+            "0": {
+              "visiblePixels": 218,
+              "ahead1mmPixels": 218,
+              "noSkinPixels": 0,
+              "maxAheadMm": 96.357867
+            },
+            "30": {
+              "visiblePixels": 207,
+              "ahead1mmPixels": 207,
+              "noSkinPixels": 0,
+              "maxAheadMm": 90.943753
+            },
+            "-30": {
+              "visiblePixels": 207,
+              "ahead1mmPixels": 207,
+              "noSkinPixels": 0,
+              "maxAheadMm": 90.94375
+            }
+          }
+        },
+        "Surprise": {
+          "centres": [
+            [
+              0,
+              1531.644431,
+              135.061136
+            ],
+            [
+              0,
+              1507.004431,
+              119.541137
+            ]
+          ],
+          "views": {
+            "0": {
+              "visiblePixels": 72,
+              "ahead1mmPixels": 72,
+              "noSkinPixels": 0,
+              "maxAheadMm": 96.096861,
+              "diagnosticUpperRestOnlyVisiblePixels": 72,
+              "forward100mmPositiveControl": 2728
+            },
+            "30": {
+              "visiblePixels": 82,
+              "ahead1mmPixels": 82,
+              "noSkinPixels": 0,
+              "maxAheadMm": 77.73788
+            },
+            "-30": {
+              "visiblePixels": 82,
+              "ahead1mmPixels": 82,
+              "noSkinPixels": 0,
+              "maxAheadMm": 77.737886
+            }
+          }
+        },
+        "Kiss": {
+          "centres": [
+            [
+              0,
+              1534.344431,
+              142.601136
+            ],
+            [
+              0,
+              1526.844431,
+              146.501137
+            ]
+          ],
+          "views": {
+            "0": {
+              "visiblePixels": 62,
+              "ahead1mmPixels": 2,
+              "noSkinPixels": 0,
+              "maxAheadMm": 1.005466
+            },
+            "30": {
+              "visiblePixels": 54,
+              "ahead1mmPixels": 9,
+              "noSkinPixels": 0,
+              "maxAheadMm": 2.458547
+            },
+            "-30": {
+              "visiblePixels": 54,
+              "ahead1mmPixels": 9,
+              "noSkinPixels": 0,
+              "maxAheadMm": 2.458547
+            }
+          }
+        },
+        "Frown": {
+          "centres": [
+            [
+              0,
+              1531.564431,
+              135.861136
+            ],
+            [
+              0,
+              1534.284431,
+              137.301136
+            ]
+          ],
+          "views": {
+            "0": {
+              "visiblePixels": 0,
+              "ahead1mmPixels": 0,
+              "noSkinPixels": 0,
+              "maxAheadMm": 0
+            },
+            "30": {
+              "visiblePixels": 0,
+              "ahead1mmPixels": 0,
+              "noSkinPixels": 0,
+              "maxAheadMm": 0
+            },
+            "-30": {
+              "visiblePixels": 0,
+              "ahead1mmPixels": 0,
+              "noSkinPixels": 0,
+              "maxAheadMm": 0
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "1-mouth-scale-horiz-decr-incr-0.8",
+      "ipMM": 58.278203,
+      "refs": [
+        {
+          "uv": 398,
+          "base": 455,
+          "neutralPosMm": [
+            0,
+            1547.100782,
+            156.165883
+          ],
+          "surpriseMouthOpenDeltaMm": [
+            0,
+            0,
+            -2.4
+          ]
+        },
+        {
+          "uv": 718,
+          "base": 495,
+          "neutralPosMm": [
+            0,
+            1532.935858,
+            152.272567
+          ],
+          "surpriseMouthOpenDeltaMm": [
+            0,
+            -24.64,
+            -17.76
+          ]
+        }
+      ],
+      "offGroups": 0,
+      "expressions": {
+        "Neutral": {
+          "centres": [
+            [
+              0,
+              1541.863713,
+              140.161257
+            ],
+            [
+              0,
+              1541.863713,
+              140.161257
+            ]
+          ],
+          "views": {
+            "0": {
+              "visiblePixels": 28,
+              "ahead1mmPixels": 28,
+              "noSkinPixels": 0,
+              "maxAheadMm": 97.887256
+            },
+            "30": {
+              "visiblePixels": 24,
+              "ahead1mmPixels": 24,
+              "noSkinPixels": 0,
+              "maxAheadMm": 80.910454
+            },
+            "-30": {
+              "visiblePixels": 24,
+              "ahead1mmPixels": 24,
+              "noSkinPixels": 0,
+              "maxAheadMm": 80.911092
+            }
+          }
+        },
+        "Smile": {
+          "centres": [
+            [
+              0,
+              1542.643713,
+              137.081257
+            ],
+            [
+              0,
+              1542.563713,
+              140.161257
+            ]
+          ],
+          "views": {
+            "0": {
+              "visiblePixels": 284,
+              "ahead1mmPixels": 284,
+              "noSkinPixels": 0,
+              "maxAheadMm": 95.410144
+            },
+            "30": {
+              "visiblePixels": 256,
+              "ahead1mmPixels": 256,
+              "noSkinPixels": 0,
+              "maxAheadMm": 92.473202
+            },
+            "-30": {
+              "visiblePixels": 256,
+              "ahead1mmPixels": 256,
+              "noSkinPixels": 0,
+              "maxAheadMm": 92.473204
+            }
+          }
+        },
+        "Surprise": {
+          "centres": [
+            [
+              0,
+              1541.863713,
+              137.761257
+            ],
+            [
+              0,
+              1517.223713,
+              122.401257
+            ]
+          ],
+          "views": {
+            "0": {
+              "visiblePixels": 174,
+              "ahead1mmPixels": 174,
+              "noSkinPixels": 0,
+              "maxAheadMm": 95.487248,
+              "diagnosticUpperRestOnlyVisiblePixels": 174,
+              "forward100mmPositiveControl": 2744
+            },
+            "30": {
+              "visiblePixels": 175,
+              "ahead1mmPixels": 175,
+              "noSkinPixels": 0,
+              "maxAheadMm": 83.415754
+            },
+            "-30": {
+              "visiblePixels": 175,
+              "ahead1mmPixels": 175,
+              "noSkinPixels": 0,
+              "maxAheadMm": 83.415899
+            }
+          }
+        },
+        "Kiss": {
+          "centres": [
+            [
+              0,
+              1544.063713,
+              146.861257
+            ],
+            [
+              0,
+              1537.063713,
+              149.361257
+            ]
+          ],
+          "views": {
+            "0": {
+              "visiblePixels": 18,
+              "ahead1mmPixels": 18,
+              "noSkinPixels": 0,
+              "maxAheadMm": 103.213252
+            },
+            "30": {
+              "visiblePixels": 8,
+              "ahead1mmPixels": 8,
+              "noSkinPixels": 0,
+              "maxAheadMm": 65.400649
+            },
+            "-30": {
+              "visiblePixels": 8,
+              "ahead1mmPixels": 8,
+              "noSkinPixels": 0,
+              "maxAheadMm": 65.401062
+            }
+          }
+        },
+        "Frown": {
+          "centres": [
+            [
+              0,
+              1541.783713,
+              138.561257
+            ],
+            [
+              0,
+              1544.503713,
+              140.161257
+            ]
+          ],
+          "views": {
+            "0": {
+              "visiblePixels": 0,
+              "ahead1mmPixels": 0,
+              "noSkinPixels": 0,
+              "maxAheadMm": 0
+            },
+            "30": {
+              "visiblePixels": 0,
+              "ahead1mmPixels": 0,
+              "noSkinPixels": 0,
+              "maxAheadMm": 0
+            },
+            "-30": {
+              "visiblePixels": 0,
+              "ahead1mmPixels": 0,
+              "noSkinPixels": 0,
+              "maxAheadMm": 0
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "1-mouth-upperlip-volume-decr-incr-0.8",
+      "ipMM": 58.278203,
+      "refs": [
+        {
+          "uv": 398,
+          "base": 455,
+          "neutralPosMm": [
+            0,
+            1547.100782,
+            156.805888
+          ],
+          "surpriseMouthOpenDeltaMm": [
+            0,
+            0,
+            -2.4
+          ]
+        },
+        {
+          "uv": 718,
+          "base": 495,
+          "neutralPosMm": [
+            0,
+            1532.935858,
+            152.272567
+          ],
+          "surpriseMouthOpenDeltaMm": [
+            0,
+            -24.64,
+            -17.76
+          ]
+        }
+      ],
+      "offGroups": 0,
+      "expressions": {
+        "Neutral": {
+          "centres": [
+            [
+              0,
+              1541.863713,
+              140.161257
+            ],
+            [
+              0,
+              1541.863713,
+              140.161257
+            ]
+          ],
+          "views": {
+            "0": {
+              "visiblePixels": 6,
+              "ahead1mmPixels": 6,
+              "noSkinPixels": 0,
+              "maxAheadMm": 83.609303
+            },
+            "30": {
+              "visiblePixels": 1,
+              "ahead1mmPixels": 1,
+              "noSkinPixels": 0,
+              "maxAheadMm": 91.152928
+            },
+            "-30": {
+              "visiblePixels": 1,
+              "ahead1mmPixels": 1,
+              "noSkinPixels": 0,
+              "maxAheadMm": 91.152926
+            }
+          }
+        },
+        "Smile": {
+          "centres": [
+            [
+              0,
+              1542.643713,
+              137.081257
+            ],
+            [
+              0,
+              1542.563713,
+              140.161257
+            ]
+          ],
+          "views": {
+            "0": {
+              "visiblePixels": 136,
+              "ahead1mmPixels": 136,
+              "noSkinPixels": 0,
+              "maxAheadMm": 95.26787
+            },
+            "30": {
+              "visiblePixels": 137,
+              "ahead1mmPixels": 137,
+              "noSkinPixels": 0,
+              "maxAheadMm": 88.063365
+            },
+            "-30": {
+              "visiblePixels": 137,
+              "ahead1mmPixels": 137,
+              "noSkinPixels": 0,
+              "maxAheadMm": 88.064342
+            }
+          }
+        },
+        "Surprise": {
+          "centres": [
+            [
+              0,
+              1541.863713,
+              137.761257
+            ],
+            [
+              0,
+              1517.223713,
+              122.401257
+            ]
+          ],
+          "views": {
+            "0": {
+              "visiblePixels": 124,
+              "ahead1mmPixels": 124,
+              "noSkinPixels": 0,
+              "maxAheadMm": 95.233486,
+              "diagnosticUpperRestOnlyVisiblePixels": 124,
+              "forward100mmPositiveControl": 2744
+            },
+            "30": {
+              "visiblePixels": 139,
+              "ahead1mmPixels": 139,
+              "noSkinPixels": 0,
+              "maxAheadMm": 78.507473
+            },
+            "-30": {
+              "visiblePixels": 139,
+              "ahead1mmPixels": 139,
+              "noSkinPixels": 0,
+              "maxAheadMm": 78.508557
+            }
+          }
+        },
+        "Kiss": {
+          "centres": [
+            [
+              0,
+              1544.063713,
+              146.861257
+            ],
+            [
+              0,
+              1537.063713,
+              149.361257
+            ]
+          ],
+          "views": {
+            "0": {
+              "visiblePixels": 8,
+              "ahead1mmPixels": 8,
+              "noSkinPixels": 0,
+              "maxAheadMm": 102.480313
+            },
+            "30": {
+              "visiblePixels": 4,
+              "ahead1mmPixels": 4,
+              "noSkinPixels": 0,
+              "maxAheadMm": 63.117207
+            },
+            "-30": {
+              "visiblePixels": 4,
+              "ahead1mmPixels": 4,
+              "noSkinPixels": 0,
+              "maxAheadMm": 63.117207
+            }
+          }
+        },
+        "Frown": {
+          "centres": [
+            [
+              0,
+              1541.783713,
+              138.561257
+            ],
+            [
+              0,
+              1544.503713,
+              140.161257
+            ]
+          ],
+          "views": {
+            "0": {
+              "visiblePixels": 0,
+              "ahead1mmPixels": 0,
+              "noSkinPixels": 0,
+              "maxAheadMm": 0
+            },
+            "30": {
+              "visiblePixels": 0,
+              "ahead1mmPixels": 0,
+              "noSkinPixels": 0,
+              "maxAheadMm": 0
+            },
+            "-30": {
+              "visiblePixels": 0,
+              "ahead1mmPixels": 0,
+              "noSkinPixels": 0,
+              "maxAheadMm": 0
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "1-mouth-lowerlip-volume-decr-incr-0.8",
+      "ipMM": 58.278203,
+      "refs": [
+        {
+          "uv": 398,
+          "base": 455,
+          "neutralPosMm": [
+            0,
+            1547.100782,
+            156.165883
+          ],
+          "surpriseMouthOpenDeltaMm": [
+            0,
+            0,
+            -2.4
+          ]
+        },
+        {
+          "uv": 718,
+          "base": 495,
+          "neutralPosMm": [
+            0,
+            1533.255816,
+            155.552566
+          ],
+          "surpriseMouthOpenDeltaMm": [
+            0,
+            -24.64,
+            -17.76
+          ]
+        }
+      ],
+      "offGroups": 0,
+      "expressions": {
+        "Neutral": {
+          "centres": [
+            [
+              0,
+              1541.863713,
+              140.161257
+            ],
+            [
+              0,
+              1541.863713,
+              140.161257
+            ]
+          ],
+          "views": {
+            "0": {
+              "visiblePixels": 6,
+              "ahead1mmPixels": 6,
+              "noSkinPixels": 0,
+              "maxAheadMm": 83.609303
+            },
+            "30": {
+              "visiblePixels": 1,
+              "ahead1mmPixels": 1,
+              "noSkinPixels": 0,
+              "maxAheadMm": 91.152928
+            },
+            "-30": {
+              "visiblePixels": 1,
+              "ahead1mmPixels": 1,
+              "noSkinPixels": 0,
+              "maxAheadMm": 91.152926
+            }
+          }
+        },
+        "Smile": {
+          "centres": [
+            [
+              0,
+              1542.643713,
+              137.081257
+            ],
+            [
+              0,
+              1542.563713,
+              140.161257
+            ]
+          ],
+          "views": {
+            "0": {
+              "visiblePixels": 132,
+              "ahead1mmPixels": 132,
+              "noSkinPixels": 0,
+              "maxAheadMm": 95.410144
+            },
+            "30": {
+              "visiblePixels": 119,
+              "ahead1mmPixels": 119,
+              "noSkinPixels": 0,
+              "maxAheadMm": 88.467652
+            },
+            "-30": {
+              "visiblePixels": 119,
+              "ahead1mmPixels": 119,
+              "noSkinPixels": 0,
+              "maxAheadMm": 88.465654
+            }
+          }
+        },
+        "Surprise": {
+          "centres": [
+            [
+              0,
+              1541.863713,
+              137.761257
+            ],
+            [
+              0,
+              1517.223713,
+              122.401257
+            ]
+          ],
+          "views": {
+            "0": {
+              "visiblePixels": 150,
+              "ahead1mmPixels": 150,
+              "noSkinPixels": 0,
+              "maxAheadMm": 95.487248,
+              "diagnosticUpperRestOnlyVisiblePixels": 150,
+              "forward100mmPositiveControl": 2744
+            },
+            "30": {
+              "visiblePixels": 165,
+              "ahead1mmPixels": 165,
+              "noSkinPixels": 0,
+              "maxAheadMm": 79.218847
+            },
+            "-30": {
+              "visiblePixels": 165,
+              "ahead1mmPixels": 165,
+              "noSkinPixels": 0,
+              "maxAheadMm": 79.219144
+            }
+          }
+        },
+        "Kiss": {
+          "centres": [
+            [
+              0,
+              1544.063713,
+              146.861257
+            ],
+            [
+              0,
+              1537.063713,
+              149.361257
+            ]
+          ],
+          "views": {
+            "0": {
+              "visiblePixels": 0,
+              "ahead1mmPixels": 0,
+              "noSkinPixels": 0,
+              "maxAheadMm": 0
+            },
+            "30": {
+              "visiblePixels": 0,
+              "ahead1mmPixels": 0,
+              "noSkinPixels": 0,
+              "maxAheadMm": 0
+            },
+            "-30": {
+              "visiblePixels": 0,
+              "ahead1mmPixels": 0,
+              "noSkinPixels": 0,
+              "maxAheadMm": 0
+            }
+          }
+        },
+        "Frown": {
+          "centres": [
+            [
+              0,
+              1541.783713,
+              138.561257
+            ],
+            [
+              0,
+              1544.503713,
+              140.161257
+            ]
+          ],
+          "views": {
+            "0": {
+              "visiblePixels": 0,
+              "ahead1mmPixels": 0,
+              "noSkinPixels": 0,
+              "maxAheadMm": 0
+            },
+            "30": {
+              "visiblePixels": 0,
+              "ahead1mmPixels": 0,
+              "noSkinPixels": 0,
+              "maxAheadMm": 0
+            },
+            "-30": {
+              "visiblePixels": 0,
+              "ahead1mmPixels": 0,
+              "noSkinPixels": 0,
+              "maxAheadMm": 0
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "1-mouth-lowerlip-volume-decr-incr--0.8",
+      "ipMM": 58.278203,
+      "refs": [
+        {
+          "uv": 398,
+          "base": 455,
+          "neutralPosMm": [
+            0,
+            1547.100782,
+            156.165883
+          ],
+          "surpriseMouthOpenDeltaMm": [
+            0,
+            0,
+            -2.4
+          ]
+        },
+        {
+          "uv": 718,
+          "base": 495,
+          "neutralPosMm": [
+            0,
+            1532.935858,
+            150.67257
+          ],
+          "surpriseMouthOpenDeltaMm": [
+            0,
+            -24.64,
+            -17.76
+          ]
+        }
+      ],
+      "offGroups": 0,
+      "expressions": {
+        "Neutral": {
+          "centres": [
+            [
+              0,
+              1541.863713,
+              140.161257
+            ],
+            [
+              0,
+              1541.863713,
+              140.161257
+            ]
+          ],
+          "views": {
+            "0": {
+              "visiblePixels": 26,
+              "ahead1mmPixels": 26,
+              "noSkinPixels": 0,
+              "maxAheadMm": 97.887256
+            },
+            "30": {
+              "visiblePixels": 21,
+              "ahead1mmPixels": 21,
+              "noSkinPixels": 0,
+              "maxAheadMm": 91.152928
+            },
+            "-30": {
+              "visiblePixels": 21,
+              "ahead1mmPixels": 21,
+              "noSkinPixels": 0,
+              "maxAheadMm": 91.152926
+            }
+          }
+        },
+        "Smile": {
+          "centres": [
+            [
+              0,
+              1542.643713,
+              137.081257
+            ],
+            [
+              0,
+              1542.563713,
+              140.161257
+            ]
+          ],
+          "views": {
+            "0": {
+              "visiblePixels": 246,
+              "ahead1mmPixels": 246,
+              "noSkinPixels": 0,
+              "maxAheadMm": 95.410144
+            },
+            "30": {
+              "visiblePixels": 225,
+              "ahead1mmPixels": 225,
+              "noSkinPixels": 0,
+              "maxAheadMm": 89.665553
+            },
+            "-30": {
+              "visiblePixels": 225,
+              "ahead1mmPixels": 225,
+              "noSkinPixels": 0,
+              "maxAheadMm": 89.665554
+            }
+          }
+        },
+        "Surprise": {
+          "centres": [
+            [
+              0,
+              1541.863713,
+              137.761257
+            ],
+            [
+              0,
+              1517.223713,
+              122.401257
+            ]
+          ],
+          "views": {
+            "0": {
+              "visiblePixels": 150,
+              "ahead1mmPixels": 150,
+              "noSkinPixels": 0,
+              "maxAheadMm": 95.487248,
+              "diagnosticUpperRestOnlyVisiblePixels": 150,
+              "forward100mmPositiveControl": 2744
+            },
+            "30": {
+              "visiblePixels": 165,
+              "ahead1mmPixels": 165,
+              "noSkinPixels": 0,
+              "maxAheadMm": 79.218847
+            },
+            "-30": {
+              "visiblePixels": 165,
+              "ahead1mmPixels": 165,
+              "noSkinPixels": 0,
+              "maxAheadMm": 79.219144
+            }
+          }
+        },
+        "Kiss": {
+          "centres": [
+            [
+              0,
+              1544.063713,
+              146.861257
+            ],
+            [
+              0,
+              1537.063713,
+              149.361257
+            ]
+          ],
+          "views": {
+            "0": {
+              "visiblePixels": 16,
+              "ahead1mmPixels": 16,
+              "noSkinPixels": 0,
+              "maxAheadMm": 103.213252
+            },
+            "30": {
+              "visiblePixels": 8,
+              "ahead1mmPixels": 8,
+              "noSkinPixels": 0,
+              "maxAheadMm": 65.400649
+            },
+            "-30": {
+              "visiblePixels": 8,
+              "ahead1mmPixels": 8,
+              "noSkinPixels": 0,
+              "maxAheadMm": 65.401062
+            }
+          }
+        },
+        "Frown": {
+          "centres": [
+            [
+              0,
+              1541.783713,
+              138.561257
+            ],
+            [
+              0,
+              1544.503713,
+              140.161257
+            ]
+          ],
+          "views": {
+            "0": {
+              "visiblePixels": 0,
+              "ahead1mmPixels": 0,
+              "noSkinPixels": 0,
+              "maxAheadMm": 0
+            },
+            "30": {
+              "visiblePixels": 0,
+              "ahead1mmPixels": 0,
+              "noSkinPixels": 0,
+              "maxAheadMm": 0
+            },
+            "-30": {
+              "visiblePixels": 0,
+              "ahead1mmPixels": 0,
+              "noSkinPixels": 0,
+              "maxAheadMm": 0
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "0-neutral-25",
+      "ipMM": 56.858332,
+      "refs": [
+        {
+          "uv": 701,
+          "base": 493,
+          "neutralPosMm": [
+            0,
+            1423.530102,
+            140.126675
+          ],
+          "surpriseMouthOpenDeltaMm": [
+            0,
+            -24.4,
+            -16.320001
+          ]
+        },
+        {
+          "uv": 1163,
+          "base": 491,
+          "neutralPosMm": [
+            0,
+            1409.52003,
+            134.920001
+          ],
+          "surpriseMouthOpenDeltaMm": [
+            0,
+            -22.88,
+            -18.16
+          ]
+        }
+      ],
+      "offGroups": 0,
+      "expressions": {
+        "Neutral": {
+          "centres": [
+            [
+              0,
+              1418.368627,
+              125.88236
+            ],
+            [
+              0,
+              1418.368627,
+              125.88236
+            ]
+          ],
+          "views": {
+            "0": {
+              "visiblePixels": 0,
+              "ahead1mmPixels": 0,
+              "noSkinPixels": 0,
+              "maxAheadMm": 0
+            },
+            "30": {
+              "visiblePixels": 0,
+              "ahead1mmPixels": 0,
+              "noSkinPixels": 0,
+              "maxAheadMm": 0
+            },
+            "-30": {
+              "visiblePixels": 0,
+              "ahead1mmPixels": 0,
+              "noSkinPixels": 0,
+              "maxAheadMm": 0
+            }
+          }
+        },
+        "Smile": {
+          "centres": [
+            [
+              0,
+              1418.468627,
+              125.18236
+            ],
+            [
+              0,
+              1418.768627,
+              125.88236
+            ]
+          ],
+          "views": {
+            "0": {
+              "visiblePixels": 0,
+              "ahead1mmPixels": 0,
+              "noSkinPixels": 0,
+              "maxAheadMm": 0
+            },
+            "30": {
+              "visiblePixels": 0,
+              "ahead1mmPixels": 0,
+              "noSkinPixels": 0,
+              "maxAheadMm": 0
+            },
+            "-30": {
+              "visiblePixels": 0,
+              "ahead1mmPixels": 0,
+              "noSkinPixels": 0,
+              "maxAheadMm": 0
+            }
+          }
+        },
+        "Surprise": {
+          "centres": [
+            [
+              0,
+              1393.968627,
+              109.562359
+            ],
+            [
+              0,
+              1395.488628,
+              107.722359
+            ]
+          ],
+          "views": {
+            "0": {
+              "visiblePixels": 0,
+              "ahead1mmPixels": 0,
+              "noSkinPixels": 0,
+              "maxAheadMm": 0,
+              "diagnosticUpperRestOnlyVisiblePixels": 970,
+              "forward100mmPositiveControl": 2482
+            },
+            "30": {
+              "visiblePixels": 0,
+              "ahead1mmPixels": 0,
+              "noSkinPixels": 0,
+              "maxAheadMm": 0
+            },
+            "-30": {
+              "visiblePixels": 0,
+              "ahead1mmPixels": 0,
+              "noSkinPixels": 0,
+              "maxAheadMm": 0
+            }
+          }
+        },
+        "Kiss": {
+          "centres": [
+            [
+              0,
+              1417.468627,
+              135.48236
+            ],
+            [
+              0,
+              1415.668627,
+              128.08236
+            ]
+          ],
+          "views": {
+            "0": {
+              "visiblePixels": 0,
+              "ahead1mmPixels": 0,
+              "noSkinPixels": 0,
+              "maxAheadMm": 0
+            },
+            "30": {
+              "visiblePixels": 0,
+              "ahead1mmPixels": 0,
+              "noSkinPixels": 0,
+              "maxAheadMm": 0
+            },
+            "-30": {
+              "visiblePixels": 0,
+              "ahead1mmPixels": 0,
+              "noSkinPixels": 0,
+              "maxAheadMm": 0
+            }
+          }
+        },
+        "Frown": {
+          "centres": [
+            [
+              0,
+              1420.448627,
+              125.88236
+            ],
+            [
+              0,
+              1420.048627,
+              125.88236
+            ]
+          ],
+          "views": {
+            "0": {
+              "visiblePixels": 4,
+              "ahead1mmPixels": 4,
+              "noSkinPixels": 0,
+              "maxAheadMm": 75.695091
+            },
+            "30": {
+              "visiblePixels": 0,
+              "ahead1mmPixels": 0,
+              "noSkinPixels": 0,
+              "maxAheadMm": 0
+            },
+            "-30": {
+              "visiblePixels": 0,
+              "ahead1mmPixels": 0,
+              "noSkinPixels": 0,
+              "maxAheadMm": 0
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "0-neutral-45",
+      "ipMM": 56.781409,
+      "refs": [
+        {
+          "uv": 694,
+          "base": 523,
+          "neutralPosMm": [
+            0,
+            1419.575453,
+            148.351029
+          ],
+          "surpriseMouthOpenDeltaMm": [
+            0,
+            -23.999999,
+            -16.08
+          ]
+        },
+        {
+          "uv": 1163,
+          "base": 491,
+          "neutralPosMm": [
+            0,
+            1405.571342,
+            144.714862
+          ],
+          "surpriseMouthOpenDeltaMm": [
+            0,
+            -22.88,
+            -18.16
+          ]
+        }
+      ],
+      "offGroups": 0,
+      "expressions": {
+        "Neutral": {
+          "centres": [
+            [
+              0,
+              1414.430635,
+              135.866975
+            ],
+            [
+              0,
+              1414.430635,
+              135.866975
+            ]
+          ],
+          "views": {
+            "0": {
+              "visiblePixels": 0,
+              "ahead1mmPixels": 0,
+              "noSkinPixels": 0,
+              "maxAheadMm": 0
+            },
+            "30": {
+              "visiblePixels": 0,
+              "ahead1mmPixels": 0,
+              "noSkinPixels": 0,
+              "maxAheadMm": 0
+            },
+            "-30": {
+              "visiblePixels": 0,
+              "ahead1mmPixels": 0,
+              "noSkinPixels": 0,
+              "maxAheadMm": 0
+            }
+          }
+        },
+        "Smile": {
+          "centres": [
+            [
+              0,
+              1414.430635,
+              135.866975
+            ],
+            [
+              0,
+              1414.830635,
+              135.866975
+            ]
+          ],
+          "views": {
+            "0": {
+              "visiblePixels": 0,
+              "ahead1mmPixels": 0,
+              "noSkinPixels": 0,
+              "maxAheadMm": 0
+            },
+            "30": {
+              "visiblePixels": 0,
+              "ahead1mmPixels": 0,
+              "noSkinPixels": 0,
+              "maxAheadMm": 0
+            },
+            "-30": {
+              "visiblePixels": 0,
+              "ahead1mmPixels": 0,
+              "noSkinPixels": 0,
+              "maxAheadMm": 0
+            }
+          }
+        },
+        "Surprise": {
+          "centres": [
+            [
+              0,
+              1390.430636,
+              119.786975
+            ],
+            [
+              0,
+              1391.550635,
+              117.706974
+            ]
+          ],
+          "views": {
+            "0": {
+              "visiblePixels": 0,
+              "ahead1mmPixels": 0,
+              "noSkinPixels": 0,
+              "maxAheadMm": 0,
+              "diagnosticUpperRestOnlyVisiblePixels": 960,
+              "forward100mmPositiveControl": 2518
+            },
+            "30": {
+              "visiblePixels": 0,
+              "ahead1mmPixels": 0,
+              "noSkinPixels": 0,
+              "maxAheadMm": 0
+            },
+            "-30": {
+              "visiblePixels": 0,
+              "ahead1mmPixels": 0,
+              "noSkinPixels": 0,
+              "maxAheadMm": 0
+            }
+          }
+        },
+        "Kiss": {
+          "centres": [
+            [
+              0,
+              1414.430635,
+              144.566975
+            ],
+            [
+              0,
+              1411.730635,
+              138.066975
+            ]
+          ],
+          "views": {
+            "0": {
+              "visiblePixels": 0,
+              "ahead1mmPixels": 0,
+              "noSkinPixels": 0,
+              "maxAheadMm": 0
+            },
+            "30": {
+              "visiblePixels": 0,
+              "ahead1mmPixels": 0,
+              "noSkinPixels": 0,
+              "maxAheadMm": 0
+            },
+            "-30": {
+              "visiblePixels": 0,
+              "ahead1mmPixels": 0,
+              "noSkinPixels": 0,
+              "maxAheadMm": 0
+            }
+          }
+        },
+        "Frown": {
+          "centres": [
+            [
+              0,
+              1415.950635,
+              135.866975
+            ],
+            [
+              0,
+              1416.110635,
+              135.866975
+            ]
+          ],
+          "views": {
+            "0": {
+              "visiblePixels": 0,
+              "ahead1mmPixels": 0,
+              "noSkinPixels": 0,
+              "maxAheadMm": 0
+            },
+            "30": {
+              "visiblePixels": 0,
+              "ahead1mmPixels": 0,
+              "noSkinPixels": 0,
+              "maxAheadMm": 0
+            },
+            "-30": {
+              "visiblePixels": 0,
+              "ahead1mmPixels": 0,
+              "noSkinPixels": 0,
+              "maxAheadMm": 0
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "0-neutral-65",
+      "ipMM": 56.704489,
+      "refs": [
+        {
+          "uv": 554,
+          "base": 520,
+          "neutralPosMm": [
+            0,
+            1415.403008,
+            156.975895
+          ],
+          "surpriseMouthOpenDeltaMm": [
+            0,
+            0.64,
+            0
+          ]
+        },
+        {
+          "uv": 663,
+          "base": 608,
+          "neutralPosMm": [
+            0,
+            1400.729179,
+            146.446913
+          ],
+          "surpriseMouthOpenDeltaMm": [
+            0,
+            -18.16,
+            -16.64
+          ]
+        }
+      ],
+      "offGroups": 0,
+      "expressions": {
+        "Neutral": {
+          "centres": [
+            [
+              0,
+              1410.492664,
+              145.851589
+            ],
+            [
+              0,
+              1410.492664,
+              145.851589
+            ]
+          ],
+          "views": {
+            "0": {
+              "visiblePixels": 0,
+              "ahead1mmPixels": 0,
+              "noSkinPixels": 0,
+              "maxAheadMm": 0
+            },
+            "30": {
+              "visiblePixels": 0,
+              "ahead1mmPixels": 0,
+              "noSkinPixels": 0,
+              "maxAheadMm": 0
+            },
+            "-30": {
+              "visiblePixels": 0,
+              "ahead1mmPixels": 0,
+              "noSkinPixels": 0,
+              "maxAheadMm": 0
+            }
+          }
+        },
+        "Smile": {
+          "centres": [
+            [
+              0,
+              1412.852664,
+              145.691589
+            ],
+            [
+              0,
+              1410.492664,
+              145.851589
+            ]
+          ],
+          "views": {
+            "0": {
+              "visiblePixels": 14,
+              "ahead1mmPixels": 14,
+              "noSkinPixels": 0,
+              "maxAheadMm": 87.180857
+            },
+            "30": {
+              "visiblePixels": 13,
+              "ahead1mmPixels": 13,
+              "noSkinPixels": 0,
+              "maxAheadMm": 61.626284
+            },
+            "-30": {
+              "visiblePixels": 13,
+              "ahead1mmPixels": 13,
+              "noSkinPixels": 0,
+              "maxAheadMm": 61.626399
+            }
+          }
+        },
+        "Surprise": {
+          "centres": [
+            [
+              0,
+              1411.132664,
+              145.851589
+            ],
+            [
+              0,
+              1392.332663,
+              129.211589
+            ]
+          ],
+          "views": {
+            "0": {
+              "visiblePixels": 928,
+              "ahead1mmPixels": 928,
+              "noSkinPixels": 0,
+              "maxAheadMm": 88.702101,
+              "diagnosticUpperRestOnlyVisiblePixels": 956,
+              "forward100mmPositiveControl": 2590
+            },
+            "30": {
+              "visiblePixels": 805,
+              "ahead1mmPixels": 805,
+              "noSkinPixels": 0,
+              "maxAheadMm": 81.324473
+            },
+            "-30": {
+              "visiblePixels": 805,
+              "ahead1mmPixels": 805,
+              "noSkinPixels": 0,
+              "maxAheadMm": 81.324473
+            }
+          }
+        },
+        "Kiss": {
+          "centres": [
+            [
+              0,
+              1411.492664,
+              153.551589
+            ],
+            [
+              0,
+              1410.492664,
+              145.851589
+            ]
+          ],
+          "views": {
+            "0": {
+              "visiblePixels": 0,
+              "ahead1mmPixels": 0,
+              "noSkinPixels": 0,
+              "maxAheadMm": 0
+            },
+            "30": {
+              "visiblePixels": 0,
+              "ahead1mmPixels": 0,
+              "noSkinPixels": 0,
+              "maxAheadMm": 0
+            },
+            "-30": {
+              "visiblePixels": 0,
+              "ahead1mmPixels": 0,
+              "noSkinPixels": 0,
+              "maxAheadMm": 0
+            }
+          }
+        },
+        "Frown": {
+          "centres": [
+            [
+              0,
+              1410.492664,
+              145.851589
+            ],
+            [
+              0,
+              1410.492664,
+              145.851589
+            ]
+          ],
+          "views": {
+            "0": {
+              "visiblePixels": 0,
+              "ahead1mmPixels": 0,
+              "noSkinPixels": 0,
+              "maxAheadMm": 0
+            },
+            "30": {
+              "visiblePixels": 0,
+              "ahead1mmPixels": 0,
+              "noSkinPixels": 0,
+              "maxAheadMm": 0
+            },
+            "-30": {
+              "visiblePixels": 0,
+              "ahead1mmPixels": 0,
+              "noSkinPixels": 0,
+              "maxAheadMm": 0
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "0-mouth-scale-horiz-decr-incr-0.8",
+      "ipMM": 56.781409,
+      "refs": [
+        {
+          "uv": 694,
+          "base": 523,
+          "neutralPosMm": [
+            0,
+            1419.575453,
+            148.351029
+          ],
+          "surpriseMouthOpenDeltaMm": [
+            0,
+            -23.999999,
+            -16.08
+          ]
+        },
+        {
+          "uv": 1163,
+          "base": 491,
+          "neutralPosMm": [
+            0,
+            1405.571342,
+            144.714862
+          ],
+          "surpriseMouthOpenDeltaMm": [
+            0,
+            -22.88,
+            -18.16
+          ]
+        }
+      ],
+      "offGroups": 0,
+      "expressions": {
+        "Neutral": {
+          "centres": [
+            [
+              0,
+              1414.430635,
+              135.866975
+            ],
+            [
+              0,
+              1414.430635,
+              135.866975
+            ]
+          ],
+          "views": {
+            "0": {
+              "visiblePixels": 0,
+              "ahead1mmPixels": 0,
+              "noSkinPixels": 0,
+              "maxAheadMm": 0
+            },
+            "30": {
+              "visiblePixels": 0,
+              "ahead1mmPixels": 0,
+              "noSkinPixels": 0,
+              "maxAheadMm": 0
+            },
+            "-30": {
+              "visiblePixels": 0,
+              "ahead1mmPixels": 0,
+              "noSkinPixels": 0,
+              "maxAheadMm": 0
+            }
+          }
+        },
+        "Smile": {
+          "centres": [
+            [
+              0,
+              1414.430635,
+              135.866975
+            ],
+            [
+              0,
+              1414.830635,
+              135.866975
+            ]
+          ],
+          "views": {
+            "0": {
+              "visiblePixels": 0,
+              "ahead1mmPixels": 0,
+              "noSkinPixels": 0,
+              "maxAheadMm": 0
+            },
+            "30": {
+              "visiblePixels": 0,
+              "ahead1mmPixels": 0,
+              "noSkinPixels": 0,
+              "maxAheadMm": 0
+            },
+            "-30": {
+              "visiblePixels": 0,
+              "ahead1mmPixels": 0,
+              "noSkinPixels": 0,
+              "maxAheadMm": 0
+            }
+          }
+        },
+        "Surprise": {
+          "centres": [
+            [
+              0,
+              1390.430636,
+              119.786975
+            ],
+            [
+              0,
+              1391.550635,
+              117.706974
+            ]
+          ],
+          "views": {
+            "0": {
+              "visiblePixels": 0,
+              "ahead1mmPixels": 0,
+              "noSkinPixels": 0,
+              "maxAheadMm": 0,
+              "diagnosticUpperRestOnlyVisiblePixels": 1176,
+              "forward100mmPositiveControl": 2518
+            },
+            "30": {
+              "visiblePixels": 0,
+              "ahead1mmPixels": 0,
+              "noSkinPixels": 0,
+              "maxAheadMm": 0
+            },
+            "-30": {
+              "visiblePixels": 0,
+              "ahead1mmPixels": 0,
+              "noSkinPixels": 0,
+              "maxAheadMm": 0
+            }
+          }
+        },
+        "Kiss": {
+          "centres": [
+            [
+              0,
+              1414.430635,
+              144.566975
+            ],
+            [
+              0,
+              1411.730635,
+              138.066975
+            ]
+          ],
+          "views": {
+            "0": {
+              "visiblePixels": 0,
+              "ahead1mmPixels": 0,
+              "noSkinPixels": 0,
+              "maxAheadMm": 0
+            },
+            "30": {
+              "visiblePixels": 0,
+              "ahead1mmPixels": 0,
+              "noSkinPixels": 0,
+              "maxAheadMm": 0
+            },
+            "-30": {
+              "visiblePixels": 0,
+              "ahead1mmPixels": 0,
+              "noSkinPixels": 0,
+              "maxAheadMm": 0
+            }
+          }
+        },
+        "Frown": {
+          "centres": [
+            [
+              0,
+              1415.950635,
+              135.866975
+            ],
+            [
+              0,
+              1416.110635,
+              135.866975
+            ]
+          ],
+          "views": {
+            "0": {
+              "visiblePixels": 0,
+              "ahead1mmPixels": 0,
+              "noSkinPixels": 0,
+              "maxAheadMm": 0
+            },
+            "30": {
+              "visiblePixels": 0,
+              "ahead1mmPixels": 0,
+              "noSkinPixels": 0,
+              "maxAheadMm": 0
+            },
+            "-30": {
+              "visiblePixels": 0,
+              "ahead1mmPixels": 0,
+              "noSkinPixels": 0,
+              "maxAheadMm": 0
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "0-mouth-upperlip-volume-decr-incr-0.8",
+      "ipMM": 56.781409,
+      "refs": [
+        {
+          "uv": 694,
+          "base": 523,
+          "neutralPosMm": [
+            0,
+            1419.575453,
+            148.351029
+          ],
+          "surpriseMouthOpenDeltaMm": [
+            0,
+            -23.999999,
+            -16.08
+          ]
+        },
+        {
+          "uv": 1163,
+          "base": 491,
+          "neutralPosMm": [
+            0,
+            1405.571342,
+            144.714862
+          ],
+          "surpriseMouthOpenDeltaMm": [
+            0,
+            -22.88,
+            -18.16
+          ]
+        }
+      ],
+      "offGroups": 0,
+      "expressions": {
+        "Neutral": {
+          "centres": [
+            [
+              0,
+              1414.430635,
+              135.866975
+            ],
+            [
+              0,
+              1414.430635,
+              135.866975
+            ]
+          ],
+          "views": {
+            "0": {
+              "visiblePixels": 0,
+              "ahead1mmPixels": 0,
+              "noSkinPixels": 0,
+              "maxAheadMm": 0
+            },
+            "30": {
+              "visiblePixels": 0,
+              "ahead1mmPixels": 0,
+              "noSkinPixels": 0,
+              "maxAheadMm": 0
+            },
+            "-30": {
+              "visiblePixels": 0,
+              "ahead1mmPixels": 0,
+              "noSkinPixels": 0,
+              "maxAheadMm": 0
+            }
+          }
+        },
+        "Smile": {
+          "centres": [
+            [
+              0,
+              1414.430635,
+              135.866975
+            ],
+            [
+              0,
+              1414.830635,
+              135.866975
+            ]
+          ],
+          "views": {
+            "0": {
+              "visiblePixels": 0,
+              "ahead1mmPixels": 0,
+              "noSkinPixels": 0,
+              "maxAheadMm": 0
+            },
+            "30": {
+              "visiblePixels": 0,
+              "ahead1mmPixels": 0,
+              "noSkinPixels": 0,
+              "maxAheadMm": 0
+            },
+            "-30": {
+              "visiblePixels": 0,
+              "ahead1mmPixels": 0,
+              "noSkinPixels": 0,
+              "maxAheadMm": 0
+            }
+          }
+        },
+        "Surprise": {
+          "centres": [
+            [
+              0,
+              1390.430636,
+              119.786975
+            ],
+            [
+              0,
+              1391.550635,
+              117.706974
+            ]
+          ],
+          "views": {
+            "0": {
+              "visiblePixels": 0,
+              "ahead1mmPixels": 0,
+              "noSkinPixels": 0,
+              "maxAheadMm": 0,
+              "diagnosticUpperRestOnlyVisiblePixels": 954,
+              "forward100mmPositiveControl": 2518
+            },
+            "30": {
+              "visiblePixels": 0,
+              "ahead1mmPixels": 0,
+              "noSkinPixels": 0,
+              "maxAheadMm": 0
+            },
+            "-30": {
+              "visiblePixels": 0,
+              "ahead1mmPixels": 0,
+              "noSkinPixels": 0,
+              "maxAheadMm": 0
+            }
+          }
+        },
+        "Kiss": {
+          "centres": [
+            [
+              0,
+              1414.430635,
+              144.566975
+            ],
+            [
+              0,
+              1411.730635,
+              138.066975
+            ]
+          ],
+          "views": {
+            "0": {
+              "visiblePixels": 0,
+              "ahead1mmPixels": 0,
+              "noSkinPixels": 0,
+              "maxAheadMm": 0
+            },
+            "30": {
+              "visiblePixels": 0,
+              "ahead1mmPixels": 0,
+              "noSkinPixels": 0,
+              "maxAheadMm": 0
+            },
+            "-30": {
+              "visiblePixels": 0,
+              "ahead1mmPixels": 0,
+              "noSkinPixels": 0,
+              "maxAheadMm": 0
+            }
+          }
+        },
+        "Frown": {
+          "centres": [
+            [
+              0,
+              1415.950635,
+              135.866975
+            ],
+            [
+              0,
+              1416.110635,
+              135.866975
+            ]
+          ],
+          "views": {
+            "0": {
+              "visiblePixels": 0,
+              "ahead1mmPixels": 0,
+              "noSkinPixels": 0,
+              "maxAheadMm": 0
+            },
+            "30": {
+              "visiblePixels": 0,
+              "ahead1mmPixels": 0,
+              "noSkinPixels": 0,
+              "maxAheadMm": 0
+            },
+            "-30": {
+              "visiblePixels": 0,
+              "ahead1mmPixels": 0,
+              "noSkinPixels": 0,
+              "maxAheadMm": 0
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "0-mouth-lowerlip-volume-decr-incr-0.8",
+      "ipMM": 56.781409,
+      "refs": [
+        {
+          "uv": 706,
+          "base": 494,
+          "neutralPosMm": [
+            0,
+            1419.408679,
+            152.429745
+          ],
+          "surpriseMouthOpenDeltaMm": [
+            0,
+            -24.72,
+            -16.64
+          ]
+        },
+        {
+          "uv": 1163,
+          "base": 491,
+          "neutralPosMm": [
+            0,
+            1405.571342,
+            144.714862
+          ],
+          "surpriseMouthOpenDeltaMm": [
+            0,
+            -22.88,
+            -18.16
+          ]
+        }
+      ],
+      "offGroups": 0,
+      "expressions": {
+        "Neutral": {
+          "centres": [
+            [
+              0,
+              1414.430635,
+              135.866975
+            ],
+            [
+              0,
+              1414.430635,
+              135.866975
+            ]
+          ],
+          "views": {
+            "0": {
+              "visiblePixels": 0,
+              "ahead1mmPixels": 0,
+              "noSkinPixels": 0,
+              "maxAheadMm": 0
+            },
+            "30": {
+              "visiblePixels": 0,
+              "ahead1mmPixels": 0,
+              "noSkinPixels": 0,
+              "maxAheadMm": 0
+            },
+            "-30": {
+              "visiblePixels": 0,
+              "ahead1mmPixels": 0,
+              "noSkinPixels": 0,
+              "maxAheadMm": 0
+            }
+          }
+        },
+        "Smile": {
+          "centres": [
+            [
+              0,
+              1414.530635,
+              135.466975
+            ],
+            [
+              0,
+              1414.830635,
+              135.866975
+            ]
+          ],
+          "views": {
+            "0": {
+              "visiblePixels": 0,
+              "ahead1mmPixels": 0,
+              "noSkinPixels": 0,
+              "maxAheadMm": 0
+            },
+            "30": {
+              "visiblePixels": 0,
+              "ahead1mmPixels": 0,
+              "noSkinPixels": 0,
+              "maxAheadMm": 0
+            },
+            "-30": {
+              "visiblePixels": 0,
+              "ahead1mmPixels": 0,
+              "noSkinPixels": 0,
+              "maxAheadMm": 0
+            }
+          }
+        },
+        "Surprise": {
+          "centres": [
+            [
+              0,
+              1389.710636,
+              119.226975
+            ],
+            [
+              0,
+              1391.550635,
+              117.706974
+            ]
+          ],
+          "views": {
+            "0": {
+              "visiblePixels": 0,
+              "ahead1mmPixels": 0,
+              "noSkinPixels": 0,
+              "maxAheadMm": 0,
+              "diagnosticUpperRestOnlyVisiblePixels": 960,
+              "forward100mmPositiveControl": 2416
+            },
+            "30": {
+              "visiblePixels": 0,
+              "ahead1mmPixels": 0,
+              "noSkinPixels": 0,
+              "maxAheadMm": 0
+            },
+            "-30": {
+              "visiblePixels": 0,
+              "ahead1mmPixels": 0,
+              "noSkinPixels": 0,
+              "maxAheadMm": 0
+            }
+          }
+        },
+        "Kiss": {
+          "centres": [
+            [
+              0,
+              1412.530635,
+              145.766975
+            ],
+            [
+              0,
+              1411.730635,
+              138.066975
+            ]
+          ],
+          "views": {
+            "0": {
+              "visiblePixels": 0,
+              "ahead1mmPixels": 0,
+              "noSkinPixels": 0,
+              "maxAheadMm": 0
+            },
+            "30": {
+              "visiblePixels": 0,
+              "ahead1mmPixels": 0,
+              "noSkinPixels": 0,
+              "maxAheadMm": 0
+            },
+            "-30": {
+              "visiblePixels": 0,
+              "ahead1mmPixels": 0,
+              "noSkinPixels": 0,
+              "maxAheadMm": 0
+            }
+          }
+        },
+        "Frown": {
+          "centres": [
+            [
+              0,
+              1416.750635,
+              135.866975
+            ],
+            [
+              0,
+              1416.110635,
+              135.866975
+            ]
+          ],
+          "views": {
+            "0": {
+              "visiblePixels": 0,
+              "ahead1mmPixels": 0,
+              "noSkinPixels": 0,
+              "maxAheadMm": 0
+            },
+            "30": {
+              "visiblePixels": 0,
+              "ahead1mmPixels": 0,
+              "noSkinPixels": 0,
+              "maxAheadMm": 0
+            },
+            "-30": {
+              "visiblePixels": 0,
+              "ahead1mmPixels": 0,
+              "noSkinPixels": 0,
+              "maxAheadMm": 0
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "0-mouth-lowerlip-volume-decr-incr--0.8",
+      "ipMM": 56.781409,
+      "refs": [
+        {
+          "uv": 694,
+          "base": 523,
+          "neutralPosMm": [
+            0,
+            1419.575453,
+            147.391021
+          ],
+          "surpriseMouthOpenDeltaMm": [
+            0,
+            -23.999999,
+            -16.08
+          ]
+        },
+        {
+          "uv": 1163,
+          "base": 491,
+          "neutralPosMm": [
+            0,
+            1405.571342,
+            144.714862
+          ],
+          "surpriseMouthOpenDeltaMm": [
+            0,
+            -22.88,
+            -18.16
+          ]
+        }
+      ],
+      "offGroups": 0,
+      "expressions": {
+        "Neutral": {
+          "centres": [
+            [
+              0,
+              1414.430635,
+              135.866975
+            ],
+            [
+              0,
+              1414.430635,
+              135.866975
+            ]
+          ],
+          "views": {
+            "0": {
+              "visiblePixels": 0,
+              "ahead1mmPixels": 0,
+              "noSkinPixels": 0,
+              "maxAheadMm": 0
+            },
+            "30": {
+              "visiblePixels": 0,
+              "ahead1mmPixels": 0,
+              "noSkinPixels": 0,
+              "maxAheadMm": 0
+            },
+            "-30": {
+              "visiblePixels": 0,
+              "ahead1mmPixels": 0,
+              "noSkinPixels": 0,
+              "maxAheadMm": 0
+            }
+          }
+        },
+        "Smile": {
+          "centres": [
+            [
+              0,
+              1414.430635,
+              135.866975
+            ],
+            [
+              0,
+              1414.830635,
+              135.866975
+            ]
+          ],
+          "views": {
+            "0": {
+              "visiblePixels": 0,
+              "ahead1mmPixels": 0,
+              "noSkinPixels": 0,
+              "maxAheadMm": 0
+            },
+            "30": {
+              "visiblePixels": 0,
+              "ahead1mmPixels": 0,
+              "noSkinPixels": 0,
+              "maxAheadMm": 0
+            },
+            "-30": {
+              "visiblePixels": 0,
+              "ahead1mmPixels": 0,
+              "noSkinPixels": 0,
+              "maxAheadMm": 0
+            }
+          }
+        },
+        "Surprise": {
+          "centres": [
+            [
+              0,
+              1390.430636,
+              119.786975
+            ],
+            [
+              0,
+              1391.550635,
+              117.706974
+            ]
+          ],
+          "views": {
+            "0": {
+              "visiblePixels": 0,
+              "ahead1mmPixels": 0,
+              "noSkinPixels": 0,
+              "maxAheadMm": 0,
+              "diagnosticUpperRestOnlyVisiblePixels": 960,
+              "forward100mmPositiveControl": 2518
+            },
+            "30": {
+              "visiblePixels": 0,
+              "ahead1mmPixels": 0,
+              "noSkinPixels": 0,
+              "maxAheadMm": 0
+            },
+            "-30": {
+              "visiblePixels": 0,
+              "ahead1mmPixels": 0,
+              "noSkinPixels": 0,
+              "maxAheadMm": 0
+            }
+          }
+        },
+        "Kiss": {
+          "centres": [
+            [
+              0,
+              1414.430635,
+              144.566975
+            ],
+            [
+              0,
+              1411.730635,
+              138.066975
+            ]
+          ],
+          "views": {
+            "0": {
+              "visiblePixels": 0,
+              "ahead1mmPixels": 0,
+              "noSkinPixels": 0,
+              "maxAheadMm": 0
+            },
+            "30": {
+              "visiblePixels": 0,
+              "ahead1mmPixels": 0,
+              "noSkinPixels": 0,
+              "maxAheadMm": 0
+            },
+            "-30": {
+              "visiblePixels": 0,
+              "ahead1mmPixels": 0,
+              "noSkinPixels": 0,
+              "maxAheadMm": 0
+            }
+          }
+        },
+        "Frown": {
+          "centres": [
+            [
+              0,
+              1415.950635,
+              135.866975
+            ],
+            [
+              0,
+              1416.110635,
+              135.866975
+            ]
+          ],
+          "views": {
+            "0": {
+              "visiblePixels": 0,
+              "ahead1mmPixels": 0,
+              "noSkinPixels": 0,
+              "maxAheadMm": 0
+            },
+            "30": {
+              "visiblePixels": 0,
+              "ahead1mmPixels": 0,
+              "noSkinPixels": 0,
+              "maxAheadMm": 0
+            },
+            "-30": {
+              "visiblePixels": 0,
+              "ahead1mmPixels": 0,
+              "noSkinPixels": 0,
+              "maxAheadMm": 0
+            }
+          }
+        }
+      }
+    }
+  ]
+}
