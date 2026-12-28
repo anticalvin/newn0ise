@@ -70764,9 +70764,72 @@
         }
       ],
       "runtimeIntegrated": false
+    },
+    {
+      "id": "hero-field-note-14-open",
+      "file": "packs/hero-field-note-14-open.zip",
+      "source": "FIELD-NOTE-14-OPEN.zip",
+      "description": "Original FIELD NOTE 14 open notebook display with molded keys and static vector status art",
+      "validation": "36 meshes,150648 tris,78 actual keycaps; exact matched geometry/material buffer with closed version, reexports exact. Static visual art.",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 5530642,
+      "sha256": "7ad3c553d38eb275eb13954d9172803906268df5a0fef42b49beac33ad36dac7",
+      "files": 15,
+      "glbCount": 1,
+      "glbs": [
+        {
+          "member": "field-note-14-open.glb",
+          "sha256": "fe27129341afa66bec683719ac2695f8adefb9c75b9d05a07397eaa64b9fa609",
+          "bytes": 6950620,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "hero-field-note-14-closed",
+      "file": "packs/hero-field-note-14-closed.zip",
+      "source": "FIELD-NOTE-14-CLOSED.zip",
+      "description": "Matching closed FIELD NOTE 14 notebook collectible and original labels",
+      "validation": "36 meshes,150648 tris; only lid transforms/JSON differ from open version; exact same local binary payload and positive measured closed clearance. Static artwork.",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 4238711,
+      "sha256": "3e9cf96dafdfe6cd9092181804979b8f8d2314c8e6bbcfcf44524bd921e93fd0",
+      "files": 13,
+      "glbCount": 1,
+      "glbs": [
+        {
+          "member": "field-note-14-closed.glb",
+          "sha256": "4763ed5b899d3d810e299048c35f3f4d81ac6d0a0d0f5dd41b879532b3574d65",
+          "bytes": 6950580,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "hero-field-note-14-sleeve",
+      "file": "packs/hero-field-note-14-sleeve.zip",
+      "source": "FIELD-NOTE-14-SLEEVE.zip",
+      "description": "Matching FIELD NOTE 14 padded textile carry sleeve with decorative stitched seam",
+      "validation": "7 watertight parts,35868 triangles; all 3 assets 1281 BVH pair checks, only intended cosmetic contacts; exact reexports. Static art.",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 4007492,
+      "sha256": "1691bc11ee5dafa228d2fde89cc0af073b43a195e1eeb5c7ac39305f9897b6a4",
+      "files": 13,
+      "glbCount": 1,
+      "glbs": [
+        {
+          "member": "field-note-sleeve.glb",
+          "sha256": "f6421aff27c386bd4655241b0a683890801dd55088894950749aa352457ca9c2",
+          "bytes": 2362988,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
     }
   ],
-  "glbTotal": 10560,
+  "glbTotal": 10563,
   "archivedSuperseded": 2,
   "brandFamilies": 97,
   "sourceRoot": "asset-library/south-africa",
