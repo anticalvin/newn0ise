@@ -7,6 +7,8 @@ import { EXAMPLES } from '../src/model/examples.js';
 import { REGISTRY } from '../src/model/parts.js';
 import { buildBVH, closestDist } from '../src/model/bvh.js';
 import { insideMesh } from '../src/model/bvh.js';
+import { PHOTO_MODES } from '../src/model/photo.js';
+import { inspectionReport } from '../src/model/inspection.js';
 
 const HELP = `n0 model: build detailed 3D models from a short script. Y is up, sizes in metres unless units() says otherwise.
 
@@ -20,10 +22,15 @@ const HELP = `n0 model: build detailed 3D models from a short script. Y is up, s
   looking closer                             (options for view)
     --view hero,front,right,top              ${Object.keys(VIEWS).join(' ')}
     --az 40 --el 15 --zoom 2 --fov 28        any angle
+    --target 0.2,1.1,-0.5 --span 0.12        macro centre and vertical field in scene units
+    --ortho                                  orthographic: no perspective distortion
     --focus seat,leg_1   --only seat   --hide shade     frame, isolate or hide parts
     --section x=0        x=0-                cut the model open and see inside (the minus keeps the other half)
-    --mode lit|clay|parts|normal|wire        --labels names every part      --transparent for a poster
-    --size 1200x900
+    --mode ${PHOTO_MODES.join('|')}
+    albedo/roughness/metallic: material channels without lighting; uv: pattern repeat grid (purple=unmapped)
+    depth: near white / far black, visible depth range in --json
+    --labels names every part      --transparent for a poster
+    --size 1200x900 --aa 2                    AA samples per side, 1-3 (max 6M total)
 
   finding things
     fn [word]            every operation, or those matching a word:  fn round
@@ -33,6 +40,9 @@ const HELP = `n0 model: build detailed 3D models from a short script. Y is up, s
     guide                the language and the method on one page      tools --json  everything, for a program
 
   checking
+    inspect chair.pipe --json                exact bounds, topology, per-material area, sliver targets, texture density
+    inspect chair.pipe --out details --only leg --view hero,back --size 960x720
+                                              individual part contact sheets + report.json; --offset and --limit (default 12)
     measure chair.pipe [part] [part]         sizes; with two parts, the gap or overlap between them
     diff old.pipe new.pipe                   what changed between two versions
     build … --lods 0.5,0.2 --collision --textures 1024      for games: LOD parts, UCX_ hulls, texture size (0 for none)
@@ -61,7 +71,10 @@ METHOD
   4  Round what a hand would touch: rbox, bevel(…, sharp, 2), blend for cast or moulded joins.
   5  Give every part a look. Vary roughness. Engrave or raise text with text3d.
   6  Add the small things: screws, seams, buttons, vents, stitching, cables, labels, wear only if asked for.
-  7  view --view hero,front,right,top, then --focus on each area, then review. Fix the top note and repeat.
+  7  view --view hero,front,right,top, then --focus on each area. For one large continuous surface,
+     use --target x,y,z --span <vertical scene units> --ortho to inspect seam, edge or engraving at a known scale.
+  8  inspect --json gives triangle metrics, bounds and material channels per part. inspect --out details writes isolated
+     contact sheets (page them with --offset N --limit N); compare --mode roughness, uv, normal, wire. Fix and repeat.
 
 CHOOSING A TOOL
   hard surfaces     box rbox cyl tube extrude revolve + cut bevel inset extrude_face shell
@@ -110,22 +123,29 @@ joint("body", "feet")
 joint("body", "label")
 `;
 
-export const COMMANDS = ['help', 'new', 'build', 'view', 'review', 'watch', 'fn', 'looks', 'patterns', 'examples', 'show', 'guide', 'tools', 'measure', 'diff'];
+export const COMMANDS = ['help', 'new', 'build', 'view', 'review', 'watch', 'fn', 'looks', 'patterns', 'examples', 'show', 'guide', 'tools', 'measure', 'diff', 'inspect'];
 class Stop extends Error {}
 const stop = m => { throw new Stop(m); };
 
 export async function modelMain(argv) {
-  const cmd = argv[0], opt = {}, pos = [], BOOL = ['json', 'labels', 'collision', 'strict', 'transparent', 'no-floor', 'force'];
+  const cmd = argv[0], opt = {}, pos = [], BOOL = ['json', 'labels', 'collision', 'strict', 'transparent', 'no-floor', 'force', 'ortho'];
   for (let i = 1; i < argv.length; i++) { const x = argv[i]; if (!x.startsWith('--')) { pos.push(x); continue; } const [k, inl] = x.slice(2).split(/=(.*)/s); if (BOOL.includes(k)) opt[k] = true; else { const v = inl ?? argv[++i]; if (v === undefined) { console.error(`--${k} needs a value.`); return 1; } (opt[k] ??= []).push(v); } }
-  const KNOWN = [...BOOL, 'out', 'from', 'view', 'az', 'el', 'zoom', 'fov', 'focus', 'only', 'hide', 'section', 'mode', 'size', 'lods', 'textures', 'once'], bad = Object.keys(opt).find(k => !KNOWN.includes(k)); if (bad) { console.error(`There is no option --${bad}. See: n0 model help`); return 1; }
+  const KNOWN = [...BOOL, 'out', 'from', 'view', 'az', 'el', 'zoom', 'fov', 'focus', 'only', 'hide', 'section', 'mode', 'size', 'lods', 'textures', 'once', 'target', 'span', 'aa', 'limit', 'offset'], bad = Object.keys(opt).find(k => !KNOWN.includes(k)); if (bad) { console.error(`There is no option --${bad}. See: n0 model help`); return 1; }
   const one = k => opt[k]?.at(-1), many = k => opt[k]?.flatMap(v => v.split(',')).map(v => v.trim()).filter(Boolean), num = k => { const v = one(k); if (v === undefined) return undefined; if (!Number.isFinite(+v)) stop(`--${k} must be a number.`); return +v; }, say = (data, text) => console.log(opt.json ? JSON.stringify(data, null, 1) : text), deflate = b => zlib.deflateSync(b);
   const read = f => { if (!f) stop(`Which script? n0 model ${cmd} chair.pipe`); if (f === '-') return fs.readFileSync(0, 'utf8'); if (fs.existsSync(f)) return fs.readFileSync(f, 'utf8'); const e = [...EXAMPLES, ...REGISTRY].find(x => x.id === f); if (e) return e.script; if (/[(|\n]/.test(f)) return f; stop(`There is no file or example called ${f}.`); };
   const fail = m => { const text = m.errors.map(e => `line ${e.line}:${e.col}  ${e.message}${e.hint ? ' ' + e.hint : ''}${e.snippet ? '\n' + e.snippet : ''}${e.suggestion ? `\nfix: replace "${e.suggestion.replace}" with "${e.suggestion.with}"` : ''}${e.signature ? '\nuse: ' + e.signature : ''}`).join('\n\n'); if (opt.json) console.log(JSON.stringify({ ok: false, errors: m.errors })); else console.error(text); return 1; };
+  const photoOptions = (defaultViews = ['hero']) => {
+    const mode = one('mode'), views = many('view') || defaultViews; if (mode && !PHOTO_MODES.includes(mode)) stop(`--mode is one of ${PHOTO_MODES.join(', ')}.`); for (const v of views) if (!VIEWS[v]) stop(`There is no view called ${v}. Views: ${Object.keys(VIEWS).join(', ')}`);
+    let section; if (one('section')) { const m = /^([xyz])\s*=?\s*(-?[\d.]+)([+-])?$/.exec(one('section')); if (!m || !Number.isFinite(+m[2])) stop('--section is written x=0, y=0.4 or z=0-.'); section = [m[1], +m[2], m[3] || '+']; }
+    const s = one('size'), dim = s ? s.split('x').map(Number) : []; if (s && (!/^\d+(x\d+)?$/.test(s) || !dim.every(v => v >= 96 && v <= 2400))) stop('--size is a width, or 1200x900, up to 2400.');
+    const target = one('target')?.split(',').map(v => v.trim() === '' ? NaN : Number(v)); if (target && (target.length !== 3 || !target.every(Number.isFinite))) stop('--target needs x,y,z in script units, e.g. 0.2,1.1,-0.5.');
+    const aa = num('aa'), span = num('span'), zoom = num('zoom'), fov = num('fov'); if (aa != null && ![1, 2, 3].includes(aa)) stop('--aa needs 1, 2 or 3 samples per side.');
+    if (span != null && span <= 0) stop('--span must be positive.'); if (zoom != null && zoom <= 0) stop('--zoom must be positive.'); if (fov != null && !(fov > 0 && fov < 180)) stop('--fov must be between 0 and 180 degrees.');
+    return { views, renderOpts: { az: num('az'), el: num('el'), zoom, fov, focus: many('focus'), only: many('only'), hide: many('hide'), section, mode, labels: opt.labels, transparent: opt.transparent, floor: !opt['no-floor'], width: dim[0], height: dim[1], target, span, orthographic: opt.ortho, aa, deflate } };
+  };
   const shoot = (r, out) => {
-    const ms = one('mode'), modes = ['lit', 'clay', 'parts', 'normal', 'wire']; if (ms && !modes.includes(ms)) stop(`--mode is one of ${modes.join(', ')}.`); const vs = many('view') || ['hero']; for (const v of vs) if (!VIEWS[v]) stop(`There is no view called ${v}. Views: ${Object.keys(VIEWS).join(', ')}`);
-    let section; if (one('section')) { const m = /^([xyz])\s*=?\s*(-?[\d.]+)([+-])?$/.exec(one('section')); if (!m) stop('--section is written x=0, y=0.4 or z=0-.'); section = [m[1], +m[2], m[3] || '+']; }
-    const s = one('size'), dim = s ? s.split('x').map(Number) : []; if (s && !dim.every(v => v >= 96 && v <= 2400)) stop('--size is a width, or 1200x900, up to 2400.');
-    const p = photoSheet(r, vs.map(view => ({ view })), { az: num('az'), el: num('el'), zoom: num('zoom'), fov: num('fov'), focus: many('focus'), only: many('only'), hide: many('hide'), section, mode: ms, labels: opt.labels, transparent: opt.transparent, floor: !opt['no-floor'], width: dim[0], height: dim[1], deflate }); fs.mkdirSync(path.dirname(path.resolve(out)), { recursive: true }); fs.writeFileSync(out, p.png); return p;
+    const { views, renderOpts } = photoOptions(), p = photoSheet(r, views.map(view => ({ view })), renderOpts);
+    fs.mkdirSync(path.dirname(path.resolve(out)), { recursive: true }); fs.writeFileSync(out, p.png); return p;
   };
   const save = (r, out) => { const ext = path.extname(out).toLowerCase(), lods = many('lods')?.map(Number); fs.mkdirSync(path.dirname(path.resolve(out)), { recursive: true }); if (lods?.some(v => !(v > 0 && v < 1))) stop('--lods are shares below 1, like 0.5,0.2.'); if (ext === '.glb') { const t = num('textures'); fs.writeFileSync(out, toGLB(r, { deflate, lods, collision: opt.collision, textures: t !== 0, textureSize: t || undefined })); } else if (ext === '.stl') fs.writeFileSync(out, toSTL(r)); else if (ext === '.obj') { const o = toOBJ(r, path.basename(out, ext)); fs.writeFileSync(out, o.obj); fs.writeFileSync(out.replace(/\.obj$/i, '.mtl'), o.mtl); } else if (ext === '.png') shoot(r, out); else stop(`${out}: save as .glb, .stl, .obj or .png.`); return `${out} (${Math.max(1, Math.round(fs.statSync(out).size / 1024))} KB)`; };
   const summary = m => { const n = m.meshes.reduce((s, x) => s + x.triangles, 0); return `${m.meshes.length} part${m.meshes.length === 1 ? '' : 's'}, ${n} triangles, ${m.ms} ms`; };
@@ -143,11 +163,37 @@ export async function modelMain(argv) {
     }
     if (cmd === 'examples') { const L = [...EXAMPLES.map(e => ({ ...e, kind: 'example' })), ...REGISTRY].filter(e => !pos[0] || (e.id + ' ' + e.about).toLowerCase().includes(pos[0].toLowerCase())); say(L.map(e => ({ id: e.id, kind: e.kind, about: e.about })), L.map(e => `${e.id.padEnd(22)}${e.about}`).join('\n')); return 0; }
     if (cmd === 'show') { console.log(read(pos[0])); return 0; }
-    if (cmd === 'tools') { const t = { commands: COMMANDS, operations: functions(), looks: Object.keys(LOOKS), patterns: PATTERNS, views: VIEWS, examples: [...EXAMPLES, ...REGISTRY].map(e => e.id) }; console.log(opt.json ? JSON.stringify(t) : `${t.operations.length} operations, ${t.looks.length} looks, ${Object.keys(PATTERNS).length} patterns, ${t.examples.length} examples. Add --json for all of it.`); return 0; }
+    if (cmd === 'tools') { const t = { commands: COMMANDS, photoModes: PHOTO_MODES, operations: functions(), looks: Object.keys(LOOKS), patterns: PATTERNS, views: VIEWS, examples: [...EXAMPLES, ...REGISTRY].map(e => e.id) }; console.log(opt.json ? JSON.stringify(t) : `${t.operations.length} operations, ${t.looks.length} looks, ${Object.keys(PATTERNS).length} patterns, ${t.examples.length} examples. Add --json for all of it.`); return 0; }
     if (cmd === 'new') { const f = pos[0] || 'model.pipe'; if (fs.existsSync(f) && !opt.force) stop(`${f} already exists. Pick another name, or add --force to replace it.`); const s = one('from') ? read(one('from')) : STARTER.replace('{NAME}', path.basename(f).replace(/\.\w+$/, '')); fs.writeFileSync(f, s); console.log(`wrote ${f}\nnext: n0 model view ${f} --out look.png`); return 0; }
     if (cmd === 'build') return buildOnce(pos[0]);
-    if (cmd === 'view') { const m = model(read(pos[0]), { lint: false }); if (!m.ok) return fail(m); const out = one('out') || (pos[0] === '-' || !fs.existsSync(pos[0]) ? 'model' : pos[0].replace(/\.\w+$/, '')) + '.png', p = shoot(m._result, out); say({ ok: true, file: out, width: p.width, height: p.height, views: p.views, parts: m.meshes.map(x => x.name) }, `wrote ${out} (${p.width}×${p.height}; ${p.views.join(', ')})\n${summary(m)}: ${m.meshes.slice(0, 24).map(x => x.name).join(', ')}${m.meshes.length > 24 ? '…' : ''}`); return 0; }
+    if (cmd === 'view') { const m = model(read(pos[0]), { lint: false }); if (!m.ok) return fail(m); const out = one('out') || (pos[0] === '-' || !fs.existsSync(pos[0]) ? 'model' : pos[0].replace(/\.\w+$/, '')) + '.png', p = shoot(m._result, out); say({ ok: true, file: out, width: p.width, height: p.height, views: p.views, cameraFrames: p.cameraFrames, renderedParts: p.renderedParts, ...(p.depthRanges ? { depthRanges: p.depthRanges, depthUnit: m.unit } : {}), parts: m.meshes.map(x => x.name) }, `wrote ${out} (${p.width}×${p.height}; ${p.views.join(', ')})\n${summary(m)}: ${m.meshes.slice(0, 24).map(x => x.name).join(', ')}${m.meshes.length > 24 ? '…' : ''}`); return 0; }
     if (cmd === 'review') { const m = model(read(pos[0]), { render: false, svg: false }); if (!m.ok) return fail(m); const v = review(m._result); say(v, `${v.score}/100  ${v.stats.parts} parts, ${v.stats.materials} materials, ${v.stats.triangles} triangles, ${v.stats.size_m.join(' × ')} m\n${v.notes.map(n => `- ${n.message}\n    try: ${n.try}`).join('\n') || 'No quick fixes left. That is not a verdict on the design: look closer with view --focus <part> --zoom 2'}`); return 0; }
+    if (cmd === 'inspect') {
+      const m = model(read(pos[0]), { render: false, svg: false, lint: false }); if (!m.ok) return fail(m);
+      const only = pos[1] ? [pos[1]] : many('only'), hide = many('hide'), report = inspectionReport(m._result, { only, hide, textureSize: num('textures') ?? 512 });
+      const limit = num('limit') ?? 12, offset = num('offset') ?? 0;
+      if (!Number.isInteger(limit) || limit < 1 || limit > 64 || !Number.isInteger(offset) || offset < 0) stop('--limit needs an integer 1-64; --offset needs a nonnegative integer.');
+      const dir = one('out');
+      if (dir) {
+        if (one('target') != null || one('span') != null || one('focus') != null) stop('inspect frames each isolated part automatically. Use view --target or --focus for a deliberate close-up.');
+        const rows = report.parts.slice(offset, offset + limit); if (!rows.length) stop('No parts in this page. Try a smaller --offset.');
+        const { views, renderOpts } = photoOptions(['hero', 'hero_back']), width = renderOpts.width ?? 960, height = renderOpts.height ?? 720;
+        const jobs = rows.map((p, j) => ({ part: p.name, file: String(offset + j + 1).padStart(4, '0') + '-' + p.name.replace(/[^a-zA-Z0-9._-]/g, '_').slice(0, 100) + '.png' }));
+        const manifest = offset ? 'report-' + String(offset + 1).padStart(4, '0') + '.json' : 'report.json';
+        if (!opt.force) for (const f of [...jobs.map(j => j.file), manifest]) if (fs.existsSync(path.join(dir, f))) stop(`File ${f} already exists in ${dir}; use a new folder or --force to overwrite the inspection output.`);
+        fs.mkdirSync(dir, { recursive: true });
+        for (const job of jobs) {
+          // Isolate one leaf exactly, even when another name shares its dotted prefix.
+          const part = m._result.parts.find(p => p.name === job.part), r = { ...m._result, parts: [part] }, p = photoSheet(r, views.map(view => ({ view })), { ...renderOpts, only: [job.part], hide: undefined, focus: undefined, width, height });
+          job.width = p.width; job.height = p.height; job.views = p.views; job.cameraFrames = p.cameraFrames; if (p.depthRanges) job.depthRanges = p.depthRanges;
+          fs.writeFileSync(path.join(dir, job.file), p.png);
+        }
+        report.files = jobs; report.offset = offset; report.limit = limit; report.nextOffset = offset + jobs.length < report.parts.length ? offset + jobs.length : null;
+        fs.writeFileSync(path.join(dir, manifest), JSON.stringify(report, null, 2) + '\n');
+      }
+      say(report, `${report.selectedParts} parts • ${report.triangles} triangles (source coordinates in ${report.unit})\n${report.parts.slice(offset, offset + limit).map(p => `${p.name}: ${p.triangles} tris, ${p.watertight ? 'closed' : 'open'}, ${p.sliverTriangles} slivers, materials: ${p.materials.map(m => m.name).join(', ')}\n  target ${p.bounds.target.join(',')} • max edge ${p.maxEdge_m} m • area ${p.area_m2} m²`).join('\n')}${report.files ? '\nRendered ' + report.files.length + ' part sheets in ' + dir : ''}${report.parts.length > offset + limit ? '\nNext page: --offset ' + (offset + limit) : ''}`);
+      return 0;
+    }
     if (cmd === 'measure') {
       const m = model(read(pos[0]), { render: false, svg: false, lint: false }); if (!m.ok) return fail(m); const P = m._result.parts, find = n => P.find(p => p.name === n) || stop(`There is no part called ${n}. Parts: ${P.map(p => p.name).join(', ')}`), fx = v => +v.toPrecision(5), row = p => ({ name: p.name, size: p.bbox.size.map(fx), min: p.bbox.min.map(fx), max: p.bbox.max.map(fx), triangles: p.mesh.idx.length / 3 });
       if (pos.length < 3) { const L = (pos[1] ? [find(pos[1])] : P).map(row); say(L, L.map(p => `${p.name.padEnd(20)} ${p.size.join(' × ')}   y ${p.min[1]} to ${p.max[1]}   ${p.triangles} triangles`).join('\n')); return 0; }

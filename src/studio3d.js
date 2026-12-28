@@ -1,5 +1,6 @@
 import {createSceneTools} from './scene-tools.js';
 import {readCameraPose,readCameraViews,cameraViewFileLabel,mountCameraViews} from './camera-views.js';
+import {frameDistance,orbitLimits,detailClip,detailPose} from './detail-camera.js';
 import {gear,chronometer} from './machining.js';
 import {mergeGeometries as mergeParts} from 'three/addons/utils/BufferGeometryUtils.js';
 import {shapeIcon} from './scene-icons.js';
@@ -120,15 +121,17 @@ try{
 const scene=new THREE.Scene();
 const camera=new THREE.PerspectiveCamera(42,1,.05,200);
 let savedCameraViews=[],cameraViewPanel=null,cameraIntent=0;
+const detail={mode:'off',previous:null,button:null,down:null};
 const cameraPose=()=>({p:camera.position.toArray(),t:controls.target.toArray(),fov:camera.fov,
   zoom:camera.zoom,near:camera.near,far:camera.far});
-function restoreCameraPose(value){
+function restoreCameraPose(value,limits=null){
   const v=readCameraPose(value);if(!v)return false;
-  cameraIntent++;
+  clearDetail(false);cameraIntent++;
   const wasDamping=controls.enableDamping;
   // Flush the ending orbit gesture before restoring an exact angle.
   controls.enableDamping=false;controls.update();
   camera.position.fromArray(v.p);controls.target.fromArray(v.t);
+  Object.assign(controls,limits||orbitLimits(camera.position.distanceTo(controls.target),controls.maxDistance));
   camera.fov=v.fov;camera.zoom=v.zoom;camera.near=v.near;camera.far=v.far;
   camera.updateProjectionMatrix();controls.update();controls.enableDamping=wasDamping;
   S.needFrame=false;bump();return true;
@@ -415,15 +418,15 @@ function setSelBox(){
   selBox=cornerBox(o.holder);overlay.add(selBox);
 }
 function frameAll(){
+  clearDetail(false);
   if(S.rest&&objById(S.rest.id)&&S.rest.cage){enterRest(objById(S.rest.id));return;}
   const b=new THREE.Box3();S.objs.forEach(o=>{if(o.vis)b.union(holderBox(o.holder));});
   if(b.isEmpty()){controls.target.set(0,.9,0);return;}
   const c=b.getCenter(new THREE.Vector3()),r=b.getSize(new THREE.Vector3()).length()*.5||1;
   const vis=clamp(1-sheet.coverPx()/Math.max(1,stage.clientHeight),.4,1);
-  const tv=Math.tan(THREE.MathUtils.degToRad(camera.fov)/2)*vis,th=Math.tan(THREE.MathUtils.degToRad(camera.fov)/2)*(camera.aspect||1);
-  const d=r/Math.sin(Math.atan(Math.min(tv,th)))*1.12;
-  const dir=camera.position.clone().sub(controls.target).normalize();
-  controls.target.copy(c);camera.position.copy(c).addScaledVector(dir,d);camera.near=Math.max(.01,d/200);camera.far=d*60;camera.updateProjectionMatrix();controls.update();bump();
+  const d=frameDistance(r,{fov:camera.fov,zoom:camera.zoom,aspect:camera.aspect,visible:vis});
+  const dir=camera.position.clone().sub(controls.target);if(dir.lengthSq()<1e-12)dir.set(1,.6,1);dir.normalize();
+  controls.target.copy(c);camera.position.copy(c).addScaledVector(dir,d);Object.assign(controls,orbitLimits(d,controls.maxDistance));camera.near=Math.max(.0001,d/200);camera.far=Math.max(camera.near*2,d*60);camera.updateProjectionMatrix();controls.update();bump();
 }
 
 /* ---------- primitives ---------- */
@@ -1929,7 +1932,7 @@ function animTick(t){
   }
 }
 function enterRest(o){
-  if(!o||!o.meta.rest)return;
+  if(!o||!o.meta.rest)return;clearDetail(false);
   S.rest={id:o.id,cage:true};S.needFrame=false;
   const m=o.meta,Dw=restD(m.w/m.h)*o.holder.scale.x,c=o.holder.position;
   controls.target.copy(c);camera.position.set(c.x,c.y,c.z+Dw);camera.up.set(0,1,0);
@@ -3122,8 +3125,80 @@ function buildExportPane(){
   k.appendChild(kb);
 }
 
+/* An opt-in inspection tap wins over edit/sculpt tools only while armed.
+   No geometry, materials, transforms, or selection are changed. */
+function paintDetail(){
+  if(!detail.button)return;const b=detail.button;
+  b.textContent=detail.mode==='armed'?'Cancel':detail.mode==='focused'?'Back view':'Detail';
+  b.setAttribute('aria-pressed',String(detail.mode!=='off'));
+  b.title=detail.mode==='armed'?'Cancel detail picking':detail.mode==='focused'?'Return to the previous camera':'Pick a visible surface to orbit in close-up';
+  b.setAttribute('aria-label',b.title);
+}
+function clearDetail(restore=true){
+  if(detail.mode==='off')return false;
+  const old=detail.previous;detail.mode='off';detail.previous=null;detail.down=null;paintDetail();
+  if(old){Object.assign(controls,old.limits);if(restore)restoreCameraPose(old.pose,old.limits);}
+  return true;
+}
+function mountDetail(){
+  const b=detail.button=el('button','chipb','Detail');b.id='bDetail';b.type='button';b.disabled=!renderer;
+  const place=()=>{const p=matchMedia('(min-width:900px)').matches?$('#hudBL'):$('#viewslot');if(!p)return;b.classList.toggle('pill',p.id==='viewslot');p.appendChild(b);};
+  place();matchMedia('(min-width:900px)').addEventListener('change',place);paintDetail();
+  if(!renderer){b.title='Detail picking needs WebGL 2 to see the surface';b.setAttribute('aria-label',b.title);}
+  b.onclick=()=>{
+    if(detail.mode!=='off'){clearDetail(true);if($('#dialog')?.open)$('#dialog').close();return;}
+    if(S.walk||S.rest||S.exporting||!S.objs.some(o=>o.vis)){toast('Add a visible model and exit Walk to inspect a detail.');return;}
+    // Snapshot the user's camera at explicit Detail entry, not later at the pick.
+    // Touch view menus and a pending mobile fit must not move the return anchor.
+    detail.previous={pose:cameraPose(),limits:{minDistance:controls.minDistance,maxDistance:controls.maxDistance}};
+    detail.mode='armed';paintDetail();cameraIntent++;S.needFrame=false;
+    if($('#dialog')?.open)$('#dialog').close();
+    toast('Tap a visible surface to orbit close up. Escape cancels.',4600);
+  };
+  const pick=new THREE.Raycaster();
+  const swallow=e=>{e.preventDefault();e.stopImmediatePropagation();};
+  document.addEventListener('pointerdown',e=>{
+    if(detail.mode!=='armed'||e.target!==canvas)return;
+    swallow(e);if(!e.isPrimary||e.button!==0){detail.down=null;return;}
+    detail.down={id:e.pointerId,x:e.clientX,y:e.clientY};
+    try{canvas.setPointerCapture(e.pointerId);}catch(_){}
+  },true);
+  document.addEventListener('pointermove',e=>{
+    if(detail.mode!=='armed'||!detail.down||e.pointerId!==detail.down.id)return;
+    swallow(e);if(Math.hypot(e.clientX-detail.down.x,e.clientY-detail.down.y)>6)detail.down.moved=true;
+  },true);
+  document.addEventListener('pointercancel',e=>{if(detail.down?.id===e.pointerId){swallow(e);detail.down=null;}},true);
+  document.addEventListener('pointerup',e=>{
+    if(detail.mode!=='armed'||e.target!==canvas)return;
+    swallow(e);const down=detail.down;detail.down=null;
+    if(!down||down.id!==e.pointerId||down.moved||Math.hypot(e.clientX-down.x,e.clientY-down.y)>6)return;
+    if(S.walk||S.rest||S.exporting){clearDetail(false);return;}
+    const r=canvas.getBoundingClientRect();if(!r.width||!r.height)return;
+    scene.updateMatrixWorld(true);camera.updateMatrixWorld(true);
+    pick.setFromCamera(new THREE.Vector2((e.clientX-r.left)/r.width*2-1,1-(e.clientY-r.top)/r.height*2),camera);
+    const meshes=[],owners=new Map();
+    for(const o of S.objs.filter(o=>o.vis))o.holder.traverseVisible(m=>{if(m.isMesh&&!m.isSplatMesh&&!m.userData.noView&&!m.userData.live){meshes.push(m);owners.set(m,o);}});
+    const hit=pick.intersectObjects(meshes,false).find(h=>{const z=-h.point.clone().applyMatrix4(camera.matrixWorldInverse).z;return z>=camera.near&&z<=camera.far;});
+    if(!hit){toast('That tap missed a surface. Try another spot.');return;}
+    const box=holderBox(owners.get(hit.object).holder),vis=clamp(1-sheet.coverPx()/Math.max(1,stage.clientHeight),.4,1);
+    const pose=detailPose(cameraPose(),hit.point.toArray(),box.getSize(new THREE.Vector3()).length(),camera.aspect,vis);
+    if(!pose){toast('Too close for this camera. Frame the object and try again.');return;}
+    const before=detail.previous;
+    // restoreCameraPose clears an older detail session. Install this one afterwards.
+    if(!restoreCameraPose(pose,{minDistance:pose.minDistance,maxDistance:Math.max(before.limits.maxDistance,pose.maxDistance)}))return;
+    detail.mode='focused';detail.previous=before;paintDetail();toast('Detail view · orbit or zoom · Back view returns.',3500);
+  },true);
+  addEventListener('keydown',e=>{if(e.key==='Escape'&&detail.mode!=='off'&&!e.target?.matches?.('input,textarea,select,[contenteditable]')){swallow(e);clearDetail(true);}},true);
+  controls.addEventListener('change',()=>{
+    if(detail.mode!=='focused')return;
+    const d=camera.position.distanceTo(controls.target),next=detailClip(d,detail.previous.pose.far);
+    // Maintain depth precision as the user wheels/pinches farther in.
+    if(Math.abs(next.near-camera.near)>camera.near*.01||next.far!==camera.far){Object.assign(camera,next);camera.updateProjectionMatrix();}
+  });
+}
 /* ---------- HUD & wiring ---------- */
 function buildHud(){
+  mountDetail();
   const seg=$('#viewSeg');
   [['shaded','Shaded'],['clay','Clay'],['normal','Normal'],['depth','Depth'],['wire','Wire']].forEach(([k,l])=>{
     const b=el('button','',l);b.setAttribute('aria-pressed',S.view===k);b.addEventListener('click',()=>{S.view=k;seg.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));applyView();});seg.appendChild(b);});
@@ -3516,6 +3591,7 @@ function colliderFor(o){
 }
 let colSeq=0;
 const walk=createWalk({THREE,camera,controls,canvas,S,holderBox,sheet,onShot:shot=>{try{window.__render.open({shot});}catch(e){toast('Could not start the render.');}},bump,leaveRest,scene,colliderFor,debugLines:t=>debugLines(THREE,t),faceOffset:PLAYERFACE(),onTick:p=>goalCheck(p),tcDetach:()=>tc.detach(),onExit:()=>{if(PLAYER.hidden){PLAYER.hidden.holder.visible=true;PLAYER.hidden=null;bump();}}});
+const enterWalk=walk.enter;walk.enter=opts=>{clearDetail(true);return enterWalk(opts);};
 /* World: you are the character. The human model is the default player; it runs, jumps and collides with what you place. */
 const PLAYER={goalHit:false};
 function PLAYERFACE(){return 0;}
@@ -3824,6 +3900,7 @@ function setTool(mode){
 }
 /* a new object should never fill or overflow a narrow (phone) view: pull the camera back to frame it if it would not fit */
 function keepInView(o){
+  if(detail.mode!=='off')return;
   if(!o||!o.holder)return;const b=holderBox(o.holder);if(b.isEmpty())return;
   const c=b.getCenter(new THREE.Vector3()),r=Math.max(.4,b.getSize(new THREE.Vector3()).length()*.5);
   const half=Math.atan(Math.tan(THREE.MathUtils.degToRad(camera.fov)/2)*Math.min(1,camera.aspect));
@@ -3832,11 +3909,13 @@ function keepInView(o){
   controls.target.copy(c);camera.position.copy(c).addScaledVector(dir,want);controls.update();bump();
 }
 function frameObj(o){
+  clearDetail(false);
   const b=holderBox(o.holder);if(b.isEmpty())return;
-  const c=b.getCenter(new THREE.Vector3()),r=Math.max(.4,b.getSize(new THREE.Vector3()).length()*.5),dir=camera.position.clone().sub(controls.target);if(dir.lengthSq()<1e-6)dir.set(1,.6,1);dir.normalize();
-  const half=Math.atan(Math.tan(THREE.MathUtils.degToRad(camera.fov)/2)*Math.min(1,camera.aspect));
-  const d=r/Math.sin(half)*1.12;
-  controls.target.copy(c);camera.position.copy(c).addScaledVector(dir,d);controls.update();bump();
+  const c=b.getCenter(new THREE.Vector3()),r=b.getSize(new THREE.Vector3()).length()*.5,dir=camera.position.clone().sub(controls.target);if(dir.lengthSq()<1e-12)dir.set(1,.6,1);dir.normalize();
+  const visible=clamp(1-sheet.coverPx()/Math.max(1,stage.clientHeight),.4,1);
+  const d=frameDistance(r,{fov:camera.fov,zoom:camera.zoom,aspect:camera.aspect,visible});
+  controls.target.copy(c);camera.position.copy(c).addScaledVector(dir,d);Object.assign(controls,orbitLimits(d,controls.maxDistance));
+  Object.assign(camera,detailClip(d,camera.far));camera.updateProjectionMatrix();controls.update();bump();
 }
 function dropObj(o){
   o.holder.updateMatrixWorld(true);const b=holderBox(o.holder);if(b.isEmpty())return;
@@ -3922,7 +4001,7 @@ function shortcutSheet(){
   const ex=document.getElementById('n0keys');if(ex){ex.remove();return;}
   const sh=document.createElement('div');sh.id='n0keys';sh.style.cssText='position:fixed;inset:0;z-index:92;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.5)';
   const box=document.createElement('div');box.className='glass';box.style.cssText='width:min(440px,calc(100vw - 24px));max-height:86dvh;overflow:auto;padding:16px;border-radius:18px;background:rgba(18,18,20,.88);backdrop-filter:blur(22px);color:#f2efe9;font:14px/1.5 system-ui,sans-serif';
-  const rows=[['W · E · R','Move · rotate · scale handles'],['Q','Orbit only'],['/','Find any tool'],['F','Frame the selection (or everything)'],['1 · 3 · 7 · 5','Front · right · top · flat view'],['Tab','Edit points, edges and faces'],['Ctrl/Cmd + D','Duplicate'],['Delete','Delete'],['Ctrl/Cmd + Z / Shift','Undo / redo'],['Esc','Deselect'],['G','Grid on or off'],['Space (hold)','Compare with the original picture'],['Click a number','Type an exact value'],['Walk mode','WASD move · Space jump · E use or drive · F or click shoot · Esc back']];
+  const rows=[['W · E · R','Move · rotate · scale handles'],['Q','Orbit only'],['/','Find any tool'],['F','Frame the selection (or everything)'],['Detail (View controls)','Tap a surface to orbit close up; Back view or Esc restores the prior camera'],['1 · 3 · 7 · 5','Front · right · top · flat view'],['Tab','Edit points, edges and faces'],['Ctrl/Cmd + D','Duplicate'],['Delete','Delete'],['Ctrl/Cmd + Z / Shift','Undo / redo'],['Esc','Deselect'],['G','Grid on or off'],['Space (hold)','Compare with the original picture'],['Click a number','Type an exact value'],['Walk mode','WASD move · Space jump · E use or drive · F or click shoot · Esc back']];
   const h=document.createElement('div');h.textContent='Shortcuts';h.style.cssText='font-weight:700;font-size:16px;margin-bottom:8px';box.appendChild(h);
   rows.forEach(([a,b])=>{const r=document.createElement('div');r.style.cssText='display:flex;gap:12px;padding:4px 0;border-bottom:1px solid rgba(255,255,255,.08)';const x=document.createElement('b');x.textContent=a;x.style.cssText='flex:0 0 150px';const y=document.createElement('span');y.textContent=b;r.append(x,y);box.appendChild(r);});
   const c=document.createElement('button');c.type='button';c.textContent='Close';c.style.cssText='margin-top:12px;min-height:44px;padding:8px 18px;border-radius:12px;border:1px solid rgba(255,255,255,.3);background:rgba(255,255,255,.08);color:inherit;font:inherit';c.addEventListener('click',()=>sh.remove());box.appendChild(c);
