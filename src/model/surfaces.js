@@ -149,15 +149,56 @@ export function sampleWeathered(m, u, v) {
   };
 }
 
+// The optional clearcoat micro-normal is independent of the base pigment,
+// roughness, normal and wear maps. Two staggered periodic gradient-noise fields
+// suppress aligned cell-grid artifacts, with smooth wrap at repeat boundaries.
+const G8=[[1,0],[0,1],[-1,0],[0,-1],[Math.SQRT1_2,Math.SQRT1_2],[-Math.SQRT1_2,Math.SQRT1_2],[-Math.SQRT1_2,-Math.SQRT1_2],[Math.SQRT1_2,-Math.SQRT1_2]];
+function microGradient(x,y,nx,ny,seed) {
+  const ix=Math.floor(x),iy=Math.floor(y),a=x-ix,b=y-iy,
+    at=(i,j)=>G8[Math.floor(hash(wrap(ix+i,nx),wrap(iy+j,ny),seed)*8)],
+    g00=at(0,0),g10=at(1,0),g01=at(0,1),g11=at(1,1),
+    d00=g00[0]*a+g00[1]*b,d10=g10[0]*(a-1)+g10[1]*b,
+    d01=g01[0]*a+g01[1]*(b-1),d11=g11[0]*(a-1)+g11[1]*(b-1),
+    f=z=>z*z*z*(z*(z*6-15)+10),df=z=>30*z*z*(z-1)*(z-1),
+    s=f(a),t=f(b),lo=mix(d00,d10,s),hi=mix(d01,d11,s);
+  return [mix(mix(g00[0],g10[0],s)+(d10-d00)*df(a),mix(g01[0],g11[0],s)+(d11-d01)*df(a),t),
+    mix(mix(g00[1],g10[1],s),mix(g01[1],g11[1],s),t)+(hi-lo)*df(b)];
+}
+export function coatMicroNormal(pattern,u,v,foot=[0,0]) {
+  const m=pattern.coatMicro, [nx,ny]=m.cells, dims=pattern.weather?.atlas||[pattern.scale,pattern.scale];
+  const x=fr(u)*nx,y=fr(v)*ny,g=microGradient(x,y,nx,ny,m.seed),q=microGradient(x+.37,y+.61,nx,ny,m.seed+1729);
+  // Suppress sub-pixel detail in analytic CPU photography. Baked maps use the
+  // unfiltered slope, and their ordinary texture mipmaps in 3D consumers.
+  const fade=1-sm(.20,.50,Math.max(Math.abs(foot[0])*nx,Math.abs(foot[1])*ny)),
+    dx=mix(g[0],q[0],.36)*nx*m.depth/dims[0]*fade,
+    dy=mix(g[1],q[1],.36)*ny*m.depth/dims[1]*fade,
+    l=Math.hypot(dx,dy,1);
+  return [-dx/l,-dy/l,1/l];
+}
+export function checkCoatMicroSize(m,size) {
+  const micro=m?.pattern?.coatMicro;
+  if (micro && (!Number.isInteger(size)||size<4*Math.max(...micro.cells))) throw new Error('Clearcoat microtexture on "'+m.name+'" needs at least '+(4*Math.max(...micro.cells))+' texture pixels (4 per cell). Raise bake size or reduce coat_micro counts.');
+}
+function withCoatMicro(b,m) {
+  if (!m.pattern.coatMicro) return b;
+  const N=b.size, coatNormal=new Uint8Array(N*N*3), by=v=>Math.round(cl(v*.5+.5)*255);
+  for(let y=0;y<N;y++)for(let x=0;x<N;x++){
+    const n=coatMicroNormal(m.pattern,(x+.5)/N,1-(y+.5)/N),i=(y*N+x)*3;
+    coatNormal[i]=by(n[0]);coatNormal[i+1]=by(n[1]);coatNormal[i+2]=by(n[2]);
+  }
+  return {...b,coatNormal};
+}
+
 // colour, rough/metal and normal maps for one repeat. `depth` is in metres and scale in metres, so relief has the true slope.
 export function bake(m, size = 512) {
   const p = m.pattern;
-  if (p.weather) return bakeWeathered(m, size);
+  checkCoatMicroSize(m,size);
+  if (p.weather) return withCoatMicro(bakeWeathered(m, size),m);
   const N = size, color = new Uint8Array(N * N * 3), orm = new Uint8Array(N * N * 3), normal = new Uint8Array(N * N * 3), H = new Float32Array(N * N), a = m.color, b = p.color2 || m.color, by = v => Math.round(cl(v) * 255);
   for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const i = y * N + x, q = sample(p.kind, (x + 0.5) / N, 1 - (y + 0.5) / N); H[i] = q.h; for (let k = 0; k < 3; k++) color[i * 3 + k] = by(mix(a[k], b[k], cl(q.k)) * q.s); orm[i * 3] = 255; orm[i * 3 + 1] = by(Math.max(0.04, m.roughness + q.r)); orm[i * 3 + 2] = by(m.metallic * (q.m == null ? 1 : q.m)); }
   const g = p.bump / p.scale * N / 2;
   for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const i = y * N + x, dx = (H[y * N + (x + 1) % N] - H[y * N + (x + N - 1) % N]) * g, dy = (H[((y + N - 1) % N) * N + x] - H[((y + 1) % N) * N + x]) * g, l = Math.hypot(dx, dy, 1); normal[i * 3] = by(-dx / l * 0.5 + 0.5); normal[i * 3 + 1] = by(-dy / l * 0.5 + 0.5); normal[i * 3 + 2] = by(1 / l * 0.5 + 0.5); }
-  return { size: N, color, orm, normal: p.bump > 0 ? normal : null };
+  return withCoatMicro({ size: N, color, orm, normal: p.bump > 0 ? normal : null },m);
 }
 function bakeWeathered(m, N) {
   const p = m.pattern, color = new Uint8Array(N * N * 3), orm = new Uint8Array(N * N * 3), normal = new Uint8Array(N * N * 3), coat = m.coat ? new Uint8Array(N * N * 3) : null, H = new Float32Array(N * N), by = v => Math.round(cl(v) * 255);

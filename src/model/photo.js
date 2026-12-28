@@ -5,7 +5,7 @@
 //   photoSheet(result, [views], opts) -> {png, width, height, views}
 import { cornerNormals, renderGeometry, UNIT_M } from './export.js';
 import { makeSurfaceTangents, anisotropicGGX, rotatedFrame } from './anisotropy.js';
-import { hasPattern, projectionPattern, sample, sampleWeathered, faceAxis, longAxis, uvAt, projectedUV } from './surfaces.js';
+import { hasPattern, projectionPattern, sample, sampleWeathered, coatMicroNormal, faceAxis, longAxis, uvAt, projectedUV } from './surfaces.js';
 import { encodePNG } from './png.js';
 import { textStrokes } from './solids.js';
 import { bbox, triNormal } from './geom.js';
@@ -107,14 +107,14 @@ function renderPhoto(result, o, region, cache) {
       // Directional finish uses the exact local render-geometry tangent seam
       // split as the browser and GLB. Preserve raster corner order on mirrors.
       let directional=null;
-      if (local.mat.some(i=>result.materials[i]?.anisotropy>0) && !['clay','parts','depth','wire'].includes(mode)) {
-        const g=renderGeometry(local,38,{materials:result.materials,unit:result.unit}), tangent=makeSurfaceTangents(g,result.materials),
+      if (local.mat.some(i=>result.materials[i]?.anisotropy>0||result.materials[i]?.pattern?.coatMicro) && !['clay','parts','depth','wire'].includes(mode)) {
+        const g=renderGeometry(local,38,{materials:result.materials,unit:result.unit}), tangent=makeSurfaceTangents(g,result.materials,true),
           groups=new Map(g.groups.map(gr=>[gr.material,{ix:gr.indices,at:0}]));
         directional={frames:new Float32Array(nt*12),uvs:new Float32Array(nt*6)};
         const M=p.matrix;
         for(let t=0;t<nt;t++) {
           const mid=local.mat[t],gr=groups.get(mid),at=gr.at;gr.at+=3;
-          if(!result.materials[mid]?.anisotropy)continue;
+          if(!result.materials[mid]?.anisotropy&&!result.materials[mid]?.pattern?.coatMicro)continue;
           for(let k=0;k<3;k++) {
             const worldVertex=p.mesh.idx[t*3+k];
             let localCorner=0;while(localCorner<2 && local.idx[t*3+localCorner]!==worldVertex)localCorner++;
@@ -198,13 +198,25 @@ function renderPhoto(result, o, region, cache) {
     let col = mt.color, rough = mt.roughness, metal = mt.metallic, coat = mt.coat || 0, coatRoughness = mt.coatRoughness || 0.03;
     // Opt-in directional materials use actual local corner UVs, including
     // translated/rotated assemblies and even a textureless tangent projection.
-    let directedUV=null, directedT=null, directedHand=1, directedFrame=null;
-    if (mt.anisotropy>0 && q.directional) {
+    let directedUV=null, directedT=null, directedHand=1, directedFrame=null, clearN=null;
+    if ((mt.anisotropy>0||mt.pattern?.coatMicro) && q.directional) {
       const uv=q.directional.uvs,o=t*6, d=q.directional.frames,j=t*12;
-      directedUV=[0,1].map(k=>c0*uv[o+k]+c1*uv[o+2+k]+c2*uv[o+4+k]);
-      directedT=[0,1,2].map(k=>c0*d[j+k]+c1*d[j+4+k]+c2*d[j+8+k]);
-      directedHand=d[j+3];
-      directedFrame=rotatedFrame(n,directedT,directedHand,0);
+      const surfaceUV=[0,1].map(k=>c0*uv[o+k]+c1*uv[o+2+k]+c2*uv[o+4+k]),
+        surfaceT=[0,1,2].map(k=>c0*d[j+k]+c1*d[j+4+k]+c2*d[j+8+k]), surfaceHand=d[j+3];
+      if (mt.anisotropy>0) {directedUV=surfaceUV;directedT=surfaceT;directedHand=surfaceHand;directedFrame=rotatedFrame(n,directedT,directedHand,0);}
+      if (mode==='lit' && mt.pattern?.coatMicro) {
+        // Independent coat follows the actual local UV frame, even when the
+        // base normal is subsequently perturbed. Mirror handedness follows
+        // the instance transform, without changing legacy directional paths.
+        const M=q.p.matrix,det=M?M[0]*(M[5]*M[10]-M[9]*M[6])-M[4]*(M[1]*M[10]-M[9]*M[2])+M[8]*(M[1]*M[6]-M[5]*M[2]):1,
+          frame=rotatedFrame(n,surfaceT,surfaceHand*(det<0?-1:1),0);
+        if(frame) {
+          const p=mt.pattern, dims=p.weather?.atlas||[p.scale,p.scale], f=pxW(z)*scaleM,
+            uvFeet=p.weather?.atlas?atlasAt(q,t,c0,c1,c2,p,z).feet:dims.map(v=>f/v),
+            cn=coatMicroNormal(p,surfaceUV[0],surfaceUV[1],uvFeet);
+          clearN=unit(n.map((v,k)=>v*cn[2]+frame.t[k]*cn[0]+frame.b[k]*cn[1]));
+        }
+      }
     }
     if (mode === 'uv') {
       // Purple = no pattern/export UV on this surface. Otherwise alternate blue/gold
@@ -242,7 +254,7 @@ function renderPhoto(result, o, region, cache) {
     }
     if (mode === 'albedo') return { rgb: col, q, P, n };
     if (mode === 'roughness' || mode === 'metallic') { const v = mode === 'roughness' ? rough : metal; return { rgb: [v, v, v], q, P, n }; }
-    if (mode === 'normal') return { rgb: n.map(v => Math.pow(v * 0.5 + 0.5, 2.2)), q, P, n }; col = col.map(lin); const nv = Math.max(0.02, -dot3(n, vd)), R = [0, 1, 2].map(k => vd[k] + 2 * nv * n[k]), j = fract(Math.sin((x + ox) * 91.7 + (y + oy) * 37.3) * 9301.1), nl = Math.max(0, dot3(n, KEY)), sh = nl > 0 ? lit(P, n, 5, j) : 0, a = ao(x, y, z, P, n), F0 = [0, 1, 2].map(k => 0.04 + (col[k] - 0.04) * metal), fr5 = Math.pow(1 - nv, 5), Hh = unit([0, 1, 2].map(k => KEY[k] - vd[k])), nh = Math.max(0, dot3(n, Hh)), a2 = Math.max(0.0025, rough ** 4), Dg = a2 / (Math.PI * (nh * nh * (a2 - 1) + 1) ** 2), spec = Math.min(6, Dg / (4 * Math.max(0.15, nv * 0.5 + nl * 0.5)) * nl * sh), e = env(R, rough), ir = irradiance(n) * a, Fc = coat * (0.04 + 0.96 * fr5), ec = coat ? env(R, coatRoughness) : 0, sheen = (mt.sheen || 0) * Math.pow(1 - nv, 3) * 0.6;
+    if (mode === 'normal') return { rgb: n.map(v => Math.pow(v * 0.5 + 0.5, 2.2)), q, P, n }; col = col.map(lin); const nv = Math.max(0.02, -dot3(n, vd)), R = [0, 1, 2].map(k => vd[k] + 2 * nv * n[k]), j = fract(Math.sin((x + ox) * 91.7 + (y + oy) * 37.3) * 9301.1), nl = Math.max(0, dot3(n, KEY)), sh = nl > 0 ? lit(P, n, 5, j) : 0, a = ao(x, y, z, P, n), F0 = [0, 1, 2].map(k => 0.04 + (col[k] - 0.04) * metal), fr5 = Math.pow(1 - nv, 5), Hh = unit([0, 1, 2].map(k => KEY[k] - vd[k])), nh = Math.max(0, dot3(n, Hh)), a2 = Math.max(0.0025, rough ** 4), Dg = a2 / (Math.PI * (nh * nh * (a2 - 1) + 1) ** 2), spec = Math.min(6, Dg / (4 * Math.max(0.15, nv * 0.5 + nl * 0.5)) * nl * sh), e = env(R, rough), ir = irradiance(n) * a, Fc = coat * (0.04 + 0.96 * (clearN ? Math.pow(1-Math.max(.02,-dot3(clearN,vd)),5) : fr5)), ec = coat ? env(clearN ? vd.map((v,k)=>v+2*Math.max(.02,-dot3(clearN,vd))*clearN[k]) : R, coatRoughness) : 0, sheen = (mt.sheen || 0) * Math.pow(1 - nv, 3) * 0.6;
     // The original isotropic pipeline is unchanged. For an authored axis,
     // use anisotropic GGX + a directionally bent studio environment sample.
     let sd=spec,ed=e;

@@ -19,6 +19,11 @@ on:
       - 'src/model/recipe-parameters.js'
       - 'tools/model-recipe-parameters-browser.mjs'
       - 'src/model/inspect-panel.js'
+      - 'src/model/compare-panel.js'
+      - 'src/model/compare-helpers.js'
+      - 'src/model/model-diff-core.js'
+      - 'src/model/diff-sha256.js'
+      - 'tools/model-compare-panel-browser.mjs'
       - 'tools/model-inspect-panel-browser.mjs'
       - 'neutral-study.html'
       - 'src/neutral-study*.js'
@@ -51,6 +56,7 @@ jobs:
       - run: node tools/inspection-view-browser.mjs
       - run: node tools/layer-search-browser.mjs
       - run: node tools/model-inspect-panel-browser.mjs
+      - run: node tools/model-compare-panel-browser.mjs
       - run: node tools/model-recipe-parameters-browser.mjs
       # Pinned test-only browser driver; no new production dependency.
       - run: npm install --no-save --package-lock=false playwright-core@1.57.0

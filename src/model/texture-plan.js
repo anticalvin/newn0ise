@@ -1,6 +1,6 @@
 // Explicit opt-in material bake sizes. No file I/O, no automatic resolution
 // changes, and no mutation of a model's authored material or UV specification.
-import { hasPattern } from './surfaces.js';
+import { hasPattern, checkCoatMicroSize } from './surfaces.js';
 export const TEXTURE_PLAN_SCHEMA='n0ise.texture-plan.v1';
 export const TEXTURE_PLAN_LIMITS=Object.freeze({materials:256,nameLength:256,minSize:64,maxSize:2048,mapTexels:80_000_000});
 const validSize=n=>Number.isInteger(n)&&n>=TEXTURE_PLAN_LIMITS.minSize&&n<=TEXTURE_PLAN_LIMITS.maxSize;
@@ -8,7 +8,7 @@ const plain=o=>!!o&&typeof o==='object'&&!Array.isArray(o)&&(Object.getPrototype
 
 // Conservative map count: every pattern may have colour, ORM and normal, and
 // weathered coating may have a fourth combined coverage/roughness map.
-const mapCount=m=>hasPattern(m)?3+(m.coat&&m.pattern.weather?1:0):0;
+const mapCount=m=>hasPattern(m)?3+(m.coat&&m.pattern.weather?1:0)+(m.pattern.coatMicro?1:0):0;
 
 export function resolveTexturePlan(result,plan,{baseSize=512,textures=true}={}) {
   if(plan==null)return null;
@@ -32,7 +32,7 @@ export function resolveTexturePlan(result,plan,{baseSize=512,textures=true}={}) 
     byId.set(id,row.size);entries.push({name:row.name,size:row.size});
   }
   let mapTexels=0;
-  for(const id of used){const n=byId.get(id)??baseSize;mapTexels+=mapCount(mats[id])*n*n;}
+  for(const id of used){const n=byId.get(id)??baseSize;checkCoatMicroSize(mats[id],n);mapTexels+=mapCount(mats[id])*n*n;}
   if(mapTexels>L.mapTexels)throw new Error('Texture plan exceeds the conservative 80-million map-texel work cap. Lower sizes or select fewer parts.');
   return {byId,entries,baseSize,mapTexels};
 }
