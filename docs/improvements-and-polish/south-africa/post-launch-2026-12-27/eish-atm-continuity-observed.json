@@ -1,0 +1,270 @@
+{
+  "commit": "3d0939b6519a5979fc28a19a293a4b31e37e9b6c",
+  "sourceBlobs": [
+    "projects/templates/open-world/armed.js",
+    "projects/templates/open-world/bank.js",
+    "projects/templates/open-world/blocks.js",
+    "projects/templates/open-world/body.js",
+    "projects/templates/open-world/buildings.js",
+    "projects/templates/open-world/business-names.js",
+    "projects/templates/open-world/cage.js",
+    "projects/templates/open-world/can-brand-material.js",
+    "projects/templates/open-world/cash-confusers-brand.js",
+    "projects/templates/open-world/chase.js",
+    "projects/templates/open-world/climate.js",
+    "projects/templates/open-world/counters.js",
+    "projects/templates/open-world/cover.js",
+    "projects/templates/open-world/cracks.js",
+    "projects/templates/open-world/daily-rules.js",
+    "projects/templates/open-world/debris.js",
+    "projects/templates/open-world/dust.js",
+    "projects/templates/open-world/faces.js",
+    "projects/templates/open-world/finish.js",
+    "projects/templates/open-world/garage.js",
+    "projects/templates/open-world/garden.js",
+    "projects/templates/open-world/goods.js",
+    "projects/templates/open-world/graffiti.js",
+    "projects/templates/open-world/ground.js",
+    "projects/templates/open-world/grounds.js",
+    "projects/templates/open-world/gym.js",
+    "projects/templates/open-world/hallwall.js",
+    "projects/templates/open-world/homeplan.js",
+    "projects/templates/open-world/invented.js",
+    "projects/templates/open-world/junctions.js",
+    "projects/templates/open-world/kitmore.js",
+    "projects/templates/open-world/leafy.js",
+    "projects/templates/open-world/lighting.js",
+    "projects/templates/open-world/locale.js",
+    "projects/templates/open-world/lots.js",
+    "projects/templates/open-world/mood.js",
+    "projects/templates/open-world/native-package-surfaces.js",
+    "projects/templates/open-world/package-art.js",
+    "projects/templates/open-world/quests.js",
+    "projects/templates/open-world/resale.js",
+    "projects/templates/open-world/roads.js",
+    "projects/templates/open-world/scenes.js",
+    "projects/templates/open-world/seats.js",
+    "projects/templates/open-world/settle.js",
+    "projects/templates/open-world/shopdepth.js",
+    "projects/templates/open-world/smash.js",
+    "projects/templates/open-world/stage.js",
+    "projects/templates/open-world/stalls.js",
+    "projects/templates/open-world/style.js",
+    "projects/templates/open-world/surface.js",
+    "projects/templates/open-world/tempo.js",
+    "projects/templates/open-world/variants.js",
+    "projects/templates/open-world/wear.js",
+    "projects/templates/open-world/yardkit.js",
+    "projects/templates/open-world/yardpacks.js",
+    "src/core/game-storage.js",
+    "src/core/gunmodels.js",
+    "src/core/moves.js",
+    "src/core/vehclasses.js"
+  ],
+  "rows": [
+    {
+      "scenario": "valid",
+      "aim": 101,
+      "record": {
+        "credits": 150,
+        "bank": 100,
+        "slip": 1001
+      },
+      "saves": 1,
+      "closes": 0,
+      "event": "bank",
+      "messages": [
+        "Paid in R 100"
+      ],
+      "title": "EishBank"
+    },
+    {
+      "scenario": "driving",
+      "aim": null,
+      "record": {
+        "credits": 150,
+        "bank": 100,
+        "slip": 1001
+      },
+      "saves": 1,
+      "closes": 0,
+      "event": "bank",
+      "messages": [
+        "Paid in R 100"
+      ],
+      "title": "EishBank"
+    },
+    {
+      "scenario": "indoor",
+      "aim": null,
+      "record": {
+        "credits": 150,
+        "bank": 100,
+        "slip": 1001
+      },
+      "saves": 1,
+      "closes": 0,
+      "event": "bank",
+      "messages": [
+        "Paid in R 100"
+      ],
+      "title": "EishBank"
+    },
+    {
+      "scenario": "wanted",
+      "aim": null,
+      "record": {
+        "credits": 150,
+        "bank": 100,
+        "slip": 1001
+      },
+      "saves": 1,
+      "closes": 0,
+      "event": "bank",
+      "messages": [
+        "Paid in R 100"
+      ],
+      "title": "EishBank"
+    },
+    {
+      "scenario": "gone",
+      "aim": null,
+      "record": {
+        "credits": 150,
+        "bank": 100,
+        "slip": 1001
+      },
+      "saves": 1,
+      "closes": 0,
+      "event": "bank",
+      "messages": [
+        "Paid in R 100"
+      ],
+      "title": "EishBank"
+    },
+    {
+      "scenario": "behind",
+      "aim": null,
+      "record": {
+        "credits": 150,
+        "bank": 100,
+        "slip": 1001
+      },
+      "saves": 1,
+      "closes": 0,
+      "event": "bank",
+      "messages": [
+        "Paid in R 100"
+      ],
+      "title": "EishBank"
+    },
+    {
+      "scenario": "far",
+      "aim": null,
+      "record": {
+        "credits": 250,
+        "bank": 0,
+        "slip": 0
+      },
+      "saves": 0,
+      "closes": 1,
+      "event": null,
+      "messages": [],
+      "title": "EishBank"
+    },
+    {
+      "scenario": "closed",
+      "aim": 101,
+      "record": {
+        "credits": 150,
+        "bank": 100,
+        "slip": 1001
+      },
+      "saves": 1,
+      "closes": 1,
+      "event": "bank",
+      "messages": [
+        "Paid in R 100"
+      ],
+      "title": "EishBank"
+    },
+    {
+      "scenario": "failed-save",
+      "aim": 101,
+      "record": {
+        "credits": 250,
+        "bank": 0,
+        "slip": 0
+      },
+      "saves": 1,
+      "closes": 0,
+      "event": null,
+      "messages": [],
+      "title": "EishBank"
+    },
+    {
+      "scenario": "other-machine-open",
+      "aim": 102,
+      "record": {
+        "credits": 150,
+        "bank": 100,
+        "slip": 1001
+      },
+      "saves": 1,
+      "closes": 0,
+      "event": "bank",
+      "messages": [
+        "Paid in R 100"
+      ],
+      "title": "EishBank"
+    },
+    {
+      "scenario": "no-at-open",
+      "aim": 101,
+      "record": {
+        "credits": 250,
+        "bank": 0,
+        "slip": 0
+      },
+      "saves": 0,
+      "closes": 1,
+      "event": null,
+      "messages": [],
+      "title": "EishBank"
+    }
+  ],
+  "replay": {
+    "record": {
+      "credits": 150,
+      "bank": 100,
+      "slip": 1001
+    },
+    "saves": 1,
+    "closes": 0,
+    "event": "bank",
+    "messages": [
+      "Paid in R 100"
+    ],
+    "title": "EishBank"
+  },
+  "roundTrip": {
+    "record": {
+      "credits": 250,
+      "bank": 0,
+      "slip": 1003
+    },
+    "saves": 2,
+    "closes": 0,
+    "event": "bank",
+    "messages": [
+      "Paid in R 100",
+      "Drew R 100"
+    ],
+    "title": "EishBank"
+  },
+  "control": {
+    "credits": 190,
+    "bank": 60,
+    "slip": 2
+  }
+}
