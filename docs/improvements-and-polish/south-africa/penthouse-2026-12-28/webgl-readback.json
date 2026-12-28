@@ -1,0 +1,58 @@
+{
+  "stats": {
+    "count": 124,
+    "materials": 124,
+    "slots": 12,
+    "fallbacks": 0,
+    "oldProps": 24
+  },
+  "pool": {
+    "calls": 248,
+    "triangles": 1607284,
+    "programs": 23
+  },
+  "entry": {
+    "calls": 224,
+    "triangles": 1526796,
+    "programs": 23
+  },
+  "lounge": {
+    "calls": 223,
+    "triangles": 1282329,
+    "programs": 23
+  },
+  "garden": {
+    "calls": 141,
+    "triangles": 1106640,
+    "programs": 23
+  },
+  "bath": {
+    "calls": 130,
+    "triangles": 1043710,
+    "programs": 23
+  },
+  "art": {
+    "calls": 135,
+    "triangles": 1031139,
+    "programs": 23
+  },
+  "roof": {
+    "calls": 251,
+    "triangles": 1677090,
+    "programs": 23
+  },
+  "night": {
+    "calls": 248,
+    "triangles": 1607284,
+    "programs": 23
+  },
+  "water": {
+    "changed": 3278,
+    "pixels": 7400,
+    "meanChannelDelta": 1.2791441441441442,
+    "waterTransparent": true,
+    "waterDepthWrite": false
+  },
+  "errors": [],
+  "logs": []
+}

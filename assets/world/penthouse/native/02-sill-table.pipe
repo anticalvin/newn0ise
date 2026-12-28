@@ -1,0 +1,12 @@
+# LUS & LIG • SILL — honed stone pedestal and brass detail
+# Original static environment art; furniture or decor only.
+units("m")
+brass=material("muted antique brass","#b49b67",metallic=.82,roughness=.44,anisotropy=.24)
+stone=material("oatmeal limestone aggregate","#d5c7b2",look="concrete",color2="#a9a299",scale=.12,bump=.00055,roughness=.73)
+pedestal=revolve([[0,0],[.167,0],[.184,.022],[.184,.053],[.119,.091],[.091,.247],[.117,.385],[.142,.421],[0,.421]],segs=48)|mat(stone)
+brass_shadow_line=torus(0.184,0.0065,segs=32,tsegs=8)|mat(brass)|move(0,0.045,0)
+tabletop=revolve([[0,.412],[.18,.412],[.212,.419],[.23,.436],[.23,.46],[.221,.482],[.207,.487],[0,.487]],segs=48)|mat(stone)
+underside_ring=torus(0.221,0.006,segs=32,tsegs=8)|mat(brass)|move(0,0.426,0)
+finish_brass=join(brass_shadow_line,underside_ring)
+finish_stone=join(pedestal,tabletop)
+show(finish_brass,finish_stone)

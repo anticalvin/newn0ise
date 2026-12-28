@@ -1,0 +1,25 @@
+# Cape Town 16 on Bree: roof and interiors, 28 December 2026
+
+Runtime renovation of the existing surveyed Cape Town suite (not a new apartment, and not an isolated art-only pack). Built against main `3d0939b6519a5979fc28a19a293a4b31e37e9b6c`, preserving the new character/creative and world-surface changes. Existing story/roam save identity, lift/return point, TV, couch, kitchen, computer, wardrobe, bedroom and braai interactions remain intact. No changes to other cities, account or multiplayer state.
+
+## What changes
+
+- Real fitted front sliders in open stacked position, clear side gallery portals, open bathroom pocket leaf, flush tracks/thresholds, metal handles, fitted lift facade. Doors represented as open architectural openings, not a new door animation or lock subsystem. Guard at terrace railing blocks forward movement without snapping sideways into the gate. Transparent glazing no longer contains artwork. Six original framed Cape landscape studies hang on actual plaster/divider walls; the console and cabinet fronts face inward.
+- Continuous glass balustrade on the safe navigable deck, staggered exterior boards, stone entrance/terrace paving, perimeter plant troughs, sculpted small trees and succulent foliage instead of opaque polygon-foliage blobs. Removed disconnected cables and the post incorrectly placed in the middle of the entrance. Restrained local unshadowed lamps and satin-metal fittings. Ground transitions and geometric support are shared with `homeplan.js`.
+- Rebuilt shallow roof pool: ceramic lining, mosaic joints at correct heights, raised coping, realistic five-tread entry, submerged steps, curved handrails, drain and light fittings. Separate normal gameplay `inPool`/`roofFloor` are driven by the same `POOL` dimensions. The old shader failed real WebGL compilation because the tonemapping include was inline; the new shader renders successfully with bounded centimetre-scale animated waves, angle-dependent dielectric Fresnel and translucent water, approximate absorption/caustics and day/night response. It is an analytic sky/sun reflection approximation, not a realtime reflected city or a fluid simulation. The user can enter and swim with native Walker logic. The water plane intentionally does not write depth, while depth testing remains enabled.
+- Four original detail-CLI prop recipes (23,492 + 2,272 + 6,468 + 15,128 triangles, 1.97 MB combined) now decorate this actual scene. Four chaise loungers, two stone tables, four lanterns and two aloe bowls use per-material shared instanced meshes. Each is seated at exact deck height and checked against a matching obstacle reservation; a synchronous fallback remains visible until its asset loads. A late load after exiting disposes instead of respawning the apartment. Existing 24 furnishings still load.
+
+## Evidence and limitations
+
+- Actual baseline and new browser WebGL model inspection use the checked-in surveyed building/part and the real suite constructor and all 24 existing GLTF prop files. Baseline water shader errors reproduced; final day/night camera views have zero console/shader errors and 12 detailed slots with no remaining fallbacks. Same-camera before/after images and detail sheets are provided here. Actual fixed-camera pool pixel readback: 3278 of 7400 selected pixels changed over 0.6 s (mean channel delta 1.279); water visible and transparent. Pool hero in this isolated test renders 248 calls and 1,607,284 triangles including existing furnishing and shadow passes, compared with baseline 217/1,200,714 with the broken water; material instancing reduces the intermediate non-instanced version's 309 calls. This is not a physical-device FPS claim. No streamed city skyline is included in the isolated GPU proof.
+- 25,828 10 cm reachable cells, 16 existing gameplay/terrace targets reachable; native raycasts at three heights through four actual portals show zero opaque/glass obstructions. The three former artwork-window sightlines contain glazing but no opaque art. Gate and closed rail controls pass. Pool geometry aligns with gameplay support to <1 micron fixture tolerance across ten treads/floor samples; real native Walker enters/swims/exits at 30, 60, 120 Hz. Existing home/TV/computer/audio tests passed; GLB export checks and fallback tests pass. Full live city streaming, physical controller/iPhone and runtime scene performance still require real playtest.
+
+## Reproduce
+
+```
+node --test tools/penthouse-geometry-test.mjs tools/penthouse-access-test.mjs tools/penthouse-pool-test.mjs tools/penthouse-roof-assets-test.mjs tools/homes-test.mjs tools/home-tv-test.mjs tools/home-computer-test.mjs tools/penthouse-audio-test.mjs
+node tools/penthouse-visual-test.mjs  # actual WebGL screenshots + motion readback; local Chrome available
+npm run build
+```
+
+This release adds a dedicated GPU readback workflow, and the new focused native tests also run in the standard release checks. Preserve the existing full repo checks. The original edit-ready recipes live in `assets/world/penthouse/native/`.

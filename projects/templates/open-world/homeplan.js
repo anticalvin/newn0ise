@@ -29,14 +29,41 @@ export const DRESS = {
   salt: { things: [['sofa~3', 1.86, 2.28, 180, 1], ['rug~0', -.35, .55, 0, 0], ['plant~4', .78, 2.45, 0, 1], ['plant~2', 2.68, 4.05, 0, 1], ['plant~0', -2.68, 4.05, 0, 1], ['art~0', -2.88, -1.45, 90, 0, 1.68], ['art~5', 1.95, -.55, 0, 0, 1.6]], bulbs: [[-2.8, 2.42, 4.2], [2.8, 2.42, 4.2]],
     boards: [[0xcdb48e, 0xc2a780, 0xd6bf9b], -2.96, 2.96, -2.68, 2.72, 1.18, -.6], wall: 0x7ba3a3, skirt: 0xf4efe2, drapes: [[-.78, .78], 2.66, 1.3, 2.3, 0xe8d9bd] },
 };
-/* the roof garden in front of the penthouse: past the terrace gate, round a raised pool with steps up to it. Heights are from the suite's own floor. */
-export const ROOF = {
-  gate: 1.15, near: 8.35, far: 18.5, half: 9.5, deck: -.35, rim: .54, water: .46, bed: -.3,
-  solid: [[-7.4, 9.3, 2.7, .5], [7.4, 9.3, 2.7, .5], [0, 15.25, 4.3, .15], [-4.15, 13.2, .15, 2.2], [4.15, 13.2, .15, 2.2], [-2.75, 11.15, 1.55, .15], [2.75, 11.15, 1.55, .15], ...[-2.9, -1.3, 1.3, 2.9].map(x => [x, 17, .34, .95]), ...[[-5.2, 17.4], [5.2, 17.4], [-8.4, 16], [8.4, 16]].map(([x, z]) => [x, z, .5, .5])],
+/* Surveyed roof terrace, south-west gate. All measurements are suite-local metres.
+ * The pool plan drives both render geometry and gameplay support/water/obstacle queries.
+ * Preserve the original accessible roof extent and the shared suite transition. */
+export const POOL = {
+  half: 4, near: 11.3, far: 15.1, wall: .30, entry: 1.2,
+  water: .46, bed: -.30, rim: .54,
+  // [near Z, far Z, exact top Y]. External treads and submerged entry treads.
+  steps: [[10.05, 10.4, -.05], [10.4, 10.75, .24], [10.75, 11.3, .54], [11.3, 11.65, .24], [11.65, 12.0, -.04]],
 };
-export const roofFloor = (u, v) => { if (v < 7.7) return 0; if (Math.abs(u) < 1.2) { if (v > 10.05 && v < 10.4) return -.05; if (v >= 10.4 && v < 10.75) return .24; if (v >= 10.75 && v < 11.3) return ROOF.rim; if (v >= 11.3 && v < 11.8) return .1; } return Math.abs(u) < 4 && v >= 11.3 && v < 15.1 ? ROOF.bed : ROOF.deck; };
-/* is (u, v) over the water of the roof pool? */
-export const inPool = (u, v) => Math.abs(u) < 3.95 && v > 11.85 && v < 15.05;
+export const ROOF = {
+  gate: 1.15, near: 8.35, far: 18.5, half: 9.5, deck: -.35, rim: POOL.rim, water: POOL.water, bed: POOL.bed,
+  solid: [
+    // Raised plant beds, basin walls and glazed infinity edge; the central stair is open.
+    [-7.4, 9.3, 2.7, .5], [7.4, 9.3, 2.7, .5],
+    [0, POOL.far + POOL.wall / 2, POOL.half + POOL.wall, POOL.wall / 2],
+    ...[-1, 1].flatMap(s => [
+      [s * (POOL.half + POOL.wall / 2), (POOL.near + POOL.far) / 2, POOL.wall / 2, (POOL.far - POOL.near) / 2 + POOL.wall],
+      [s * ((POOL.entry + POOL.half + POOL.wall) / 2), POOL.near - POOL.wall / 2, (POOL.half + POOL.wall - POOL.entry) / 2, POOL.wall / 2],
+    ]),
+    ...[-2.9, -1.3, 1.3, 2.9].map(x => [x, 17, .41, .95]),
+    ...[-2.1, 2.1].map(x => [x, 16.75, .23, .23]),
+    ...[[-5.2, 17.4], [5.2, 17.4], [-8.4, 16], [8.4, 16]].map(([x, z]) => [x, z, .6, .6]),
+    ...[-1, 1].map(s => [s * 8.1, 11.2, .36, .36]),
+    ...[-1, 1].flatMap(s => [[s * 4.65, 11.2, .14, .14], [s * 4.65, 15.15, .14, .14]]),
+  ],
+};
+export const roofFloor = (u, v) => {
+  if (v < 8) return 0;
+  if (v < ROOF.near) return -.17;
+  if (Math.abs(u) < POOL.entry) for (const [a, b, y] of POOL.steps) if (v >= a && v < b) return y;
+  return Math.abs(u) < POOL.half && v >= POOL.near && v < POOL.far ? POOL.bed : ROOF.deck;
+};
+/* Surface and gameplay water share the same plan. The submerged treads are
+ * deliberately included: Walker derives shallow/dive/swim state from depth. */
+export const inPool = (u, v) => Math.abs(u) < POOL.half && v >= POOL.near && v < POOL.far;
 /* push a point out of boxes it is inside, each time along the shorter way */
 /* does the straight line from one spot to another go through a wall? furniture (a fifth value) does not count. Exact, however thin the wall or long the step */
 export function crosses(list, u, v, a, b) { const du = a - u, dv = b - v; for (const s of list) { if (s[4]) continue; let t0 = 0, t1 = 1, ok = true; for (const [p, d, m, h] of [[u, du, s[0], s[2]], [v, dv, s[1], s[3]]]) { if (Math.abs(d) < 1e-9) { if (Math.abs(p - m) >= h) { ok = false; break; } continue; } const q = (m - h - p) / d, r = (m + h - p) / d; t0 = Math.max(t0, Math.min(q, r)); t1 = Math.min(t1, Math.max(q, r)); if (t0 >= t1) { ok = false; break; } } if (ok) return true; } return false; }
