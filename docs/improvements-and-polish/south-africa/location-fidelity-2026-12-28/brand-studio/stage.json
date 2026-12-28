@@ -1,0 +1,8 @@
+{
+  "target":[0,0.012,0],
+  "lights":[{"at":[0.22,0.28,0.18],"color":[1,0.80,0.58],"power":0.025,"radius":0.07},{"at":[-0.25,0.20,-0.10],"color":[0.55,0.70,1],"power":0.015,"radius":0.10}],
+  "assets":[
+    {"name":"Ground","model":"platform = rbox(0.55,0.012,0.42,0.002) | mat(\"ground\",\"#6b6861\",roughness=0.92)","at":[0,-0.007,0]},
+    {"name":"PouchGeometryTest","model":"pouch.pipe","materials":{"print":{"pack":"peel-good-pack","meters":0.18}},"instances":[{"at":[-0.095,0.016,0],"rotate":[-90,0,8]},{"at":[0.105,0.018,0.012],"rotate":[-90,9,-22]}]}
+  ]
+}
