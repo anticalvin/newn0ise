@@ -1,0 +1,66 @@
+{
+  "fixture": "Two actual authorized world/mission clients with DOM-shaped controls; disposable local Postgres and four shipped migrations.",
+  "baselineBuild": "262807c0d5",
+  "baselineBundleTag": "a5ee6de6",
+  "blobs": {
+    "version.json": "dfab54f206756f87b569a03f61fa3fb9b5a1e9fc",
+    "core.html": "1b06c7e9e831267290033109db9cb209e136be30",
+    "ui/mzanzi-world.js": "e9d1ea085a8a10b53e79ef479ce64e7cb13a0f42",
+    "ui/mzanzi-mission.js": "ec00491551ff8805c092555f7929533d9f1f380d",
+    "ui/mzanzi-presence.js": "f4aaca5677b483ea9e0cb5e309cb0fd4e4808ae4",
+    "ui/mzanzi-online.js": "e6d82e4350ffc2822b99960ff4617cad2857d949",
+    "ui/mzanzi-online-session.js": "5e56844674178c7afe5f629b303c8c0999355548",
+    "ui/mzanzi-state.js": "795e45b132626ecca280af8de6431fcf4a8d01a5",
+    "supabase/migrations/20261226184135_mzanzi_private_sessions.sql": "951b3f16d4ab4727530e7dc3082a5e6bd26e3bf8",
+    "supabase/migrations/20261226184616_mzanzi_lobby_minimize_character_data.sql": "50cb02ea09a5aed80c2f46af8d7df03d4229179c",
+    "supabase/migrations/20261226185208_mzanzi_private_presence_preview.sql": "fee5d6cf64b7f7bed1e95fa05caf1e0da2a7fe85",
+    "supabase/migrations/20261227223115_mzanzi_private_missions.sql": "014c6d0099c84af9ed2c2a3d3ecec01973b22bfb"
+  },
+  "initial": {
+    "bothStarted": true,
+    "crew": 2,
+    "stage": 1,
+    "confirmed": 1
+  },
+  "hiddenHost": {
+    "worldDriving": true,
+    "sampleNull": true,
+    "serverHiddenPresence": true,
+    "endButtonVisible": true,
+    "endButtonEnabled": true,
+    "confirmLabelAppeared": true,
+    "buttonReset": true,
+    "newCancelRequests": 0,
+    "additionalSuccessfulStatePolls": 2,
+    "bothStillActive": true,
+    "confirmed": 1,
+    "guestEndHidden": true
+  },
+  "backendControl": {
+    "guestDeniedHostOnly": true,
+    "hostCancelAcceptedDespiteHiddenPosition": true,
+    "bothObserveEnded": true,
+    "sameRoomMembership": 2
+  },
+  "outdoorControl": {
+    "replayedInSameRoom": true,
+    "newRun": true,
+    "cleanProgress": true,
+    "hudCancelSent": true,
+    "bothObserveEnded": true,
+    "neitherReturnedToLauncher": true,
+    "sentinelStorageUnchanged": true
+  },
+  "queuedMovement": {
+    "acceptedBeforeTransition": true,
+    "queuedBusy": true,
+    "hiddenBeforeDispatch": true,
+    "actions": [
+      "state",
+      "state"
+    ],
+    "stillActive": true,
+    "notice": "Mission changed or you moved away. Try again."
+  },
+  "result": "REPRODUCED: hidden host sees an enabled, apparently confirmed End run action, but no cancellation RPC is sent. The actual server accepts the same authorized host cancellation while hidden."
+}
