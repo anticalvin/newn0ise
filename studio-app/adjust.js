@@ -118,6 +118,42 @@ const StudioAdjust = (() => {
         if (!p.hue && !p.saturation && !p.lightness) return;
         for (let i = 0; i < px.length; i += 4) { const o = shiftHsl(px[i],px[i+1],px[i+2],p.hue,p.saturation/100,p.lightness/100); px[i] = clamp(o[0],0,255); px[i+1] = clamp(o[1],0,255); px[i+2] = clamp(o[2],0,255); }
       }},
+    hueband: {label:'Selective HSL',group:'Colour',params:[
+      col('target','Sample colour','#ff5030'),num('width','Hue radius',1,180,35,1,'°'),
+      num('soft','Feather',0,100,55,1,'%'),num('rotate','Hue shift',-180,180,0,1,'°'),
+      num('sat','Saturation',-100,100,0),num('light','Lightness',-100,100,0)],
+      apply(px,p) {
+        if (!p.rotate && !p.sat && !p.light) return;
+        const [target] = toHsl(...rgbOf(p.target)), fade = p.width*p.soft/100;
+        for (let i=0;i<px.length;i+=4) {
+          const [h,s,l] = toHsl(px[i],px[i+1],px[i+2]);
+          const d = Math.abs((h-target+540)%360-180);
+          if (d>p.width || !s) continue;
+          const t = fade ? Math.min(1,(p.width-d)/fade) : 1;
+          // Softly protect nearly neutral colours, whose hue is unstable.
+          const w = t*t*(3-2*t)*Math.min(1,s*8);
+          const dl = p.light*w/100;
+          const rgb = fromHsl(h+w*p.rotate,Math.min(1,s*(1+w*p.sat/100)),l+dl*(dl>0?1-l:l));
+          for (let k=0;k<3;k++) px[i+k]=rgb[k];
+        }
+      }},
+    tritonegrade: {label:'Three-way tint',group:'Colour',params:[
+      col('low','Shadows','#2052a3'),col('mid','Midtones','#ce705e'),col('high','Highlights','#ffdb86'),
+      num('strength','Strength',0,100,0,1,'%'),num('pivot','Midpoint',10,90,50,1,'%')],
+      apply(px,p) {
+        if (!p.strength) return;
+        const colors = [p.low,p.mid,p.high].map(hex=>{
+          const c=rgbOf(hex), y=luma(...c);
+          return c.map(v=>v-y);
+        });
+        const pivot=p.pivot/100;
+        for (let i=0;i<px.length;i+=4) {
+          const y=luma(px[i],px[i+1],px[i+2])/255;
+          const j=y<pivot?0:1, t=j?(y-pivot)/(1-pivot):y/pivot;
+          const mix=t*t*(3-2*t), weight=p.strength/100*4*y*(1-y);
+          for (let k=0;k<3;k++) px[i+k]=clamp(px[i+k]+weight*lerp(colors[j][k],colors[j+1][k],mix),0,255);
+        }
+      }},
     colorbalance: {label:'Color balance',group:'Colour',params:[
         num('shCR','Shadows: cyan / red',-100,100,0),num('shMG','Shadows: magenta / green',-100,100,0),num('shYB','Shadows: yellow / blue',-100,100,0),
         num('miCR','Midtones: cyan / red',-100,100,0),num('miMG','Midtones: magenta / green',-100,100,0),num('miYB','Midtones: yellow / blue',-100,100,0),

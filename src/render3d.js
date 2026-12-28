@@ -24,6 +24,7 @@ export function renderPost(post, {glow = true, grain = false} = {}) {
 export const LIGHTS = {
   'As in view': {view: true, ev: 0, post: {tone: 3, bloom: 0.3, vignette: 0, grain: 0.3, contrast: 1, saturation: 1}},
   Studio: {h: [0.3, 0.31, 0.35], z: [0.06, 0.07, 0.11], g: [0.03, 0.03, 0.035], k: 0.8, sun: 5.6, sunCol: [1.0, 0.93, 0.84], ev: -1.0, post: {bloom: 0.3, vignette: 0.4, grain: 0.15, contrast: 1.1, saturation: 1.08}},
+  Jewelry: {h: [0.17,0.2,0.27], z: [0.12,0.17,0.25], g: [0.025,0.03,0.06], k: 0.7, sun: 0.2, ev: -0.65, post: {bloom: 0.25, vignette: 0.3, contrast: 1.08, saturation: 1.04}},
   Soft: {h: [0.9, 0.9, 0.92], z: [1.25, 1.25, 1.28], g: [0.4, 0.4, 0.41], k: 1, sun: 0.9, sunCol: [1, 0.98, 0.95], ev: -1.15, post: {bloom: 0.1, vignette: 0.1, grain: 0.1, contrast: 1.06, saturation: 1.05}},
   Sky: {h: [0.78, 0.86, 0.95], z: [0.2, 0.42, 0.85], g: [0.2, 0.2, 0.18], k: 1.1, sun: 4.2, ev: -1.4, post: {bloom: 0.3, vignette: 0.2, grain: 0.1, contrast: 1.05, saturation: 1.1}},
   Day: {time: 'morning', weather: 'fair'},
@@ -34,6 +35,25 @@ export const LIGHTS = {
   Night: {h: [0.04, 0.045, 0.07], z: [0.01, 0.015, 0.04], g: [0.01, 0.01, 0.012], k: 1.0, sun: 0.4, ev: 0.6, sunCol: [0.55, 0.65, 1.0], post: {bloom: 0.6, vignette: 0.4, grain: 0.3, contrast: 1.06, saturation: 1.0}},
   Starlight: {time: 'night', weather: 'clear'},
 };
+// Three finite emitters relative to the camera. Scaling radiance with
+// distance squared keeps the rig consistent from jewellery to architecture.
+export function jewelryRig(THREE, box, eye, existing = []) {
+  const {center,radius:r} = box.getBoundingSphere(new THREE.Sphere());
+  const front = eye.clone().sub(center).normalize();
+  const right = new THREE.Vector3(0,1,0).cross(front);
+  if (right.lengthSq() < 1e-8) right.set(1,0,0);
+  right.normalize();
+  const up = front.clone().cross(right);
+  const lights = Array.from(existing);
+  const lamp = (x,y,z,size,color) => {
+    const p = center.clone().addScaledVector(right,r*x).addScaledVector(up,r*y).addScaledVector(front,r*z);
+    lights.push(...p.toArray(), ...color.map(c=>c*r*r), 0,-1,0,-2,-2,size*r);
+  };
+  lamp(-1.6,1.9,1.4,0.85,[24,20,16]);
+  lamp(1.6,2.1,-1.9,0.72,[12,22,38]);
+  lamp(1.9,0.2,1.5,0.32,[8,5,3]);
+  return new Float32Array(lights);
+}
 const LOOKS = LIGHTS;
 const title = s => s[0].toUpperCase() + s.slice(1);
 
@@ -103,7 +123,7 @@ export function createRender({THREE, scene, camera, controls, S, canvas, toast, 
     if (overlay) return;
     const film = opts.film || null;
     if (!film && !S.objs.some(o => o.holder && o.holder.visible)) { toast('Add something to the scene, then render it.', 3500); return; }
-    const settings = {q: 1, size: 0, look: 'As in view', floor: true, dof: false, glow: !!film, grain: false, cut: false, finish: film ? 'film' : 'light', exposure: 0, sharpen: 0.35, aspect: 'view', frame: true, shot: opts.shot || null}, kind = film ? 'film' : 'scene';
+    const settings = {q: 1, size: 0, look: 'As in view', floor: true, dof: false, aperture: 1.1, focus: 100, denoise: true, glow: !!film, grain: false, cut: false, finish: film ? 'film' : 'light', exposure: 0, sharpen: 0.35, aspect: 'view', frame: true, shot: opts.shot || null}, kind = film ? 'film' : 'scene';
     { const r = recall(kind); for (const k of KEEP) if (typeof r[k] === typeof settings[k]) settings[k] = r[k]; if (!LIGHTS[settings.look]) settings.look = 'As in view'; if (settings.finish !== 'light' && settings.finish !== 'film' && !FINISHES[settings.finish]) settings.finish = film ? 'film' : 'light'; }
     if (settings.shot) { settings.frame = false; settings.aspect = 'shot'; }
     const before = document.activeElement, chip = (attr, val, label, on, more = '') => `<button type="button" class="rv-chip" data-${attr}="${val}" aria-pressed="${!!on}"${more}>${label}</button>`;
@@ -123,10 +143,14 @@ export function createRender({THREE, scene, camera, controls, S, canvas, toast, 
       ${film ? '' : `<div class="rv-opts" data-page="light" hidden>
         <div class="rv-row" data-g="look"><span>Light</span>${Object.keys(LIGHTS).map(k => chip('look', k, k, k === settings.look)).join('')}</div>
         <div class="rv-row"><span>Scene</span>${chip('floor', 1, 'Floor', settings.floor)}${chip('dof', 1, 'Focus blur', false)}${chip('cut', 1, 'No background', false, ' title="Saves a PNG with a transparent background"')}</div>
+      ${settings.shot ? '' : `<div data-lens hidden>
+          <label class="rv-row rv-slide"><span>Aperture %</span><input type="range" min="0.1" max="5" step="0.1" value="1.1" data-s="aperture"><output>1.1</output></label>
+          <label class="rv-row rv-slide"><span>Focus %</span><input type="range" min="30" max="180" value="100" data-s="focus"><output>100</output></label>
+        </div>`}
       </div>`}
       <div class="rv-opts" data-page="finish" hidden>
         <div class="rv-row" data-g="finish"><span>Film</span>${chip('finish', film ? 'film' : 'light', film ? 'Shot' : 'From light', settings.finish === (film ? 'film' : 'light'))}${Object.keys(FINISHES).map(k => chip('finish', k, title(k), k === settings.finish, ` title="${FINISHES[k].about}"`)).join('')}</div>
-        <div class="rv-row"><span>Extras</span>${chip('glow', 1, 'Glow', settings.glow, ' title="Light bleeds around very bright parts"')}${chip('grain', 1, 'Film grain', settings.grain, ' title="Add film grain"')}</div>
+        <div class="rv-row"><span>Extras</span>${chip('denoise', 1, 'Denoise', settings.denoise)}${chip('glow', 1, 'Glow', settings.glow, ' title="Light bleeds around very bright parts"')}${chip('grain', 1, 'Film grain', settings.grain, ' title="Add film grain"')}</div>
         <label class="rv-row rv-slide"><span>Exposure</span><input type="range" min="-3" max="3" step="0.1" value="0" data-s="exposure"><output>0</output></label>
         <label class="rv-row rv-slide"><span>Sharpen</span><input type="range" min="0" max="1" step="0.05" value="${settings.sharpen}" data-s="sharpen"><output>${settings.sharpen}</output></label>
       </div>
@@ -151,7 +175,7 @@ export function createRender({THREE, scene, camera, controls, S, canvas, toast, 
     const develop = parts => {
       if (!made) return;
       if (developing) { again = true; return; } developing = true;
-      made.worker.postMessage({type: 'develop', grade: looks(made.ev), cut: settings.cut && !film, ...(parts || {})}, parts ? parts.parts.map(p => p.data.buffer) : []);
+      made.worker.postMessage({type: 'develop', denoise: settings.denoise, grade: looks(made.ev), cut: settings.cut && !film, ...(parts || {})}, parts ? parts.parts.map(p => p.data.buffer) : []);
     };
     /* works at any moment: while rendering it changes the live picture, while the picture is being cleaned it is applied right after */
     const changed = () => { remember(kind, settings); clearTimeout(timer); timer = setTimeout(() => { if (made) develop(); else for (const w of workers) w.postMessage({type: 'finish', grade: looks(0)}); }, 60); };
@@ -159,7 +183,7 @@ export function createRender({THREE, scene, camera, controls, S, canvas, toast, 
     const flip = (b, name) => { settings[name] = !settings[name]; b.setAttribute('aria-pressed', settings[name]); remember(kind, settings); };
     const stale = () => { if (made?.ready) stat.textContent = 'Press Render again to use this'; };
 
-    overlay.addEventListener('input', e => { const s = e.target.dataset.s; if (!s) return; settings[s] = +e.target.value; e.target.nextElementSibling.textContent = e.target.value; changed(); });
+    overlay.addEventListener('input', e => { const s = e.target.dataset.s; if (!s) return; settings[s] = +e.target.value; e.target.nextElementSibling.textContent = e.target.value; if (s === 'aperture' || s === 'focus') stale(); else changed(); });
     overlay.addEventListener('click', e => {
       const b = e.target.closest('button'); if (!b) return; const d = b.dataset;
       if (d.tab) { overlay.querySelectorAll('[data-tab]').forEach(x => x.setAttribute('aria-pressed', x === b)); overlay.querySelectorAll('[data-page]').forEach(x => { x.hidden = x.dataset.page !== d.tab; }); }
@@ -170,8 +194,9 @@ export function createRender({THREE, scene, camera, controls, S, canvas, toast, 
       else if (d.finish) { pick(b, 'finish', d.finish); changed(); }
       else if (d.frame) { flip(b, 'frame'); stale(); }
       else if (d.floor) { flip(b, 'floor'); stale(); }
-      else if (d.dof) { flip(b, 'dof'); stale(); }
+      else if (d.dof) { flip(b, 'dof'); if ($('[data-lens]')) $('[data-lens]').hidden = !settings.dof; stale(); }
       else if (d.cut) { flip(b, 'cut'); if (settings.cut && settings.floor) { const f = $('[data-floor]'); flip(f, 'floor'); stale(); } changed(); }
+      else if (d.denoise) { flip(b, 'denoise'); changed(); }
       else if (d.glow) { flip(b, 'glow'); changed(); }
       else if (d.grain) { flip(b, 'grain'); changed(); }
       else if (d.a === 'close') close();
@@ -196,8 +221,9 @@ export function createRender({THREE, scene, camera, controls, S, canvas, toast, 
         tgt.copy(bs.center); cpos.copy(bs.center).addScaledVector(dir, fit);
       }
       const shot = settings.shot; if (shot) { const d = new THREE.Vector3(); camera.getWorldDirection(d); tgt.copy(cpos).addScaledVector(d, shot.focus); }
-      const dist = cpos.distanceTo(tgt), blur = shot ? (shot.aperture > 0 ? [shot.aperture, shot.focus] : [0, 0]) : settings.dof ? [dist * 0.011, dist] : [0, 0];
+      const dist = cpos.distanceTo(tgt), blur = shot ? (shot.aperture > 0 ? [shot.aperture, shot.focus] : [0, 0]) : settings.dof ? [dist * settings.aperture / 100, dist * settings.focus / 100] : [0, 0];
       const {key, ...light} = lightsOf(settings.look), {box, triangles, ...parts} = sc;
+      if (settings.look === 'Jewelry') light.lights = jewelryRig(THREE, box, cpos, light.lights);
       return {bundle: {...parts, ...light}, cam: new Float32Array([...cpos.toArray(), ...tgt.toArray(), ...camera.up.toArray(), shot ? shot.fov : camera.fov, ...blur]), key, ev: LIGHTS[settings.look].ev || 0, look: settings.look, triangles};
     }
 
