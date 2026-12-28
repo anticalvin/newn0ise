@@ -1,0 +1,1021 @@
+{
+  "scope": "Native Figure slider event code, Soaked, manual Hair Wetness/Clumping and independent skin Sweat source; imported real Human DEFAULT and HAIRFX plus exact native GPU fxOf merge; actual Human cloth and skin shader-input expressions; native draft write/save and native draftStore reopening on in-memory storage. Instrumented UI and H rendering sinks; no browser, rig, render, or actual user storage.",
+  "blobs": {
+    "src/art.js": "4df02fccdd6173ccd73399c447c7c4a678d81888",
+    "src/chain.js": "0d3b2f3723bcd2be86efa76073e7a4f9626e9ccf",
+    "src/character-draft.js": "985aaee825e9fdd0b6e5b5dba5f39b8814273595",
+    "src/clothshade.js": "cb0d510e9466d7da447f4f798bd0bed7ab178ddf",
+    "src/extras.js": "05f4813627a9ec5bb3af33267f68ed8299ba3cb4",
+    "src/figure.js": "d5160fe9f65436287aaab49dc00d23e0fbe0a10a",
+    "src/hairgen.js": "0948dee8d9f4b0b83d9c37b37bb6475e7a336c58",
+    "src/human.js": "d14fb2904c5933cd62f46abe21b20ddf33581a03",
+    "src/hx/hair-gpu.js": "36909288e98d9ab414e231e008d538560dde6bfd",
+    "src/hx/hairline.js": "5323b0cb0d3a55bf51fe4dd7d9287a744f64d7fc",
+    "src/hx/hands.js": "27bdc4326c3fe87386c6d8af4d64d745f0734ba4",
+    "src/hx/joints.js": "a21b1a125be9d54528434d48180b2091f7fd21f2",
+    "src/hx/poses.js": "fdf2332e4cd2c51b00ca56514175bdb09debdf6e",
+    "src/hx/wardrobe-migrate.js": "cd564765908c1c84f19fae8d4953dda8fbbfac5d",
+    "src/identity.js": "e5f310a77b9c90cf79b03d4e418bf1595ddc075d",
+    "src/jewel.js": "e940e1c25fd2060c3a4e59a2ab53781c18544d20",
+    "src/portrait.js": "86265be0d7c0831cb497a0b81503b1c73a61b554",
+    "src/prints.js": "c445b36a0eb433c987e7810abc930c52406a2d3c",
+    "src/separates.js": "1e01324f5c72ac1eff59766d37636e7eee971cb0",
+    "src/shapers.js": "f1401d4aa1f4e1f1f52a6e16c9fe9ab89f7a2968",
+    "src/skinlayers.js": "7e3af7563c1df31c157192815f06c1496a5d138d",
+    "src/skinshade.js": "0e23f246c3613e57fddc475ec31275531dd085d5"
+  },
+  "rows": [
+    {
+      "base": "male",
+      "scenario": "custom-light",
+      "before": {
+        "wet": 0,
+        "hair": {
+          "clump": 0.08,
+          "wet": 0.12,
+          "curl": 1.8,
+          "frizz": 0.4
+        },
+        "skin": {
+          "sweat": 0.16,
+          "freckles": 0.4
+        },
+        "uniforms": {
+          "skinSweat": 0.16,
+          "clothWet": 0
+        },
+        "effectiveHair": {
+          "wet": 0.12,
+          "clump": 0.08
+        },
+        "saved": {
+          "wet": 0,
+          "hair": {
+            "clump": 0.08,
+            "wet": 0.12,
+            "curl": 1.8,
+            "frizz": 0.4
+          },
+          "sweat": 0.16
+        },
+        "display": {
+          "Soaked": 0,
+          "Wetness": 0.12,
+          "Clumping": 0.08,
+          "Sweat": 0.16
+        }
+      },
+      "full": {
+        "wet": 1,
+        "hair": {
+          "clump": 0.85,
+          "wet": 1,
+          "curl": 1.8,
+          "frizz": 0.4
+        },
+        "skin": {
+          "sweat": 0.9,
+          "freckles": 0.4
+        },
+        "uniforms": {
+          "skinSweat": 0.9,
+          "clothWet": 1
+        },
+        "effectiveHair": {
+          "wet": 1,
+          "clump": 0.85
+        },
+        "saved": {
+          "wet": 1,
+          "hair": {
+            "clump": 0.85,
+            "wet": 1,
+            "curl": 1.8,
+            "frizz": 0.4
+          },
+          "sweat": 0.9
+        },
+        "display": {
+          "Soaked": 1,
+          "Wetness": 0.12,
+          "Clumping": 0.08,
+          "Sweat": 0.16
+        }
+      },
+      "dry": {
+        "wet": 0,
+        "hair": {
+          "clump": 0.3,
+          "wet": 0,
+          "curl": 1.8,
+          "frizz": 0.4
+        },
+        "skin": {
+          "sweat": 0,
+          "freckles": 0.4
+        },
+        "uniforms": {
+          "skinSweat": 0,
+          "clothWet": 0
+        },
+        "effectiveHair": {
+          "wet": 0,
+          "clump": 0.3
+        },
+        "saved": {
+          "wet": 0,
+          "hair": {
+            "clump": 0.3,
+            "wet": 0,
+            "curl": 1.8,
+            "frizz": 0.4
+          },
+          "sweat": 0
+        },
+        "display": {
+          "Soaked": 0,
+          "Wetness": 0.12,
+          "Clumping": 0.08,
+          "Sweat": 0.16
+        }
+      },
+      "counts": {
+        "material": 2,
+        "skin": 2,
+        "apply": 2,
+        "touch": 2,
+        "bump": 2,
+        "save": 2,
+        "write": 2,
+        "published": 2
+      }
+    },
+    {
+      "base": "male",
+      "scenario": "custom-heavy",
+      "before": {
+        "wet": 0,
+        "hair": {
+          "clump": 0.92,
+          "wet": 0.38,
+          "curl": 0.6,
+          "frizz": 0.1
+        },
+        "skin": {
+          "sweat": 0.7,
+          "freckles": 0.6
+        },
+        "uniforms": {
+          "skinSweat": 0.7,
+          "clothWet": 0
+        },
+        "effectiveHair": {
+          "wet": 0.38,
+          "clump": 0.92
+        },
+        "saved": {
+          "wet": 0,
+          "hair": {
+            "clump": 0.92,
+            "wet": 0.38,
+            "curl": 0.6,
+            "frizz": 0.1
+          },
+          "sweat": 0.7
+        },
+        "display": {
+          "Soaked": 0,
+          "Wetness": 0.38,
+          "Clumping": 0.92,
+          "Sweat": 0.7
+        }
+      },
+      "full": {
+        "wet": 1,
+        "hair": {
+          "clump": 0.85,
+          "wet": 1,
+          "curl": 0.6,
+          "frizz": 0.1
+        },
+        "skin": {
+          "sweat": 0.9,
+          "freckles": 0.6
+        },
+        "uniforms": {
+          "skinSweat": 0.9,
+          "clothWet": 1
+        },
+        "effectiveHair": {
+          "wet": 1,
+          "clump": 0.85
+        },
+        "saved": {
+          "wet": 1,
+          "hair": {
+            "clump": 0.85,
+            "wet": 1,
+            "curl": 0.6,
+            "frizz": 0.1
+          },
+          "sweat": 0.9
+        },
+        "display": {
+          "Soaked": 1,
+          "Wetness": 0.38,
+          "Clumping": 0.92,
+          "Sweat": 0.7
+        }
+      },
+      "dry": {
+        "wet": 0,
+        "hair": {
+          "clump": 0.3,
+          "wet": 0,
+          "curl": 0.6,
+          "frizz": 0.1
+        },
+        "skin": {
+          "sweat": 0,
+          "freckles": 0.6
+        },
+        "uniforms": {
+          "skinSweat": 0,
+          "clothWet": 0
+        },
+        "effectiveHair": {
+          "wet": 0,
+          "clump": 0.3
+        },
+        "saved": {
+          "wet": 0,
+          "hair": {
+            "clump": 0.3,
+            "wet": 0,
+            "curl": 0.6,
+            "frizz": 0.1
+          },
+          "sweat": 0
+        },
+        "display": {
+          "Soaked": 0,
+          "Wetness": 0.38,
+          "Clumping": 0.92,
+          "Sweat": 0.7
+        }
+      },
+      "counts": {
+        "material": 2,
+        "skin": 2,
+        "apply": 2,
+        "touch": 2,
+        "bump": 2,
+        "save": 2,
+        "write": 2,
+        "published": 2
+      }
+    },
+    {
+      "base": "male",
+      "scenario": "default-control",
+      "before": {
+        "wet": 0,
+        "hair": {},
+        "skin": {
+          "sweat": 0
+        },
+        "uniforms": {
+          "skinSweat": 0,
+          "clothWet": 0
+        },
+        "effectiveHair": {
+          "wet": 0,
+          "clump": 0.3
+        },
+        "saved": {
+          "wet": 0,
+          "hair": {},
+          "sweat": 0
+        },
+        "display": {
+          "Soaked": 0,
+          "Wetness": 0,
+          "Clumping": 0.3,
+          "Sweat": 0
+        }
+      },
+      "full": {
+        "wet": 1,
+        "hair": {
+          "wet": 1,
+          "clump": 0.85
+        },
+        "skin": {
+          "sweat": 0.9
+        },
+        "uniforms": {
+          "skinSweat": 0.9,
+          "clothWet": 1
+        },
+        "effectiveHair": {
+          "wet": 1,
+          "clump": 0.85
+        },
+        "saved": {
+          "wet": 1,
+          "hair": {
+            "wet": 1,
+            "clump": 0.85
+          },
+          "sweat": 0.9
+        },
+        "display": {
+          "Soaked": 1,
+          "Wetness": 0,
+          "Clumping": 0.3,
+          "Sweat": 0
+        }
+      },
+      "dry": {
+        "wet": 0,
+        "hair": {
+          "wet": 0,
+          "clump": 0.3
+        },
+        "skin": {
+          "sweat": 0
+        },
+        "uniforms": {
+          "skinSweat": 0,
+          "clothWet": 0
+        },
+        "effectiveHair": {
+          "wet": 0,
+          "clump": 0.3
+        },
+        "saved": {
+          "wet": 0,
+          "hair": {
+            "wet": 0,
+            "clump": 0.3
+          },
+          "sweat": 0
+        },
+        "display": {
+          "Soaked": 0,
+          "Wetness": 0,
+          "Clumping": 0.3,
+          "Sweat": 0
+        }
+      },
+      "counts": {
+        "material": 2,
+        "skin": 2,
+        "apply": 2,
+        "touch": 2,
+        "bump": 2,
+        "save": 2,
+        "write": 2,
+        "published": 2
+      }
+    },
+    {
+      "base": "male",
+      "scenario": "same-soak-reapply-destroys-independent-edits",
+      "before": {
+        "wet": 0,
+        "hair": {
+          "clump": 0.6,
+          "wet": 0.2
+        },
+        "skin": {
+          "sweat": 0.3
+        },
+        "uniforms": {
+          "skinSweat": 0.3,
+          "clothWet": 0
+        },
+        "effectiveHair": {
+          "wet": 0.2,
+          "clump": 0.6
+        },
+        "saved": {
+          "wet": 0,
+          "hair": {
+            "clump": 0.6,
+            "wet": 0.2
+          },
+          "sweat": 0.3
+        },
+        "display": {
+          "Soaked": 0,
+          "Wetness": 0.2,
+          "Clumping": 0.6,
+          "Sweat": 0.3
+        }
+      },
+      "soaked": {
+        "wet": 0.8,
+        "hair": {
+          "clump": 0.68,
+          "wet": 0.8
+        },
+        "skin": {
+          "sweat": 0.7200000000000001
+        },
+        "uniforms": {
+          "skinSweat": 0.7200000000000001,
+          "clothWet": 0.8
+        },
+        "effectiveHair": {
+          "wet": 0.8,
+          "clump": 0.68
+        },
+        "saved": {
+          "wet": 0.8,
+          "hair": {
+            "clump": 0.68,
+            "wet": 0.8
+          },
+          "sweat": 0.7200000000000001
+        },
+        "display": {
+          "Soaked": 0.8,
+          "Wetness": 0.2,
+          "Clumping": 0.6,
+          "Sweat": 0.3
+        }
+      },
+      "independent": {
+        "wet": 0.8,
+        "hair": {
+          "clump": 0.15,
+          "wet": 0.05
+        },
+        "skin": {
+          "sweat": 0.1
+        },
+        "uniforms": {
+          "skinSweat": 0.1,
+          "clothWet": 0.8
+        },
+        "effectiveHair": {
+          "wet": 0.05,
+          "clump": 0.15
+        },
+        "saved": {
+          "wet": 0.8,
+          "hair": {
+            "clump": 0.15,
+            "wet": 0.05
+          },
+          "sweat": 0.1
+        },
+        "display": {
+          "Soaked": 0.8,
+          "Wetness": 0.05,
+          "Clumping": 0.15,
+          "Sweat": 0.1
+        }
+      },
+      "reapply": {
+        "wet": 0.8,
+        "hair": {
+          "clump": 0.68,
+          "wet": 0.8
+        },
+        "skin": {
+          "sweat": 0.7200000000000001
+        },
+        "uniforms": {
+          "skinSweat": 0.7200000000000001,
+          "clothWet": 0.8
+        },
+        "effectiveHair": {
+          "wet": 0.8,
+          "clump": 0.68
+        },
+        "saved": {
+          "wet": 0.8,
+          "hair": {
+            "clump": 0.68,
+            "wet": 0.8
+          },
+          "sweat": 0.7200000000000001
+        },
+        "display": {
+          "Soaked": 0.8,
+          "Wetness": 0.05,
+          "Clumping": 0.15,
+          "Sweat": 0.1
+        }
+      },
+      "counts": {
+        "material": 2,
+        "skin": 3,
+        "apply": 3,
+        "touch": 5,
+        "bump": 5,
+        "save": 5,
+        "write": 3,
+        "published": 5
+      }
+    },
+    {
+      "base": "female",
+      "scenario": "custom-light",
+      "before": {
+        "wet": 0,
+        "hair": {
+          "clump": 0.08,
+          "wet": 0.12,
+          "curl": 1.8,
+          "frizz": 0.4
+        },
+        "skin": {
+          "sweat": 0.16,
+          "freckles": 0.4
+        },
+        "uniforms": {
+          "skinSweat": 0.16,
+          "clothWet": 0
+        },
+        "effectiveHair": {
+          "wet": 0.12,
+          "clump": 0.08
+        },
+        "saved": {
+          "wet": 0,
+          "hair": {
+            "clump": 0.08,
+            "wet": 0.12,
+            "curl": 1.8,
+            "frizz": 0.4
+          },
+          "sweat": 0.16
+        },
+        "display": {
+          "Soaked": 0,
+          "Wetness": 0.12,
+          "Clumping": 0.08,
+          "Sweat": 0.16
+        }
+      },
+      "full": {
+        "wet": 1,
+        "hair": {
+          "clump": 0.85,
+          "wet": 1,
+          "curl": 1.8,
+          "frizz": 0.4
+        },
+        "skin": {
+          "sweat": 0.9,
+          "freckles": 0.4
+        },
+        "uniforms": {
+          "skinSweat": 0.9,
+          "clothWet": 1
+        },
+        "effectiveHair": {
+          "wet": 1,
+          "clump": 0.85
+        },
+        "saved": {
+          "wet": 1,
+          "hair": {
+            "clump": 0.85,
+            "wet": 1,
+            "curl": 1.8,
+            "frizz": 0.4
+          },
+          "sweat": 0.9
+        },
+        "display": {
+          "Soaked": 1,
+          "Wetness": 0.12,
+          "Clumping": 0.08,
+          "Sweat": 0.16
+        }
+      },
+      "dry": {
+        "wet": 0,
+        "hair": {
+          "clump": 0.3,
+          "wet": 0,
+          "curl": 1.8,
+          "frizz": 0.4
+        },
+        "skin": {
+          "sweat": 0,
+          "freckles": 0.4
+        },
+        "uniforms": {
+          "skinSweat": 0,
+          "clothWet": 0
+        },
+        "effectiveHair": {
+          "wet": 0,
+          "clump": 0.3
+        },
+        "saved": {
+          "wet": 0,
+          "hair": {
+            "clump": 0.3,
+            "wet": 0,
+            "curl": 1.8,
+            "frizz": 0.4
+          },
+          "sweat": 0
+        },
+        "display": {
+          "Soaked": 0,
+          "Wetness": 0.12,
+          "Clumping": 0.08,
+          "Sweat": 0.16
+        }
+      },
+      "counts": {
+        "material": 2,
+        "skin": 2,
+        "apply": 2,
+        "touch": 2,
+        "bump": 2,
+        "save": 2,
+        "write": 2,
+        "published": 2
+      }
+    },
+    {
+      "base": "female",
+      "scenario": "custom-heavy",
+      "before": {
+        "wet": 0,
+        "hair": {
+          "clump": 0.92,
+          "wet": 0.38,
+          "curl": 0.6,
+          "frizz": 0.1
+        },
+        "skin": {
+          "sweat": 0.7,
+          "freckles": 0.6
+        },
+        "uniforms": {
+          "skinSweat": 0.7,
+          "clothWet": 0
+        },
+        "effectiveHair": {
+          "wet": 0.38,
+          "clump": 0.92
+        },
+        "saved": {
+          "wet": 0,
+          "hair": {
+            "clump": 0.92,
+            "wet": 0.38,
+            "curl": 0.6,
+            "frizz": 0.1
+          },
+          "sweat": 0.7
+        },
+        "display": {
+          "Soaked": 0,
+          "Wetness": 0.38,
+          "Clumping": 0.92,
+          "Sweat": 0.7
+        }
+      },
+      "full": {
+        "wet": 1,
+        "hair": {
+          "clump": 0.85,
+          "wet": 1,
+          "curl": 0.6,
+          "frizz": 0.1
+        },
+        "skin": {
+          "sweat": 0.9,
+          "freckles": 0.6
+        },
+        "uniforms": {
+          "skinSweat": 0.9,
+          "clothWet": 1
+        },
+        "effectiveHair": {
+          "wet": 1,
+          "clump": 0.85
+        },
+        "saved": {
+          "wet": 1,
+          "hair": {
+            "clump": 0.85,
+            "wet": 1,
+            "curl": 0.6,
+            "frizz": 0.1
+          },
+          "sweat": 0.9
+        },
+        "display": {
+          "Soaked": 1,
+          "Wetness": 0.38,
+          "Clumping": 0.92,
+          "Sweat": 0.7
+        }
+      },
+      "dry": {
+        "wet": 0,
+        "hair": {
+          "clump": 0.3,
+          "wet": 0,
+          "curl": 0.6,
+          "frizz": 0.1
+        },
+        "skin": {
+          "sweat": 0,
+          "freckles": 0.6
+        },
+        "uniforms": {
+          "skinSweat": 0,
+          "clothWet": 0
+        },
+        "effectiveHair": {
+          "wet": 0,
+          "clump": 0.3
+        },
+        "saved": {
+          "wet": 0,
+          "hair": {
+            "clump": 0.3,
+            "wet": 0,
+            "curl": 0.6,
+            "frizz": 0.1
+          },
+          "sweat": 0
+        },
+        "display": {
+          "Soaked": 0,
+          "Wetness": 0.38,
+          "Clumping": 0.92,
+          "Sweat": 0.7
+        }
+      },
+      "counts": {
+        "material": 2,
+        "skin": 2,
+        "apply": 2,
+        "touch": 2,
+        "bump": 2,
+        "save": 2,
+        "write": 2,
+        "published": 2
+      }
+    },
+    {
+      "base": "female",
+      "scenario": "default-control",
+      "before": {
+        "wet": 0,
+        "hair": {},
+        "skin": {
+          "sweat": 0
+        },
+        "uniforms": {
+          "skinSweat": 0,
+          "clothWet": 0
+        },
+        "effectiveHair": {
+          "wet": 0,
+          "clump": 0.3
+        },
+        "saved": {
+          "wet": 0,
+          "hair": {},
+          "sweat": 0
+        },
+        "display": {
+          "Soaked": 0,
+          "Wetness": 0,
+          "Clumping": 0.3,
+          "Sweat": 0
+        }
+      },
+      "full": {
+        "wet": 1,
+        "hair": {
+          "wet": 1,
+          "clump": 0.85
+        },
+        "skin": {
+          "sweat": 0.9
+        },
+        "uniforms": {
+          "skinSweat": 0.9,
+          "clothWet": 1
+        },
+        "effectiveHair": {
+          "wet": 1,
+          "clump": 0.85
+        },
+        "saved": {
+          "wet": 1,
+          "hair": {
+            "wet": 1,
+            "clump": 0.85
+          },
+          "sweat": 0.9
+        },
+        "display": {
+          "Soaked": 1,
+          "Wetness": 0,
+          "Clumping": 0.3,
+          "Sweat": 0
+        }
+      },
+      "dry": {
+        "wet": 0,
+        "hair": {
+          "wet": 0,
+          "clump": 0.3
+        },
+        "skin": {
+          "sweat": 0
+        },
+        "uniforms": {
+          "skinSweat": 0,
+          "clothWet": 0
+        },
+        "effectiveHair": {
+          "wet": 0,
+          "clump": 0.3
+        },
+        "saved": {
+          "wet": 0,
+          "hair": {
+            "wet": 0,
+            "clump": 0.3
+          },
+          "sweat": 0
+        },
+        "display": {
+          "Soaked": 0,
+          "Wetness": 0,
+          "Clumping": 0.3,
+          "Sweat": 0
+        }
+      },
+      "counts": {
+        "material": 2,
+        "skin": 2,
+        "apply": 2,
+        "touch": 2,
+        "bump": 2,
+        "save": 2,
+        "write": 2,
+        "published": 2
+      }
+    },
+    {
+      "base": "female",
+      "scenario": "same-soak-reapply-destroys-independent-edits",
+      "before": {
+        "wet": 0,
+        "hair": {
+          "clump": 0.6,
+          "wet": 0.2
+        },
+        "skin": {
+          "sweat": 0.3
+        },
+        "uniforms": {
+          "skinSweat": 0.3,
+          "clothWet": 0
+        },
+        "effectiveHair": {
+          "wet": 0.2,
+          "clump": 0.6
+        },
+        "saved": {
+          "wet": 0,
+          "hair": {
+            "clump": 0.6,
+            "wet": 0.2
+          },
+          "sweat": 0.3
+        },
+        "display": {
+          "Soaked": 0,
+          "Wetness": 0.2,
+          "Clumping": 0.6,
+          "Sweat": 0.3
+        }
+      },
+      "soaked": {
+        "wet": 0.8,
+        "hair": {
+          "clump": 0.68,
+          "wet": 0.8
+        },
+        "skin": {
+          "sweat": 0.7200000000000001
+        },
+        "uniforms": {
+          "skinSweat": 0.7200000000000001,
+          "clothWet": 0.8
+        },
+        "effectiveHair": {
+          "wet": 0.8,
+          "clump": 0.68
+        },
+        "saved": {
+          "wet": 0.8,
+          "hair": {
+            "clump": 0.68,
+            "wet": 0.8
+          },
+          "sweat": 0.7200000000000001
+        },
+        "display": {
+          "Soaked": 0.8,
+          "Wetness": 0.2,
+          "Clumping": 0.6,
+          "Sweat": 0.3
+        }
+      },
+      "independent": {
+        "wet": 0.8,
+        "hair": {
+          "clump": 0.15,
+          "wet": 0.05
+        },
+        "skin": {
+          "sweat": 0.1
+        },
+        "uniforms": {
+          "skinSweat": 0.1,
+          "clothWet": 0.8
+        },
+        "effectiveHair": {
+          "wet": 0.05,
+          "clump": 0.15
+        },
+        "saved": {
+          "wet": 0.8,
+          "hair": {
+            "clump": 0.15,
+            "wet": 0.05
+          },
+          "sweat": 0.1
+        },
+        "display": {
+          "Soaked": 0.8,
+          "Wetness": 0.05,
+          "Clumping": 0.15,
+          "Sweat": 0.1
+        }
+      },
+      "reapply": {
+        "wet": 0.8,
+        "hair": {
+          "clump": 0.68,
+          "wet": 0.8
+        },
+        "skin": {
+          "sweat": 0.7200000000000001
+        },
+        "uniforms": {
+          "skinSweat": 0.7200000000000001,
+          "clothWet": 0.8
+        },
+        "effectiveHair": {
+          "wet": 0.8,
+          "clump": 0.68
+        },
+        "saved": {
+          "wet": 0.8,
+          "hair": {
+            "clump": 0.68,
+            "wet": 0.8
+          },
+          "sweat": 0.7200000000000001
+        },
+        "display": {
+          "Soaked": 0.8,
+          "Wetness": 0.05,
+          "Clumping": 0.15,
+          "Sweat": 0.1
+        }
+      },
+      "counts": {
+        "material": 2,
+        "skin": 3,
+        "apply": 3,
+        "touch": 5,
+        "bump": 5,
+        "save": 5,
+        "write": 3,
+        "published": 5
+      }
+    }
+  ]
+}
