@@ -70932,9 +70932,30 @@
         }
       ],
       "runtimeIntegrated": false
+    },
+    {
+      "id": "hero-chomi-cold",
+      "file": "packs/hero-chomi-cold.zip",
+      "source": "chomi-cold-full.zip",
+      "description": "CHOMI COLD original South African corner-shop drinks cabinet with real glass, four stocked shelves and individually editable curved-art goods (static visual hero)",
+      "validation": "314 closed parts, 537040 triangle references, 32 supported products, 108 true base holes, 49141 pair checks and 328 reviewed contacts, exact native phase9 re-export",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 6676200,
+      "sha256": "358868d11917e56ce65eafe16ffe66bb7e3bbf3962bf95f2f62bae39ed976dc9",
+      "files": 12,
+      "glbCount": 1,
+      "glbs": [
+        {
+          "member": "chomi-cold.glb",
+          "sha256": "4310e1366f998f2b0f2a2be3a70e8981d5f301e997aad90bb61f9f4c646bbaf0",
+          "bytes": 6474208,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
     }
   ],
-  "glbTotal": 10568,
+  "glbTotal": 10569,
   "archivedSuperseded": 2,
   "brandFamilies": 97,
   "sourceRoot": "asset-library/south-africa",

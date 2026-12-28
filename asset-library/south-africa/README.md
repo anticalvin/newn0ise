@@ -519,8 +519,9 @@ Reusable native models, GLBs, source files, previews and curated brand artwork f
 | [hero-groundline-hall-12](packs/hero-groundline-hall-12.zip) | GROUNDLINE HALL 12 original community-hall PA speaker and compact amplifier, detailed perforated metal face and used carpet finish (static hero art) | 1 |
 | [hero-dorp-run-body-exterior](packs/hero-dorp-run-body-exterior.zip) | DORP RUN original delivery bakkie, common-origin full-detail exterior/body (part 1 of 2, static art) | 1 |
 | [hero-dorp-run-cab-cargo](packs/hero-dorp-run-cab-cargo.zip) | DORP RUN original delivery bakkie, common-origin full-detail cabin and cargo (part 2 of 2, static art) | 1 |
+| [hero-chomi-cold](packs/hero-chomi-cold.zip) | CHOMI COLD original South African corner-shop drinks cabinet with real glass, four stocked shelves and individually editable curved-art goods (static visual hero) | 1 |
 
-[Catalog](catalog.json) lists each exact SHA-256, byte count, original source pack, geometry output hashes, and validation status. Older vehicle studies in 02 are archived, not current choices. The preferred refined models are in 03. The 16 architecture Wave 02 outputs already live inside 01; do not duplicate that pack. The total of 10568 distinct GLB outputs includes two archived studies and assemblies; it is not a count of unique gameplay objects.
+[Catalog](catalog.json) lists each exact SHA-256, byte count, original source pack, geometry output hashes, and validation status. Older vehicle studies in 02 are archived, not current choices. The preferred refined models are in 03. The 16 architecture Wave 02 outputs already live inside 01; do not duplicate that pack. The total of 10569 distinct GLB outputs includes two archived studies and assemblies; it is not a count of unique gameplay objects.
 
 ## Agent workflow
 
