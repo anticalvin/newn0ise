@@ -1,6 +1,7 @@
 // Going inside. insides.js works out the rooms of the building you stand at from its real footprint; this draws them, cuts the street wall open round them, and runs what happens there:
 // knocking, forcing a lock, windows, stairs and lifts, the people who live or work there, alarms, drawers, pictures and safes. One building is drawn at a time, only while you are in it.
 // Everything here is arcade fiction: invented people, rings and dials that say nothing about real locks, and no building is singled out by where it stands.
+import { displayBuildingName } from './business-display.js';
 import { phones } from './hunch.js';
 import { SIGHT } from './daily-rules.js';
 import { apply } from './arrange.js';
@@ -108,7 +109,7 @@ export class Indoors {
   /* does this building hold a safe you could reach on the way in? */
   safes(I) { return I.hasSafe ??= Array.from({ length: Math.min(2, I.floors) }, (_, l) => floorPlan(I.kind, I.F, I.seed, l, I.h, this.see(I, l && I.kind !== 'house' ? l * FLOOR : 0))).some(P => P.spots.some(s => s.k === 'safe' || s.k === 'hidden' && contents('hidden', 1, 1))); }
   who(I, seed = I.seed) { if (I.honest || this.deeds.owns(I) || this.deeds.selling(I)) return { home: false, asleep: false, brave: false, alarm: false, open: true }; if (I.ward) return { home: false, asleep: false, brave: false, alarm: false, open: true }; const D = I.den; if (D) { const held = D.kind === 'crew' && this.w.life.dens.live(D); return { home: held, asleep: false, brave: held, alarm: false, open: !held }; } return dweller(seed, seed === I.seed ? I.kind : 'house', this.w.a.env.p.time, this.day); }
-  name(I) { return I.honest && I.b.n ? I.b.n : I.ward ? I.ward : I.den ? this.w.life.dens.name(I.den) : I.bank ? I.bank : I.room ? 'Room ' + I.room : I.hotel ? I.hotel : I.kind === 'house' ? 'Number ' + I.number : I.kind === 'flats' ? pick(['Seaview', 'Protea', 'Jacaranda', 'Karee', 'Monte Rosa', 'Blouvlei', 'Highfield', 'Marula', 'Sunnyside', 'Kingfisher'], h1(I.seed, 1, 633)) + ' ' + pick(['Court', 'Mansions', 'Heights', 'Place', 'Flats'], h1(I.seed, 2, 633)) : I.kind === 'office' ? pick(['Keystone', 'Umoja', 'Harbour', 'Meridian', 'Baobab', 'Tidewater', 'Kopano', 'Granite'], h1(I.seed, 3, 633)) + ' ' + pick(['House', 'Centre', 'Chambers', 'Exchange'], h1(I.seed, 4, 633)) : I.kind === 'shed' ? 'Unit ' + I.number : 'The shop'; }
+  name(I) { return I.honest && I.b.n ? displayBuildingName(I.b) : I.ward ? I.ward : I.den ? this.w.life.dens.name(I.den) : I.bank ? I.bank : I.room ? 'Room ' + I.room : I.hotel ? I.hotel : I.kind === 'house' ? 'Number ' + I.number : I.kind === 'flats' ? pick(['Seaview', 'Protea', 'Jacaranda', 'Karee', 'Monte Rosa', 'Blouvlei', 'Highfield', 'Marula', 'Sunnyside', 'Kingfisher'], h1(I.seed, 1, 633)) + ' ' + pick(['Court', 'Mansions', 'Heights', 'Place', 'Flats'], h1(I.seed, 2, 633)) : I.kind === 'office' ? pick(['Keystone', 'Umoja', 'Harbour', 'Meridian', 'Baobab', 'Tidewater', 'Kopano', 'Granite'], h1(I.seed, 3, 633)) + ' ' + pick(['House', 'Centre', 'Chambers', 'Exchange'], h1(I.seed, 4, 633)) : I.kind === 'shed' ? 'Unit ' + I.number : 'The shop'; }
 
   // ---------- at the wall ----------
   /* the building within reach and how you stand to it; looked for a few times a second. A door you stand at beats a wall that happens to be closer, and of two doors the nearer one answers */
