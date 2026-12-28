@@ -1,0 +1,7448 @@
+{
+  "scope": "Native Figure outfitCode/applyCode/applyOutfit plus actual DEFAULT, nearestReal and real catalog. H.outfit / save instrumented, no actual mesh, user storage or browser. Synthetic logo marker strings only, deliberately not images. Explicit no-logo control is behavior diagnostic, not proposed complete migration.",
+  "blobs": {
+    "src/figure.js": "adcd340663f5f8f79f477ddfbc22a76b83f85140",
+    "src/human.js": "9a25293986752392133f3fc04bd517c398fd5d85",
+    "src/hx/wardrobe-migrate.js": "cd564765908c1c84f19fae8d4953dda8fbbfac5d",
+    "src/wardrobe-kit.js": "7756c45602dd405fbd0ba757417f438ce9a8095d",
+    "src/separates.js": "1e01324f5c72ac1eff59766d37636e7eee971cb0",
+    "src/prints.js": "97936eae060094a28e482b8131623f67e804c4b0",
+    "assets/human/library.json": "2ff2546c79d7896ca303b30a98710a2b4aec401a"
+  },
+  "rows": [
+    {
+      "base": "male",
+      "mode": "native",
+      "scenario": "shared-code-clean",
+      "bytes": 678,
+      "payloadKeys": [
+        "suit",
+        "top",
+        "bottom",
+        "outer",
+        "gloves",
+        "shoes",
+        "head",
+        "glasses",
+        "mat"
+      ],
+      "before": {
+        "look": {
+          "top": {
+            "style": "cut_tee_crew",
+            "color": "#5081b2"
+          },
+          "bottom": {
+            "style": "mindfront_male_trousers_1",
+            "color": "#c8b59c"
+          },
+          "suit": {
+            "style": "none",
+            "color": "#ffffff"
+          },
+          "outer": {
+            "style": "none",
+            "color": "#334155"
+          },
+          "shoes": {
+            "style": "none",
+            "color": "#f2efe8"
+          },
+          "mat": {},
+          "decal": null,
+          "seed": 555,
+          "hair": {
+            "style": "short01",
+            "color": "#302010"
+          }
+        },
+        "saved": {
+          "top": {
+            "style": "cut_tee_crew",
+            "color": "#5081b2"
+          },
+          "bottom": {
+            "style": "mindfront_male_trousers_1",
+            "color": "#c8b59c"
+          },
+          "mat": {},
+          "decal": null,
+          "seed": 555
+        },
+        "refits": 0,
+        "touches": 0,
+        "rendered": null
+      },
+      "after": {
+        "look": {
+          "top": {
+            "style": "cut_tee_crew",
+            "color": "#5081b2"
+          },
+          "bottom": {
+            "style": "mindfront_male_trousers_1",
+            "color": "#c8b59c"
+          },
+          "suit": {
+            "style": "none",
+            "color": "#ffffff"
+          },
+          "outer": {
+            "style": "none",
+            "color": "#334155"
+          },
+          "shoes": {
+            "style": "none",
+            "color": "#f2efe8"
+          },
+          "mat": {
+            "top": {
+              "fabric": "silk",
+              "rough": 0.2,
+              "print": "shweshwe",
+              "printSize": 1.4
+            },
+            "bottom": {
+              "fabric": "denim",
+              "rough": 0.83,
+              "uv": 0.9
+            }
+          },
+          "decal": null,
+          "seed": 555,
+          "hair": {
+            "style": "short01",
+            "color": "#302010"
+          }
+        },
+        "saved": {
+          "top": {
+            "style": "cut_tee_crew",
+            "color": "#5081b2"
+          },
+          "bottom": {
+            "style": "mindfront_male_trousers_1",
+            "color": "#c8b59c"
+          },
+          "mat": {
+            "top": {
+              "fabric": "silk",
+              "rough": 0.2,
+              "print": "shweshwe",
+              "printSize": 1.4
+            },
+            "bottom": {
+              "fabric": "denim",
+              "rough": 0.83,
+              "uv": 0.9
+            }
+          },
+          "decal": null,
+          "seed": 555
+        },
+        "refits": 1,
+        "touches": 1,
+        "rendered": {
+          "top": {
+            "style": "cut_tee_crew",
+            "color": "#5081b2"
+          },
+          "bottom": {
+            "style": "mindfront_male_trousers_1",
+            "color": "#c8b59c"
+          },
+          "suit": {
+            "style": "none",
+            "color": "#ffffff"
+          },
+          "visibleMaterial": {
+            "top": {
+              "fabric": "silk",
+              "rough": 0.2,
+              "print": "shweshwe",
+              "printSize": 1.4
+            },
+            "bottom": {
+              "fabric": "denim",
+              "rough": 0.83,
+              "uv": 0.9
+            }
+          },
+          "logo": null
+        }
+      }
+    },
+    {
+      "base": "male",
+      "mode": "native",
+      "scenario": "shared-code-different-logo",
+      "bytes": 678,
+      "payloadKeys": [
+        "suit",
+        "top",
+        "bottom",
+        "outer",
+        "gloves",
+        "shoes",
+        "head",
+        "glasses",
+        "mat"
+      ],
+      "before": {
+        "look": {
+          "top": {
+            "style": "cut_tee_crew",
+            "color": "#5081b2"
+          },
+          "bottom": {
+            "style": "mindfront_male_trousers_1",
+            "color": "#c8b59c"
+          },
+          "suit": {
+            "style": "none",
+            "color": "#ffffff"
+          },
+          "outer": {
+            "style": "none",
+            "color": "#334155"
+          },
+          "shoes": {
+            "style": "none",
+            "color": "#f2efe8"
+          },
+          "mat": {
+            "top": {
+              "fabric": "leather",
+              "rough": 0.92,
+              "print": "check",
+              "printSize": 2.1
+            },
+            "bottom": {
+              "fabric": "wool",
+              "rough": 0.66
+            }
+          },
+          "decal": {
+            "slot": "top",
+            "img": "data:image/png;base64,synthetic-B",
+            "x": 0.4,
+            "y": 0.37,
+            "scale": 0.5,
+            "rot": 19,
+            "opacity": 0.5
+          },
+          "seed": 555,
+          "hair": {
+            "style": "short01",
+            "color": "#302010"
+          }
+        },
+        "saved": {
+          "top": {
+            "style": "cut_tee_crew",
+            "color": "#5081b2"
+          },
+          "bottom": {
+            "style": "mindfront_male_trousers_1",
+            "color": "#c8b59c"
+          },
+          "mat": {
+            "top": {
+              "fabric": "leather",
+              "rough": 0.92,
+              "print": "check",
+              "printSize": 2.1
+            },
+            "bottom": {
+              "fabric": "wool",
+              "rough": 0.66
+            }
+          },
+          "decal": {
+            "slot": "top",
+            "img": "data:image/png;base64,synthetic-B",
+            "x": 0.4,
+            "y": 0.37,
+            "scale": 0.5,
+            "rot": 19,
+            "opacity": 0.5
+          },
+          "seed": 555
+        },
+        "refits": 0,
+        "touches": 0,
+        "rendered": null
+      },
+      "after": {
+        "look": {
+          "top": {
+            "style": "cut_tee_crew",
+            "color": "#5081b2"
+          },
+          "bottom": {
+            "style": "mindfront_male_trousers_1",
+            "color": "#c8b59c"
+          },
+          "suit": {
+            "style": "none",
+            "color": "#ffffff"
+          },
+          "outer": {
+            "style": "none",
+            "color": "#334155"
+          },
+          "shoes": {
+            "style": "none",
+            "color": "#f2efe8"
+          },
+          "mat": {
+            "top": {
+              "fabric": "silk",
+              "rough": 0.2,
+              "print": "shweshwe",
+              "printSize": 1.4
+            },
+            "bottom": {
+              "fabric": "denim",
+              "rough": 0.83,
+              "uv": 0.9
+            }
+          },
+          "decal": {
+            "slot": "top",
+            "img": "data:image/png;base64,synthetic-B",
+            "x": 0.4,
+            "y": 0.37,
+            "scale": 0.5,
+            "rot": 19,
+            "opacity": 0.5
+          },
+          "seed": 555,
+          "hair": {
+            "style": "short01",
+            "color": "#302010"
+          }
+        },
+        "saved": {
+          "top": {
+            "style": "cut_tee_crew",
+            "color": "#5081b2"
+          },
+          "bottom": {
+            "style": "mindfront_male_trousers_1",
+            "color": "#c8b59c"
+          },
+          "mat": {
+            "top": {
+              "fabric": "silk",
+              "rough": 0.2,
+              "print": "shweshwe",
+              "printSize": 1.4
+            },
+            "bottom": {
+              "fabric": "denim",
+              "rough": 0.83,
+              "uv": 0.9
+            }
+          },
+          "decal": {
+            "slot": "top",
+            "img": "data:image/png;base64,synthetic-B",
+            "x": 0.4,
+            "y": 0.37,
+            "scale": 0.5,
+            "rot": 19,
+            "opacity": 0.5
+          },
+          "seed": 555
+        },
+        "refits": 1,
+        "touches": 1,
+        "rendered": {
+          "top": {
+            "style": "cut_tee_crew",
+            "color": "#5081b2"
+          },
+          "bottom": {
+            "style": "mindfront_male_trousers_1",
+            "color": "#c8b59c"
+          },
+          "suit": {
+            "style": "none",
+            "color": "#ffffff"
+          },
+          "visibleMaterial": {
+            "top": {
+              "fabric": "silk",
+              "rough": 0.2,
+              "print": "shweshwe",
+              "printSize": 1.4
+            },
+            "bottom": {
+              "fabric": "denim",
+              "rough": 0.83,
+              "uv": 0.9
+            }
+          },
+          "logo": {
+            "slot": "top",
+            "img": "data:image/png;base64,synthetic-B",
+            "x": 0.4,
+            "y": 0.37,
+            "scale": 0.5,
+            "rot": 19,
+            "opacity": 0.5
+          }
+        }
+      }
+    },
+    {
+      "base": "male",
+      "mode": "native",
+      "scenario": "preset-Street",
+      "before": {
+        "look": {
+          "top": {
+            "style": "cut_tee_crew",
+            "color": "#5081b2"
+          },
+          "bottom": {
+            "style": "mindfront_male_trousers_1",
+            "color": "#c8b59c"
+          },
+          "suit": {
+            "style": "none",
+            "color": "#ffffff"
+          },
+          "outer": {
+            "style": "none",
+            "color": "#334155"
+          },
+          "shoes": {
+            "style": "none",
+            "color": "#f2efe8"
+          },
+          "mat": {
+            "top": {
+              "fabric": "leather",
+              "rough": 0.92,
+              "print": "check",
+              "printSize": 2.1
+            },
+            "bottom": {
+              "fabric": "wool",
+              "rough": 0.66
+            }
+          },
+          "decal": {
+            "slot": "top",
+            "img": "data:image/png;base64,synthetic-B",
+            "x": 0.4,
+            "y": 0.37,
+            "scale": 0.5,
+            "rot": 19,
+            "opacity": 0.5
+          },
+          "seed": 555,
+          "hair": {
+            "style": "short01",
+            "color": "#302010"
+          }
+        },
+        "saved": {
+          "top": {
+            "style": "cut_tee_crew",
+            "color": "#5081b2"
+          },
+          "bottom": {
+            "style": "mindfront_male_trousers_1",
+            "color": "#c8b59c"
+          },
+          "mat": {
+            "top": {
+              "fabric": "leather",
+              "rough": 0.92,
+              "print": "check",
+              "printSize": 2.1
+            },
+            "bottom": {
+              "fabric": "wool",
+              "rough": 0.66
+            }
+          },
+          "decal": {
+            "slot": "top",
+            "img": "data:image/png;base64,synthetic-B",
+            "x": 0.4,
+            "y": 0.37,
+            "scale": 0.5,
+            "rot": 19,
+            "opacity": 0.5
+          },
+          "seed": 555
+        },
+        "refits": 0,
+        "touches": 0,
+        "rendered": null
+      },
+      "after": {
+        "look": {
+          "top": {
+            "style": "cut_tee_crew",
+            "color": "#f2efe8"
+          },
+          "bottom": {
+            "style": "mindfront_male_trousers_1",
+            "color": "#111111"
+          },
+          "suit": {
+            "style": "none",
+            "color": "#ffffff"
+          },
+          "outer": {
+            "style": "elvs_hooded_sweat_jacket1",
+            "color": "#0f766e"
+          },
+          "shoes": {
+            "style": "shoes05",
+            "color": "#f2efe8"
+          },
+          "mat": {
+            "top": {
+              "fabric": "leather",
+              "rough": 0.92,
+              "print": "check",
+              "printSize": 2.1
+            },
+            "bottom": {
+              "fabric": "wool",
+              "rough": 0.66
+            }
+          },
+          "decal": {
+            "slot": "top",
+            "img": "data:image/png;base64,synthetic-B",
+            "x": 0.4,
+            "y": 0.37,
+            "scale": 0.5,
+            "rot": 19,
+            "opacity": 0.5
+          },
+          "seed": 555,
+          "hair": {
+            "style": "short01",
+            "color": "#302010"
+          }
+        },
+        "saved": {
+          "top": {
+            "style": "cut_tee_crew",
+            "color": "#f2efe8"
+          },
+          "bottom": {
+            "style": "mindfront_male_trousers_1",
+            "color": "#111111"
+          },
+          "mat": {
+            "top": {
+              "fabric": "leather",
+              "rough": 0.92,
+              "print": "check",
+              "printSize": 2.1
+            },
+            "bottom": {
+              "fabric": "wool",
+              "rough": 0.66
+            }
+          },
+          "decal": {
+            "slot": "top",
+            "img": "data:image/png;base64,synthetic-B",
+            "x": 0.4,
+            "y": 0.37,
+            "scale": 0.5,
+            "rot": 19,
+            "opacity": 0.5
+          },
+          "seed": 555
+        },
+        "refits": 1,
+        "touches": 1,
+        "rendered": {
+          "top": {
+            "style": "cut_tee_crew",
+            "color": "#f2efe8"
+          },
+          "bottom": {
+            "style": "mindfront_male_trousers_1",
+            "color": "#111111"
+          },
+          "suit": {
+            "style": "none",
+            "color": "#ffffff"
+          },
+          "visibleMaterial": {
+            "top": {
+              "fabric": "leather",
+              "rough": 0.92,
+              "print": "check",
+              "printSize": 2.1
+            },
+            "bottom": {
+              "fabric": "wool",
+              "rough": 0.66
+            }
+          },
+          "logo": {
+            "slot": "top",
+            "img": "data:image/png;base64,synthetic-B",
+            "x": 0.4,
+            "y": 0.37,
+            "scale": 0.5,
+            "rot": 19,
+            "opacity": 0.5
+          }
+        }
+      }
+    },
+    {
+      "base": "male",
+      "mode": "native",
+      "scenario": "preset-Smart",
+      "before": {
+        "look": {
+          "top": {
+            "style": "cut_tee_crew",
+            "color": "#5081b2"
+          },
+          "bottom": {
+            "style": "mindfront_male_trousers_1",
+            "color": "#c8b59c"
+          },
+          "suit": {
+            "style": "none",
+            "color": "#ffffff"
+          },
+          "outer": {
+            "style": "none",
+            "color": "#334155"
+          },
+          "shoes": {
+            "style": "none",
+            "color": "#f2efe8"
+          },
+          "mat": {
+            "top": {
+              "fabric": "leather",
+              "rough": 0.92,
+              "print": "check",
+              "printSize": 2.1
+            },
+            "bottom": {
+              "fabric": "wool",
+              "rough": 0.66
+            }
+          },
+          "decal": {
+            "slot": "top",
+            "img": "data:image/png;base64,synthetic-B",
+            "x": 0.4,
+            "y": 0.37,
+            "scale": 0.5,
+            "rot": 19,
+            "opacity": 0.5
+          },
+          "seed": 555,
+          "hair": {
+            "style": "short01",
+            "color": "#302010"
+          }
+        },
+        "saved": {
+          "top": {
+            "style": "cut_tee_crew",
+            "color": "#5081b2"
+          },
+          "bottom": {
+            "style": "mindfront_male_trousers_1",
+            "color": "#c8b59c"
+          },
+          "mat": {
+            "top": {
+              "fabric": "leather",
+              "rough": 0.92,
+              "print": "check",
+              "printSize": 2.1
+            },
+            "bottom": {
+              "fabric": "wool",
+              "rough": 0.66
+            }
+          },
+          "decal": {
+            "slot": "top",
+            "img": "data:image/png;base64,synthetic-B",
+            "x": 0.4,
+            "y": 0.37,
+            "scale": 0.5,
+            "rot": 19,
+            "opacity": 0.5
+          },
+          "seed": 555
+        },
+        "refits": 0,
+        "touches": 0,
+        "rendered": null
+      },
+      "after": {
+        "look": {
+          "top": {
+            "style": "namuhekam_male_polo_shirt",
+            "color": "#f2efe8"
+          },
+          "bottom": {
+            "style": "mindfront_male_trousers_1",
+            "color": "#111111"
+          },
+          "suit": {
+            "style": "none",
+            "color": "#ffffff"
+          },
+          "outer": {
+            "style": "mindfront_cardigan_long_open_front",
+            "color": "#334155"
+          },
+          "shoes": {
+            "style": "shoes01",
+            "color": "#111111"
+          },
+          "mat": {
+            "top": {
+              "fabric": "leather",
+              "rough": 0.92,
+              "print": "check",
+              "printSize": 2.1
+            },
+            "bottom": {
+              "fabric": "wool",
+              "rough": 0.66
+            }
+          },
+          "decal": {
+            "slot": "top",
+            "img": "data:image/png;base64,synthetic-B",
+            "x": 0.4,
+            "y": 0.37,
+            "scale": 0.5,
+            "rot": 19,
+            "opacity": 0.5
+          },
+          "seed": 555,
+          "hair": {
+            "style": "short01",
+            "color": "#302010"
+          }
+        },
+        "saved": {
+          "top": {
+            "style": "namuhekam_male_polo_shirt",
+            "color": "#f2efe8"
+          },
+          "bottom": {
+            "style": "mindfront_male_trousers_1",
+            "color": "#111111"
+          },
+          "mat": {
+            "top": {
+              "fabric": "leather",
+              "rough": 0.92,
+              "print": "check",
+              "printSize": 2.1
+            },
+            "bottom": {
+              "fabric": "wool",
+              "rough": 0.66
+            }
+          },
+          "decal": {
+            "slot": "top",
+            "img": "data:image/png;base64,synthetic-B",
+            "x": 0.4,
+            "y": 0.37,
+            "scale": 0.5,
+            "rot": 19,
+            "opacity": 0.5
+          },
+          "seed": 555
+        },
+        "refits": 1,
+        "touches": 1,
+        "rendered": {
+          "top": {
+            "style": "namuhekam_male_polo_shirt",
+            "color": "#f2efe8"
+          },
+          "bottom": {
+            "style": "mindfront_male_trousers_1",
+            "color": "#111111"
+          },
+          "suit": {
+            "style": "none",
+            "color": "#ffffff"
+          },
+          "visibleMaterial": {
+            "top": {
+              "fabric": "leather",
+              "rough": 0.92,
+              "print": "check",
+              "printSize": 2.1
+            },
+            "bottom": {
+              "fabric": "wool",
+              "rough": 0.66
+            }
+          },
+          "logo": {
+            "slot": "top",
+            "img": "data:image/png;base64,synthetic-B",
+            "x": 0.4,
+            "y": 0.37,
+            "scale": 0.5,
+            "rot": 19,
+            "opacity": 0.5
+          }
+        }
+      }
+    },
+    {
+      "base": "male",
+      "mode": "native",
+      "scenario": "preset-Summer",
+      "before": {
+        "look": {
+          "top": {
+            "style": "cut_tee_crew",
+            "color": "#5081b2"
+          },
+          "bottom": {
+            "style": "mindfront_male_trousers_1",
+            "color": "#c8b59c"
+          },
+          "suit": {
+            "style": "none",
+            "color": "#ffffff"
+          },
+          "outer": {
+            "style": "none",
+            "color": "#334155"
+          },
+          "shoes": {
+            "style": "none",
+            "color": "#f2efe8"
+          },
+          "mat": {
+            "top": {
+              "fabric": "leather",
+              "rough": 0.92,
+              "print": "check",
+              "printSize": 2.1
+            },
+            "bottom": {
+              "fabric": "wool",
+              "rough": 0.66
+            }
+          },
+          "decal": {
+            "slot": "top",
+            "img": "data:image/png;base64,synthetic-B",
+            "x": 0.4,
+            "y": 0.37,
+            "scale": 0.5,
+            "rot": 19,
+            "opacity": 0.5
+          },
+          "seed": 555,
+          "hair": {
+            "style": "short01",
+            "color": "#302010"
+          }
+        },
+        "saved": {
+          "top": {
+            "style": "cut_tee_crew",
+            "color": "#5081b2"
+          },
+          "bottom": {
+            "style": "mindfront_male_trousers_1",
+            "color": "#c8b59c"
+          },
+          "mat": {
+            "top": {
+              "fabric": "leather",
+              "rough": 0.92,
+              "print": "check",
+              "printSize": 2.1
+            },
+            "bottom": {
+              "fabric": "wool",
+              "rough": 0.66
+            }
+          },
+          "decal": {
+            "slot": "top",
+            "img": "data:image/png;base64,synthetic-B",
+            "x": 0.4,
+            "y": 0.37,
+            "scale": 0.5,
+            "rot": 19,
+            "opacity": 0.5
+          },
+          "seed": 555
+        },
+        "refits": 0,
+        "touches": 0,
+        "rendered": null
+      },
+      "after": {
+        "look": {
+          "top": {
+            "style": "mindfront_tank_top_01",
+            "color": "#eab308"
+          },
+          "bottom": {
+            "style": "elvs_male_trouser_short_1",
+            "color": "#2563eb"
+          },
+          "suit": {
+            "style": "none",
+            "color": "#ffffff"
+          },
+          "outer": {
+            "style": "none",
+            "color": "#334155"
+          },
+          "shoes": {
+            "style": "shoes03",
+            "color": "#f2efe8"
+          },
+          "mat": {
+            "top": {
+              "fabric": "leather",
+              "rough": 0.92,
+              "print": "check",
+              "printSize": 2.1
+            },
+            "bottom": {
+              "fabric": "wool",
+              "rough": 0.66
+            }
+          },
+          "decal": {
+            "slot": "top",
+            "img": "data:image/png;base64,synthetic-B",
+            "x": 0.4,
+            "y": 0.37,
+            "scale": 0.5,
+            "rot": 19,
+            "opacity": 0.5
+          },
+          "seed": 555,
+          "hair": {
+            "style": "short01",
+            "color": "#302010"
+          }
+        },
+        "saved": {
+          "top": {
+            "style": "mindfront_tank_top_01",
+            "color": "#eab308"
+          },
+          "bottom": {
+            "style": "elvs_male_trouser_short_1",
+            "color": "#2563eb"
+          },
+          "mat": {
+            "top": {
+              "fabric": "leather",
+              "rough": 0.92,
+              "print": "check",
+              "printSize": 2.1
+            },
+            "bottom": {
+              "fabric": "wool",
+              "rough": 0.66
+            }
+          },
+          "decal": {
+            "slot": "top",
+            "img": "data:image/png;base64,synthetic-B",
+            "x": 0.4,
+            "y": 0.37,
+            "scale": 0.5,
+            "rot": 19,
+            "opacity": 0.5
+          },
+          "seed": 555
+        },
+        "refits": 1,
+        "touches": 1,
+        "rendered": {
+          "top": {
+            "style": "mindfront_tank_top_01",
+            "color": "#eab308"
+          },
+          "bottom": {
+            "style": "elvs_male_trouser_short_1",
+            "color": "#2563eb"
+          },
+          "suit": {
+            "style": "none",
+            "color": "#ffffff"
+          },
+          "visibleMaterial": {
+            "top": {
+              "fabric": "leather",
+              "rough": 0.92,
+              "print": "check",
+              "printSize": 2.1
+            },
+            "bottom": {
+              "fabric": "wool",
+              "rough": 0.66
+            }
+          },
+          "logo": {
+            "slot": "top",
+            "img": "data:image/png;base64,synthetic-B",
+            "x": 0.4,
+            "y": 0.37,
+            "scale": 0.5,
+            "rot": 19,
+            "opacity": 0.5
+          }
+        }
+      }
+    },
+    {
+      "base": "male",
+      "mode": "native",
+      "scenario": "preset-Winter",
+      "before": {
+        "look": {
+          "top": {
+            "style": "cut_tee_crew",
+            "color": "#5081b2"
+          },
+          "bottom": {
+            "style": "mindfront_male_trousers_1",
+            "color": "#c8b59c"
+          },
+          "suit": {
+            "style": "none",
+            "color": "#ffffff"
+          },
+          "outer": {
+            "style": "none",
+            "color": "#334155"
+          },
+          "shoes": {
+            "style": "none",
+            "color": "#f2efe8"
+          },
+          "mat": {
+            "top": {
+              "fabric": "leather",
+              "rough": 0.92,
+              "print": "check",
+              "printSize": 2.1
+            },
+            "bottom": {
+              "fabric": "wool",
+              "rough": 0.66
+            }
+          },
+          "decal": {
+            "slot": "top",
+            "img": "data:image/png;base64,synthetic-B",
+            "x": 0.4,
+            "y": 0.37,
+            "scale": 0.5,
+            "rot": 19,
+            "opacity": 0.5
+          },
+          "seed": 555,
+          "hair": {
+            "style": "short01",
+            "color": "#302010"
+          }
+        },
+        "saved": {
+          "top": {
+            "style": "cut_tee_crew",
+            "color": "#5081b2"
+          },
+          "bottom": {
+            "style": "mindfront_male_trousers_1",
+            "color": "#c8b59c"
+          },
+          "mat": {
+            "top": {
+              "fabric": "leather",
+              "rough": 0.92,
+              "print": "check",
+              "printSize": 2.1
+            },
+            "bottom": {
+              "fabric": "wool",
+              "rough": 0.66
+            }
+          },
+          "decal": {
+            "slot": "top",
+            "img": "data:image/png;base64,synthetic-B",
+            "x": 0.4,
+            "y": 0.37,
+            "scale": 0.5,
+            "rot": 19,
+            "opacity": 0.5
+          },
+          "seed": 555
+        },
+        "refits": 0,
+        "touches": 0,
+        "rendered": null
+      },
+      "after": {
+        "look": {
+          "top": {
+            "style": "mindfront_knitted_sweater_01",
+            "color": "#7f1d1d"
+          },
+          "bottom": {
+            "style": "mindfront_male_trousers_1",
+            "color": "#334155"
+          },
+          "suit": {
+            "style": "none",
+            "color": "#ffffff"
+          },
+          "outer": {
+            "style": "elvs_hooded_sweat_jacket1",
+            "color": "#111111"
+          },
+          "shoes": {
+            "style": "shoes02",
+            "color": "#111111"
+          },
+          "mat": {
+            "top": {
+              "fabric": "leather",
+              "rough": 0.92,
+              "print": "check",
+              "printSize": 2.1
+            },
+            "bottom": {
+              "fabric": "wool",
+              "rough": 0.66
+            }
+          },
+          "decal": {
+            "slot": "top",
+            "img": "data:image/png;base64,synthetic-B",
+            "x": 0.4,
+            "y": 0.37,
+            "scale": 0.5,
+            "rot": 19,
+            "opacity": 0.5
+          },
+          "seed": 555,
+          "hair": {
+            "style": "short01",
+            "color": "#302010"
+          }
+        },
+        "saved": {
+          "top": {
+            "style": "mindfront_knitted_sweater_01",
+            "color": "#7f1d1d"
+          },
+          "bottom": {
+            "style": "mindfront_male_trousers_1",
+            "color": "#334155"
+          },
+          "mat": {
+            "top": {
+              "fabric": "leather",
+              "rough": 0.92,
+              "print": "check",
+              "printSize": 2.1
+            },
+            "bottom": {
+              "fabric": "wool",
+              "rough": 0.66
+            }
+          },
+          "decal": {
+            "slot": "top",
+            "img": "data:image/png;base64,synthetic-B",
+            "x": 0.4,
+            "y": 0.37,
+            "scale": 0.5,
+            "rot": 19,
+            "opacity": 0.5
+          },
+          "seed": 555
+        },
+        "refits": 1,
+        "touches": 1,
+        "rendered": {
+          "top": {
+            "style": "mindfront_knitted_sweater_01",
+            "color": "#7f1d1d"
+          },
+          "bottom": {
+            "style": "mindfront_male_trousers_1",
+            "color": "#334155"
+          },
+          "suit": {
+            "style": "none",
+            "color": "#ffffff"
+          },
+          "visibleMaterial": {
+            "top": {
+              "fabric": "leather",
+              "rough": 0.92,
+              "print": "check",
+              "printSize": 2.1
+            },
+            "bottom": {
+              "fabric": "wool",
+              "rough": 0.66
+            }
+          },
+          "logo": {
+            "slot": "top",
+            "img": "data:image/png;base64,synthetic-B",
+            "x": 0.4,
+            "y": 0.37,
+            "scale": 0.5,
+            "rot": 19,
+            "opacity": 0.5
+          }
+        }
+      }
+    },
+    {
+      "base": "male",
+      "mode": "native",
+      "scenario": "preset-Evening",
+      "before": {
+        "look": {
+          "top": {
+            "style": "cut_tee_crew",
+            "color": "#5081b2"
+          },
+          "bottom": {
+            "style": "mindfront_male_trousers_1",
+            "color": "#c8b59c"
+          },
+          "suit": {
+            "style": "none",
+            "color": "#ffffff"
+          },
+          "outer": {
+            "style": "none",
+            "color": "#334155"
+          },
+          "shoes": {
+            "style": "none",
+            "color": "#f2efe8"
+          },
+          "mat": {
+            "top": {
+              "fabric": "leather",
+              "rough": 0.92,
+              "print": "check",
+              "printSize": 2.1
+            },
+            "bottom": {
+              "fabric": "wool",
+              "rough": 0.66
+            }
+          },
+          "decal": {
+            "slot": "top",
+            "img": "data:image/png;base64,synthetic-B",
+            "x": 0.4,
+            "y": 0.37,
+            "scale": 0.5,
+            "rot": 19,
+            "opacity": 0.5
+          },
+          "seed": 555,
+          "hair": {
+            "style": "short01",
+            "color": "#302010"
+          }
+        },
+        "saved": {
+          "top": {
+            "style": "cut_tee_crew",
+            "color": "#5081b2"
+          },
+          "bottom": {
+            "style": "mindfront_male_trousers_1",
+            "color": "#c8b59c"
+          },
+          "mat": {
+            "top": {
+              "fabric": "leather",
+              "rough": 0.92,
+              "print": "check",
+              "printSize": 2.1
+            },
+            "bottom": {
+              "fabric": "wool",
+              "rough": 0.66
+            }
+          },
+          "decal": {
+            "slot": "top",
+            "img": "data:image/png;base64,synthetic-B",
+            "x": 0.4,
+            "y": 0.37,
+            "scale": 0.5,
+            "rot": 19,
+            "opacity": 0.5
+          },
+          "seed": 555
+        },
+        "refits": 0,
+        "touches": 0,
+        "rendered": null
+      },
+      "after": {
+        "look": {
+          "top": {
+            "style": "cut_jacket_dinner",
+            "color": "#ffffff"
+          },
+          "bottom": {
+            "style": "cut_trousers_dinner",
+            "color": "#ffffff"
+          },
+          "suit": {
+            "style": "none",
+            "color": "#ffffff"
+          },
+          "outer": {
+            "style": "none",
+            "color": "#334155"
+          },
+          "shoes": {
+            "style": "shoes01",
+            "color": "#111111"
+          },
+          "mat": {
+            "top": {
+              "fabric": "leather",
+              "rough": 0.92,
+              "print": "check",
+              "printSize": 2.1
+            },
+            "bottom": {
+              "fabric": "wool",
+              "rough": 0.66
+            }
+          },
+          "decal": {
+            "slot": "top",
+            "img": "data:image/png;base64,synthetic-B",
+            "x": 0.4,
+            "y": 0.37,
+            "scale": 0.5,
+            "rot": 19,
+            "opacity": 0.5
+          },
+          "seed": 555,
+          "hair": {
+            "style": "short01",
+            "color": "#302010"
+          }
+        },
+        "saved": {
+          "top": {
+            "style": "cut_jacket_dinner",
+            "color": "#ffffff"
+          },
+          "bottom": {
+            "style": "cut_trousers_dinner",
+            "color": "#ffffff"
+          },
+          "mat": {
+            "top": {
+              "fabric": "leather",
+              "rough": 0.92,
+              "print": "check",
+              "printSize": 2.1
+            },
+            "bottom": {
+              "fabric": "wool",
+              "rough": 0.66
+            }
+          },
+          "decal": {
+            "slot": "top",
+            "img": "data:image/png;base64,synthetic-B",
+            "x": 0.4,
+            "y": 0.37,
+            "scale": 0.5,
+            "rot": 19,
+            "opacity": 0.5
+          },
+          "seed": 555
+        },
+        "refits": 1,
+        "touches": 1,
+        "rendered": {
+          "top": {
+            "style": "cut_jacket_dinner",
+            "color": "#ffffff"
+          },
+          "bottom": {
+            "style": "cut_trousers_dinner",
+            "color": "#ffffff"
+          },
+          "suit": {
+            "style": "none",
+            "color": "#ffffff"
+          },
+          "visibleMaterial": {
+            "top": {
+              "fabric": "leather",
+              "rough": 0.92,
+              "print": "check",
+              "printSize": 2.1
+            },
+            "bottom": {
+              "fabric": "wool",
+              "rough": 0.66
+            }
+          },
+          "logo": {
+            "slot": "top",
+            "img": "data:image/png;base64,synthetic-B",
+            "x": 0.4,
+            "y": 0.37,
+            "scale": 0.5,
+            "rot": 19,
+            "opacity": 0.5
+          }
+        }
+      }
+    },
+    {
+      "base": "male",
+      "mode": "native",
+      "scenario": "invalid-empty-object",
+      "accepted": true,
+      "error": null,
+      "before": {
+        "look": {
+          "top": {
+            "style": "cut_tee_crew",
+            "color": "#5081b2"
+          },
+          "bottom": {
+            "style": "mindfront_male_trousers_1",
+            "color": "#c8b59c"
+          },
+          "suit": {
+            "style": "none",
+            "color": "#ffffff"
+          },
+          "outer": {
+            "style": "none",
+            "color": "#334155"
+          },
+          "shoes": {
+            "style": "none",
+            "color": "#f2efe8"
+          },
+          "mat": {
+            "top": {
+              "fabric": "leather",
+              "rough": 0.92,
+              "print": "check",
+              "printSize": 2.1
+            },
+            "bottom": {
+              "fabric": "wool",
+              "rough": 0.66
+            }
+          },
+          "decal": {
+            "slot": "top",
+            "img": "data:image/png;base64,synthetic-B",
+            "x": 0.4,
+            "y": 0.37,
+            "scale": 0.5,
+            "rot": 19,
+            "opacity": 0.5
+          },
+          "seed": 555,
+          "hair": {
+            "style": "short01",
+            "color": "#302010"
+          }
+        },
+        "saved": {
+          "top": {
+            "style": "cut_tee_crew",
+            "color": "#5081b2"
+          },
+          "bottom": {
+            "style": "mindfront_male_trousers_1",
+            "color": "#c8b59c"
+          },
+          "mat": {
+            "top": {
+              "fabric": "leather",
+              "rough": 0.92,
+              "print": "check",
+              "printSize": 2.1
+            },
+            "bottom": {
+              "fabric": "wool",
+              "rough": 0.66
+            }
+          },
+          "decal": {
+            "slot": "top",
+            "img": "data:image/png;base64,synthetic-B",
+            "x": 0.4,
+            "y": 0.37,
+            "scale": 0.5,
+            "rot": 19,
+            "opacity": 0.5
+          },
+          "seed": 555
+        },
+        "refits": 0,
+        "touches": 0,
+        "rendered": null
+      },
+      "after": {
+        "look": {
+          "top": {
+            "style": "cut_tee_crew",
+            "color": "#ffffff"
+          },
+          "bottom": {
+            "style": "mindfront_male_trousers_1",
+            "color": "#ffffff"
+          },
+          "suit": {
+            "style": "none",
+            "color": "#ffffff"
+          },
+          "outer": {
+            "style": "none",
+            "color": "#334155"
+          },
+          "shoes": {
+            "style": "none",
+            "color": "#f2efe8"
+          },
+          "mat": {
+            "top": {
+              "fabric": "leather",
+              "rough": 0.92,
+              "print": "check",
+              "printSize": 2.1
+            },
+            "bottom": {
+              "fabric": "wool",
+              "rough": 0.66
+            }
+          },
+          "decal": {
+            "slot": "top",
+            "img": "data:image/png;base64,synthetic-B",
+            "x": 0.4,
+            "y": 0.37,
+            "scale": 0.5,
+            "rot": 19,
+            "opacity": 0.5
+          },
+          "seed": 555,
+          "hair": {
+            "style": "short01",
+            "color": "#302010"
+          }
+        },
+        "saved": {
+          "top": {
+            "style": "cut_tee_crew",
+            "color": "#ffffff"
+          },
+          "bottom": {
+            "style": "mindfront_male_trousers_1",
+            "color": "#ffffff"
+          },
+          "mat": {
+            "top": {
+              "fabric": "leather",
+              "rough": 0.92,
+              "print": "check",
+              "printSize": 2.1
+            },
+            "bottom": {
+              "fabric": "wool",
+              "rough": 0.66
+            }
+          },
+          "decal": {
+            "slot": "top",
+            "img": "data:image/png;base64,synthetic-B",
+            "x": 0.4,
+            "y": 0.37,
+            "scale": 0.5,
+            "rot": 19,
+            "opacity": 0.5
+          },
+          "seed": 555
+        },
+        "refits": 1,
+        "touches": 1,
+        "rendered": {
+          "top": {
+            "style": "cut_tee_crew",
+            "color": "#ffffff"
+          },
+          "bottom": {
+            "style": "mindfront_male_trousers_1",
+            "color": "#ffffff"
+          },
+          "suit": {
+            "style": "none",
+            "color": "#ffffff"
+          },
+          "visibleMaterial": {
+            "top": {
+              "fabric": "leather",
+              "rough": 0.92,
+              "print": "check",
+              "printSize": 2.1
+            },
+            "bottom": {
+              "fabric": "wool",
+              "rough": 0.66
+            }
+          },
+          "logo": {
+            "slot": "top",
+            "img": "data:image/png;base64,synthetic-B",
+            "x": 0.4,
+            "y": 0.37,
+            "scale": 0.5,
+            "rot": 19,
+            "opacity": 0.5
+          }
+        }
+      }
+    },
+    {
+      "base": "male",
+      "mode": "native",
+      "scenario": "invalid-array",
+      "accepted": true,
+      "error": null,
+      "before": {
+        "look": {
+          "top": {
+            "style": "cut_tee_crew",
+            "color": "#5081b2"
+          },
+          "bottom": {
+            "style": "mindfront_male_trousers_1",
+            "color": "#c8b59c"
+          },
+          "suit": {
+            "style": "none",
+            "color": "#ffffff"
+          },
+          "outer": {
+            "style": "none",
+            "color": "#334155"
+          },
+          "shoes": {
+            "style": "none",
+            "color": "#f2efe8"
+          },
+          "mat": {
+            "top": {
+              "fabric": "leather",
+              "rough": 0.92,
+              "print": "check",
+              "printSize": 2.1
+            },
+            "bottom": {
+              "fabric": "wool",
+              "rough": 0.66
+            }
+          },
+          "decal": {
+            "slot": "top",
+            "img": "data:image/png;base64,synthetic-B",
+            "x": 0.4,
+            "y": 0.37,
+            "scale": 0.5,
+            "rot": 19,
+            "opacity": 0.5
+          },
+          "seed": 555,
+          "hair": {
+            "style": "short01",
+            "color": "#302010"
+          }
+        },
+        "saved": {
+          "top": {
+            "style": "cut_tee_crew",
+            "color": "#5081b2"
+          },
+          "bottom": {
+            "style": "mindfront_male_trousers_1",
+            "color": "#c8b59c"
+          },
+          "mat": {
+            "top": {
+              "fabric": "leather",
+              "rough": 0.92,
+              "print": "check",
+              "printSize": 2.1
+            },
+            "bottom": {
+              "fabric": "wool",
+              "rough": 0.66
+            }
+          },
+          "decal": {
+            "slot": "top",
+            "img": "data:image/png;base64,synthetic-B",
+            "x": 0.4,
+            "y": 0.37,
+            "scale": 0.5,
+            "rot": 19,
+            "opacity": 0.5
+          },
+          "seed": 555
+        },
+        "refits": 0,
+        "touches": 0,
+        "rendered": null
+      },
+      "after": {
+        "look": {
+          "top": {
+            "style": "cut_tee_crew",
+            "color": "#ffffff"
+          },
+          "bottom": {
+            "style": "mindfront_male_trousers_1",
+            "color": "#ffffff"
+          },
+          "suit": {
+            "style": "none",
+            "color": "#ffffff"
+          },
+          "outer": {
+            "style": "none",
+            "color": "#334155"
+          },
+          "shoes": {
+            "style": "none",
+            "color": "#f2efe8"
+          },
+          "mat": {
+            "top": {
+              "fabric": "leather",
+              "rough": 0.92,
+              "print": "check",
+              "printSize": 2.1
+            },
+            "bottom": {
+              "fabric": "wool",
+              "rough": 0.66
+            }
+          },
+          "decal": {
+            "slot": "top",
+            "img": "data:image/png;base64,synthetic-B",
+            "x": 0.4,
+            "y": 0.37,
+            "scale": 0.5,
+            "rot": 19,
+            "opacity": 0.5
+          },
+          "seed": 555,
+          "hair": {
+            "style": "short01",
+            "color": "#302010"
+          }
+        },
+        "saved": {
+          "top": {
+            "style": "cut_tee_crew",
+            "color": "#ffffff"
+          },
+          "bottom": {
+            "style": "mindfront_male_trousers_1",
+            "color": "#ffffff"
+          },
+          "mat": {
+            "top": {
+              "fabric": "leather",
+              "rough": 0.92,
+              "print": "check",
+              "printSize": 2.1
+            },
+            "bottom": {
+              "fabric": "wool",
+              "rough": 0.66
+            }
+          },
+          "decal": {
+            "slot": "top",
+            "img": "data:image/png;base64,synthetic-B",
+            "x": 0.4,
+            "y": 0.37,
+            "scale": 0.5,
+            "rot": 19,
+            "opacity": 0.5
+          },
+          "seed": 555
+        },
+        "refits": 1,
+        "touches": 1,
+        "rendered": {
+          "top": {
+            "style": "cut_tee_crew",
+            "color": "#ffffff"
+          },
+          "bottom": {
+            "style": "mindfront_male_trousers_1",
+            "color": "#ffffff"
+          },
+          "suit": {
+            "style": "none",
+            "color": "#ffffff"
+          },
+          "visibleMaterial": {
+            "top": {
+              "fabric": "leather",
+              "rough": 0.92,
+              "print": "check",
+              "printSize": 2.1
+            },
+            "bottom": {
+              "fabric": "wool",
+              "rough": 0.66
+            }
+          },
+          "logo": {
+            "slot": "top",
+            "img": "data:image/png;base64,synthetic-B",
+            "x": 0.4,
+            "y": 0.37,
+            "scale": 0.5,
+            "rot": 19,
+            "opacity": 0.5
+          }
+        }
+      }
+    },
+    {
+      "base": "male",
+      "mode": "native",
+      "scenario": "invalid-unrelated-object",
+      "accepted": true,
+      "error": null,
+      "before": {
+        "look": {
+          "top": {
+            "style": "cut_tee_crew",
+            "color": "#5081b2"
+          },
+          "bottom": {
+            "style": "mindfront_male_trousers_1",
+            "color": "#c8b59c"
+          },
+          "suit": {
+            "style": "none",
+            "color": "#ffffff"
+          },
+          "outer": {
+            "style": "none",
+            "color": "#334155"
+          },
+          "shoes": {
+            "style": "none",
+            "color": "#f2efe8"
+          },
+          "mat": {
+            "top": {
+              "fabric": "leather",
+              "rough": 0.92,
+              "print": "check",
+              "printSize": 2.1
+            },
+            "bottom": {
+              "fabric": "wool",
+              "rough": 0.66
+            }
+          },
+          "decal": {
+            "slot": "top",
+            "img": "data:image/png;base64,synthetic-B",
+            "x": 0.4,
+            "y": 0.37,
+            "scale": 0.5,
+            "rot": 19,
+            "opacity": 0.5
+          },
+          "seed": 555,
+          "hair": {
+            "style": "short01",
+            "color": "#302010"
+          }
+        },
+        "saved": {
+          "top": {
+            "style": "cut_tee_crew",
+            "color": "#5081b2"
+          },
+          "bottom": {
+            "style": "mindfront_male_trousers_1",
+            "color": "#c8b59c"
+          },
+          "mat": {
+            "top": {
+              "fabric": "leather",
+              "rough": 0.92,
+              "print": "check",
+              "printSize": 2.1
+            },
+            "bottom": {
+              "fabric": "wool",
+              "rough": 0.66
+            }
+          },
+          "decal": {
+            "slot": "top",
+            "img": "data:image/png;base64,synthetic-B",
+            "x": 0.4,
+            "y": 0.37,
+            "scale": 0.5,
+            "rot": 19,
+            "opacity": 0.5
+          },
+          "seed": 555
+        },
+        "refits": 0,
+        "touches": 0,
+        "rendered": null
+      },
+      "after": {
+        "look": {
+          "top": {
+            "style": "cut_tee_crew",
+            "color": "#ffffff"
+          },
+          "bottom": {
+            "style": "mindfront_male_trousers_1",
+            "color": "#ffffff"
+          },
+          "suit": {
+            "style": "none",
+            "color": "#ffffff"
+          },
+          "outer": {
+            "style": "none",
+            "color": "#334155"
+          },
+          "shoes": {
+            "style": "none",
+            "color": "#f2efe8"
+          },
+          "mat": {
+            "top": {
+              "fabric": "leather",
+              "rough": 0.92,
+              "print": "check",
+              "printSize": 2.1
+            },
+            "bottom": {
+              "fabric": "wool",
+              "rough": 0.66
+            }
+          },
+          "decal": {
+            "slot": "top",
+            "img": "data:image/png;base64,synthetic-B",
+            "x": 0.4,
+            "y": 0.37,
+            "scale": 0.5,
+            "rot": 19,
+            "opacity": 0.5
+          },
+          "seed": 555,
+          "hair": {
+            "style": "short01",
+            "color": "#302010"
+          }
+        },
+        "saved": {
+          "top": {
+            "style": "cut_tee_crew",
+            "color": "#ffffff"
+          },
+          "bottom": {
+            "style": "mindfront_male_trousers_1",
+            "color": "#ffffff"
+          },
+          "mat": {
+            "top": {
+              "fabric": "leather",
+              "rough": 0.92,
+              "print": "check",
+              "printSize": 2.1
+            },
+            "bottom": {
+              "fabric": "wool",
+              "rough": 0.66
+            }
+          },
+          "decal": {
+            "slot": "top",
+            "img": "data:image/png;base64,synthetic-B",
+            "x": 0.4,
+            "y": 0.37,
+            "scale": 0.5,
+            "rot": 19,
+            "opacity": 0.5
+          },
+          "seed": 555
+        },
+        "refits": 1,
+        "touches": 1,
+        "rendered": {
+          "top": {
+            "style": "cut_tee_crew",
+            "color": "#ffffff"
+          },
+          "bottom": {
+            "style": "mindfront_male_trousers_1",
+            "color": "#ffffff"
+          },
+          "suit": {
+            "style": "none",
+            "color": "#ffffff"
+          },
+          "visibleMaterial": {
+            "top": {
+              "fabric": "leather",
+              "rough": 0.92,
+              "print": "check",
+              "printSize": 2.1
+            },
+            "bottom": {
+              "fabric": "wool",
+              "rough": 0.66
+            }
+          },
+          "logo": {
+            "slot": "top",
+            "img": "data:image/png;base64,synthetic-B",
+            "x": 0.4,
+            "y": 0.37,
+            "scale": 0.5,
+            "rot": 19,
+            "opacity": 0.5
+          }
+        }
+      }
+    },
+    {
+      "base": "male",
+      "mode": "explicit-no-logo-control",
+      "scenario": "shared-code-clean",
+      "bytes": 678,
+      "payloadKeys": [
+        "suit",
+        "top",
+        "bottom",
+        "outer",
+        "gloves",
+        "shoes",
+        "head",
+        "glasses",
+        "mat"
+      ],
+      "before": {
+        "look": {
+          "top": {
+            "style": "cut_tee_crew",
+            "color": "#5081b2"
+          },
+          "bottom": {
+            "style": "mindfront_male_trousers_1",
+            "color": "#c8b59c"
+          },
+          "suit": {
+            "style": "none",
+            "color": "#ffffff"
+          },
+          "outer": {
+            "style": "none",
+            "color": "#334155"
+          },
+          "shoes": {
+            "style": "none",
+            "color": "#f2efe8"
+          },
+          "mat": {},
+          "decal": null,
+          "seed": 555,
+          "hair": {
+            "style": "short01",
+            "color": "#302010"
+          }
+        },
+        "saved": {
+          "top": {
+            "style": "cut_tee_crew",
+            "color": "#5081b2"
+          },
+          "bottom": {
+            "style": "mindfront_male_trousers_1",
+            "color": "#c8b59c"
+          },
+          "mat": {},
+          "decal": null,
+          "seed": 555
+        },
+        "refits": 0,
+        "touches": 0,
+        "rendered": null
+      },
+      "after": {
+        "look": {
+          "top": {
+            "style": "cut_tee_crew",
+            "color": "#5081b2"
+          },
+          "bottom": {
+            "style": "mindfront_male_trousers_1",
+            "color": "#c8b59c"
+          },
+          "suit": {
+            "style": "none",
+            "color": "#ffffff"
+          },
+          "outer": {
+            "style": "none",
+            "color": "#334155"
+          },
+          "shoes": {
+            "style": "none",
+            "color": "#f2efe8"
+          },
+          "mat": {
+            "top": {
+              "fabric": "silk",
+              "rough": 0.2,
+              "print": "shweshwe",
+              "printSize": 1.4
+            },
+            "bottom": {
+              "fabric": "denim",
+              "rough": 0.83,
+              "uv": 0.9
+            }
+          },
+          "decal": null,
+          "seed": 555,
+          "hair": {
+            "style": "short01",
+            "color": "#302010"
+          }
+        },
+        "saved": {
+          "top": {
+            "style": "cut_tee_crew",
+            "color": "#5081b2"
+          },
+          "bottom": {
+            "style": "mindfront_male_trousers_1",
+            "color": "#c8b59c"
+          },
+          "mat": {
+            "top": {
+              "fabric": "silk",
+              "rough": 0.2,
+              "print": "shweshwe",
+              "printSize": 1.4
+            },
+            "bottom": {
+              "fabric": "denim",
+              "rough": 0.83,
+              "uv": 0.9
+            }
+          },
+          "decal": null,
+          "seed": 555
+        },
+        "refits": 1,
+        "touches": 1,
+        "rendered": {
+          "top": {
+            "style": "cut_tee_crew",
+            "color": "#5081b2"
+          },
+          "bottom": {
+            "style": "mindfront_male_trousers_1",
+            "color": "#c8b59c"
+          },
+          "suit": {
+            "style": "none",
+            "color": "#ffffff"
+          },
+          "visibleMaterial": {
+            "top": {
+              "fabric": "silk",
+              "rough": 0.2,
+              "print": "shweshwe",
+              "printSize": 1.4
+            },
+            "bottom": {
+              "fabric": "denim",
+              "rough": 0.83,
+              "uv": 0.9
+            }
+          },
+          "logo": null
+        }
+      }
+    },
+    {
+      "base": "male",
+      "mode": "explicit-no-logo-control",
+      "scenario": "shared-code-different-logo",
+      "bytes": 678,
+      "payloadKeys": [
+        "suit",
+        "top",
+        "bottom",
+        "outer",
+        "gloves",
+        "shoes",
+        "head",
+        "glasses",
+        "mat"
+      ],
+      "before": {
+        "look": {
+          "top": {
+            "style": "cut_tee_crew",
+            "color": "#5081b2"
+          },
+          "bottom": {
+            "style": "mindfront_male_trousers_1",
+            "color": "#c8b59c"
+          },
+          "suit": {
+            "style": "none",
+            "color": "#ffffff"
+          },
+          "outer": {
+            "style": "none",
+            "color": "#334155"
+          },
+          "shoes": {
+            "style": "none",
+            "color": "#f2efe8"
+          },
+          "mat": {
+            "top": {
+              "fabric": "leather",
+              "rough": 0.92,
+              "print": "check",
+              "printSize": 2.1
+            },
+            "bottom": {
+              "fabric": "wool",
+              "rough": 0.66
+            }
+          },
+          "decal": {
+            "slot": "top",
+            "img": "data:image/png;base64,synthetic-B",
+            "x": 0.4,
+            "y": 0.37,
+            "scale": 0.5,
+            "rot": 19,
+            "opacity": 0.5
+          },
+          "seed": 555,
+          "hair": {
+            "style": "short01",
+            "color": "#302010"
+          }
+        },
+        "saved": {
+          "top": {
+            "style": "cut_tee_crew",
+            "color": "#5081b2"
+          },
+          "bottom": {
+            "style": "mindfront_male_trousers_1",
+            "color": "#c8b59c"
+          },
+          "mat": {
+            "top": {
+              "fabric": "leather",
+              "rough": 0.92,
+              "print": "check",
+              "printSize": 2.1
+            },
+            "bottom": {
+              "fabric": "wool",
+              "rough": 0.66
+            }
+          },
+          "decal": {
+            "slot": "top",
+            "img": "data:image/png;base64,synthetic-B",
+            "x": 0.4,
+            "y": 0.37,
+            "scale": 0.5,
+            "rot": 19,
+            "opacity": 0.5
+          },
+          "seed": 555
+        },
+        "refits": 0,
+        "touches": 0,
+        "rendered": null
+      },
+      "after": {
+        "look": {
+          "top": {
+            "style": "cut_tee_crew",
+            "color": "#5081b2"
+          },
+          "bottom": {
+            "style": "mindfront_male_trousers_1",
+            "color": "#c8b59c"
+          },
+          "suit": {
+            "style": "none",
+            "color": "#ffffff"
+          },
+          "outer": {
+            "style": "none",
+            "color": "#334155"
+          },
+          "shoes": {
+            "style": "none",
+            "color": "#f2efe8"
+          },
+          "mat": {
+            "top": {
+              "fabric": "silk",
+              "rough": 0.2,
+              "print": "shweshwe",
+              "printSize": 1.4
+            },
+            "bottom": {
+              "fabric": "denim",
+              "rough": 0.83,
+              "uv": 0.9
+            }
+          },
+          "decal": null,
+          "seed": 555,
+          "hair": {
+            "style": "short01",
+            "color": "#302010"
+          }
+        },
+        "saved": {
+          "top": {
+            "style": "cut_tee_crew",
+            "color": "#5081b2"
+          },
+          "bottom": {
+            "style": "mindfront_male_trousers_1",
+            "color": "#c8b59c"
+          },
+          "mat": {
+            "top": {
+              "fabric": "silk",
+              "rough": 0.2,
+              "print": "shweshwe",
+              "printSize": 1.4
+            },
+            "bottom": {
+              "fabric": "denim",
+              "rough": 0.83,
+              "uv": 0.9
+            }
+          },
+          "decal": null,
+          "seed": 555
+        },
+        "refits": 1,
+        "touches": 1,
+        "rendered": {
+          "top": {
+            "style": "cut_tee_crew",
+            "color": "#5081b2"
+          },
+          "bottom": {
+            "style": "mindfront_male_trousers_1",
+            "color": "#c8b59c"
+          },
+          "suit": {
+            "style": "none",
+            "color": "#ffffff"
+          },
+          "visibleMaterial": {
+            "top": {
+              "fabric": "silk",
+              "rough": 0.2,
+              "print": "shweshwe",
+              "printSize": 1.4
+            },
+            "bottom": {
+              "fabric": "denim",
+              "rough": 0.83,
+              "uv": 0.9
+            }
+          },
+          "logo": null
+        }
+      }
+    },
+    {
+      "base": "male",
+      "mode": "explicit-no-logo-control",
+      "scenario": "preset-Street",
+      "before": {
+        "look": {
+          "top": {
+            "style": "cut_tee_crew",
+            "color": "#5081b2"
+          },
+          "bottom": {
+            "style": "mindfront_male_trousers_1",
+            "color": "#c8b59c"
+          },
+          "suit": {
+            "style": "none",
+            "color": "#ffffff"
+          },
+          "outer": {
+            "style": "none",
+            "color": "#334155"
+          },
+          "shoes": {
+            "style": "none",
+            "color": "#f2efe8"
+          },
+          "mat": {
+            "top": {
+              "fabric": "leather",
+              "rough": 0.92,
+              "print": "check",
+              "printSize": 2.1
+            },
+            "bottom": {
+              "fabric": "wool",
+              "rough": 0.66
+            }
+          },
+          "decal": {
+            "slot": "top",
+            "img": "data:image/png;base64,synthetic-B",
+            "x": 0.4,
+            "y": 0.37,
+            "scale": 0.5,
+            "rot": 19,
+            "opacity": 0.5
+          },
+          "seed": 555,
+          "hair": {
+            "style": "short01",
+            "color": "#302010"
+          }
+        },
+        "saved": {
+          "top": {
+            "style": "cut_tee_crew",
+            "color": "#5081b2"
+          },
+          "bottom": {
+            "style": "mindfront_male_trousers_1",
+            "color": "#c8b59c"
+          },
+          "mat": {
+            "top": {
+              "fabric": "leather",
+              "rough": 0.92,
+              "print": "check",
+              "printSize": 2.1
+            },
+            "bottom": {
+              "fabric": "wool",
+              "rough": 0.66
+            }
+          },
+          "decal": {
+            "slot": "top",
+            "img": "data:image/png;base64,synthetic-B",
+            "x": 0.4,
+            "y": 0.37,
+            "scale": 0.5,
+            "rot": 19,
+            "opacity": 0.5
+          },
+          "seed": 555
+        },
+        "refits": 0,
+        "touches": 0,
+        "rendered": null
+      },
+      "after": {
+        "look": {
+          "top": {
+            "style": "cut_tee_crew",
+            "color": "#f2efe8"
+          },
+          "bottom": {
+            "style": "mindfront_male_trousers_1",
+            "color": "#111111"
+          },
+          "suit": {
+            "style": "none",
+            "color": "#ffffff"
+          },
+          "outer": {
+            "style": "elvs_hooded_sweat_jacket1",
+            "color": "#0f766e"
+          },
+          "shoes": {
+            "style": "shoes05",
+            "color": "#f2efe8"
+          },
+          "mat": {},
+          "decal": null,
+          "seed": 555,
+          "hair": {
+            "style": "short01",
+            "color": "#302010"
+          }
+        },
+        "saved": {
+          "top": {
+            "style": "cut_tee_crew",
+            "color": "#f2efe8"
+          },
+          "bottom": {
+            "style": "mindfront_male_trousers_1",
+            "color": "#111111"
+          },
+          "mat": {},
+          "decal": null,
+          "seed": 555
+        },
+        "refits": 1,
+        "touches": 1,
+        "rendered": {
+          "top": {
+            "style": "cut_tee_crew",
+            "color": "#f2efe8"
+          },
+          "bottom": {
+            "style": "mindfront_male_trousers_1",
+            "color": "#111111"
+          },
+          "suit": {
+            "style": "none",
+            "color": "#ffffff"
+          },
+          "visibleMaterial": {},
+          "logo": null
+        }
+      }
+    },
+    {
+      "base": "male",
+      "mode": "explicit-no-logo-control",
+      "scenario": "preset-Smart",
+      "before": {
+        "look": {
+          "top": {
+            "style": "cut_tee_crew",
+            "color": "#5081b2"
+          },
+          "bottom": {
+            "style": "mindfront_male_trousers_1",
+            "color": "#c8b59c"
+          },
+          "suit": {
+            "style": "none",
+            "color": "#ffffff"
+          },
+          "outer": {
+            "style": "none",
+            "color": "#334155"
+          },
+          "shoes": {
+            "style": "none",
+            "color": "#f2efe8"
+          },
+          "mat": {
+            "top": {
+              "fabric": "leather",
+              "rough": 0.92,
+              "print": "check",
+              "printSize": 2.1
+            },
+            "bottom": {
+              "fabric": "wool",
+              "rough": 0.66
+            }
+          },
+          "decal": {
+            "slot": "top",
+            "img": "data:image/png;base64,synthetic-B",
+            "x": 0.4,
+            "y": 0.37,
+            "scale": 0.5,
+            "rot": 19,
+            "opacity": 0.5
+          },
+          "seed": 555,
+          "hair": {
+            "style": "short01",
+            "color": "#302010"
+          }
+        },
+        "saved": {
+          "top": {
+            "style": "cut_tee_crew",
+            "color": "#5081b2"
+          },
+          "bottom": {
+            "style": "mindfront_male_trousers_1",
+            "color": "#c8b59c"
+          },
+          "mat": {
+            "top": {
+              "fabric": "leather",
+              "rough": 0.92,
+              "print": "check",
+              "printSize": 2.1
+            },
+            "bottom": {
+              "fabric": "wool",
+              "rough": 0.66
+            }
+          },
+          "decal": {
+            "slot": "top",
+            "img": "data:image/png;base64,synthetic-B",
+            "x": 0.4,
+            "y": 0.37,
+            "scale": 0.5,
+            "rot": 19,
+            "opacity": 0.5
+          },
+          "seed": 555
+        },
+        "refits": 0,
+        "touches": 0,
+        "rendered": null
+      },
+      "after": {
+        "look": {
+          "top": {
+            "style": "namuhekam_male_polo_shirt",
+            "color": "#f2efe8"
+          },
+          "bottom": {
+            "style": "mindfront_male_trousers_1",
+            "color": "#111111"
+          },
+          "suit": {
+            "style": "none",
+            "color": "#ffffff"
+          },
+          "outer": {
+            "style": "mindfront_cardigan_long_open_front",
+            "color": "#334155"
+          },
+          "shoes": {
+            "style": "shoes01",
+            "color": "#111111"
+          },
+          "mat": {},
+          "decal": null,
+          "seed": 555,
+          "hair": {
+            "style": "short01",
+            "color": "#302010"
+          }
+        },
+        "saved": {
+          "top": {
+            "style": "namuhekam_male_polo_shirt",
+            "color": "#f2efe8"
+          },
+          "bottom": {
+            "style": "mindfront_male_trousers_1",
+            "color": "#111111"
+          },
+          "mat": {},
+          "decal": null,
+          "seed": 555
+        },
+        "refits": 1,
+        "touches": 1,
+        "rendered": {
+          "top": {
+            "style": "namuhekam_male_polo_shirt",
+            "color": "#f2efe8"
+          },
+          "bottom": {
+            "style": "mindfront_male_trousers_1",
+            "color": "#111111"
+          },
+          "suit": {
+            "style": "none",
+            "color": "#ffffff"
+          },
+          "visibleMaterial": {},
+          "logo": null
+        }
+      }
+    },
+    {
+      "base": "male",
+      "mode": "explicit-no-logo-control",
+      "scenario": "preset-Summer",
+      "before": {
+        "look": {
+          "top": {
+            "style": "cut_tee_crew",
+            "color": "#5081b2"
+          },
+          "bottom": {
+            "style": "mindfront_male_trousers_1",
+            "color": "#c8b59c"
+          },
+          "suit": {
+            "style": "none",
+            "color": "#ffffff"
+          },
+          "outer": {
+            "style": "none",
+            "color": "#334155"
+          },
+          "shoes": {
+            "style": "none",
+            "color": "#f2efe8"
+          },
+          "mat": {
+            "top": {
+              "fabric": "leather",
+              "rough": 0.92,
+              "print": "check",
+              "printSize": 2.1
+            },
+            "bottom": {
+              "fabric": "wool",
+              "rough": 0.66
+            }
+          },
+          "decal": {
+            "slot": "top",
+            "img": "data:image/png;base64,synthetic-B",
+            "x": 0.4,
+            "y": 0.37,
+            "scale": 0.5,
+            "rot": 19,
+            "opacity": 0.5
+          },
+          "seed": 555,
+          "hair": {
+            "style": "short01",
+            "color": "#302010"
+          }
+        },
+        "saved": {
+          "top": {
+            "style": "cut_tee_crew",
+            "color": "#5081b2"
+          },
+          "bottom": {
+            "style": "mindfront_male_trousers_1",
+            "color": "#c8b59c"
+          },
+          "mat": {
+            "top": {
+              "fabric": "leather",
+              "rough": 0.92,
+              "print": "check",
+              "printSize": 2.1
+            },
+            "bottom": {
+              "fabric": "wool",
+              "rough": 0.66
+            }
+          },
+          "decal": {
+            "slot": "top",
+            "img": "data:image/png;base64,synthetic-B",
+            "x": 0.4,
+            "y": 0.37,
+            "scale": 0.5,
+            "rot": 19,
+            "opacity": 0.5
+          },
+          "seed": 555
+        },
+        "refits": 0,
+        "touches": 0,
+        "rendered": null
+      },
+      "after": {
+        "look": {
+          "top": {
+            "style": "mindfront_tank_top_01",
+            "color": "#eab308"
+          },
+          "bottom": {
+            "style": "elvs_male_trouser_short_1",
+            "color": "#2563eb"
+          },
+          "suit": {
+            "style": "none",
+            "color": "#ffffff"
+          },
+          "outer": {
+            "style": "none",
+            "color": "#334155"
+          },
+          "shoes": {
+            "style": "shoes03",
+            "color": "#f2efe8"
+          },
+          "mat": {},
+          "decal": null,
+          "seed": 555,
+          "hair": {
+            "style": "short01",
+            "color": "#302010"
+          }
+        },
+        "saved": {
+          "top": {
+            "style": "mindfront_tank_top_01",
+            "color": "#eab308"
+          },
+          "bottom": {
+            "style": "elvs_male_trouser_short_1",
+            "color": "#2563eb"
+          },
+          "mat": {},
+          "decal": null,
+          "seed": 555
+        },
+        "refits": 1,
+        "touches": 1,
+        "rendered": {
+          "top": {
+            "style": "mindfront_tank_top_01",
+            "color": "#eab308"
+          },
+          "bottom": {
+            "style": "elvs_male_trouser_short_1",
+            "color": "#2563eb"
+          },
+          "suit": {
+            "style": "none",
+            "color": "#ffffff"
+          },
+          "visibleMaterial": {},
+          "logo": null
+        }
+      }
+    },
+    {
+      "base": "male",
+      "mode": "explicit-no-logo-control",
+      "scenario": "preset-Winter",
+      "before": {
+        "look": {
+          "top": {
+            "style": "cut_tee_crew",
+            "color": "#5081b2"
+          },
+          "bottom": {
+            "style": "mindfront_male_trousers_1",
+            "color": "#c8b59c"
+          },
+          "suit": {
+            "style": "none",
+            "color": "#ffffff"
+          },
+          "outer": {
+            "style": "none",
+            "color": "#334155"
+          },
+          "shoes": {
+            "style": "none",
+            "color": "#f2efe8"
+          },
+          "mat": {
+            "top": {
+              "fabric": "leather",
+              "rough": 0.92,
+              "print": "check",
+              "printSize": 2.1
+            },
+            "bottom": {
+              "fabric": "wool",
+              "rough": 0.66
+            }
+          },
+          "decal": {
+            "slot": "top",
+            "img": "data:image/png;base64,synthetic-B",
+            "x": 0.4,
+            "y": 0.37,
+            "scale": 0.5,
+            "rot": 19,
+            "opacity": 0.5
+          },
+          "seed": 555,
+          "hair": {
+            "style": "short01",
+            "color": "#302010"
+          }
+        },
+        "saved": {
+          "top": {
+            "style": "cut_tee_crew",
+            "color": "#5081b2"
+          },
+          "bottom": {
+            "style": "mindfront_male_trousers_1",
+            "color": "#c8b59c"
+          },
+          "mat": {
+            "top": {
+              "fabric": "leather",
+              "rough": 0.92,
+              "print": "check",
+              "printSize": 2.1
+            },
+            "bottom": {
+              "fabric": "wool",
+              "rough": 0.66
+            }
+          },
+          "decal": {
+            "slot": "top",
+            "img": "data:image/png;base64,synthetic-B",
+            "x": 0.4,
+            "y": 0.37,
+            "scale": 0.5,
+            "rot": 19,
+            "opacity": 0.5
+          },
+          "seed": 555
+        },
+        "refits": 0,
+        "touches": 0,
+        "rendered": null
+      },
+      "after": {
+        "look": {
+          "top": {
+            "style": "mindfront_knitted_sweater_01",
+            "color": "#7f1d1d"
+          },
+          "bottom": {
+            "style": "mindfront_male_trousers_1",
+            "color": "#334155"
+          },
+          "suit": {
+            "style": "none",
+            "color": "#ffffff"
+          },
+          "outer": {
+            "style": "elvs_hooded_sweat_jacket1",
+            "color": "#111111"
+          },
+          "shoes": {
+            "style": "shoes02",
+            "color": "#111111"
+          },
+          "mat": {},
+          "decal": null,
+          "seed": 555,
+          "hair": {
+            "style": "short01",
+            "color": "#302010"
+          }
+        },
+        "saved": {
+          "top": {
+            "style": "mindfront_knitted_sweater_01",
+            "color": "#7f1d1d"
+          },
+          "bottom": {
+            "style": "mindfront_male_trousers_1",
+            "color": "#334155"
+          },
+          "mat": {},
+          "decal": null,
+          "seed": 555
+        },
+        "refits": 1,
+        "touches": 1,
+        "rendered": {
+          "top": {
+            "style": "mindfront_knitted_sweater_01",
+            "color": "#7f1d1d"
+          },
+          "bottom": {
+            "style": "mindfront_male_trousers_1",
+            "color": "#334155"
+          },
+          "suit": {
+            "style": "none",
+            "color": "#ffffff"
+          },
+          "visibleMaterial": {},
+          "logo": null
+        }
+      }
+    },
+    {
+      "base": "male",
+      "mode": "explicit-no-logo-control",
+      "scenario": "preset-Evening",
+      "before": {
+        "look": {
+          "top": {
+            "style": "cut_tee_crew",
+            "color": "#5081b2"
+          },
+          "bottom": {
+            "style": "mindfront_male_trousers_1",
+            "color": "#c8b59c"
+          },
+          "suit": {
+            "style": "none",
+            "color": "#ffffff"
+          },
+          "outer": {
+            "style": "none",
+            "color": "#334155"
+          },
+          "shoes": {
+            "style": "none",
+            "color": "#f2efe8"
+          },
+          "mat": {
+            "top": {
+              "fabric": "leather",
+              "rough": 0.92,
+              "print": "check",
+              "printSize": 2.1
+            },
+            "bottom": {
+              "fabric": "wool",
+              "rough": 0.66
+            }
+          },
+          "decal": {
+            "slot": "top",
+            "img": "data:image/png;base64,synthetic-B",
+            "x": 0.4,
+            "y": 0.37,
+            "scale": 0.5,
+            "rot": 19,
+            "opacity": 0.5
+          },
+          "seed": 555,
+          "hair": {
+            "style": "short01",
+            "color": "#302010"
+          }
+        },
+        "saved": {
+          "top": {
+            "style": "cut_tee_crew",
+            "color": "#5081b2"
+          },
+          "bottom": {
+            "style": "mindfront_male_trousers_1",
+            "color": "#c8b59c"
+          },
+          "mat": {
+            "top": {
+              "fabric": "leather",
+              "rough": 0.92,
+              "print": "check",
+              "printSize": 2.1
+            },
+            "bottom": {
+              "fabric": "wool",
+              "rough": 0.66
+            }
+          },
+          "decal": {
+            "slot": "top",
+            "img": "data:image/png;base64,synthetic-B",
+            "x": 0.4,
+            "y": 0.37,
+            "scale": 0.5,
+            "rot": 19,
+            "opacity": 0.5
+          },
+          "seed": 555
+        },
+        "refits": 0,
+        "touches": 0,
+        "rendered": null
+      },
+      "after": {
+        "look": {
+          "top": {
+            "style": "cut_jacket_dinner",
+            "color": "#ffffff"
+          },
+          "bottom": {
+            "style": "cut_trousers_dinner",
+            "color": "#ffffff"
+          },
+          "suit": {
+            "style": "none",
+            "color": "#ffffff"
+          },
+          "outer": {
+            "style": "none",
+            "color": "#334155"
+          },
+          "shoes": {
+            "style": "shoes01",
+            "color": "#111111"
+          },
+          "mat": {},
+          "decal": null,
+          "seed": 555,
+          "hair": {
+            "style": "short01",
+            "color": "#302010"
+          }
+        },
+        "saved": {
+          "top": {
+            "style": "cut_jacket_dinner",
+            "color": "#ffffff"
+          },
+          "bottom": {
+            "style": "cut_trousers_dinner",
+            "color": "#ffffff"
+          },
+          "mat": {},
+          "decal": null,
+          "seed": 555
+        },
+        "refits": 1,
+        "touches": 1,
+        "rendered": {
+          "top": {
+            "style": "cut_jacket_dinner",
+            "color": "#ffffff"
+          },
+          "bottom": {
+            "style": "cut_trousers_dinner",
+            "color": "#ffffff"
+          },
+          "suit": {
+            "style": "none",
+            "color": "#ffffff"
+          },
+          "visibleMaterial": {},
+          "logo": null
+        }
+      }
+    },
+    {
+      "base": "male",
+      "mode": "explicit-no-logo-control",
+      "scenario": "invalid-empty-object",
+      "accepted": false,
+      "error": "The outfit code is damaged.",
+      "before": {
+        "look": {
+          "top": {
+            "style": "cut_tee_crew",
+            "color": "#5081b2"
+          },
+          "bottom": {
+            "style": "mindfront_male_trousers_1",
+            "color": "#c8b59c"
+          },
+          "suit": {
+            "style": "none",
+            "color": "#ffffff"
+          },
+          "outer": {
+            "style": "none",
+            "color": "#334155"
+          },
+          "shoes": {
+            "style": "none",
+            "color": "#f2efe8"
+          },
+          "mat": {
+            "top": {
+              "fabric": "leather",
+              "rough": 0.92,
+              "print": "check",
+              "printSize": 2.1
+            },
+            "bottom": {
+              "fabric": "wool",
+              "rough": 0.66
+            }
+          },
+          "decal": {
+            "slot": "top",
+            "img": "data:image/png;base64,synthetic-B",
+            "x": 0.4,
+            "y": 0.37,
+            "scale": 0.5,
+            "rot": 19,
+            "opacity": 0.5
+          },
+          "seed": 555,
+          "hair": {
+            "style": "short01",
+            "color": "#302010"
+          }
+        },
+        "saved": {
+          "top": {
+            "style": "cut_tee_crew",
+            "color": "#5081b2"
+          },
+          "bottom": {
+            "style": "mindfront_male_trousers_1",
+            "color": "#c8b59c"
+          },
+          "mat": {
+            "top": {
+              "fabric": "leather",
+              "rough": 0.92,
+              "print": "check",
+              "printSize": 2.1
+            },
+            "bottom": {
+              "fabric": "wool",
+              "rough": 0.66
+            }
+          },
+          "decal": {
+            "slot": "top",
+            "img": "data:image/png;base64,synthetic-B",
+            "x": 0.4,
+            "y": 0.37,
+            "scale": 0.5,
+            "rot": 19,
+            "opacity": 0.5
+          },
+          "seed": 555
+        },
+        "refits": 0,
+        "touches": 0,
+        "rendered": null
+      },
+      "after": {
+        "look": {
+          "top": {
+            "style": "cut_tee_crew",
+            "color": "#5081b2"
+          },
+          "bottom": {
+            "style": "mindfront_male_trousers_1",
+            "color": "#c8b59c"
+          },
+          "suit": {
+            "style": "none",
+            "color": "#ffffff"
+          },
+          "outer": {
+            "style": "none",
+            "color": "#334155"
+          },
+          "shoes": {
+            "style": "none",
+            "color": "#f2efe8"
+          },
+          "mat": {
+            "top": {
+              "fabric": "leather",
+              "rough": 0.92,
+              "print": "check",
+              "printSize": 2.1
+            },
+            "bottom": {
+              "fabric": "wool",
+              "rough": 0.66
+            }
+          },
+          "decal": {
+            "slot": "top",
+            "img": "data:image/png;base64,synthetic-B",
+            "x": 0.4,
+            "y": 0.37,
+            "scale": 0.5,
+            "rot": 19,
+            "opacity": 0.5
+          },
+          "seed": 555,
+          "hair": {
+            "style": "short01",
+            "color": "#302010"
+          }
+        },
+        "saved": {
+          "top": {
+            "style": "cut_tee_crew",
+            "color": "#5081b2"
+          },
+          "bottom": {
+            "style": "mindfront_male_trousers_1",
+            "color": "#c8b59c"
+          },
+          "mat": {
+            "top": {
+              "fabric": "leather",
+              "rough": 0.92,
+              "print": "check",
+              "printSize": 2.1
+            },
+            "bottom": {
+              "fabric": "wool",
+              "rough": 0.66
+            }
+          },
+          "decal": {
+            "slot": "top",
+            "img": "data:image/png;base64,synthetic-B",
+            "x": 0.4,
+            "y": 0.37,
+            "scale": 0.5,
+            "rot": 19,
+            "opacity": 0.5
+          },
+          "seed": 555
+        },
+        "refits": 0,
+        "touches": 0,
+        "rendered": null
+      }
+    },
+    {
+      "base": "male",
+      "mode": "explicit-no-logo-control",
+      "scenario": "invalid-array",
+      "accepted": false,
+      "error": "The outfit code is damaged.",
+      "before": {
+        "look": {
+          "top": {
+            "style": "cut_tee_crew",
+            "color": "#5081b2"
+          },
+          "bottom": {
+            "style": "mindfront_male_trousers_1",
+            "color": "#c8b59c"
+          },
+          "suit": {
+            "style": "none",
+            "color": "#ffffff"
+          },
+          "outer": {
+            "style": "none",
+            "color": "#334155"
+          },
+          "shoes": {
+            "style": "none",
+            "color": "#f2efe8"
+          },
+          "mat": {
+            "top": {
+              "fabric": "leather",
+              "rough": 0.92,
+              "print": "check",
+              "printSize": 2.1
+            },
+            "bottom": {
+              "fabric": "wool",
+              "rough": 0.66
+            }
+          },
+          "decal": {
+            "slot": "top",
+            "img": "data:image/png;base64,synthetic-B",
+            "x": 0.4,
+            "y": 0.37,
+            "scale": 0.5,
+            "rot": 19,
+            "opacity": 0.5
+          },
+          "seed": 555,
+          "hair": {
+            "style": "short01",
+            "color": "#302010"
+          }
+        },
+        "saved": {
+          "top": {
+            "style": "cut_tee_crew",
+            "color": "#5081b2"
+          },
+          "bottom": {
+            "style": "mindfront_male_trousers_1",
+            "color": "#c8b59c"
+          },
+          "mat": {
+            "top": {
+              "fabric": "leather",
+              "rough": 0.92,
+              "print": "check",
+              "printSize": 2.1
+            },
+            "bottom": {
+              "fabric": "wool",
+              "rough": 0.66
+            }
+          },
+          "decal": {
+            "slot": "top",
+            "img": "data:image/png;base64,synthetic-B",
+            "x": 0.4,
+            "y": 0.37,
+            "scale": 0.5,
+            "rot": 19,
+            "opacity": 0.5
+          },
+          "seed": 555
+        },
+        "refits": 0,
+        "touches": 0,
+        "rendered": null
+      },
+      "after": {
+        "look": {
+          "top": {
+            "style": "cut_tee_crew",
+            "color": "#5081b2"
+          },
+          "bottom": {
+            "style": "mindfront_male_trousers_1",
+            "color": "#c8b59c"
+          },
+          "suit": {
+            "style": "none",
+            "color": "#ffffff"
+          },
+          "outer": {
+            "style": "none",
+            "color": "#334155"
+          },
+          "shoes": {
+            "style": "none",
+            "color": "#f2efe8"
+          },
+          "mat": {
+            "top": {
+              "fabric": "leather",
+              "rough": 0.92,
+              "print": "check",
+              "printSize": 2.1
+            },
+            "bottom": {
+              "fabric": "wool",
+              "rough": 0.66
+            }
+          },
+          "decal": {
+            "slot": "top",
+            "img": "data:image/png;base64,synthetic-B",
+            "x": 0.4,
+            "y": 0.37,
+            "scale": 0.5,
+            "rot": 19,
+            "opacity": 0.5
+          },
+          "seed": 555,
+          "hair": {
+            "style": "short01",
+            "color": "#302010"
+          }
+        },
+        "saved": {
+          "top": {
+            "style": "cut_tee_crew",
+            "color": "#5081b2"
+          },
+          "bottom": {
+            "style": "mindfront_male_trousers_1",
+            "color": "#c8b59c"
+          },
+          "mat": {
+            "top": {
+              "fabric": "leather",
+              "rough": 0.92,
+              "print": "check",
+              "printSize": 2.1
+            },
+            "bottom": {
+              "fabric": "wool",
+              "rough": 0.66
+            }
+          },
+          "decal": {
+            "slot": "top",
+            "img": "data:image/png;base64,synthetic-B",
+            "x": 0.4,
+            "y": 0.37,
+            "scale": 0.5,
+            "rot": 19,
+            "opacity": 0.5
+          },
+          "seed": 555
+        },
+        "refits": 0,
+        "touches": 0,
+        "rendered": null
+      }
+    },
+    {
+      "base": "male",
+      "mode": "explicit-no-logo-control",
+      "scenario": "invalid-unrelated-object",
+      "accepted": false,
+      "error": "The outfit code is damaged.",
+      "before": {
+        "look": {
+          "top": {
+            "style": "cut_tee_crew",
+            "color": "#5081b2"
+          },
+          "bottom": {
+            "style": "mindfront_male_trousers_1",
+            "color": "#c8b59c"
+          },
+          "suit": {
+            "style": "none",
+            "color": "#ffffff"
+          },
+          "outer": {
+            "style": "none",
+            "color": "#334155"
+          },
+          "shoes": {
+            "style": "none",
+            "color": "#f2efe8"
+          },
+          "mat": {
+            "top": {
+              "fabric": "leather",
+              "rough": 0.92,
+              "print": "check",
+              "printSize": 2.1
+            },
+            "bottom": {
+              "fabric": "wool",
+              "rough": 0.66
+            }
+          },
+          "decal": {
+            "slot": "top",
+            "img": "data:image/png;base64,synthetic-B",
+            "x": 0.4,
+            "y": 0.37,
+            "scale": 0.5,
+            "rot": 19,
+            "opacity": 0.5
+          },
+          "seed": 555,
+          "hair": {
+            "style": "short01",
+            "color": "#302010"
+          }
+        },
+        "saved": {
+          "top": {
+            "style": "cut_tee_crew",
+            "color": "#5081b2"
+          },
+          "bottom": {
+            "style": "mindfront_male_trousers_1",
+            "color": "#c8b59c"
+          },
+          "mat": {
+            "top": {
+              "fabric": "leather",
+              "rough": 0.92,
+              "print": "check",
+              "printSize": 2.1
+            },
+            "bottom": {
+              "fabric": "wool",
+              "rough": 0.66
+            }
+          },
+          "decal": {
+            "slot": "top",
+            "img": "data:image/png;base64,synthetic-B",
+            "x": 0.4,
+            "y": 0.37,
+            "scale": 0.5,
+            "rot": 19,
+            "opacity": 0.5
+          },
+          "seed": 555
+        },
+        "refits": 0,
+        "touches": 0,
+        "rendered": null
+      },
+      "after": {
+        "look": {
+          "top": {
+            "style": "cut_tee_crew",
+            "color": "#5081b2"
+          },
+          "bottom": {
+            "style": "mindfront_male_trousers_1",
+            "color": "#c8b59c"
+          },
+          "suit": {
+            "style": "none",
+            "color": "#ffffff"
+          },
+          "outer": {
+            "style": "none",
+            "color": "#334155"
+          },
+          "shoes": {
+            "style": "none",
+            "color": "#f2efe8"
+          },
+          "mat": {
+            "top": {
+              "fabric": "leather",
+              "rough": 0.92,
+              "print": "check",
+              "printSize": 2.1
+            },
+            "bottom": {
+              "fabric": "wool",
+              "rough": 0.66
+            }
+          },
+          "decal": {
+            "slot": "top",
+            "img": "data:image/png;base64,synthetic-B",
+            "x": 0.4,
+            "y": 0.37,
+            "scale": 0.5,
+            "rot": 19,
+            "opacity": 0.5
+          },
+          "seed": 555,
+          "hair": {
+            "style": "short01",
+            "color": "#302010"
+          }
+        },
+        "saved": {
+          "top": {
+            "style": "cut_tee_crew",
+            "color": "#5081b2"
+          },
+          "bottom": {
+            "style": "mindfront_male_trousers_1",
+            "color": "#c8b59c"
+          },
+          "mat": {
+            "top": {
+              "fabric": "leather",
+              "rough": 0.92,
+              "print": "check",
+              "printSize": 2.1
+            },
+            "bottom": {
+              "fabric": "wool",
+              "rough": 0.66
+            }
+          },
+          "decal": {
+            "slot": "top",
+            "img": "data:image/png;base64,synthetic-B",
+            "x": 0.4,
+            "y": 0.37,
+            "scale": 0.5,
+            "rot": 19,
+            "opacity": 0.5
+          },
+          "seed": 555
+        },
+        "refits": 0,
+        "touches": 0,
+        "rendered": null
+      }
+    },
+    {
+      "base": "female",
+      "mode": "native",
+      "scenario": "shared-code-clean",
+      "bytes": 678,
+      "payloadKeys": [
+        "suit",
+        "top",
+        "bottom",
+        "outer",
+        "gloves",
+        "shoes",
+        "head",
+        "glasses",
+        "mat"
+      ],
+      "before": {
+        "look": {
+          "top": {
+            "style": "cut_tee_fitted",
+            "color": "#5081b2"
+          },
+          "bottom": {
+            "style": "elvs_jeans_straight_leg",
+            "color": "#c8b59c"
+          },
+          "suit": {
+            "style": "none",
+            "color": "#ffffff"
+          },
+          "outer": {
+            "style": "none",
+            "color": "#334155"
+          },
+          "shoes": {
+            "style": "none",
+            "color": "#f2efe8"
+          },
+          "mat": {},
+          "decal": null,
+          "seed": 555,
+          "hair": {
+            "style": "short01",
+            "color": "#302010"
+          }
+        },
+        "saved": {
+          "top": {
+            "style": "cut_tee_fitted",
+            "color": "#5081b2"
+          },
+          "bottom": {
+            "style": "elvs_jeans_straight_leg",
+            "color": "#c8b59c"
+          },
+          "mat": {},
+          "decal": null,
+          "seed": 555
+        },
+        "refits": 0,
+        "touches": 0,
+        "rendered": null
+      },
+      "after": {
+        "look": {
+          "top": {
+            "style": "cut_tee_fitted",
+            "color": "#5081b2"
+          },
+          "bottom": {
+            "style": "elvs_jeans_straight_leg",
+            "color": "#c8b59c"
+          },
+          "suit": {
+            "style": "none",
+            "color": "#ffffff"
+          },
+          "outer": {
+            "style": "none",
+            "color": "#334155"
+          },
+          "shoes": {
+            "style": "none",
+            "color": "#f2efe8"
+          },
+          "mat": {
+            "top": {
+              "fabric": "silk",
+              "rough": 0.2,
+              "print": "shweshwe",
+              "printSize": 1.4
+            },
+            "bottom": {
+              "fabric": "denim",
+              "rough": 0.83,
+              "uv": 0.9
+            }
+          },
+          "decal": null,
+          "seed": 555,
+          "hair": {
+            "style": "short01",
+            "color": "#302010"
+          }
+        },
+        "saved": {
+          "top": {
+            "style": "cut_tee_fitted",
+            "color": "#5081b2"
+          },
+          "bottom": {
+            "style": "elvs_jeans_straight_leg",
+            "color": "#c8b59c"
+          },
+          "mat": {
+            "top": {
+              "fabric": "silk",
+              "rough": 0.2,
+              "print": "shweshwe",
+              "printSize": 1.4
+            },
+            "bottom": {
+              "fabric": "denim",
+              "rough": 0.83,
+              "uv": 0.9
+            }
+          },
+          "decal": null,
+          "seed": 555
+        },
+        "refits": 1,
+        "touches": 1,
+        "rendered": {
+          "top": {
+            "style": "cut_tee_fitted",
+            "color": "#5081b2"
+          },
+          "bottom": {
+            "style": "elvs_jeans_straight_leg",
+            "color": "#c8b59c"
+          },
+          "suit": {
+            "style": "none",
+            "color": "#ffffff"
+          },
+          "visibleMaterial": {
+            "top": {
+              "fabric": "silk",
+              "rough": 0.2,
+              "print": "shweshwe",
+              "printSize": 1.4
+            },
+            "bottom": {
+              "fabric": "denim",
+              "rough": 0.83,
+              "uv": 0.9
+            }
+          },
+          "logo": null
+        }
+      }
+    },
+    {
+      "base": "female",
+      "mode": "native",
+      "scenario": "shared-code-different-logo",
+      "bytes": 678,
+      "payloadKeys": [
+        "suit",
+        "top",
+        "bottom",
+        "outer",
+        "gloves",
+        "shoes",
+        "head",
+        "glasses",
+        "mat"
+      ],
+      "before": {
+        "look": {
+          "top": {
+            "style": "cut_tee_fitted",
+            "color": "#5081b2"
+          },
+          "bottom": {
+            "style": "elvs_jeans_straight_leg",
+            "color": "#c8b59c"
+          },
+          "suit": {
+            "style": "none",
+            "color": "#ffffff"
+          },
+          "outer": {
+            "style": "none",
+            "color": "#334155"
+          },
+          "shoes": {
+            "style": "none",
+            "color": "#f2efe8"
+          },
+          "mat": {
+            "top": {
+              "fabric": "leather",
+              "rough": 0.92,
+              "print": "check",
+              "printSize": 2.1
+            },
+            "bottom": {
+              "fabric": "wool",
+              "rough": 0.66
+            }
+          },
+          "decal": {
+            "slot": "top",
+            "img": "data:image/png;base64,synthetic-B",
+            "x": 0.4,
+            "y": 0.37,
+            "scale": 0.5,
+            "rot": 19,
+            "opacity": 0.5
+          },
+          "seed": 555,
+          "hair": {
+            "style": "short01",
+            "color": "#302010"
+          }
+        },
+        "saved": {
+          "top": {
+            "style": "cut_tee_fitted",
+            "color": "#5081b2"
+          },
+          "bottom": {
+            "style": "elvs_jeans_straight_leg",
+            "color": "#c8b59c"
+          },
+          "mat": {
+            "top": {
+              "fabric": "leather",
+              "rough": 0.92,
+              "print": "check",
+              "printSize": 2.1
+            },
+            "bottom": {
+              "fabric": "wool",
+              "rough": 0.66
+            }
+          },
+          "decal": {
+            "slot": "top",
+            "img": "data:image/png;base64,synthetic-B",
+            "x": 0.4,
+            "y": 0.37,
+            "scale": 0.5,
+            "rot": 19,
+            "opacity": 0.5
+          },
+          "seed": 555
+        },
+        "refits": 0,
+        "touches": 0,
+        "rendered": null
+      },
+      "after": {
+        "look": {
+          "top": {
+            "style": "cut_tee_fitted",
+            "color": "#5081b2"
+          },
+          "bottom": {
+            "style": "elvs_jeans_straight_leg",
+            "color": "#c8b59c"
+          },
+          "suit": {
+            "style": "none",
+            "color": "#ffffff"
+          },
+          "outer": {
+            "style": "none",
+            "color": "#334155"
+          },
+          "shoes": {
+            "style": "none",
+            "color": "#f2efe8"
+          },
+          "mat": {
+            "top": {
+              "fabric": "silk",
+              "rough": 0.2,
+              "print": "shweshwe",
+              "printSize": 1.4
+            },
+            "bottom": {
+              "fabric": "denim",
+              "rough": 0.83,
+              "uv": 0.9
+            }
+          },
+          "decal": {
+            "slot": "top",
+            "img": "data:image/png;base64,synthetic-B",
+            "x": 0.4,
+            "y": 0.37,
+            "scale": 0.5,
+            "rot": 19,
+            "opacity": 0.5
+          },
+          "seed": 555,
+          "hair": {
+            "style": "short01",
+            "color": "#302010"
+          }
+        },
+        "saved": {
+          "top": {
+            "style": "cut_tee_fitted",
+            "color": "#5081b2"
+          },
+          "bottom": {
+            "style": "elvs_jeans_straight_leg",
+            "color": "#c8b59c"
+          },
+          "mat": {
+            "top": {
+              "fabric": "silk",
+              "rough": 0.2,
+              "print": "shweshwe",
+              "printSize": 1.4
+            },
+            "bottom": {
+              "fabric": "denim",
+              "rough": 0.83,
+              "uv": 0.9
+            }
+          },
+          "decal": {
+            "slot": "top",
+            "img": "data:image/png;base64,synthetic-B",
+            "x": 0.4,
+            "y": 0.37,
+            "scale": 0.5,
+            "rot": 19,
+            "opacity": 0.5
+          },
+          "seed": 555
+        },
+        "refits": 1,
+        "touches": 1,
+        "rendered": {
+          "top": {
+            "style": "cut_tee_fitted",
+            "color": "#5081b2"
+          },
+          "bottom": {
+            "style": "elvs_jeans_straight_leg",
+            "color": "#c8b59c"
+          },
+          "suit": {
+            "style": "none",
+            "color": "#ffffff"
+          },
+          "visibleMaterial": {
+            "top": {
+              "fabric": "silk",
+              "rough": 0.2,
+              "print": "shweshwe",
+              "printSize": 1.4
+            },
+            "bottom": {
+              "fabric": "denim",
+              "rough": 0.83,
+              "uv": 0.9
+            }
+          },
+          "logo": {
+            "slot": "top",
+            "img": "data:image/png;base64,synthetic-B",
+            "x": 0.4,
+            "y": 0.37,
+            "scale": 0.5,
+            "rot": 19,
+            "opacity": 0.5
+          }
+        }
+      }
+    },
+    {
+      "base": "female",
+      "mode": "native",
+      "scenario": "preset-Street",
+      "before": {
+        "look": {
+          "top": {
+            "style": "cut_tee_fitted",
+            "color": "#5081b2"
+          },
+          "bottom": {
+            "style": "elvs_jeans_straight_leg",
+            "color": "#c8b59c"
+          },
+          "suit": {
+            "style": "none",
+            "color": "#ffffff"
+          },
+          "outer": {
+            "style": "none",
+            "color": "#334155"
+          },
+          "shoes": {
+            "style": "none",
+            "color": "#f2efe8"
+          },
+          "mat": {
+            "top": {
+              "fabric": "leather",
+              "rough": 0.92,
+              "print": "check",
+              "printSize": 2.1
+            },
+            "bottom": {
+              "fabric": "wool",
+              "rough": 0.66
+            }
+          },
+          "decal": {
+            "slot": "top",
+            "img": "data:image/png;base64,synthetic-B",
+            "x": 0.4,
+            "y": 0.37,
+            "scale": 0.5,
+            "rot": 19,
+            "opacity": 0.5
+          },
+          "seed": 555,
+          "hair": {
+            "style": "short01",
+            "color": "#302010"
+          }
+        },
+        "saved": {
+          "top": {
+            "style": "cut_tee_fitted",
+            "color": "#5081b2"
+          },
+          "bottom": {
+            "style": "elvs_jeans_straight_leg",
+            "color": "#c8b59c"
+          },
+          "mat": {
+            "top": {
+              "fabric": "leather",
+              "rough": 0.92,
+              "print": "check",
+              "printSize": 2.1
+            },
+            "bottom": {
+              "fabric": "wool",
+              "rough": 0.66
+            }
+          },
+          "decal": {
+            "slot": "top",
+            "img": "data:image/png;base64,synthetic-B",
+            "x": 0.4,
+            "y": 0.37,
+            "scale": 0.5,
+            "rot": 19,
+            "opacity": 0.5
+          },
+          "seed": 555
+        },
+        "refits": 0,
+        "touches": 0,
+        "rendered": null
+      },
+      "after": {
+        "look": {
+          "top": {
+            "style": "cut_tee_fitted",
+            "color": "#f2efe8"
+          },
+          "bottom": {
+            "style": "elvs_jeans_straight_leg",
+            "color": "#111111"
+          },
+          "suit": {
+            "style": "none",
+            "color": "#ffffff"
+          },
+          "outer": {
+            "style": "elvs_hooded_sweat_jacket1",
+            "color": "#0f766e"
+          },
+          "shoes": {
+            "style": "shoes05",
+            "color": "#f2efe8"
+          },
+          "mat": {
+            "top": {
+              "fabric": "leather",
+              "rough": 0.92,
+              "print": "check",
+              "printSize": 2.1
+            },
+            "bottom": {
+              "fabric": "wool",
+              "rough": 0.66
+            }
+          },
+          "decal": {
+            "slot": "top",
+            "img": "data:image/png;base64,synthetic-B",
+            "x": 0.4,
+            "y": 0.37,
+            "scale": 0.5,
+            "rot": 19,
+            "opacity": 0.5
+          },
+          "seed": 555,
+          "hair": {
+            "style": "short01",
+            "color": "#302010"
+          }
+        },
+        "saved": {
+          "top": {
+            "style": "cut_tee_fitted",
+            "color": "#f2efe8"
+          },
+          "bottom": {
+            "style": "elvs_jeans_straight_leg",
+            "color": "#111111"
+          },
+          "mat": {
+            "top": {
+              "fabric": "leather",
+              "rough": 0.92,
+              "print": "check",
+              "printSize": 2.1
+            },
+            "bottom": {
+              "fabric": "wool",
+              "rough": 0.66
+            }
+          },
+          "decal": {
+            "slot": "top",
+            "img": "data:image/png;base64,synthetic-B",
+            "x": 0.4,
+            "y": 0.37,
+            "scale": 0.5,
+            "rot": 19,
+            "opacity": 0.5
+          },
+          "seed": 555
+        },
+        "refits": 1,
+        "touches": 1,
+        "rendered": {
+          "top": {
+            "style": "cut_tee_fitted",
+            "color": "#f2efe8"
+          },
+          "bottom": {
+            "style": "elvs_jeans_straight_leg",
+            "color": "#111111"
+          },
+          "suit": {
+            "style": "none",
+            "color": "#ffffff"
+          },
+          "visibleMaterial": {
+            "top": {
+              "fabric": "leather",
+              "rough": 0.92,
+              "print": "check",
+              "printSize": 2.1
+            },
+            "bottom": {
+              "fabric": "wool",
+              "rough": 0.66
+            }
+          },
+          "logo": {
+            "slot": "top",
+            "img": "data:image/png;base64,synthetic-B",
+            "x": 0.4,
+            "y": 0.37,
+            "scale": 0.5,
+            "rot": 19,
+            "opacity": 0.5
+          }
+        }
+      }
+    },
+    {
+      "base": "female",
+      "mode": "native",
+      "scenario": "preset-Smart",
+      "before": {
+        "look": {
+          "top": {
+            "style": "cut_tee_fitted",
+            "color": "#5081b2"
+          },
+          "bottom": {
+            "style": "elvs_jeans_straight_leg",
+            "color": "#c8b59c"
+          },
+          "suit": {
+            "style": "none",
+            "color": "#ffffff"
+          },
+          "outer": {
+            "style": "none",
+            "color": "#334155"
+          },
+          "shoes": {
+            "style": "none",
+            "color": "#f2efe8"
+          },
+          "mat": {
+            "top": {
+              "fabric": "leather",
+              "rough": 0.92,
+              "print": "check",
+              "printSize": 2.1
+            },
+            "bottom": {
+              "fabric": "wool",
+              "rough": 0.66
+            }
+          },
+          "decal": {
+            "slot": "top",
+            "img": "data:image/png;base64,synthetic-B",
+            "x": 0.4,
+            "y": 0.37,
+            "scale": 0.5,
+            "rot": 19,
+            "opacity": 0.5
+          },
+          "seed": 555,
+          "hair": {
+            "style": "short01",
+            "color": "#302010"
+          }
+        },
+        "saved": {
+          "top": {
+            "style": "cut_tee_fitted",
+            "color": "#5081b2"
+          },
+          "bottom": {
+            "style": "elvs_jeans_straight_leg",
+            "color": "#c8b59c"
+          },
+          "mat": {
+            "top": {
+              "fabric": "leather",
+              "rough": 0.92,
+              "print": "check",
+              "printSize": 2.1
+            },
+            "bottom": {
+              "fabric": "wool",
+              "rough": 0.66
+            }
+          },
+          "decal": {
+            "slot": "top",
+            "img": "data:image/png;base64,synthetic-B",
+            "x": 0.4,
+            "y": 0.37,
+            "scale": 0.5,
+            "rot": 19,
+            "opacity": 0.5
+          },
+          "seed": 555
+        },
+        "refits": 0,
+        "touches": 0,
+        "rendered": null
+      },
+      "after": {
+        "look": {
+          "top": {
+            "style": "toigo_basic_tucked_t-shirt",
+            "color": "#f2efe8"
+          },
+          "bottom": {
+            "style": "elvs_jeans_straight_leg",
+            "color": "#111111"
+          },
+          "suit": {
+            "style": "none",
+            "color": "#ffffff"
+          },
+          "outer": {
+            "style": "mindfront_cardigan_long_open_front",
+            "color": "#334155"
+          },
+          "shoes": {
+            "style": "shoes01",
+            "color": "#111111"
+          },
+          "mat": {
+            "top": {
+              "fabric": "leather",
+              "rough": 0.92,
+              "print": "check",
+              "printSize": 2.1
+            },
+            "bottom": {
+              "fabric": "wool",
+              "rough": 0.66
+            }
+          },
+          "decal": {
+            "slot": "top",
+            "img": "data:image/png;base64,synthetic-B",
+            "x": 0.4,
+            "y": 0.37,
+            "scale": 0.5,
+            "rot": 19,
+            "opacity": 0.5
+          },
+          "seed": 555,
+          "hair": {
+            "style": "short01",
+            "color": "#302010"
+          }
+        },
+        "saved": {
+          "top": {
+            "style": "toigo_basic_tucked_t-shirt",
+            "color": "#f2efe8"
+          },
+          "bottom": {
+            "style": "elvs_jeans_straight_leg",
+            "color": "#111111"
+          },
+          "mat": {
+            "top": {
+              "fabric": "leather",
+              "rough": 0.92,
+              "print": "check",
+              "printSize": 2.1
+            },
+            "bottom": {
+              "fabric": "wool",
+              "rough": 0.66
+            }
+          },
+          "decal": {
+            "slot": "top",
+            "img": "data:image/png;base64,synthetic-B",
+            "x": 0.4,
+            "y": 0.37,
+            "scale": 0.5,
+            "rot": 19,
+            "opacity": 0.5
+          },
+          "seed": 555
+        },
+        "refits": 1,
+        "touches": 1,
+        "rendered": {
+          "top": {
+            "style": "toigo_basic_tucked_t-shirt",
+            "color": "#f2efe8"
+          },
+          "bottom": {
+            "style": "elvs_jeans_straight_leg",
+            "color": "#111111"
+          },
+          "suit": {
+            "style": "none",
+            "color": "#ffffff"
+          },
+          "visibleMaterial": {
+            "top": {
+              "fabric": "leather",
+              "rough": 0.92,
+              "print": "check",
+              "printSize": 2.1
+            },
+            "bottom": {
+              "fabric": "wool",
+              "rough": 0.66
+            }
+          },
+          "logo": {
+            "slot": "top",
+            "img": "data:image/png;base64,synthetic-B",
+            "x": 0.4,
+            "y": 0.37,
+            "scale": 0.5,
+            "rot": 19,
+            "opacity": 0.5
+          }
+        }
+      }
+    },
+    {
+      "base": "female",
+      "mode": "native",
+      "scenario": "preset-Summer",
+      "before": {
+        "look": {
+          "top": {
+            "style": "cut_tee_fitted",
+            "color": "#5081b2"
+          },
+          "bottom": {
+            "style": "elvs_jeans_straight_leg",
+            "color": "#c8b59c"
+          },
+          "suit": {
+            "style": "none",
+            "color": "#ffffff"
+          },
+          "outer": {
+            "style": "none",
+            "color": "#334155"
+          },
+          "shoes": {
+            "style": "none",
+            "color": "#f2efe8"
+          },
+          "mat": {
+            "top": {
+              "fabric": "leather",
+              "rough": 0.92,
+              "print": "check",
+              "printSize": 2.1
+            },
+            "bottom": {
+              "fabric": "wool",
+              "rough": 0.66
+            }
+          },
+          "decal": {
+            "slot": "top",
+            "img": "data:image/png;base64,synthetic-B",
+            "x": 0.4,
+            "y": 0.37,
+            "scale": 0.5,
+            "rot": 19,
+            "opacity": 0.5
+          },
+          "seed": 555,
+          "hair": {
+            "style": "short01",
+            "color": "#302010"
+          }
+        },
+        "saved": {
+          "top": {
+            "style": "cut_tee_fitted",
+            "color": "#5081b2"
+          },
+          "bottom": {
+            "style": "elvs_jeans_straight_leg",
+            "color": "#c8b59c"
+          },
+          "mat": {
+            "top": {
+              "fabric": "leather",
+              "rough": 0.92,
+              "print": "check",
+              "printSize": 2.1
+            },
+            "bottom": {
+              "fabric": "wool",
+              "rough": 0.66
+            }
+          },
+          "decal": {
+            "slot": "top",
+            "img": "data:image/png;base64,synthetic-B",
+            "x": 0.4,
+            "y": 0.37,
+            "scale": 0.5,
+            "rot": 19,
+            "opacity": 0.5
+          },
+          "seed": 555
+        },
+        "refits": 0,
+        "touches": 0,
+        "rendered": null
+      },
+      "after": {
+        "look": {
+          "top": {
+            "style": "punkduck_sleeveless_shirt",
+            "color": "#eab308"
+          },
+          "bottom": {
+            "style": "punkduck_female_short_jeans",
+            "color": "#2563eb"
+          },
+          "suit": {
+            "style": "none",
+            "color": "#ffffff"
+          },
+          "outer": {
+            "style": "none",
+            "color": "#334155"
+          },
+          "shoes": {
+            "style": "shoes03",
+            "color": "#f2efe8"
+          },
+          "mat": {
+            "top": {
+              "fabric": "leather",
+              "rough": 0.92,
+              "print": "check",
+              "printSize": 2.1
+            },
+            "bottom": {
+              "fabric": "wool",
+              "rough": 0.66
+            }
+          },
+          "decal": {
+            "slot": "top",
+            "img": "data:image/png;base64,synthetic-B",
+            "x": 0.4,
+            "y": 0.37,
+            "scale": 0.5,
+            "rot": 19,
+            "opacity": 0.5
+          },
+          "seed": 555,
+          "hair": {
+            "style": "short01",
+            "color": "#302010"
+          }
+        },
+        "saved": {
+          "top": {
+            "style": "punkduck_sleeveless_shirt",
+            "color": "#eab308"
+          },
+          "bottom": {
+            "style": "punkduck_female_short_jeans",
+            "color": "#2563eb"
+          },
+          "mat": {
+            "top": {
+              "fabric": "leather",
+              "rough": 0.92,
+              "print": "check",
+              "printSize": 2.1
+            },
+            "bottom": {
+              "fabric": "wool",
+              "rough": 0.66
+            }
+          },
+          "decal": {
+            "slot": "top",
+            "img": "data:image/png;base64,synthetic-B",
+            "x": 0.4,
+            "y": 0.37,
+            "scale": 0.5,
+            "rot": 19,
+            "opacity": 0.5
+          },
+          "seed": 555
+        },
+        "refits": 1,
+        "touches": 1,
+        "rendered": {
+          "top": {
+            "style": "punkduck_sleeveless_shirt",
+            "color": "#eab308"
+          },
+          "bottom": {
+            "style": "punkduck_female_short_jeans",
+            "color": "#2563eb"
+          },
+          "suit": {
+            "style": "none",
+            "color": "#ffffff"
+          },
+          "visibleMaterial": {
+            "top": {
+              "fabric": "leather",
+              "rough": 0.92,
+              "print": "check",
+              "printSize": 2.1
+            },
+            "bottom": {
+              "fabric": "wool",
+              "rough": 0.66
+            }
+          },
+          "logo": {
+            "slot": "top",
+            "img": "data:image/png;base64,synthetic-B",
+            "x": 0.4,
+            "y": 0.37,
+            "scale": 0.5,
+            "rot": 19,
+            "opacity": 0.5
+          }
+        }
+      }
+    },
+    {
+      "base": "female",
+      "mode": "native",
+      "scenario": "preset-Winter",
+      "before": {
+        "look": {
+          "top": {
+            "style": "cut_tee_fitted",
+            "color": "#5081b2"
+          },
+          "bottom": {
+            "style": "elvs_jeans_straight_leg",
+            "color": "#c8b59c"
+          },
+          "suit": {
+            "style": "none",
+            "color": "#ffffff"
+          },
+          "outer": {
+            "style": "none",
+            "color": "#334155"
+          },
+          "shoes": {
+            "style": "none",
+            "color": "#f2efe8"
+          },
+          "mat": {
+            "top": {
+              "fabric": "leather",
+              "rough": 0.92,
+              "print": "check",
+              "printSize": 2.1
+            },
+            "bottom": {
+              "fabric": "wool",
+              "rough": 0.66
+            }
+          },
+          "decal": {
+            "slot": "top",
+            "img": "data:image/png;base64,synthetic-B",
+            "x": 0.4,
+            "y": 0.37,
+            "scale": 0.5,
+            "rot": 19,
+            "opacity": 0.5
+          },
+          "seed": 555,
+          "hair": {
+            "style": "short01",
+            "color": "#302010"
+          }
+        },
+        "saved": {
+          "top": {
+            "style": "cut_tee_fitted",
+            "color": "#5081b2"
+          },
+          "bottom": {
+            "style": "elvs_jeans_straight_leg",
+            "color": "#c8b59c"
+          },
+          "mat": {
+            "top": {
+              "fabric": "leather",
+              "rough": 0.92,
+              "print": "check",
+              "printSize": 2.1
+            },
+            "bottom": {
+              "fabric": "wool",
+              "rough": 0.66
+            }
+          },
+          "decal": {
+            "slot": "top",
+            "img": "data:image/png;base64,synthetic-B",
+            "x": 0.4,
+            "y": 0.37,
+            "scale": 0.5,
+            "rot": 19,
+            "opacity": 0.5
+          },
+          "seed": 555
+        },
+        "refits": 0,
+        "touches": 0,
+        "rendered": null
+      },
+      "after": {
+        "look": {
+          "top": {
+            "style": "mindfront_knitted_sweater_02",
+            "color": "#7f1d1d"
+          },
+          "bottom": {
+            "style": "elvs_jeans_straight_leg",
+            "color": "#334155"
+          },
+          "suit": {
+            "style": "none",
+            "color": "#ffffff"
+          },
+          "outer": {
+            "style": "elvs_hooded_sweat_jacket1",
+            "color": "#111111"
+          },
+          "shoes": {
+            "style": "shoes02",
+            "color": "#111111"
+          },
+          "mat": {
+            "top": {
+              "fabric": "leather",
+              "rough": 0.92,
+              "print": "check",
+              "printSize": 2.1
+            },
+            "bottom": {
+              "fabric": "wool",
+              "rough": 0.66
+            }
+          },
+          "decal": {
+            "slot": "top",
+            "img": "data:image/png;base64,synthetic-B",
+            "x": 0.4,
+            "y": 0.37,
+            "scale": 0.5,
+            "rot": 19,
+            "opacity": 0.5
+          },
+          "seed": 555,
+          "hair": {
+            "style": "short01",
+            "color": "#302010"
+          }
+        },
+        "saved": {
+          "top": {
+            "style": "mindfront_knitted_sweater_02",
+            "color": "#7f1d1d"
+          },
+          "bottom": {
+            "style": "elvs_jeans_straight_leg",
+            "color": "#334155"
+          },
+          "mat": {
+            "top": {
+              "fabric": "leather",
+              "rough": 0.92,
+              "print": "check",
+              "printSize": 2.1
+            },
+            "bottom": {
+              "fabric": "wool",
+              "rough": 0.66
+            }
+          },
+          "decal": {
+            "slot": "top",
+            "img": "data:image/png;base64,synthetic-B",
+            "x": 0.4,
+            "y": 0.37,
+            "scale": 0.5,
+            "rot": 19,
+            "opacity": 0.5
+          },
+          "seed": 555
+        },
+        "refits": 1,
+        "touches": 1,
+        "rendered": {
+          "top": {
+            "style": "mindfront_knitted_sweater_02",
+            "color": "#7f1d1d"
+          },
+          "bottom": {
+            "style": "elvs_jeans_straight_leg",
+            "color": "#334155"
+          },
+          "suit": {
+            "style": "none",
+            "color": "#ffffff"
+          },
+          "visibleMaterial": {
+            "top": {
+              "fabric": "leather",
+              "rough": 0.92,
+              "print": "check",
+              "printSize": 2.1
+            },
+            "bottom": {
+              "fabric": "wool",
+              "rough": 0.66
+            }
+          },
+          "logo": {
+            "slot": "top",
+            "img": "data:image/png;base64,synthetic-B",
+            "x": 0.4,
+            "y": 0.37,
+            "scale": 0.5,
+            "rot": 19,
+            "opacity": 0.5
+          }
+        }
+      }
+    },
+    {
+      "base": "female",
+      "mode": "native",
+      "scenario": "preset-Evening",
+      "before": {
+        "look": {
+          "top": {
+            "style": "cut_tee_fitted",
+            "color": "#5081b2"
+          },
+          "bottom": {
+            "style": "elvs_jeans_straight_leg",
+            "color": "#c8b59c"
+          },
+          "suit": {
+            "style": "none",
+            "color": "#ffffff"
+          },
+          "outer": {
+            "style": "none",
+            "color": "#334155"
+          },
+          "shoes": {
+            "style": "none",
+            "color": "#f2efe8"
+          },
+          "mat": {
+            "top": {
+              "fabric": "leather",
+              "rough": 0.92,
+              "print": "check",
+              "printSize": 2.1
+            },
+            "bottom": {
+              "fabric": "wool",
+              "rough": 0.66
+            }
+          },
+          "decal": {
+            "slot": "top",
+            "img": "data:image/png;base64,synthetic-B",
+            "x": 0.4,
+            "y": 0.37,
+            "scale": 0.5,
+            "rot": 19,
+            "opacity": 0.5
+          },
+          "seed": 555,
+          "hair": {
+            "style": "short01",
+            "color": "#302010"
+          }
+        },
+        "saved": {
+          "top": {
+            "style": "cut_tee_fitted",
+            "color": "#5081b2"
+          },
+          "bottom": {
+            "style": "elvs_jeans_straight_leg",
+            "color": "#c8b59c"
+          },
+          "mat": {
+            "top": {
+              "fabric": "leather",
+              "rough": 0.92,
+              "print": "check",
+              "printSize": 2.1
+            },
+            "bottom": {
+              "fabric": "wool",
+              "rough": 0.66
+            }
+          },
+          "decal": {
+            "slot": "top",
+            "img": "data:image/png;base64,synthetic-B",
+            "x": 0.4,
+            "y": 0.37,
+            "scale": 0.5,
+            "rot": 19,
+            "opacity": 0.5
+          },
+          "seed": 555
+        },
+        "refits": 0,
+        "touches": 0,
+        "rendered": null
+      },
+      "after": {
+        "look": {
+          "top": {
+            "style": "cut_jacket_dinner",
+            "color": "#ffffff"
+          },
+          "bottom": {
+            "style": "cut_trousers_dinner",
+            "color": "#ffffff"
+          },
+          "suit": {
+            "style": "none",
+            "color": "#ffffff"
+          },
+          "outer": {
+            "style": "none",
+            "color": "#334155"
+          },
+          "shoes": {
+            "style": "shoes01",
+            "color": "#111111"
+          },
+          "mat": {
+            "top": {
+              "fabric": "leather",
+              "rough": 0.92,
+              "print": "check",
+              "printSize": 2.1
+            },
+            "bottom": {
+              "fabric": "wool",
+              "rough": 0.66
+            }
+          },
+          "decal": {
+            "slot": "top",
+            "img": "data:image/png;base64,synthetic-B",
+            "x": 0.4,
+            "y": 0.37,
+            "scale": 0.5,
+            "rot": 19,
+            "opacity": 0.5
+          },
+          "seed": 555,
+          "hair": {
+            "style": "short01",
+            "color": "#302010"
+          }
+        },
+        "saved": {
+          "top": {
+            "style": "cut_jacket_dinner",
+            "color": "#ffffff"
+          },
+          "bottom": {
+            "style": "cut_trousers_dinner",
+            "color": "#ffffff"
+          },
+          "mat": {
+            "top": {
+              "fabric": "leather",
+              "rough": 0.92,
+              "print": "check",
+              "printSize": 2.1
+            },
+            "bottom": {
+              "fabric": "wool",
+              "rough": 0.66
+            }
+          },
+          "decal": {
+            "slot": "top",
+            "img": "data:image/png;base64,synthetic-B",
+            "x": 0.4,
+            "y": 0.37,
+            "scale": 0.5,
+            "rot": 19,
+            "opacity": 0.5
+          },
+          "seed": 555
+        },
+        "refits": 1,
+        "touches": 1,
+        "rendered": {
+          "top": {
+            "style": "cut_jacket_dinner",
+            "color": "#ffffff"
+          },
+          "bottom": {
+            "style": "cut_trousers_dinner",
+            "color": "#ffffff"
+          },
+          "suit": {
+            "style": "none",
+            "color": "#ffffff"
+          },
+          "visibleMaterial": {
+            "top": {
+              "fabric": "leather",
+              "rough": 0.92,
+              "print": "check",
+              "printSize": 2.1
+            },
+            "bottom": {
+              "fabric": "wool",
+              "rough": 0.66
+            }
+          },
+          "logo": {
+            "slot": "top",
+            "img": "data:image/png;base64,synthetic-B",
+            "x": 0.4,
+            "y": 0.37,
+            "scale": 0.5,
+            "rot": 19,
+            "opacity": 0.5
+          }
+        }
+      }
+    },
+    {
+      "base": "female",
+      "mode": "native",
+      "scenario": "invalid-empty-object",
+      "accepted": true,
+      "error": null,
+      "before": {
+        "look": {
+          "top": {
+            "style": "cut_tee_fitted",
+            "color": "#5081b2"
+          },
+          "bottom": {
+            "style": "elvs_jeans_straight_leg",
+            "color": "#c8b59c"
+          },
+          "suit": {
+            "style": "none",
+            "color": "#ffffff"
+          },
+          "outer": {
+            "style": "none",
+            "color": "#334155"
+          },
+          "shoes": {
+            "style": "none",
+            "color": "#f2efe8"
+          },
+          "mat": {
+            "top": {
+              "fabric": "leather",
+              "rough": 0.92,
+              "print": "check",
+              "printSize": 2.1
+            },
+            "bottom": {
+              "fabric": "wool",
+              "rough": 0.66
+            }
+          },
+          "decal": {
+            "slot": "top",
+            "img": "data:image/png;base64,synthetic-B",
+            "x": 0.4,
+            "y": 0.37,
+            "scale": 0.5,
+            "rot": 19,
+            "opacity": 0.5
+          },
+          "seed": 555,
+          "hair": {
+            "style": "short01",
+            "color": "#302010"
+          }
+        },
+        "saved": {
+          "top": {
+            "style": "cut_tee_fitted",
+            "color": "#5081b2"
+          },
+          "bottom": {
+            "style": "elvs_jeans_straight_leg",
+            "color": "#c8b59c"
+          },
+          "mat": {
+            "top": {
+              "fabric": "leather",
+              "rough": 0.92,
+              "print": "check",
+              "printSize": 2.1
+            },
+            "bottom": {
+              "fabric": "wool",
+              "rough": 0.66
+            }
+          },
+          "decal": {
+            "slot": "top",
+            "img": "data:image/png;base64,synthetic-B",
+            "x": 0.4,
+            "y": 0.37,
+            "scale": 0.5,
+            "rot": 19,
+            "opacity": 0.5
+          },
+          "seed": 555
+        },
+        "refits": 0,
+        "touches": 0,
+        "rendered": null
+      },
+      "after": {
+        "look": {
+          "top": {
+            "style": "cut_tee_crew",
+            "color": "#ffffff"
+          },
+          "bottom": {
+            "style": "mindfront_male_trousers_1",
+            "color": "#ffffff"
+          },
+          "suit": {
+            "style": "none",
+            "color": "#ffffff"
+          },
+          "outer": {
+            "style": "none",
+            "color": "#334155"
+          },
+          "shoes": {
+            "style": "none",
+            "color": "#f2efe8"
+          },
+          "mat": {
+            "top": {
+              "fabric": "leather",
+              "rough": 0.92,
+              "print": "check",
+              "printSize": 2.1
+            },
+            "bottom": {
+              "fabric": "wool",
+              "rough": 0.66
+            }
+          },
+          "decal": {
+            "slot": "top",
+            "img": "data:image/png;base64,synthetic-B",
+            "x": 0.4,
+            "y": 0.37,
+            "scale": 0.5,
+            "rot": 19,
+            "opacity": 0.5
+          },
+          "seed": 555,
+          "hair": {
+            "style": "short01",
+            "color": "#302010"
+          }
+        },
+        "saved": {
+          "top": {
+            "style": "cut_tee_crew",
+            "color": "#ffffff"
+          },
+          "bottom": {
+            "style": "mindfront_male_trousers_1",
+            "color": "#ffffff"
+          },
+          "mat": {
+            "top": {
+              "fabric": "leather",
+              "rough": 0.92,
+              "print": "check",
+              "printSize": 2.1
+            },
+            "bottom": {
+              "fabric": "wool",
+              "rough": 0.66
+            }
+          },
+          "decal": {
+            "slot": "top",
+            "img": "data:image/png;base64,synthetic-B",
+            "x": 0.4,
+            "y": 0.37,
+            "scale": 0.5,
+            "rot": 19,
+            "opacity": 0.5
+          },
+          "seed": 555
+        },
+        "refits": 1,
+        "touches": 1,
+        "rendered": {
+          "top": {
+            "style": "cut_tee_crew",
+            "color": "#ffffff"
+          },
+          "bottom": {
+            "style": "mindfront_male_trousers_1",
+            "color": "#ffffff"
+          },
+          "suit": {
+            "style": "none",
+            "color": "#ffffff"
+          },
+          "visibleMaterial": {
+            "top": {
+              "fabric": "leather",
+              "rough": 0.92,
+              "print": "check",
+              "printSize": 2.1
+            },
+            "bottom": {
+              "fabric": "wool",
+              "rough": 0.66
+            }
+          },
+          "logo": {
+            "slot": "top",
+            "img": "data:image/png;base64,synthetic-B",
+            "x": 0.4,
+            "y": 0.37,
+            "scale": 0.5,
+            "rot": 19,
+            "opacity": 0.5
+          }
+        }
+      }
+    },
+    {
+      "base": "female",
+      "mode": "native",
+      "scenario": "invalid-array",
+      "accepted": true,
+      "error": null,
+      "before": {
+        "look": {
+          "top": {
+            "style": "cut_tee_fitted",
+            "color": "#5081b2"
+          },
+          "bottom": {
+            "style": "elvs_jeans_straight_leg",
+            "color": "#c8b59c"
+          },
+          "suit": {
+            "style": "none",
+            "color": "#ffffff"
+          },
+          "outer": {
+            "style": "none",
+            "color": "#334155"
+          },
+          "shoes": {
+            "style": "none",
+            "color": "#f2efe8"
+          },
+          "mat": {
+            "top": {
+              "fabric": "leather",
+              "rough": 0.92,
+              "print": "check",
+              "printSize": 2.1
+            },
+            "bottom": {
+              "fabric": "wool",
+              "rough": 0.66
+            }
+          },
+          "decal": {
+            "slot": "top",
+            "img": "data:image/png;base64,synthetic-B",
+            "x": 0.4,
+            "y": 0.37,
+            "scale": 0.5,
+            "rot": 19,
+            "opacity": 0.5
+          },
+          "seed": 555,
+          "hair": {
+            "style": "short01",
+            "color": "#302010"
+          }
+        },
+        "saved": {
+          "top": {
+            "style": "cut_tee_fitted",
+            "color": "#5081b2"
+          },
+          "bottom": {
+            "style": "elvs_jeans_straight_leg",
+            "color": "#c8b59c"
+          },
+          "mat": {
+            "top": {
+              "fabric": "leather",
+              "rough": 0.92,
+              "print": "check",
+              "printSize": 2.1
+            },
+            "bottom": {
+              "fabric": "wool",
+              "rough": 0.66
+            }
+          },
+          "decal": {
+            "slot": "top",
+            "img": "data:image/png;base64,synthetic-B",
+            "x": 0.4,
+            "y": 0.37,
+            "scale": 0.5,
+            "rot": 19,
+            "opacity": 0.5
+          },
+          "seed": 555
+        },
+        "refits": 0,
+        "touches": 0,
+        "rendered": null
+      },
+      "after": {
+        "look": {
+          "top": {
+            "style": "cut_tee_crew",
+            "color": "#ffffff"
+          },
+          "bottom": {
+            "style": "mindfront_male_trousers_1",
+            "color": "#ffffff"
+          },
+          "suit": {
+            "style": "none",
+            "color": "#ffffff"
+          },
+          "outer": {
+            "style": "none",
+            "color": "#334155"
+          },
+          "shoes": {
+            "style": "none",
+            "color": "#f2efe8"
+          },
+          "mat": {
+            "top": {
+              "fabric": "leather",
+              "rough": 0.92,
+              "print": "check",
+              "printSize": 2.1
+            },
+            "bottom": {
+              "fabric": "wool",
+              "rough": 0.66
+            }
+          },
+          "decal": {
+            "slot": "top",
+            "img": "data:image/png;base64,synthetic-B",
+            "x": 0.4,
+            "y": 0.37,
+            "scale": 0.5,
+            "rot": 19,
+            "opacity": 0.5
+          },
+          "seed": 555,
+          "hair": {
+            "style": "short01",
+            "color": "#302010"
+          }
+        },
+        "saved": {
+          "top": {
+            "style": "cut_tee_crew",
+            "color": "#ffffff"
+          },
+          "bottom": {
+            "style": "mindfront_male_trousers_1",
+            "color": "#ffffff"
+          },
+          "mat": {
+            "top": {
+              "fabric": "leather",
+              "rough": 0.92,
+              "print": "check",
+              "printSize": 2.1
+            },
+            "bottom": {
+              "fabric": "wool",
+              "rough": 0.66
+            }
+          },
+          "decal": {
+            "slot": "top",
+            "img": "data:image/png;base64,synthetic-B",
+            "x": 0.4,
+            "y": 0.37,
+            "scale": 0.5,
+            "rot": 19,
+            "opacity": 0.5
+          },
+          "seed": 555
+        },
+        "refits": 1,
+        "touches": 1,
+        "rendered": {
+          "top": {
+            "style": "cut_tee_crew",
+            "color": "#ffffff"
+          },
+          "bottom": {
+            "style": "mindfront_male_trousers_1",
+            "color": "#ffffff"
+          },
+          "suit": {
+            "style": "none",
+            "color": "#ffffff"
+          },
+          "visibleMaterial": {
+            "top": {
+              "fabric": "leather",
+              "rough": 0.92,
+              "print": "check",
+              "printSize": 2.1
+            },
+            "bottom": {
+              "fabric": "wool",
+              "rough": 0.66
+            }
+          },
+          "logo": {
+            "slot": "top",
+            "img": "data:image/png;base64,synthetic-B",
+            "x": 0.4,
+            "y": 0.37,
+            "scale": 0.5,
+            "rot": 19,
+            "opacity": 0.5
+          }
+        }
+      }
+    },
+    {
+      "base": "female",
+      "mode": "native",
+      "scenario": "invalid-unrelated-object",
+      "accepted": true,
+      "error": null,
+      "before": {
+        "look": {
+          "top": {
+            "style": "cut_tee_fitted",
+            "color": "#5081b2"
+          },
+          "bottom": {
+            "style": "elvs_jeans_straight_leg",
+            "color": "#c8b59c"
+          },
+          "suit": {
+            "style": "none",
+            "color": "#ffffff"
+          },
+          "outer": {
+            "style": "none",
+            "color": "#334155"
+          },
+          "shoes": {
+            "style": "none",
+            "color": "#f2efe8"
+          },
+          "mat": {
+            "top": {
+              "fabric": "leather",
+              "rough": 0.92,
+              "print": "check",
+              "printSize": 2.1
+            },
+            "bottom": {
+              "fabric": "wool",
+              "rough": 0.66
+            }
+          },
+          "decal": {
+            "slot": "top",
+            "img": "data:image/png;base64,synthetic-B",
+            "x": 0.4,
+            "y": 0.37,
+            "scale": 0.5,
+            "rot": 19,
+            "opacity": 0.5
+          },
+          "seed": 555,
+          "hair": {
+            "style": "short01",
+            "color": "#302010"
+          }
+        },
+        "saved": {
+          "top": {
+            "style": "cut_tee_fitted",
+            "color": "#5081b2"
+          },
+          "bottom": {
+            "style": "elvs_jeans_straight_leg",
+            "color": "#c8b59c"
+          },
+          "mat": {
+            "top": {
+              "fabric": "leather",
+              "rough": 0.92,
+              "print": "check",
+              "printSize": 2.1
+            },
+            "bottom": {
+              "fabric": "wool",
+              "rough": 0.66
+            }
+          },
+          "decal": {
+            "slot": "top",
+            "img": "data:image/png;base64,synthetic-B",
+            "x": 0.4,
+            "y": 0.37,
+            "scale": 0.5,
+            "rot": 19,
+            "opacity": 0.5
+          },
+          "seed": 555
+        },
+        "refits": 0,
+        "touches": 0,
+        "rendered": null
+      },
+      "after": {
+        "look": {
+          "top": {
+            "style": "cut_tee_crew",
+            "color": "#ffffff"
+          },
+          "bottom": {
+            "style": "mindfront_male_trousers_1",
+            "color": "#ffffff"
+          },
+          "suit": {
+            "style": "none",
+            "color": "#ffffff"
+          },
+          "outer": {
+            "style": "none",
+            "color": "#334155"
+          },
+          "shoes": {
+            "style": "none",
+            "color": "#f2efe8"
+          },
+          "mat": {
+            "top": {
+              "fabric": "leather",
+              "rough": 0.92,
+              "print": "check",
+              "printSize": 2.1
+            },
+            "bottom": {
+              "fabric": "wool",
+              "rough": 0.66
+            }
+          },
+          "decal": {
+            "slot": "top",
+            "img": "data:image/png;base64,synthetic-B",
+            "x": 0.4,
+            "y": 0.37,
+            "scale": 0.5,
+            "rot": 19,
+            "opacity": 0.5
+          },
+          "seed": 555,
+          "hair": {
+            "style": "short01",
+            "color": "#302010"
+          }
+        },
+        "saved": {
+          "top": {
+            "style": "cut_tee_crew",
+            "color": "#ffffff"
+          },
+          "bottom": {
+            "style": "mindfront_male_trousers_1",
+            "color": "#ffffff"
+          },
+          "mat": {
+            "top": {
+              "fabric": "leather",
+              "rough": 0.92,
+              "print": "check",
+              "printSize": 2.1
+            },
+            "bottom": {
+              "fabric": "wool",
+              "rough": 0.66
+            }
+          },
+          "decal": {
+            "slot": "top",
+            "img": "data:image/png;base64,synthetic-B",
+            "x": 0.4,
+            "y": 0.37,
+            "scale": 0.5,
+            "rot": 19,
+            "opacity": 0.5
+          },
+          "seed": 555
+        },
+        "refits": 1,
+        "touches": 1,
+        "rendered": {
+          "top": {
+            "style": "cut_tee_crew",
+            "color": "#ffffff"
+          },
+          "bottom": {
+            "style": "mindfront_male_trousers_1",
+            "color": "#ffffff"
+          },
+          "suit": {
+            "style": "none",
+            "color": "#ffffff"
+          },
+          "visibleMaterial": {
+            "top": {
+              "fabric": "leather",
+              "rough": 0.92,
+              "print": "check",
+              "printSize": 2.1
+            },
+            "bottom": {
+              "fabric": "wool",
+              "rough": 0.66
+            }
+          },
+          "logo": {
+            "slot": "top",
+            "img": "data:image/png;base64,synthetic-B",
+            "x": 0.4,
+            "y": 0.37,
+            "scale": 0.5,
+            "rot": 19,
+            "opacity": 0.5
+          }
+        }
+      }
+    },
+    {
+      "base": "female",
+      "mode": "explicit-no-logo-control",
+      "scenario": "shared-code-clean",
+      "bytes": 678,
+      "payloadKeys": [
+        "suit",
+        "top",
+        "bottom",
+        "outer",
+        "gloves",
+        "shoes",
+        "head",
+        "glasses",
+        "mat"
+      ],
+      "before": {
+        "look": {
+          "top": {
+            "style": "cut_tee_fitted",
+            "color": "#5081b2"
+          },
+          "bottom": {
+            "style": "elvs_jeans_straight_leg",
+            "color": "#c8b59c"
+          },
+          "suit": {
+            "style": "none",
+            "color": "#ffffff"
+          },
+          "outer": {
+            "style": "none",
+            "color": "#334155"
+          },
+          "shoes": {
+            "style": "none",
+            "color": "#f2efe8"
+          },
+          "mat": {},
+          "decal": null,
+          "seed": 555,
+          "hair": {
+            "style": "short01",
+            "color": "#302010"
+          }
+        },
+        "saved": {
+          "top": {
+            "style": "cut_tee_fitted",
+            "color": "#5081b2"
+          },
+          "bottom": {
+            "style": "elvs_jeans_straight_leg",
+            "color": "#c8b59c"
+          },
+          "mat": {},
+          "decal": null,
+          "seed": 555
+        },
+        "refits": 0,
+        "touches": 0,
+        "rendered": null
+      },
+      "after": {
+        "look": {
+          "top": {
+            "style": "cut_tee_fitted",
+            "color": "#5081b2"
+          },
+          "bottom": {
+            "style": "elvs_jeans_straight_leg",
+            "color": "#c8b59c"
+          },
+          "suit": {
+            "style": "none",
+            "color": "#ffffff"
+          },
+          "outer": {
+            "style": "none",
+            "color": "#334155"
+          },
+          "shoes": {
+            "style": "none",
+            "color": "#f2efe8"
+          },
+          "mat": {
+            "top": {
+              "fabric": "silk",
+              "rough": 0.2,
+              "print": "shweshwe",
+              "printSize": 1.4
+            },
+            "bottom": {
+              "fabric": "denim",
+              "rough": 0.83,
+              "uv": 0.9
+            }
+          },
+          "decal": null,
+          "seed": 555,
+          "hair": {
+            "style": "short01",
+            "color": "#302010"
+          }
+        },
+        "saved": {
+          "top": {
+            "style": "cut_tee_fitted",
+            "color": "#5081b2"
+          },
+          "bottom": {
+            "style": "elvs_jeans_straight_leg",
+            "color": "#c8b59c"
+          },
+          "mat": {
+            "top": {
+              "fabric": "silk",
+              "rough": 0.2,
+              "print": "shweshwe",
+              "printSize": 1.4
+            },
+            "bottom": {
+              "fabric": "denim",
+              "rough": 0.83,
+              "uv": 0.9
+            }
+          },
+          "decal": null,
+          "seed": 555
+        },
+        "refits": 1,
+        "touches": 1,
+        "rendered": {
+          "top": {
+            "style": "cut_tee_fitted",
+            "color": "#5081b2"
+          },
+          "bottom": {
+            "style": "elvs_jeans_straight_leg",
+            "color": "#c8b59c"
+          },
+          "suit": {
+            "style": "none",
+            "color": "#ffffff"
+          },
+          "visibleMaterial": {
+            "top": {
+              "fabric": "silk",
+              "rough": 0.2,
+              "print": "shweshwe",
+              "printSize": 1.4
+            },
+            "bottom": {
+              "fabric": "denim",
+              "rough": 0.83,
+              "uv": 0.9
+            }
+          },
+          "logo": null
+        }
+      }
+    },
+    {
+      "base": "female",
+      "mode": "explicit-no-logo-control",
+      "scenario": "shared-code-different-logo",
+      "bytes": 678,
+      "payloadKeys": [
+        "suit",
+        "top",
+        "bottom",
+        "outer",
+        "gloves",
+        "shoes",
+        "head",
+        "glasses",
+        "mat"
+      ],
+      "before": {
+        "look": {
+          "top": {
+            "style": "cut_tee_fitted",
+            "color": "#5081b2"
+          },
+          "bottom": {
+            "style": "elvs_jeans_straight_leg",
+            "color": "#c8b59c"
+          },
+          "suit": {
+            "style": "none",
+            "color": "#ffffff"
+          },
+          "outer": {
+            "style": "none",
+            "color": "#334155"
+          },
+          "shoes": {
+            "style": "none",
+            "color": "#f2efe8"
+          },
+          "mat": {
+            "top": {
+              "fabric": "leather",
+              "rough": 0.92,
+              "print": "check",
+              "printSize": 2.1
+            },
+            "bottom": {
+              "fabric": "wool",
+              "rough": 0.66
+            }
+          },
+          "decal": {
+            "slot": "top",
+            "img": "data:image/png;base64,synthetic-B",
+            "x": 0.4,
+            "y": 0.37,
+            "scale": 0.5,
+            "rot": 19,
+            "opacity": 0.5
+          },
+          "seed": 555,
+          "hair": {
+            "style": "short01",
+            "color": "#302010"
+          }
+        },
+        "saved": {
+          "top": {
+            "style": "cut_tee_fitted",
+            "color": "#5081b2"
+          },
+          "bottom": {
+            "style": "elvs_jeans_straight_leg",
+            "color": "#c8b59c"
+          },
+          "mat": {
+            "top": {
+              "fabric": "leather",
+              "rough": 0.92,
+              "print": "check",
+              "printSize": 2.1
+            },
+            "bottom": {
+              "fabric": "wool",
+              "rough": 0.66
+            }
+          },
+          "decal": {
+            "slot": "top",
+            "img": "data:image/png;base64,synthetic-B",
+            "x": 0.4,
+            "y": 0.37,
+            "scale": 0.5,
+            "rot": 19,
+            "opacity": 0.5
+          },
+          "seed": 555
+        },
+        "refits": 0,
+        "touches": 0,
+        "rendered": null
+      },
+      "after": {
+        "look": {
+          "top": {
+            "style": "cut_tee_fitted",
+            "color": "#5081b2"
+          },
+          "bottom": {
+            "style": "elvs_jeans_straight_leg",
+            "color": "#c8b59c"
+          },
+          "suit": {
+            "style": "none",
+            "color": "#ffffff"
+          },
+          "outer": {
+            "style": "none",
+            "color": "#334155"
+          },
+          "shoes": {
+            "style": "none",
+            "color": "#f2efe8"
+          },
+          "mat": {
+            "top": {
+              "fabric": "silk",
+              "rough": 0.2,
+              "print": "shweshwe",
+              "printSize": 1.4
+            },
+            "bottom": {
+              "fabric": "denim",
+              "rough": 0.83,
+              "uv": 0.9
+            }
+          },
+          "decal": null,
+          "seed": 555,
+          "hair": {
+            "style": "short01",
+            "color": "#302010"
+          }
+        },
+        "saved": {
+          "top": {
+            "style": "cut_tee_fitted",
+            "color": "#5081b2"
+          },
+          "bottom": {
+            "style": "elvs_jeans_straight_leg",
+            "color": "#c8b59c"
+          },
+          "mat": {
+            "top": {
+              "fabric": "silk",
+              "rough": 0.2,
+              "print": "shweshwe",
+              "printSize": 1.4
+            },
+            "bottom": {
+              "fabric": "denim",
+              "rough": 0.83,
+              "uv": 0.9
+            }
+          },
+          "decal": null,
+          "seed": 555
+        },
+        "refits": 1,
+        "touches": 1,
+        "rendered": {
+          "top": {
+            "style": "cut_tee_fitted",
+            "color": "#5081b2"
+          },
+          "bottom": {
+            "style": "elvs_jeans_straight_leg",
+            "color": "#c8b59c"
+          },
+          "suit": {
+            "style": "none",
+            "color": "#ffffff"
+          },
+          "visibleMaterial": {
+            "top": {
+              "fabric": "silk",
+              "rough": 0.2,
+              "print": "shweshwe",
+              "printSize": 1.4
+            },
+            "bottom": {
+              "fabric": "denim",
+              "rough": 0.83,
+              "uv": 0.9
+            }
+          },
+          "logo": null
+        }
+      }
+    },
+    {
+      "base": "female",
+      "mode": "explicit-no-logo-control",
+      "scenario": "preset-Street",
+      "before": {
+        "look": {
+          "top": {
+            "style": "cut_tee_fitted",
+            "color": "#5081b2"
+          },
+          "bottom": {
+            "style": "elvs_jeans_straight_leg",
+            "color": "#c8b59c"
+          },
+          "suit": {
+            "style": "none",
+            "color": "#ffffff"
+          },
+          "outer": {
+            "style": "none",
+            "color": "#334155"
+          },
+          "shoes": {
+            "style": "none",
+            "color": "#f2efe8"
+          },
+          "mat": {
+            "top": {
+              "fabric": "leather",
+              "rough": 0.92,
+              "print": "check",
+              "printSize": 2.1
+            },
+            "bottom": {
+              "fabric": "wool",
+              "rough": 0.66
+            }
+          },
+          "decal": {
+            "slot": "top",
+            "img": "data:image/png;base64,synthetic-B",
+            "x": 0.4,
+            "y": 0.37,
+            "scale": 0.5,
+            "rot": 19,
+            "opacity": 0.5
+          },
+          "seed": 555,
+          "hair": {
+            "style": "short01",
+            "color": "#302010"
+          }
+        },
+        "saved": {
+          "top": {
+            "style": "cut_tee_fitted",
+            "color": "#5081b2"
+          },
+          "bottom": {
+            "style": "elvs_jeans_straight_leg",
+            "color": "#c8b59c"
+          },
+          "mat": {
+            "top": {
+              "fabric": "leather",
+              "rough": 0.92,
+              "print": "check",
+              "printSize": 2.1
+            },
+            "bottom": {
+              "fabric": "wool",
+              "rough": 0.66
+            }
+          },
+          "decal": {
+            "slot": "top",
+            "img": "data:image/png;base64,synthetic-B",
+            "x": 0.4,
+            "y": 0.37,
+            "scale": 0.5,
+            "rot": 19,
+            "opacity": 0.5
+          },
+          "seed": 555
+        },
+        "refits": 0,
+        "touches": 0,
+        "rendered": null
+      },
+      "after": {
+        "look": {
+          "top": {
+            "style": "cut_tee_fitted",
+            "color": "#f2efe8"
+          },
+          "bottom": {
+            "style": "elvs_jeans_straight_leg",
+            "color": "#111111"
+          },
+          "suit": {
+            "style": "none",
+            "color": "#ffffff"
+          },
+          "outer": {
+            "style": "elvs_hooded_sweat_jacket1",
+            "color": "#0f766e"
+          },
+          "shoes": {
+            "style": "shoes05",
+            "color": "#f2efe8"
+          },
+          "mat": {},
+          "decal": null,
+          "seed": 555,
+          "hair": {
+            "style": "short01",
+            "color": "#302010"
+          }
+        },
+        "saved": {
+          "top": {
+            "style": "cut_tee_fitted",
+            "color": "#f2efe8"
+          },
+          "bottom": {
+            "style": "elvs_jeans_straight_leg",
+            "color": "#111111"
+          },
+          "mat": {},
+          "decal": null,
+          "seed": 555
+        },
+        "refits": 1,
+        "touches": 1,
+        "rendered": {
+          "top": {
+            "style": "cut_tee_fitted",
+            "color": "#f2efe8"
+          },
+          "bottom": {
+            "style": "elvs_jeans_straight_leg",
+            "color": "#111111"
+          },
+          "suit": {
+            "style": "none",
+            "color": "#ffffff"
+          },
+          "visibleMaterial": {},
+          "logo": null
+        }
+      }
+    },
+    {
+      "base": "female",
+      "mode": "explicit-no-logo-control",
+      "scenario": "preset-Smart",
+      "before": {
+        "look": {
+          "top": {
+            "style": "cut_tee_fitted",
+            "color": "#5081b2"
+          },
+          "bottom": {
+            "style": "elvs_jeans_straight_leg",
+            "color": "#c8b59c"
+          },
+          "suit": {
+            "style": "none",
+            "color": "#ffffff"
+          },
+          "outer": {
+            "style": "none",
+            "color": "#334155"
+          },
+          "shoes": {
+            "style": "none",
+            "color": "#f2efe8"
+          },
+          "mat": {
+            "top": {
+              "fabric": "leather",
+              "rough": 0.92,
+              "print": "check",
+              "printSize": 2.1
+            },
+            "bottom": {
+              "fabric": "wool",
+              "rough": 0.66
+            }
+          },
+          "decal": {
+            "slot": "top",
+            "img": "data:image/png;base64,synthetic-B",
+            "x": 0.4,
+            "y": 0.37,
+            "scale": 0.5,
+            "rot": 19,
+            "opacity": 0.5
+          },
+          "seed": 555,
+          "hair": {
+            "style": "short01",
+            "color": "#302010"
+          }
+        },
+        "saved": {
+          "top": {
+            "style": "cut_tee_fitted",
+            "color": "#5081b2"
+          },
+          "bottom": {
+            "style": "elvs_jeans_straight_leg",
+            "color": "#c8b59c"
+          },
+          "mat": {
+            "top": {
+              "fabric": "leather",
+              "rough": 0.92,
+              "print": "check",
+              "printSize": 2.1
+            },
+            "bottom": {
+              "fabric": "wool",
+              "rough": 0.66
+            }
+          },
+          "decal": {
+            "slot": "top",
+            "img": "data:image/png;base64,synthetic-B",
+            "x": 0.4,
+            "y": 0.37,
+            "scale": 0.5,
+            "rot": 19,
+            "opacity": 0.5
+          },
+          "seed": 555
+        },
+        "refits": 0,
+        "touches": 0,
+        "rendered": null
+      },
+      "after": {
+        "look": {
+          "top": {
+            "style": "toigo_basic_tucked_t-shirt",
+            "color": "#f2efe8"
+          },
+          "bottom": {
+            "style": "elvs_jeans_straight_leg",
+            "color": "#111111"
+          },
+          "suit": {
+            "style": "none",
+            "color": "#ffffff"
+          },
+          "outer": {
+            "style": "mindfront_cardigan_long_open_front",
+            "color": "#334155"
+          },
+          "shoes": {
+            "style": "shoes01",
+            "color": "#111111"
+          },
+          "mat": {},
+          "decal": null,
+          "seed": 555,
+          "hair": {
+            "style": "short01",
+            "color": "#302010"
+          }
+        },
+        "saved": {
+          "top": {
+            "style": "toigo_basic_tucked_t-shirt",
+            "color": "#f2efe8"
+          },
+          "bottom": {
+            "style": "elvs_jeans_straight_leg",
+            "color": "#111111"
+          },
+          "mat": {},
+          "decal": null,
+          "seed": 555
+        },
+        "refits": 1,
+        "touches": 1,
+        "rendered": {
+          "top": {
+            "style": "toigo_basic_tucked_t-shirt",
+            "color": "#f2efe8"
+          },
+          "bottom": {
+            "style": "elvs_jeans_straight_leg",
+            "color": "#111111"
+          },
+          "suit": {
+            "style": "none",
+            "color": "#ffffff"
+          },
+          "visibleMaterial": {},
+          "logo": null
+        }
+      }
+    },
+    {
+      "base": "female",
+      "mode": "explicit-no-logo-control",
+      "scenario": "preset-Summer",
+      "before": {
+        "look": {
+          "top": {
+            "style": "cut_tee_fitted",
+            "color": "#5081b2"
+          },
+          "bottom": {
+            "style": "elvs_jeans_straight_leg",
+            "color": "#c8b59c"
+          },
+          "suit": {
+            "style": "none",
+            "color": "#ffffff"
+          },
+          "outer": {
+            "style": "none",
+            "color": "#334155"
+          },
+          "shoes": {
+            "style": "none",
+            "color": "#f2efe8"
+          },
+          "mat": {
+            "top": {
+              "fabric": "leather",
+              "rough": 0.92,
+              "print": "check",
+              "printSize": 2.1
+            },
+            "bottom": {
+              "fabric": "wool",
+              "rough": 0.66
+            }
+          },
+          "decal": {
+            "slot": "top",
+            "img": "data:image/png;base64,synthetic-B",
+            "x": 0.4,
+            "y": 0.37,
+            "scale": 0.5,
+            "rot": 19,
+            "opacity": 0.5
+          },
+          "seed": 555,
+          "hair": {
+            "style": "short01",
+            "color": "#302010"
+          }
+        },
+        "saved": {
+          "top": {
+            "style": "cut_tee_fitted",
+            "color": "#5081b2"
+          },
+          "bottom": {
+            "style": "elvs_jeans_straight_leg",
+            "color": "#c8b59c"
+          },
+          "mat": {
+            "top": {
+              "fabric": "leather",
+              "rough": 0.92,
+              "print": "check",
+              "printSize": 2.1
+            },
+            "bottom": {
+              "fabric": "wool",
+              "rough": 0.66
+            }
+          },
+          "decal": {
+            "slot": "top",
+            "img": "data:image/png;base64,synthetic-B",
+            "x": 0.4,
+            "y": 0.37,
+            "scale": 0.5,
+            "rot": 19,
+            "opacity": 0.5
+          },
+          "seed": 555
+        },
+        "refits": 0,
+        "touches": 0,
+        "rendered": null
+      },
+      "after": {
+        "look": {
+          "top": {
+            "style": "punkduck_sleeveless_shirt",
+            "color": "#eab308"
+          },
+          "bottom": {
+            "style": "punkduck_female_short_jeans",
+            "color": "#2563eb"
+          },
+          "suit": {
+            "style": "none",
+            "color": "#ffffff"
+          },
+          "outer": {
+            "style": "none",
+            "color": "#334155"
+          },
+          "shoes": {
+            "style": "shoes03",
+            "color": "#f2efe8"
+          },
+          "mat": {},
+          "decal": null,
+          "seed": 555,
+          "hair": {
+            "style": "short01",
+            "color": "#302010"
+          }
+        },
+        "saved": {
+          "top": {
+            "style": "punkduck_sleeveless_shirt",
+            "color": "#eab308"
+          },
+          "bottom": {
+            "style": "punkduck_female_short_jeans",
+            "color": "#2563eb"
+          },
+          "mat": {},
+          "decal": null,
+          "seed": 555
+        },
+        "refits": 1,
+        "touches": 1,
+        "rendered": {
+          "top": {
+            "style": "punkduck_sleeveless_shirt",
+            "color": "#eab308"
+          },
+          "bottom": {
+            "style": "punkduck_female_short_jeans",
+            "color": "#2563eb"
+          },
+          "suit": {
+            "style": "none",
+            "color": "#ffffff"
+          },
+          "visibleMaterial": {},
+          "logo": null
+        }
+      }
+    },
+    {
+      "base": "female",
+      "mode": "explicit-no-logo-control",
+      "scenario": "preset-Winter",
+      "before": {
+        "look": {
+          "top": {
+            "style": "cut_tee_fitted",
+            "color": "#5081b2"
+          },
+          "bottom": {
+            "style": "elvs_jeans_straight_leg",
+            "color": "#c8b59c"
+          },
+          "suit": {
+            "style": "none",
+            "color": "#ffffff"
+          },
+          "outer": {
+            "style": "none",
+            "color": "#334155"
+          },
+          "shoes": {
+            "style": "none",
+            "color": "#f2efe8"
+          },
+          "mat": {
+            "top": {
+              "fabric": "leather",
+              "rough": 0.92,
+              "print": "check",
+              "printSize": 2.1
+            },
+            "bottom": {
+              "fabric": "wool",
+              "rough": 0.66
+            }
+          },
+          "decal": {
+            "slot": "top",
+            "img": "data:image/png;base64,synthetic-B",
+            "x": 0.4,
+            "y": 0.37,
+            "scale": 0.5,
+            "rot": 19,
+            "opacity": 0.5
+          },
+          "seed": 555,
+          "hair": {
+            "style": "short01",
+            "color": "#302010"
+          }
+        },
+        "saved": {
+          "top": {
+            "style": "cut_tee_fitted",
+            "color": "#5081b2"
+          },
+          "bottom": {
+            "style": "elvs_jeans_straight_leg",
+            "color": "#c8b59c"
+          },
+          "mat": {
+            "top": {
+              "fabric": "leather",
+              "rough": 0.92,
+              "print": "check",
+              "printSize": 2.1
+            },
+            "bottom": {
+              "fabric": "wool",
+              "rough": 0.66
+            }
+          },
+          "decal": {
+            "slot": "top",
+            "img": "data:image/png;base64,synthetic-B",
+            "x": 0.4,
+            "y": 0.37,
+            "scale": 0.5,
+            "rot": 19,
+            "opacity": 0.5
+          },
+          "seed": 555
+        },
+        "refits": 0,
+        "touches": 0,
+        "rendered": null
+      },
+      "after": {
+        "look": {
+          "top": {
+            "style": "mindfront_knitted_sweater_02",
+            "color": "#7f1d1d"
+          },
+          "bottom": {
+            "style": "elvs_jeans_straight_leg",
+            "color": "#334155"
+          },
+          "suit": {
+            "style": "none",
+            "color": "#ffffff"
+          },
+          "outer": {
+            "style": "elvs_hooded_sweat_jacket1",
+            "color": "#111111"
+          },
+          "shoes": {
+            "style": "shoes02",
+            "color": "#111111"
+          },
+          "mat": {},
+          "decal": null,
+          "seed": 555,
+          "hair": {
+            "style": "short01",
+            "color": "#302010"
+          }
+        },
+        "saved": {
+          "top": {
+            "style": "mindfront_knitted_sweater_02",
+            "color": "#7f1d1d"
+          },
+          "bottom": {
+            "style": "elvs_jeans_straight_leg",
+            "color": "#334155"
+          },
+          "mat": {},
+          "decal": null,
+          "seed": 555
+        },
+        "refits": 1,
+        "touches": 1,
+        "rendered": {
+          "top": {
+            "style": "mindfront_knitted_sweater_02",
+            "color": "#7f1d1d"
+          },
+          "bottom": {
+            "style": "elvs_jeans_straight_leg",
+            "color": "#334155"
+          },
+          "suit": {
+            "style": "none",
+            "color": "#ffffff"
+          },
+          "visibleMaterial": {},
+          "logo": null
+        }
+      }
+    },
+    {
+      "base": "female",
+      "mode": "explicit-no-logo-control",
+      "scenario": "preset-Evening",
+      "before": {
+        "look": {
+          "top": {
+            "style": "cut_tee_fitted",
+            "color": "#5081b2"
+          },
+          "bottom": {
+            "style": "elvs_jeans_straight_leg",
+            "color": "#c8b59c"
+          },
+          "suit": {
+            "style": "none",
+            "color": "#ffffff"
+          },
+          "outer": {
+            "style": "none",
+            "color": "#334155"
+          },
+          "shoes": {
+            "style": "none",
+            "color": "#f2efe8"
+          },
+          "mat": {
+            "top": {
+              "fabric": "leather",
+              "rough": 0.92,
+              "print": "check",
+              "printSize": 2.1
+            },
+            "bottom": {
+              "fabric": "wool",
+              "rough": 0.66
+            }
+          },
+          "decal": {
+            "slot": "top",
+            "img": "data:image/png;base64,synthetic-B",
+            "x": 0.4,
+            "y": 0.37,
+            "scale": 0.5,
+            "rot": 19,
+            "opacity": 0.5
+          },
+          "seed": 555,
+          "hair": {
+            "style": "short01",
+            "color": "#302010"
+          }
+        },
+        "saved": {
+          "top": {
+            "style": "cut_tee_fitted",
+            "color": "#5081b2"
+          },
+          "bottom": {
+            "style": "elvs_jeans_straight_leg",
+            "color": "#c8b59c"
+          },
+          "mat": {
+            "top": {
+              "fabric": "leather",
+              "rough": 0.92,
+              "print": "check",
+              "printSize": 2.1
+            },
+            "bottom": {
+              "fabric": "wool",
+              "rough": 0.66
+            }
+          },
+          "decal": {
+            "slot": "top",
+            "img": "data:image/png;base64,synthetic-B",
+            "x": 0.4,
+            "y": 0.37,
+            "scale": 0.5,
+            "rot": 19,
+            "opacity": 0.5
+          },
+          "seed": 555
+        },
+        "refits": 0,
+        "touches": 0,
+        "rendered": null
+      },
+      "after": {
+        "look": {
+          "top": {
+            "style": "cut_jacket_dinner",
+            "color": "#ffffff"
+          },
+          "bottom": {
+            "style": "cut_trousers_dinner",
+            "color": "#ffffff"
+          },
+          "suit": {
+            "style": "none",
+            "color": "#ffffff"
+          },
+          "outer": {
+            "style": "none",
+            "color": "#334155"
+          },
+          "shoes": {
+            "style": "shoes01",
+            "color": "#111111"
+          },
+          "mat": {},
+          "decal": null,
+          "seed": 555,
+          "hair": {
+            "style": "short01",
+            "color": "#302010"
+          }
+        },
+        "saved": {
+          "top": {
+            "style": "cut_jacket_dinner",
+            "color": "#ffffff"
+          },
+          "bottom": {
+            "style": "cut_trousers_dinner",
+            "color": "#ffffff"
+          },
+          "mat": {},
+          "decal": null,
+          "seed": 555
+        },
+        "refits": 1,
+        "touches": 1,
+        "rendered": {
+          "top": {
+            "style": "cut_jacket_dinner",
+            "color": "#ffffff"
+          },
+          "bottom": {
+            "style": "cut_trousers_dinner",
+            "color": "#ffffff"
+          },
+          "suit": {
+            "style": "none",
+            "color": "#ffffff"
+          },
+          "visibleMaterial": {},
+          "logo": null
+        }
+      }
+    },
+    {
+      "base": "female",
+      "mode": "explicit-no-logo-control",
+      "scenario": "invalid-empty-object",
+      "accepted": false,
+      "error": "The outfit code is damaged.",
+      "before": {
+        "look": {
+          "top": {
+            "style": "cut_tee_fitted",
+            "color": "#5081b2"
+          },
+          "bottom": {
+            "style": "elvs_jeans_straight_leg",
+            "color": "#c8b59c"
+          },
+          "suit": {
+            "style": "none",
+            "color": "#ffffff"
+          },
+          "outer": {
+            "style": "none",
+            "color": "#334155"
+          },
+          "shoes": {
+            "style": "none",
+            "color": "#f2efe8"
+          },
+          "mat": {
+            "top": {
+              "fabric": "leather",
+              "rough": 0.92,
+              "print": "check",
+              "printSize": 2.1
+            },
+            "bottom": {
+              "fabric": "wool",
+              "rough": 0.66
+            }
+          },
+          "decal": {
+            "slot": "top",
+            "img": "data:image/png;base64,synthetic-B",
+            "x": 0.4,
+            "y": 0.37,
+            "scale": 0.5,
+            "rot": 19,
+            "opacity": 0.5
+          },
+          "seed": 555,
+          "hair": {
+            "style": "short01",
+            "color": "#302010"
+          }
+        },
+        "saved": {
+          "top": {
+            "style": "cut_tee_fitted",
+            "color": "#5081b2"
+          },
+          "bottom": {
+            "style": "elvs_jeans_straight_leg",
+            "color": "#c8b59c"
+          },
+          "mat": {
+            "top": {
+              "fabric": "leather",
+              "rough": 0.92,
+              "print": "check",
+              "printSize": 2.1
+            },
+            "bottom": {
+              "fabric": "wool",
+              "rough": 0.66
+            }
+          },
+          "decal": {
+            "slot": "top",
+            "img": "data:image/png;base64,synthetic-B",
+            "x": 0.4,
+            "y": 0.37,
+            "scale": 0.5,
+            "rot": 19,
+            "opacity": 0.5
+          },
+          "seed": 555
+        },
+        "refits": 0,
+        "touches": 0,
+        "rendered": null
+      },
+      "after": {
+        "look": {
+          "top": {
+            "style": "cut_tee_fitted",
+            "color": "#5081b2"
+          },
+          "bottom": {
+            "style": "elvs_jeans_straight_leg",
+            "color": "#c8b59c"
+          },
+          "suit": {
+            "style": "none",
+            "color": "#ffffff"
+          },
+          "outer": {
+            "style": "none",
+            "color": "#334155"
+          },
+          "shoes": {
+            "style": "none",
+            "color": "#f2efe8"
+          },
+          "mat": {
+            "top": {
+              "fabric": "leather",
+              "rough": 0.92,
+              "print": "check",
+              "printSize": 2.1
+            },
+            "bottom": {
+              "fabric": "wool",
+              "rough": 0.66
+            }
+          },
+          "decal": {
+            "slot": "top",
+            "img": "data:image/png;base64,synthetic-B",
+            "x": 0.4,
+            "y": 0.37,
+            "scale": 0.5,
+            "rot": 19,
+            "opacity": 0.5
+          },
+          "seed": 555,
+          "hair": {
+            "style": "short01",
+            "color": "#302010"
+          }
+        },
+        "saved": {
+          "top": {
+            "style": "cut_tee_fitted",
+            "color": "#5081b2"
+          },
+          "bottom": {
+            "style": "elvs_jeans_straight_leg",
+            "color": "#c8b59c"
+          },
+          "mat": {
+            "top": {
+              "fabric": "leather",
+              "rough": 0.92,
+              "print": "check",
+              "printSize": 2.1
+            },
+            "bottom": {
+              "fabric": "wool",
+              "rough": 0.66
+            }
+          },
+          "decal": {
+            "slot": "top",
+            "img": "data:image/png;base64,synthetic-B",
+            "x": 0.4,
+            "y": 0.37,
+            "scale": 0.5,
+            "rot": 19,
+            "opacity": 0.5
+          },
+          "seed": 555
+        },
+        "refits": 0,
+        "touches": 0,
+        "rendered": null
+      }
+    },
+    {
+      "base": "female",
+      "mode": "explicit-no-logo-control",
+      "scenario": "invalid-array",
+      "accepted": false,
+      "error": "The outfit code is damaged.",
+      "before": {
+        "look": {
+          "top": {
+            "style": "cut_tee_fitted",
+            "color": "#5081b2"
+          },
+          "bottom": {
+            "style": "elvs_jeans_straight_leg",
+            "color": "#c8b59c"
+          },
+          "suit": {
+            "style": "none",
+            "color": "#ffffff"
+          },
+          "outer": {
+            "style": "none",
+            "color": "#334155"
+          },
+          "shoes": {
+            "style": "none",
+            "color": "#f2efe8"
+          },
+          "mat": {
+            "top": {
+              "fabric": "leather",
+              "rough": 0.92,
+              "print": "check",
+              "printSize": 2.1
+            },
+            "bottom": {
+              "fabric": "wool",
+              "rough": 0.66
+            }
+          },
+          "decal": {
+            "slot": "top",
+            "img": "data:image/png;base64,synthetic-B",
+            "x": 0.4,
+            "y": 0.37,
+            "scale": 0.5,
+            "rot": 19,
+            "opacity": 0.5
+          },
+          "seed": 555,
+          "hair": {
+            "style": "short01",
+            "color": "#302010"
+          }
+        },
+        "saved": {
+          "top": {
+            "style": "cut_tee_fitted",
+            "color": "#5081b2"
+          },
+          "bottom": {
+            "style": "elvs_jeans_straight_leg",
+            "color": "#c8b59c"
+          },
+          "mat": {
+            "top": {
+              "fabric": "leather",
+              "rough": 0.92,
+              "print": "check",
+              "printSize": 2.1
+            },
+            "bottom": {
+              "fabric": "wool",
+              "rough": 0.66
+            }
+          },
+          "decal": {
+            "slot": "top",
+            "img": "data:image/png;base64,synthetic-B",
+            "x": 0.4,
+            "y": 0.37,
+            "scale": 0.5,
+            "rot": 19,
+            "opacity": 0.5
+          },
+          "seed": 555
+        },
+        "refits": 0,
+        "touches": 0,
+        "rendered": null
+      },
+      "after": {
+        "look": {
+          "top": {
+            "style": "cut_tee_fitted",
+            "color": "#5081b2"
+          },
+          "bottom": {
+            "style": "elvs_jeans_straight_leg",
+            "color": "#c8b59c"
+          },
+          "suit": {
+            "style": "none",
+            "color": "#ffffff"
+          },
+          "outer": {
+            "style": "none",
+            "color": "#334155"
+          },
+          "shoes": {
+            "style": "none",
+            "color": "#f2efe8"
+          },
+          "mat": {
+            "top": {
+              "fabric": "leather",
+              "rough": 0.92,
+              "print": "check",
+              "printSize": 2.1
+            },
+            "bottom": {
+              "fabric": "wool",
+              "rough": 0.66
+            }
+          },
+          "decal": {
+            "slot": "top",
+            "img": "data:image/png;base64,synthetic-B",
+            "x": 0.4,
+            "y": 0.37,
+            "scale": 0.5,
+            "rot": 19,
+            "opacity": 0.5
+          },
+          "seed": 555,
+          "hair": {
+            "style": "short01",
+            "color": "#302010"
+          }
+        },
+        "saved": {
+          "top": {
+            "style": "cut_tee_fitted",
+            "color": "#5081b2"
+          },
+          "bottom": {
+            "style": "elvs_jeans_straight_leg",
+            "color": "#c8b59c"
+          },
+          "mat": {
+            "top": {
+              "fabric": "leather",
+              "rough": 0.92,
+              "print": "check",
+              "printSize": 2.1
+            },
+            "bottom": {
+              "fabric": "wool",
+              "rough": 0.66
+            }
+          },
+          "decal": {
+            "slot": "top",
+            "img": "data:image/png;base64,synthetic-B",
+            "x": 0.4,
+            "y": 0.37,
+            "scale": 0.5,
+            "rot": 19,
+            "opacity": 0.5
+          },
+          "seed": 555
+        },
+        "refits": 0,
+        "touches": 0,
+        "rendered": null
+      }
+    },
+    {
+      "base": "female",
+      "mode": "explicit-no-logo-control",
+      "scenario": "invalid-unrelated-object",
+      "accepted": false,
+      "error": "The outfit code is damaged.",
+      "before": {
+        "look": {
+          "top": {
+            "style": "cut_tee_fitted",
+            "color": "#5081b2"
+          },
+          "bottom": {
+            "style": "elvs_jeans_straight_leg",
+            "color": "#c8b59c"
+          },
+          "suit": {
+            "style": "none",
+            "color": "#ffffff"
+          },
+          "outer": {
+            "style": "none",
+            "color": "#334155"
+          },
+          "shoes": {
+            "style": "none",
+            "color": "#f2efe8"
+          },
+          "mat": {
+            "top": {
+              "fabric": "leather",
+              "rough": 0.92,
+              "print": "check",
+              "printSize": 2.1
+            },
+            "bottom": {
+              "fabric": "wool",
+              "rough": 0.66
+            }
+          },
+          "decal": {
+            "slot": "top",
+            "img": "data:image/png;base64,synthetic-B",
+            "x": 0.4,
+            "y": 0.37,
+            "scale": 0.5,
+            "rot": 19,
+            "opacity": 0.5
+          },
+          "seed": 555,
+          "hair": {
+            "style": "short01",
+            "color": "#302010"
+          }
+        },
+        "saved": {
+          "top": {
+            "style": "cut_tee_fitted",
+            "color": "#5081b2"
+          },
+          "bottom": {
+            "style": "elvs_jeans_straight_leg",
+            "color": "#c8b59c"
+          },
+          "mat": {
+            "top": {
+              "fabric": "leather",
+              "rough": 0.92,
+              "print": "check",
+              "printSize": 2.1
+            },
+            "bottom": {
+              "fabric": "wool",
+              "rough": 0.66
+            }
+          },
+          "decal": {
+            "slot": "top",
+            "img": "data:image/png;base64,synthetic-B",
+            "x": 0.4,
+            "y": 0.37,
+            "scale": 0.5,
+            "rot": 19,
+            "opacity": 0.5
+          },
+          "seed": 555
+        },
+        "refits": 0,
+        "touches": 0,
+        "rendered": null
+      },
+      "after": {
+        "look": {
+          "top": {
+            "style": "cut_tee_fitted",
+            "color": "#5081b2"
+          },
+          "bottom": {
+            "style": "elvs_jeans_straight_leg",
+            "color": "#c8b59c"
+          },
+          "suit": {
+            "style": "none",
+            "color": "#ffffff"
+          },
+          "outer": {
+            "style": "none",
+            "color": "#334155"
+          },
+          "shoes": {
+            "style": "none",
+            "color": "#f2efe8"
+          },
+          "mat": {
+            "top": {
+              "fabric": "leather",
+              "rough": 0.92,
+              "print": "check",
+              "printSize": 2.1
+            },
+            "bottom": {
+              "fabric": "wool",
+              "rough": 0.66
+            }
+          },
+          "decal": {
+            "slot": "top",
+            "img": "data:image/png;base64,synthetic-B",
+            "x": 0.4,
+            "y": 0.37,
+            "scale": 0.5,
+            "rot": 19,
+            "opacity": 0.5
+          },
+          "seed": 555,
+          "hair": {
+            "style": "short01",
+            "color": "#302010"
+          }
+        },
+        "saved": {
+          "top": {
+            "style": "cut_tee_fitted",
+            "color": "#5081b2"
+          },
+          "bottom": {
+            "style": "elvs_jeans_straight_leg",
+            "color": "#c8b59c"
+          },
+          "mat": {
+            "top": {
+              "fabric": "leather",
+              "rough": 0.92,
+              "print": "check",
+              "printSize": 2.1
+            },
+            "bottom": {
+              "fabric": "wool",
+              "rough": 0.66
+            }
+          },
+          "decal": {
+            "slot": "top",
+            "img": "data:image/png;base64,synthetic-B",
+            "x": 0.4,
+            "y": 0.37,
+            "scale": 0.5,
+            "rot": 19,
+            "opacity": 0.5
+          },
+          "seed": 555
+        },
+        "refits": 0,
+        "touches": 0,
+        "rendered": null
+      }
+    }
+  ]
+}
