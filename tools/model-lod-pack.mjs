@@ -6,6 +6,7 @@ import path from 'node:path';
 import { createHash } from 'node:crypto';
 import { deflateSync } from 'node:zlib';
 import { toGLB } from '../src/model/export.js';
+import { resolveTexturePlan, TEXTURE_PLAN_SCHEMA } from '../src/model/texture-plan.js';
 import { hasPattern } from '../src/model/surfaces.js';
 
 export const LOD_PACK_LIMITS=Object.freeze({levels:4,parts:256,sourceTriangles:600000,maxSourceLevelReferences:1800000,maxTextureTexels:80_000_000,maxTotalBytes:512*1024*1024});
@@ -144,10 +145,11 @@ export function makeLODPack(result,source,o={}) {
   if(parts.length>L.parts||total>L.sourceTriangles||total*(lods.length+1)>L.maxSourceLevelReferences)throw new Error('LOD pack exceeds source/level work bounds. Select fewer parts or levels.');
   if(!total)throw new Error('LOD pack needs nonempty source meshes.');
   const used=new Set(parts.flatMap(p=>[...new Set(p.mesh.mat)])),mapEstimate=[...used].reduce((n,id)=>{const m=result.materials[id];return n+(textures&&hasPattern(m)?(3+(m.coat&&m.pattern.weather?1:0)):0);},0);
-  if(mapEstimate*textures*textures>L.maxTextureTexels)throw new Error('LOD pack texture work cap exceeded. Lower textures or select fewer parts.');
+  const texturePlan=resolveTexturePlan(selected,o.texturePlan,{baseSize:textures||512,textures:textures!==0});
+  if((texturePlan?.mapTexels??mapEstimate*textures*textures)>L.maxTextureTexels)throw new Error('LOD pack texture work cap exceeded. Lower textures or select fewer parts.');
   // Export once privately to guarantee the exact same decimation, original
   // atlas centres, material order, transform and texture bytes as legacy.
-  const combined=toGLB(selected,{deflate:deflateSync,lods,collision,textures:textures!==0,textureSize:textures||undefined});
+  const combined=toGLB(selected,{deflate:deflateSync,lods,collision,textures:textures!==0,textureSize:textures||undefined,texturePlan:o.texturePlan});
   if(combined.length>L.maxTotalBytes)throw new Error('Combined candidate exceeds LOD pack byte cap.');
   const decoded=decodeGeneratedGLB(combined),r=decoded.j.scenes[0].nodes,
     baseCount=selected.hasGroups?selected.tree.length:parts.length,baseRoots=r.slice(0,baseCount),groups=lods.map(()=>[]),collisionRoots=[],collisionParts=[],missing=[];
@@ -163,7 +165,7 @@ export function makeLODPack(result,source,o={}) {
   if(at!==r.length)throw new Error('Unexpected root sequence in generated combined GLB.');
   const manifest={schema:'n0ise.model-lod-pack.v1',source:{sha256:digest(source),unit:result.unit||'m',selectedTriangles:total,selectedParts:parts.length},
     selection:{only:o.only||[],hide:o.hide||[],resolvedParts:parts.map(p=>p.name)},
-    settings:{lods,textures,collision},levels:[],collision:null,
+    settings:{lods,textures,collision,...(texturePlan?{texturePlan:{schema:TEXTURE_PLAN_SCHEMA,materials:texturePlan.entries},estimatedPlanMapTexels:texturePlan.mapTexels}:{})},levels:[],collision:null,
     note:'Load one render GLB at a time. All are independently self-contained; no automatic runtime switching, distance bands, collision setup or quality guarantee. Collision file is a separate legacy convex-hull candidate, not a validated physical collision system. Use lod-review and authored alternatives for aperture-critical parts.'};
   const files=[],add=(file,roots,parts,kind,level,share)=>{
     const packed=compactNativeRoots(decoded,roots),stats=fileStats(file,packed,parts,result.materials,kind,level,share);

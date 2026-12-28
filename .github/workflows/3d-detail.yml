@@ -15,6 +15,9 @@ on:
       - 'ui/studio.css'
       - 'tools/layer-search-browser.mjs'
       - 'src/model/panel.js'
+      - 'src/model/recipe-panel.js'
+      - 'src/model/recipe-parameters.js'
+      - 'tools/model-recipe-parameters-browser.mjs'
       - 'src/model/inspect-panel.js'
       - 'tools/model-inspect-panel-browser.mjs'
       - 'neutral-study.html'
@@ -48,6 +51,7 @@ jobs:
       - run: node tools/inspection-view-browser.mjs
       - run: node tools/layer-search-browser.mjs
       - run: node tools/model-inspect-panel-browser.mjs
+      - run: node tools/model-recipe-parameters-browser.mjs
       # Pinned test-only browser driver; no new production dependency.
       - run: npm install --no-save --package-lock=false playwright-core@1.57.0
       - run: |
