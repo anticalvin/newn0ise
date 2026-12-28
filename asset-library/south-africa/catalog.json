@@ -70827,9 +70827,30 @@
         }
       ],
       "runtimeIntegrated": false
+    },
+    {
+      "id": "hero-kleinwerk-city-care-van",
+      "file": "packs/hero-kleinwerk-city-care-van.zip",
+      "source": "KLEINWERK-CITY-CARE-FULL-REPO.zip",
+      "description": "Original KLEINWERK City Care municipal service van with open service-bay art, actual metallic cargo grids, detailed cabin and livery",
+      "validation": "250 parts,507372 triangles,28 materials,50 images; 739 actual empty grid cells,48 ornament wheel openings,84 closed stitch strokes; geometry finite closed, measured real local support; full 512 map native GLB exact reexport. Static decorative artwork only, no functional restraint/security, no runtime integration.",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 11813721,
+      "sha256": "f51bf5eec73033c5faf5289a847ee0b069c6a5f90cd74f9d95688ad7e49609ce",
+      "files": 13,
+      "glbCount": 1,
+      "glbs": [
+        {
+          "member": "models/kleinwerk-city-care-van.glb",
+          "sha256": "788b99ddd42f31d0f127be2e5d00ead10151109a095491393651c647ee3bd7d3",
+          "bytes": 22350804,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
     }
   ],
-  "glbTotal": 10563,
+  "glbTotal": 10564,
   "archivedSuperseded": 2,
   "brandFamilies": 97,
   "sourceRoot": "asset-library/south-africa",
