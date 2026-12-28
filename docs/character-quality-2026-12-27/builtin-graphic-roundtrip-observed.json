@@ -1,0 +1,1234 @@
+{
+  "scope": "Native extracted Human setDecal, exportCharacter, validateCharacter, importCharacter, Core userLook; actual imported DEFAULT, art registry, MakeHuman packed manifests, normalized wardrobe catalog, MZANZI state and presets. In-memory scene/load and browser-storage adapters, not browser rendering or actual user data.",
+  "artIds": [
+    "sunset",
+    "palms",
+    "protea",
+    "wave",
+    "bolt",
+    "eagle",
+    "number",
+    "flames",
+    "cassette",
+    "joburg"
+  ],
+  "blobs": {
+    "assets/human/human.json": "a1471f65f12ee7aafa15523e3439a045523ee372",
+    "assets/human/library.json": "2ff2546c79d7896ca303b30a98710a2b4aec401a",
+    "src/art.js": "4df02fccdd6173ccd73399c447c7c4a678d81888",
+    "src/chain.js": "0d3b2f3723bcd2be86efa76073e7a4f9626e9ccf",
+    "src/clothshade.js": "cb0d510e9466d7da447f4f798bd0bed7ab178ddf",
+    "src/core/builderchars.js": "e7ac31a2190e6fba217ee3b7a8f095bac53e21d1",
+    "src/extras.js": "05f4813627a9ec5bb3af33267f68ed8299ba3cb4",
+    "src/figure.js": "d5160fe9f65436287aaab49dc00d23e0fbe0a10a",
+    "src/hairgen.js": "0948dee8d9f4b0b83d9c37b37bb6475e7a336c58",
+    "src/human.js": "d14fb2904c5933cd62f46abe21b20ddf33581a03",
+    "src/hx/hairline.js": "5323b0cb0d3a55bf51fe4dd7d9287a744f64d7fc",
+    "src/hx/hands.js": "27bdc4326c3fe87386c6d8af4d64d745f0734ba4",
+    "src/hx/joints.js": "a21b1a125be9d54528434d48180b2091f7fd21f2",
+    "src/hx/poses.js": "fdf2332e4cd2c51b00ca56514175bdb09debdf6e",
+    "src/hx/wardrobe-migrate.js": "cd564765908c1c84f19fae8d4953dda8fbbfac5d",
+    "src/identity.js": "e5f310a77b9c90cf79b03d4e418bf1595ddc075d",
+    "src/jewel.js": "e940e1c25fd2060c3a4e59a2ab53781c18544d20",
+    "src/portrait.js": "86265be0d7c0831cb497a0b81503b1c73a61b554",
+    "src/prints.js": "c445b36a0eb433c987e7810abc930c52406a2d3c",
+    "src/separates.js": "1e01324f5c72ac1eff59766d37636e7eee971cb0",
+    "src/shapers.js": "f1401d4aa1f4e1f1f52a6e16c9fe9ab89f7a2968",
+    "src/skinlayers.js": "7e3af7563c1df31c157192815f06c1496a5d138d",
+    "src/skinshade.js": "0e23f246c3613e57fddc475ec31275531dd085d5",
+    "ui/mzanzi-presets.js": "b80db7a2775b1084dfbeb01d53b48356edfecf44",
+    "ui/mzanzi-state.js": "795e45b132626ecca280af8de6431fcf4a8d01a5"
+  },
+  "rows": [
+    {
+      "base": "male",
+      "scenario": "builtin-sunset",
+      "exportedDecals": [
+        {
+          "slot": "top",
+          "art": "sunset",
+          "x": 0.42,
+          "y": 0.55,
+          "scale": 1.15,
+          "rot": 12,
+          "opacity": 0.8
+        }
+      ],
+      "errors": [
+        "A decal is not an inline PNG, JPEG or WebP image."
+      ],
+      "error": "A decal is not an inline PNG, JPEG or WebP image.",
+      "importCalls": {
+        "load": 0,
+        "apply": 0,
+        "outfit": 0,
+        "pose": 0,
+        "expr": 0,
+        "material": 0,
+        "gear": 0
+      },
+      "launches": [
+        {
+          "mode": "story",
+          "result": "null/reference-fallback",
+          "seed": null,
+          "decal": null
+        },
+        {
+          "mode": "roam",
+          "result": "null/reference-fallback",
+          "seed": null,
+          "decal": null
+        },
+        {
+          "mode": "online",
+          "result": "default-Sienna",
+          "seed": 1,
+          "decal": null
+        }
+      ]
+    },
+    {
+      "base": "male",
+      "scenario": "builtin-palms",
+      "exportedDecals": [
+        {
+          "slot": "top",
+          "art": "palms",
+          "x": 0.42,
+          "y": 0.55,
+          "scale": 1.15,
+          "rot": 12,
+          "opacity": 0.8
+        }
+      ],
+      "errors": [
+        "A decal is not an inline PNG, JPEG or WebP image."
+      ],
+      "error": "A decal is not an inline PNG, JPEG or WebP image.",
+      "importCalls": {
+        "load": 0,
+        "apply": 0,
+        "outfit": 0,
+        "pose": 0,
+        "expr": 0,
+        "material": 0,
+        "gear": 0
+      },
+      "launches": [
+        {
+          "mode": "story",
+          "result": "null/reference-fallback",
+          "seed": null,
+          "decal": null
+        },
+        {
+          "mode": "roam",
+          "result": "null/reference-fallback",
+          "seed": null,
+          "decal": null
+        },
+        {
+          "mode": "online",
+          "result": "default-Sienna",
+          "seed": 1,
+          "decal": null
+        }
+      ]
+    },
+    {
+      "base": "male",
+      "scenario": "builtin-protea",
+      "exportedDecals": [
+        {
+          "slot": "top",
+          "art": "protea",
+          "x": 0.42,
+          "y": 0.55,
+          "scale": 1.15,
+          "rot": 12,
+          "opacity": 0.8
+        }
+      ],
+      "errors": [
+        "A decal is not an inline PNG, JPEG or WebP image."
+      ],
+      "error": "A decal is not an inline PNG, JPEG or WebP image.",
+      "importCalls": {
+        "load": 0,
+        "apply": 0,
+        "outfit": 0,
+        "pose": 0,
+        "expr": 0,
+        "material": 0,
+        "gear": 0
+      },
+      "launches": [
+        {
+          "mode": "story",
+          "result": "null/reference-fallback",
+          "seed": null,
+          "decal": null
+        },
+        {
+          "mode": "roam",
+          "result": "null/reference-fallback",
+          "seed": null,
+          "decal": null
+        },
+        {
+          "mode": "online",
+          "result": "default-Sienna",
+          "seed": 1,
+          "decal": null
+        }
+      ]
+    },
+    {
+      "base": "male",
+      "scenario": "builtin-wave",
+      "exportedDecals": [
+        {
+          "slot": "top",
+          "art": "wave",
+          "x": 0.42,
+          "y": 0.55,
+          "scale": 1.15,
+          "rot": 12,
+          "opacity": 0.8
+        }
+      ],
+      "errors": [
+        "A decal is not an inline PNG, JPEG or WebP image."
+      ],
+      "error": "A decal is not an inline PNG, JPEG or WebP image.",
+      "importCalls": {
+        "load": 0,
+        "apply": 0,
+        "outfit": 0,
+        "pose": 0,
+        "expr": 0,
+        "material": 0,
+        "gear": 0
+      },
+      "launches": [
+        {
+          "mode": "story",
+          "result": "null/reference-fallback",
+          "seed": null,
+          "decal": null
+        },
+        {
+          "mode": "roam",
+          "result": "null/reference-fallback",
+          "seed": null,
+          "decal": null
+        },
+        {
+          "mode": "online",
+          "result": "default-Sienna",
+          "seed": 1,
+          "decal": null
+        }
+      ]
+    },
+    {
+      "base": "male",
+      "scenario": "builtin-bolt",
+      "exportedDecals": [
+        {
+          "slot": "top",
+          "art": "bolt",
+          "x": 0.42,
+          "y": 0.55,
+          "scale": 1.15,
+          "rot": 12,
+          "opacity": 0.8
+        }
+      ],
+      "errors": [
+        "A decal is not an inline PNG, JPEG or WebP image."
+      ],
+      "error": "A decal is not an inline PNG, JPEG or WebP image.",
+      "importCalls": {
+        "load": 0,
+        "apply": 0,
+        "outfit": 0,
+        "pose": 0,
+        "expr": 0,
+        "material": 0,
+        "gear": 0
+      },
+      "launches": [
+        {
+          "mode": "story",
+          "result": "null/reference-fallback",
+          "seed": null,
+          "decal": null
+        },
+        {
+          "mode": "roam",
+          "result": "null/reference-fallback",
+          "seed": null,
+          "decal": null
+        },
+        {
+          "mode": "online",
+          "result": "default-Sienna",
+          "seed": 1,
+          "decal": null
+        }
+      ]
+    },
+    {
+      "base": "male",
+      "scenario": "builtin-eagle",
+      "exportedDecals": [
+        {
+          "slot": "top",
+          "art": "eagle",
+          "x": 0.42,
+          "y": 0.55,
+          "scale": 1.15,
+          "rot": 12,
+          "opacity": 0.8
+        }
+      ],
+      "errors": [
+        "A decal is not an inline PNG, JPEG or WebP image."
+      ],
+      "error": "A decal is not an inline PNG, JPEG or WebP image.",
+      "importCalls": {
+        "load": 0,
+        "apply": 0,
+        "outfit": 0,
+        "pose": 0,
+        "expr": 0,
+        "material": 0,
+        "gear": 0
+      },
+      "launches": [
+        {
+          "mode": "story",
+          "result": "null/reference-fallback",
+          "seed": null,
+          "decal": null
+        },
+        {
+          "mode": "roam",
+          "result": "null/reference-fallback",
+          "seed": null,
+          "decal": null
+        },
+        {
+          "mode": "online",
+          "result": "default-Sienna",
+          "seed": 1,
+          "decal": null
+        }
+      ]
+    },
+    {
+      "base": "male",
+      "scenario": "builtin-number",
+      "exportedDecals": [
+        {
+          "slot": "top",
+          "art": "number",
+          "x": 0.42,
+          "y": 0.55,
+          "scale": 1.15,
+          "rot": 12,
+          "opacity": 0.8
+        }
+      ],
+      "errors": [
+        "A decal is not an inline PNG, JPEG or WebP image."
+      ],
+      "error": "A decal is not an inline PNG, JPEG or WebP image.",
+      "importCalls": {
+        "load": 0,
+        "apply": 0,
+        "outfit": 0,
+        "pose": 0,
+        "expr": 0,
+        "material": 0,
+        "gear": 0
+      },
+      "launches": [
+        {
+          "mode": "story",
+          "result": "null/reference-fallback",
+          "seed": null,
+          "decal": null
+        },
+        {
+          "mode": "roam",
+          "result": "null/reference-fallback",
+          "seed": null,
+          "decal": null
+        },
+        {
+          "mode": "online",
+          "result": "default-Sienna",
+          "seed": 1,
+          "decal": null
+        }
+      ]
+    },
+    {
+      "base": "male",
+      "scenario": "builtin-flames",
+      "exportedDecals": [
+        {
+          "slot": "top",
+          "art": "flames",
+          "x": 0.42,
+          "y": 0.55,
+          "scale": 1.15,
+          "rot": 12,
+          "opacity": 0.8
+        }
+      ],
+      "errors": [
+        "A decal is not an inline PNG, JPEG or WebP image."
+      ],
+      "error": "A decal is not an inline PNG, JPEG or WebP image.",
+      "importCalls": {
+        "load": 0,
+        "apply": 0,
+        "outfit": 0,
+        "pose": 0,
+        "expr": 0,
+        "material": 0,
+        "gear": 0
+      },
+      "launches": [
+        {
+          "mode": "story",
+          "result": "null/reference-fallback",
+          "seed": null,
+          "decal": null
+        },
+        {
+          "mode": "roam",
+          "result": "null/reference-fallback",
+          "seed": null,
+          "decal": null
+        },
+        {
+          "mode": "online",
+          "result": "default-Sienna",
+          "seed": 1,
+          "decal": null
+        }
+      ]
+    },
+    {
+      "base": "male",
+      "scenario": "builtin-cassette",
+      "exportedDecals": [
+        {
+          "slot": "top",
+          "art": "cassette",
+          "x": 0.42,
+          "y": 0.55,
+          "scale": 1.15,
+          "rot": 12,
+          "opacity": 0.8
+        }
+      ],
+      "errors": [
+        "A decal is not an inline PNG, JPEG or WebP image."
+      ],
+      "error": "A decal is not an inline PNG, JPEG or WebP image.",
+      "importCalls": {
+        "load": 0,
+        "apply": 0,
+        "outfit": 0,
+        "pose": 0,
+        "expr": 0,
+        "material": 0,
+        "gear": 0
+      },
+      "launches": [
+        {
+          "mode": "story",
+          "result": "null/reference-fallback",
+          "seed": null,
+          "decal": null
+        },
+        {
+          "mode": "roam",
+          "result": "null/reference-fallback",
+          "seed": null,
+          "decal": null
+        },
+        {
+          "mode": "online",
+          "result": "default-Sienna",
+          "seed": 1,
+          "decal": null
+        }
+      ]
+    },
+    {
+      "base": "male",
+      "scenario": "builtin-joburg",
+      "exportedDecals": [
+        {
+          "slot": "top",
+          "art": "joburg",
+          "x": 0.42,
+          "y": 0.55,
+          "scale": 1.15,
+          "rot": 12,
+          "opacity": 0.8
+        }
+      ],
+      "errors": [
+        "A decal is not an inline PNG, JPEG or WebP image."
+      ],
+      "error": "A decal is not an inline PNG, JPEG or WebP image.",
+      "importCalls": {
+        "load": 0,
+        "apply": 0,
+        "outfit": 0,
+        "pose": 0,
+        "expr": 0,
+        "material": 0,
+        "gear": 0
+      },
+      "launches": [
+        {
+          "mode": "story",
+          "result": "null/reference-fallback",
+          "seed": null,
+          "decal": null
+        },
+        {
+          "mode": "roam",
+          "result": "null/reference-fallback",
+          "seed": null,
+          "decal": null
+        },
+        {
+          "mode": "online",
+          "result": "default-Sienna",
+          "seed": 1,
+          "decal": null
+        }
+      ]
+    },
+    {
+      "base": "male",
+      "scenario": "uploaded-png-control",
+      "exportedDecals": [
+        {
+          "slot": "top",
+          "img": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+j9ioAAAAASUVORK5CYII=",
+          "x": 0.42,
+          "y": 0.55,
+          "scale": 1.15,
+          "rot": 12,
+          "opacity": 0.8
+        }
+      ],
+      "errors": [],
+      "error": null,
+      "importCalls": {
+        "load": 1,
+        "apply": 1,
+        "outfit": 1,
+        "pose": 1,
+        "expr": 1,
+        "material": 0,
+        "gear": 1
+      },
+      "launches": [
+        {
+          "mode": "story",
+          "result": "exact-custom-look",
+          "seed": 443,
+          "decal": {
+            "slot": "top",
+            "img": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+j9ioAAAAASUVORK5CYII=",
+            "x": 0.42,
+            "y": 0.55,
+            "scale": 1.15,
+            "rot": 12,
+            "opacity": 0.8
+          }
+        },
+        {
+          "mode": "roam",
+          "result": "exact-custom-look",
+          "seed": 443,
+          "decal": {
+            "slot": "top",
+            "img": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+j9ioAAAAASUVORK5CYII=",
+            "x": 0.42,
+            "y": 0.55,
+            "scale": 1.15,
+            "rot": 12,
+            "opacity": 0.8
+          }
+        },
+        {
+          "mode": "online",
+          "result": "exact-custom-look",
+          "seed": 443,
+          "decal": {
+            "slot": "top",
+            "img": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+j9ioAAAAASUVORK5CYII=",
+            "x": 0.42,
+            "y": 0.55,
+            "scale": 1.15,
+            "rot": 12,
+            "opacity": 0.8
+          }
+        }
+      ]
+    },
+    {
+      "base": "male",
+      "scenario": "none-control",
+      "exportedDecals": [],
+      "errors": [],
+      "error": null,
+      "importCalls": {
+        "load": 1,
+        "apply": 1,
+        "outfit": 1,
+        "pose": 1,
+        "expr": 1,
+        "material": 0,
+        "gear": 1
+      },
+      "launches": [
+        {
+          "mode": "story",
+          "result": "exact-custom-look",
+          "seed": 443,
+          "decal": null
+        },
+        {
+          "mode": "roam",
+          "result": "exact-custom-look",
+          "seed": 443,
+          "decal": null
+        },
+        {
+          "mode": "online",
+          "result": "exact-custom-look",
+          "seed": 443,
+          "decal": null
+        }
+      ]
+    },
+    {
+      "base": "female",
+      "scenario": "builtin-sunset",
+      "exportedDecals": [
+        {
+          "slot": "top",
+          "art": "sunset",
+          "x": 0.42,
+          "y": 0.55,
+          "scale": 1.15,
+          "rot": 12,
+          "opacity": 0.8
+        }
+      ],
+      "errors": [
+        "A decal is not an inline PNG, JPEG or WebP image."
+      ],
+      "error": "A decal is not an inline PNG, JPEG or WebP image.",
+      "importCalls": {
+        "load": 0,
+        "apply": 0,
+        "outfit": 0,
+        "pose": 0,
+        "expr": 0,
+        "material": 0,
+        "gear": 0
+      },
+      "launches": [
+        {
+          "mode": "story",
+          "result": "null/reference-fallback",
+          "seed": null,
+          "decal": null
+        },
+        {
+          "mode": "roam",
+          "result": "null/reference-fallback",
+          "seed": null,
+          "decal": null
+        },
+        {
+          "mode": "online",
+          "result": "default-Sienna",
+          "seed": 1,
+          "decal": null
+        }
+      ]
+    },
+    {
+      "base": "female",
+      "scenario": "builtin-palms",
+      "exportedDecals": [
+        {
+          "slot": "top",
+          "art": "palms",
+          "x": 0.42,
+          "y": 0.55,
+          "scale": 1.15,
+          "rot": 12,
+          "opacity": 0.8
+        }
+      ],
+      "errors": [
+        "A decal is not an inline PNG, JPEG or WebP image."
+      ],
+      "error": "A decal is not an inline PNG, JPEG or WebP image.",
+      "importCalls": {
+        "load": 0,
+        "apply": 0,
+        "outfit": 0,
+        "pose": 0,
+        "expr": 0,
+        "material": 0,
+        "gear": 0
+      },
+      "launches": [
+        {
+          "mode": "story",
+          "result": "null/reference-fallback",
+          "seed": null,
+          "decal": null
+        },
+        {
+          "mode": "roam",
+          "result": "null/reference-fallback",
+          "seed": null,
+          "decal": null
+        },
+        {
+          "mode": "online",
+          "result": "default-Sienna",
+          "seed": 1,
+          "decal": null
+        }
+      ]
+    },
+    {
+      "base": "female",
+      "scenario": "builtin-protea",
+      "exportedDecals": [
+        {
+          "slot": "top",
+          "art": "protea",
+          "x": 0.42,
+          "y": 0.55,
+          "scale": 1.15,
+          "rot": 12,
+          "opacity": 0.8
+        }
+      ],
+      "errors": [
+        "A decal is not an inline PNG, JPEG or WebP image."
+      ],
+      "error": "A decal is not an inline PNG, JPEG or WebP image.",
+      "importCalls": {
+        "load": 0,
+        "apply": 0,
+        "outfit": 0,
+        "pose": 0,
+        "expr": 0,
+        "material": 0,
+        "gear": 0
+      },
+      "launches": [
+        {
+          "mode": "story",
+          "result": "null/reference-fallback",
+          "seed": null,
+          "decal": null
+        },
+        {
+          "mode": "roam",
+          "result": "null/reference-fallback",
+          "seed": null,
+          "decal": null
+        },
+        {
+          "mode": "online",
+          "result": "default-Sienna",
+          "seed": 1,
+          "decal": null
+        }
+      ]
+    },
+    {
+      "base": "female",
+      "scenario": "builtin-wave",
+      "exportedDecals": [
+        {
+          "slot": "top",
+          "art": "wave",
+          "x": 0.42,
+          "y": 0.55,
+          "scale": 1.15,
+          "rot": 12,
+          "opacity": 0.8
+        }
+      ],
+      "errors": [
+        "A decal is not an inline PNG, JPEG or WebP image."
+      ],
+      "error": "A decal is not an inline PNG, JPEG or WebP image.",
+      "importCalls": {
+        "load": 0,
+        "apply": 0,
+        "outfit": 0,
+        "pose": 0,
+        "expr": 0,
+        "material": 0,
+        "gear": 0
+      },
+      "launches": [
+        {
+          "mode": "story",
+          "result": "null/reference-fallback",
+          "seed": null,
+          "decal": null
+        },
+        {
+          "mode": "roam",
+          "result": "null/reference-fallback",
+          "seed": null,
+          "decal": null
+        },
+        {
+          "mode": "online",
+          "result": "default-Sienna",
+          "seed": 1,
+          "decal": null
+        }
+      ]
+    },
+    {
+      "base": "female",
+      "scenario": "builtin-bolt",
+      "exportedDecals": [
+        {
+          "slot": "top",
+          "art": "bolt",
+          "x": 0.42,
+          "y": 0.55,
+          "scale": 1.15,
+          "rot": 12,
+          "opacity": 0.8
+        }
+      ],
+      "errors": [
+        "A decal is not an inline PNG, JPEG or WebP image."
+      ],
+      "error": "A decal is not an inline PNG, JPEG or WebP image.",
+      "importCalls": {
+        "load": 0,
+        "apply": 0,
+        "outfit": 0,
+        "pose": 0,
+        "expr": 0,
+        "material": 0,
+        "gear": 0
+      },
+      "launches": [
+        {
+          "mode": "story",
+          "result": "null/reference-fallback",
+          "seed": null,
+          "decal": null
+        },
+        {
+          "mode": "roam",
+          "result": "null/reference-fallback",
+          "seed": null,
+          "decal": null
+        },
+        {
+          "mode": "online",
+          "result": "default-Sienna",
+          "seed": 1,
+          "decal": null
+        }
+      ]
+    },
+    {
+      "base": "female",
+      "scenario": "builtin-eagle",
+      "exportedDecals": [
+        {
+          "slot": "top",
+          "art": "eagle",
+          "x": 0.42,
+          "y": 0.55,
+          "scale": 1.15,
+          "rot": 12,
+          "opacity": 0.8
+        }
+      ],
+      "errors": [
+        "A decal is not an inline PNG, JPEG or WebP image."
+      ],
+      "error": "A decal is not an inline PNG, JPEG or WebP image.",
+      "importCalls": {
+        "load": 0,
+        "apply": 0,
+        "outfit": 0,
+        "pose": 0,
+        "expr": 0,
+        "material": 0,
+        "gear": 0
+      },
+      "launches": [
+        {
+          "mode": "story",
+          "result": "null/reference-fallback",
+          "seed": null,
+          "decal": null
+        },
+        {
+          "mode": "roam",
+          "result": "null/reference-fallback",
+          "seed": null,
+          "decal": null
+        },
+        {
+          "mode": "online",
+          "result": "default-Sienna",
+          "seed": 1,
+          "decal": null
+        }
+      ]
+    },
+    {
+      "base": "female",
+      "scenario": "builtin-number",
+      "exportedDecals": [
+        {
+          "slot": "top",
+          "art": "number",
+          "x": 0.42,
+          "y": 0.55,
+          "scale": 1.15,
+          "rot": 12,
+          "opacity": 0.8
+        }
+      ],
+      "errors": [
+        "A decal is not an inline PNG, JPEG or WebP image."
+      ],
+      "error": "A decal is not an inline PNG, JPEG or WebP image.",
+      "importCalls": {
+        "load": 0,
+        "apply": 0,
+        "outfit": 0,
+        "pose": 0,
+        "expr": 0,
+        "material": 0,
+        "gear": 0
+      },
+      "launches": [
+        {
+          "mode": "story",
+          "result": "null/reference-fallback",
+          "seed": null,
+          "decal": null
+        },
+        {
+          "mode": "roam",
+          "result": "null/reference-fallback",
+          "seed": null,
+          "decal": null
+        },
+        {
+          "mode": "online",
+          "result": "default-Sienna",
+          "seed": 1,
+          "decal": null
+        }
+      ]
+    },
+    {
+      "base": "female",
+      "scenario": "builtin-flames",
+      "exportedDecals": [
+        {
+          "slot": "top",
+          "art": "flames",
+          "x": 0.42,
+          "y": 0.55,
+          "scale": 1.15,
+          "rot": 12,
+          "opacity": 0.8
+        }
+      ],
+      "errors": [
+        "A decal is not an inline PNG, JPEG or WebP image."
+      ],
+      "error": "A decal is not an inline PNG, JPEG or WebP image.",
+      "importCalls": {
+        "load": 0,
+        "apply": 0,
+        "outfit": 0,
+        "pose": 0,
+        "expr": 0,
+        "material": 0,
+        "gear": 0
+      },
+      "launches": [
+        {
+          "mode": "story",
+          "result": "null/reference-fallback",
+          "seed": null,
+          "decal": null
+        },
+        {
+          "mode": "roam",
+          "result": "null/reference-fallback",
+          "seed": null,
+          "decal": null
+        },
+        {
+          "mode": "online",
+          "result": "default-Sienna",
+          "seed": 1,
+          "decal": null
+        }
+      ]
+    },
+    {
+      "base": "female",
+      "scenario": "builtin-cassette",
+      "exportedDecals": [
+        {
+          "slot": "top",
+          "art": "cassette",
+          "x": 0.42,
+          "y": 0.55,
+          "scale": 1.15,
+          "rot": 12,
+          "opacity": 0.8
+        }
+      ],
+      "errors": [
+        "A decal is not an inline PNG, JPEG or WebP image."
+      ],
+      "error": "A decal is not an inline PNG, JPEG or WebP image.",
+      "importCalls": {
+        "load": 0,
+        "apply": 0,
+        "outfit": 0,
+        "pose": 0,
+        "expr": 0,
+        "material": 0,
+        "gear": 0
+      },
+      "launches": [
+        {
+          "mode": "story",
+          "result": "null/reference-fallback",
+          "seed": null,
+          "decal": null
+        },
+        {
+          "mode": "roam",
+          "result": "null/reference-fallback",
+          "seed": null,
+          "decal": null
+        },
+        {
+          "mode": "online",
+          "result": "default-Sienna",
+          "seed": 1,
+          "decal": null
+        }
+      ]
+    },
+    {
+      "base": "female",
+      "scenario": "builtin-joburg",
+      "exportedDecals": [
+        {
+          "slot": "top",
+          "art": "joburg",
+          "x": 0.42,
+          "y": 0.55,
+          "scale": 1.15,
+          "rot": 12,
+          "opacity": 0.8
+        }
+      ],
+      "errors": [
+        "A decal is not an inline PNG, JPEG or WebP image."
+      ],
+      "error": "A decal is not an inline PNG, JPEG or WebP image.",
+      "importCalls": {
+        "load": 0,
+        "apply": 0,
+        "outfit": 0,
+        "pose": 0,
+        "expr": 0,
+        "material": 0,
+        "gear": 0
+      },
+      "launches": [
+        {
+          "mode": "story",
+          "result": "null/reference-fallback",
+          "seed": null,
+          "decal": null
+        },
+        {
+          "mode": "roam",
+          "result": "null/reference-fallback",
+          "seed": null,
+          "decal": null
+        },
+        {
+          "mode": "online",
+          "result": "default-Sienna",
+          "seed": 1,
+          "decal": null
+        }
+      ]
+    },
+    {
+      "base": "female",
+      "scenario": "uploaded-png-control",
+      "exportedDecals": [
+        {
+          "slot": "top",
+          "img": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+j9ioAAAAASUVORK5CYII=",
+          "x": 0.42,
+          "y": 0.55,
+          "scale": 1.15,
+          "rot": 12,
+          "opacity": 0.8
+        }
+      ],
+      "errors": [],
+      "error": null,
+      "importCalls": {
+        "load": 1,
+        "apply": 1,
+        "outfit": 1,
+        "pose": 1,
+        "expr": 1,
+        "material": 0,
+        "gear": 1
+      },
+      "launches": [
+        {
+          "mode": "story",
+          "result": "exact-custom-look",
+          "seed": 443,
+          "decal": {
+            "slot": "top",
+            "img": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+j9ioAAAAASUVORK5CYII=",
+            "x": 0.42,
+            "y": 0.55,
+            "scale": 1.15,
+            "rot": 12,
+            "opacity": 0.8
+          }
+        },
+        {
+          "mode": "roam",
+          "result": "exact-custom-look",
+          "seed": 443,
+          "decal": {
+            "slot": "top",
+            "img": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+j9ioAAAAASUVORK5CYII=",
+            "x": 0.42,
+            "y": 0.55,
+            "scale": 1.15,
+            "rot": 12,
+            "opacity": 0.8
+          }
+        },
+        {
+          "mode": "online",
+          "result": "exact-custom-look",
+          "seed": 443,
+          "decal": {
+            "slot": "top",
+            "img": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+j9ioAAAAASUVORK5CYII=",
+            "x": 0.42,
+            "y": 0.55,
+            "scale": 1.15,
+            "rot": 12,
+            "opacity": 0.8
+          }
+        }
+      ]
+    },
+    {
+      "base": "female",
+      "scenario": "none-control",
+      "exportedDecals": [],
+      "errors": [],
+      "error": null,
+      "importCalls": {
+        "load": 1,
+        "apply": 1,
+        "outfit": 1,
+        "pose": 1,
+        "expr": 1,
+        "material": 0,
+        "gear": 1
+      },
+      "launches": [
+        {
+          "mode": "story",
+          "result": "exact-custom-look",
+          "seed": 443,
+          "decal": null
+        },
+        {
+          "mode": "roam",
+          "result": "exact-custom-look",
+          "seed": 443,
+          "decal": null
+        },
+        {
+          "mode": "online",
+          "result": "exact-custom-look",
+          "seed": 443,
+          "decal": null
+        }
+      ]
+    }
+  ],
+  "badControls": [
+    {
+      "scenario": "unknown-art",
+      "errors": [
+        "A decal is not an inline PNG, JPEG or WebP image."
+      ]
+    },
+    {
+      "scenario": "ambiguous-img-art",
+      "errors": []
+    },
+    {
+      "scenario": "external-img",
+      "errors": [
+        "A decal is not an inline PNG, JPEG or WebP image."
+      ]
+    }
+  ]
+}
