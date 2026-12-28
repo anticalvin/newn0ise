@@ -507,8 +507,9 @@ Reusable native models, GLBs, source files, previews and curated brand artwork f
 | [hero-karoo-link-detail](packs/hero-karoo-link-detail.zip) | High-detail original Karoo Link minibus benchmark with actual metallic grille, galvanized mesh luggage shelf, drilled wheels and complete cabin | 1 |
 | [hero-kasi-wave-radio](packs/hero-kasi-wave-radio.zip) | Original high-detail KASI WAVE retro radio, real perforated speaker grilles, acrylic dial and engraved art panel | 1 |
 | [hero-koppie-run-scooter](packs/hero-koppie-run-scooter.zip) | Original high-detail Koppie Run urban delivery scooter with genuine wheel and grille apertures, sewn seat, curved panels and ornamental geometric dashboard | 1 |
+| [hero-stoeplight-field-camera](packs/hero-stoeplight-field-camera.zip) | Original sealed STOEPLIGHT FIELD 01 camera collectible: decorative lens ring, knurled trim, stitched leather and static vector status screen | 1 |
 
-[Catalog](catalog.json) lists each exact SHA-256, byte count, original source pack, geometry output hashes, and validation status. Older vehicle studies in 02 are archived, not current choices. The preferred refined models are in 03. The 16 architecture Wave 02 outputs already live inside 01; do not duplicate that pack. The total of 10556 distinct GLB outputs includes two archived studies and assemblies; it is not a count of unique gameplay objects.
+[Catalog](catalog.json) lists each exact SHA-256, byte count, original source pack, geometry output hashes, and validation status. Older vehicle studies in 02 are archived, not current choices. The preferred refined models are in 03. The 16 architecture Wave 02 outputs already live inside 01; do not duplicate that pack. The total of 10557 distinct GLB outputs includes two archived studies and assemblies; it is not a count of unique gameplay objects.
 
 ## Agent workflow
 
