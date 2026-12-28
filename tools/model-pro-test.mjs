@@ -1,3 +1,4 @@
+import {spawnFixtureCli} from './cli-test-fixture.mjs';
 // The bigger modelling tools, materials with a surface, textured GLB, the lit preview and the command line. Run: node --test tools/model-pro-test.mjs
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -5,8 +6,6 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import zlib from 'node:zlib';
-import { spawnSync } from 'node:child_process';
-import { fileURLToPath } from 'node:url';
 import { evaluate } from '../src/model/eval.js';
 import { analyze } from '../src/model/geom.js';
 import { lettering, GLYPHS } from '../src/model/solids.js';
@@ -79,7 +78,7 @@ test('review names what is unfinished and is quiet about finished work', () => {
   assert.ok(review(run('a = rbox(1, 1, 1, 0.04) | move(0, 0.5, 0) | mat("oak")\nb = cyl(0.02, 0.02) | move(0, 1.01, 0) | mat("brass")\nc = rbox(0.3, 0.02, 0.3, 0.005) | move(0, 1.01, 0.3) | mat("rubber")\nd = text3d("A", 0.05, 0.01) | move(0, 0.5, 0.505) | mat("steel")')).score >= 90);
 });
 test('the command line: new, build, view, review, measure, diff, find', () => {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'n0-model-')), cli = (...a) => spawnSync(process.execPath, [fileURLToPath(new URL('./model.mjs', import.meta.url)), ...a], { cwd: dir, encoding: 'utf8' }), ok = (...a) => { const r = cli(...a); assert.equal(r.status, 0, a.join(' ') + '\n' + r.stderr + r.stdout); return r.stdout; };
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'n0-model-')), cli = (...a) => spawnFixtureCli('model.mjs',a, { cwd: dir, encoding: 'utf8' }), ok = (...a) => { const r = cli(...a); assert.equal(r.status, 0, a.join(' ') + '\n' + r.stderr + r.stdout); return r.stdout; };
   try {
     assert.match(ok('help'), /the loop/); assert.match(ok(), /the loop/); assert.match(ok('guide'), /METHOD/); ok('new', 'a.pipe'); assert.equal(cli('new', 'a.pipe').status, 1, 'never replaces a file');
     const b = JSON.parse(ok('build', 'a.pipe', '--out', 'a.glb', '--out', 'a.stl', '--json', '--strict')); assert.ok(b.ok && b.review.score >= 80, 'the starter is a good example: ' + JSON.stringify(b.review.notes)); assert.ok(fs.statSync(path.join(dir, 'a.glb')).size > 1000 && fs.existsSync(path.join(dir, 'a.stl')));

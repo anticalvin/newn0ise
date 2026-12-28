@@ -1,3 +1,4 @@
+import {spawnFixtureCli} from './cli-test-fixture.mjs';
 // Before/after audit regressions: actual scripts, topology/order and material oracles,
 // bounded canonical comparison, and matched-frame CPU evidence.
 import test from 'node:test';
@@ -5,8 +6,6 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
-import { spawnSync } from 'node:child_process';
 import { evaluate } from '../src/model/eval.js';
 import { bbox } from '../src/model/geom.js';
 import { modelDiff,renderModelComparison,DIFF_MAX_CANONICAL_PART } from './model-diff.mjs';
@@ -102,7 +101,7 @@ test('union camera preserves movement and size; an identical frame has exactly z
 
 test('real CLI retains JSON lines while detailed JSON and comparison output expose exact change evidence',()=>{
   const d=fs.mkdtempSync(path.join(os.tmpdir(),'n0-diff-cli-'));fs.writeFileSync(path.join(d,'old.pipe'),panel());fs.writeFileSync(path.join(d,'new.pipe'),panel(0.7,'#214e70',0.57));
-  const cli=(...a)=>spawnSync(process.execPath,[fileURLToPath(new URL('./n0.mjs',import.meta.url)),'model','diff',...a],{cwd:d,encoding:'utf8'}),ok=(...a)=>{const r=cli('old.pipe','new.pipe',...a);assert.equal(r.status,0,r.stdout+' '+r.stderr);return JSON.parse(r.stdout);};
+  const cli=(...a)=>spawnFixtureCli('n0.mjs',['model','diff',...a],{cwd:d,encoding:'utf8'}),ok=(...a)=>{const r=cli('old.pipe','new.pipe',...a);assert.equal(r.status,0,r.stdout+' '+r.stderr);return JSON.parse(r.stdout);};
   try{
     const legacy=ok('--json');assert.ok(Array.isArray(legacy));assert.ok(legacy[0].startsWith('~ door'));
     const details=ok('--details','--json');assert.deepEqual(details.lines,legacy);assert.equal(details.schema,'n0ise.model-diff.v1');assert.deepEqual(ok('--details','--json'),details);
@@ -117,7 +116,7 @@ test('large per-part structured report survives public CLI stdout capture',()=>{
   const scene=c=>Array.from({length:80},(_,n)=>`p${n} = box(0.1) | move(${n*0.2},0,0) | mat("panel","${c}")`).join('\n');
   try{
     fs.writeFileSync(path.join(d,'before.pipe'),scene('#336655'));fs.writeFileSync(path.join(d,'after.pipe'),scene('#775544'));
-    const p=spawnSync(process.execPath,[fileURLToPath(new URL('./n0.mjs',import.meta.url)),'model','diff','before.pipe','after.pipe','--details','--json'],{cwd:d,encoding:'utf8',maxBuffer:1024*1024});
+    const p=spawnFixtureCli('n0.mjs',['model','diff','before.pipe','after.pipe','--details','--json'],{cwd:d,encoding:'utf8',maxBuffer:1024*1024});
     assert.equal(p.status,0,p.stderr);assert.ok(Buffer.byteLength(p.stdout)>65_536);assert.equal(JSON.parse(p.stdout).summary.modified,80);
   }finally{fs.rmSync(d,{recursive:true,force:true});}
 });

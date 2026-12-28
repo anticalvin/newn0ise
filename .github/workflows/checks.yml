@@ -21,5 +21,6 @@ jobs:
       - run: npm run test:room
       # Fast local-first release regressions, no browser or new dependency.
       - run: npm run test:release-focused
+      - run: node --test tools/cli-access-test.mjs
       - run: node tools/core-test-paired-player.mjs
       - run: node --test tools/release-version-test.mjs
