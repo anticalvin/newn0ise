@@ -1,0 +1,5 @@
+# Karoo Link hero minibus — 3D detail benchmark
+
+This is an original fictional South African commuter vehicle, independent from earlier taxi models. Its editable native script exercises the new shared 3D detail functions from #613. Until that engine version is available, the GLB remains viewable but its editable recipe cannot be rebuilt by earlier n0ise builds.
+
+Use the [pack](../packs/hero-karoo-link-detail.zip) for the original model, native recipe, generator, validation reports and actual GLB previews. The front grille, overhead luggage shelf and wheel-hub apertures are physical mesh openings, not painted holes. The mesh has 282 named parts and 303,712 triangle references; use it as a hero/details authoring benchmark, not an unoptimized traffic fleet. It is static art only; game placement, collision, wheel and door motion, LODs and shader performance require a separate runtime implementation. The report retains authoring overlap and proximity warnings rather than suppressing them. No real logos or copied reference images are included.

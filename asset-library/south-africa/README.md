@@ -504,8 +504,9 @@ Reusable native models, GLBs, source files, previews and curated brand artwork f
 | [384-sunday-table-soweto-part01](packs/384-sunday-table-soweto-part01.zip) | Sunday Table Soweto family/social courtyard art (extract all three parts together; part 01) | 16 |
 | [384-sunday-table-soweto-part02](packs/384-sunday-table-soweto-part02.zip) | Sunday Table Soweto family/social courtyard art (extract all three parts together; part 02) | 1 |
 | [384-sunday-table-soweto-part03](packs/384-sunday-table-soweto-part03.zip) | Sunday Table Soweto family/social courtyard art (extract all three parts together; part 03) | 1 |
+| [hero-karoo-link-detail](packs/hero-karoo-link-detail.zip) | High-detail original Karoo Link minibus benchmark with actual metallic grille, galvanized mesh luggage shelf, drilled wheels and complete cabin | 1 |
 
-[Catalog](catalog.json) lists each exact SHA-256, byte count, original source pack, geometry output hashes, and validation status. Older vehicle studies in 02 are archived, not current choices. The preferred refined models are in 03. The 16 architecture Wave 02 outputs already live inside 01; do not duplicate that pack. The total of 10553 distinct GLB outputs includes two archived studies and assemblies; it is not a count of unique gameplay objects.
+[Catalog](catalog.json) lists each exact SHA-256, byte count, original source pack, geometry output hashes, and validation status. Older vehicle studies in 02 are archived, not current choices. The preferred refined models are in 03. The 16 architecture Wave 02 outputs already live inside 01; do not duplicate that pack. The total of 10554 distinct GLB outputs includes two archived studies and assemblies; it is not a count of unique gameplay objects.
 
 ## Agent workflow
 

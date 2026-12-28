@@ -70617,9 +70617,30 @@
         }
       ],
       "runtimeIntegrated": false
+    },
+    {
+      "id": "hero-karoo-link-detail",
+      "file": "packs/hero-karoo-link-detail.zip",
+      "source": "KAROO-LINK-HERO-REPO-REVB.zip",
+      "description": "High-detail original Karoo Link minibus benchmark with actual metallic grille, galvanized mesh luggage shelf, drilled wheels and complete cabin",
+      "validation": "282 parts, 303712 tris, 24 PBR materials, 38 maps; exact native re-export on #613; zero invalid/degenerate/open/nonmanifold; Rev B 6148 badge fit rays; overlap and proximity warnings retained; static art.",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 10957135,
+      "sha256": "9387a5f24254710fc2caa76a69d5a617224952e94c3e4470dd455c832ec09fb0",
+      "files": 16,
+      "glbCount": 1,
+      "glbs": [
+        {
+          "member": "models/karoo-link-hero-minibus-final.glb",
+          "sha256": "6c337046f44a673e99a2edac190b6be8e7ee4db3c86eda2ae7277a49a868b078",
+          "bytes": 15238336,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
     }
   ],
-  "glbTotal": 10553,
+  "glbTotal": 10554,
   "archivedSuperseded": 2,
   "brandFamilies": 97,
   "sourceRoot": "asset-library/south-africa",
