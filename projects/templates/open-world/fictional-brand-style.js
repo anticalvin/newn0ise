@@ -1,3 +1,4 @@
+import { financialIdentityStyle, drawFinancialIdentitySign } from './financial-sign-style.js';
 // Original MZANZI fictional storefront styles, display names only.
 // Source: 4197200 alias/atlas audit + current canonical bank and business alias proposals.
 // Existing runtime brand palette preserved; EishBank and Cash Confusers handled by their existing special paths.
@@ -11,6 +12,7 @@ const protectedName = /^(cash confusers|eishbank)( |$)/;
 export function fictionalBrandStyle(name) {
   const n=normalize(name);
   if(!n||protectedName.test(n))return null;
+  const financial=financialIdentityStyle(name);if(financial)return financial;
   // Exact canonical titles and branch suffixes only. NEVER authorize an alias using this helper.
   return byName.get(n) ?? byName.get(prefix.find(k=>n.startsWith(k+' '))) ?? null;
 }
@@ -30,6 +32,7 @@ function markCanvas(g,x,y,size,st) {
 }
 // Call only on a previously resolved fictional display sign. False leaves the ordinary renderer intact.
 export function drawFictionalBrandSign(g,x,y,text,st,W=256,H=48) {
+  if(st?.financialArt)return drawFinancialIdentitySign(g,x,y,text,st,W,H);
   if(!st?.brand||!st.mark||W<64||H<20)return false;
   const f=st.font==='serif'?'Georgia, serif':st.font==='mono'?'monospace':'Arial, Helvetica, sans-serif';
   g.save();g.beginPath();g.rect(x,y,W,H);g.clip();

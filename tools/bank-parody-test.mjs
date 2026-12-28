@@ -49,6 +49,7 @@ console.log('PASS: actual Bank.aim/open/act/way and OverviewMap.stalls use one a
 const r={credits:250};assert(move(r,100,1).ok);assert(!move(r,100,1).ok);assert(move(r,-40,2).ok);assert.deepEqual([r.credits,r.bank],[190,60]);for(const n of [0,191,-61,1.5,NaN,Infinity,'20',undefined])assert(!move(r,n,3).ok);assert.deepEqual(steps(15),[15]);
 console.log('PASS: existing transaction bounds and step utility');
 const {Places}=await load('places.js');
+const {fictionalBrandStyle}=await load('fictional-brand-style.js');
 const signDraws=[];
 globalThis.document={createElement:tag=>({width:1,height:1,getContext:()=>new Proxy({},{
  get(target,key){if(key==='measureText')return s=>({width:s.length*12});if(key==='createLinearGradient')return ()=>({addColorStop(){}});if(key==='fillText')return s=>signDraws.push({text:s,fg:target.fillStyle});return target[key]??(()=>{});},
@@ -58,7 +59,7 @@ for(const n of ['Standard Bank Branch','']){
  const p={id:101,k:'amenity:bank',n,x:100,z:170};
  const tile={ox:0,oz:0,data:{pois:[p],buildings:[{id:55,k:'commercial',h:6,p:[0,100,200,100,200,260,0,260]}],roads:[{id:10,c:'residential',p:[-500,0,500,0]}],ends:[]}};
  const g=new Places().build(tile,()=>0,(x,z)=>({x,z:0,yaw:Math.PI/2}),()=>true,()=>true);
- assert(g);assert.equal(tile.doors[0].id,p.id);assert.equal(tile.doors[0].n,bankName(n));assert.equal(tile.atms[0].id,p.id);assert.equal(tile.atms[0].k,p.k);assert.equal(tile.atms[0].n,bankName(n));assert(signDraws.some(s=>s.text===bankName(n)&&s.fg===bankStyle(n).fg));
+ assert(g);assert.equal(tile.doors[0].id,p.id);assert.equal(tile.doors[0].n,bankName(n));assert.equal(tile.atms[0].id,p.id);assert.equal(tile.atms[0].k,p.k);assert.equal(tile.atms[0].n,bankName(n));assert(signDraws.some(s=>s.text===bankName(n)&&s.fg===(fictionalBrandStyle(bankName(n))?.fg||bankStyle(n).fg)));
 }
 console.log('PASS: actual native Places generator receives raw/unnamed fixture, builds canonical original bank signs, preserves door/host id and creates EishBank ATM');
 const lumi=hex=>{const rgb=hex.match(/[\da-f]{2}/gi).map(v=>parseInt(v,16)/255).map(c=>c<=.04045?c/12.92:((c+.055)/1.055)**2.4);return rgb[0]*.2126+rgb[1]*.7152+rgb[2]*.0722};

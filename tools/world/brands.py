@@ -15,5 +15,5 @@ for i, k in enumerate(IDS):
     b = cat[k]; im = Image.open(src / b['texturePNG']).convert('RGB'); assert im.size == (512, 256), k
     out.paste(im, (i % 4 * 512, i // 4 * 256)); rows.append([b['name'], b['slogan'], b['palette'][0], b['palette'][1], k])
 out.save(root / 'assets/world/brands.webp', quality=86, method=6)
-(root / 'projects/templates/open-world/brands.js').write_text('// Written by tools/world/brands.py: brands that do not exist. [name, line, paper, ink, id], in the order of the cells of assets/world/brands.webp.\nexport const BRANDS = [\n' + ',\n'.join('  ' + json.dumps(r, ensure_ascii=False) for r in rows) + '\n];\n')
+(root / 'projects/templates/open-world/brands.js').write_text('// Written by tools/world/brands.py: brands that do not exist. [name, line, paper, ink, id], in the order of the cells of assets/world/brands.webp.\nimport { BRANDS_EXTRA } from "./brands-extra.js";\nexport const BRAND_BASE_COUNT = 40;\nexport const BRANDS = [\n' + ',\n'.join('  ' + json.dumps(r, ensure_ascii=False) for r in rows) + ',\n  ...BRANDS_EXTRA\n];\n')
 print(len(rows), 'brands', out.size, (root / 'assets/world/brands.webp').stat().st_size)

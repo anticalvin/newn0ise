@@ -1,3 +1,4 @@
+import { paintShelfLabel, loadShelfAtlas } from './package-art.js';
 // Places at street level: mapped restaurants, cafés, shops, banks and fuel stations with game display labels
 // gets a readable storefront when its tile is near: a lit name sign and an awning on the facade of the building it sits in (the edge that faces the street),
 // café tables outside cafés and restaurants, fuel forecourts beside the road. Display names are original fictional identities; signage is text-only pending individually authored artwork.
@@ -13,6 +14,9 @@ import { isBankKind, bankName, bankStyle } from './invented.js';
 import { chained, cashConfusersName, cashDisplayAllowed } from './cash-confusers-brand.js';
 import { displayBusinessName } from './business-names.js';
 import { fictionalBrandStyle } from './fictional-brand-style.js';
+import { drawFinancialIdentitySign } from './financial-sign-style.js';
+import { retailIdentityStyle, drawRetailIdentity } from './retail-identity-art.js';
+import { wave2RetailIdentityStyle, drawWave2RetailIdentity } from './retail-identity-wave2.js';
 
 const h2 = (x, z) => { let h = Math.imul(x | 0, 374761393) ^ Math.imul(z | 0, 668265263); h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
 const STYLE = {
@@ -27,6 +31,8 @@ const STYLE = {
 const generic = k => ({ bg: k.startsWith('shop:') ? '#26282c' : '#30343a', fg: '#f2f2ee', awn: k.startsWith('shop:') ? 0x3d4a5c : null });
 
 function drawSign(g, x, y, text, st, W = 256, Hh = 48) {
+  if (st.financialArt && drawFinancialIdentitySign(g, x, y, text, st, W, Hh)) return;
+  if (st.retailArt && (drawRetailIdentity(g, x, y, text, W, Hh) || drawWave2RetailIdentity(g, x, y, text, W, Hh))) return;
   g.fillStyle = st.bg; g.fillRect(x, y, W, Hh); g.strokeStyle = st.fg; g.globalAlpha = 0.35; g.lineWidth = 2; g.strokeRect(x + 3, y + 3, W - 6, Hh - 6); g.globalAlpha = 1;
   let fs = 30; g.font = `700 ${fs}px Helvetica, Arial, sans-serif`; while (g.measureText(text).width > W - 18 && fs > 11) { fs -= 2; g.font = `700 ${fs}px Helvetica, Arial, sans-serif`; }
   g.fillStyle = st.fg; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(text, x + W / 2, y + Hh / 2 + 1);
@@ -119,10 +125,11 @@ function boxes() { const P = [], N = [], C = [], I = [], bp = _bx.attributes.pos
 const ROOM = k => /cafe|bakery|ice_cream/.test(k) ? 0 : /restaurant|fast_food/.test(k) ? 1 : /bar|pub|nightclub|alcohol/.test(k) ? 2 : /supermarket|convenience|chemist|pharmacy|kiosk|general/.test(k) ? 3 : /clothes|shoes|fashion|boutique|leather|tailor/.test(k) ? 4 : /hairdresser|beauty|massage/.test(k) ? 5 : /bank|post|clinic|dentist|doctors|police|library|estate|travel|office/.test(k) ? 6 : 7;
 let _rooms = null;
 function rooms() {
-  if (_rooms) return _rooms; const c = document.createElement('canvas'); c.width = 2048; c.height = 512; const g = c.getContext('2d'); let sd = 7; const r = () => (sd = (sd * 16807) % 2147483647) / 2147483647, pick = l => l[Math.floor(r() * l.length)];
+  if (_rooms) return _rooms; const c = document.createElement('canvas'); c.width = 2048; c.height = 512; const g = c.getContext('2d');
+  const paintRooms = (art = null) => { let sd = 7; const r = () => (sd = (sd * 16807) % 2147483647) / 2147483647, pick = l => l[Math.floor(r() * l.length)];
   const tone = [['#c9a577', '#6b4a30'], ['#a9603c', '#4a2519'], ['#4a3226', '#17110f'], ['#e6e8e2', '#9aa19c'], ['#e9dfd0', '#a39584'], ['#dfd3d6', '#8d7d84'], ['#d7dde2', '#7f8a94'], ['#d8cbb2', '#80705a']];
   for (let k = 0; k < 8; k++) { const X = (k % 4) * 512, Y = Math.floor(k / 4) * 256, f = (col, x, y, w, h) => { g.fillStyle = col; g.fillRect(X + x, Y + y, w, h); }; const G = g.createLinearGradient(0, Y, 0, Y + 256); G.addColorStop(0, tone[k][0]); G.addColorStop(1, tone[k][1]); g.fillStyle = G; g.fillRect(X, Y, 512, 256); f('rgba(0,0,0,.28)', 0, 196, 512, 60); for (let i = 0; i < 6; i++) { f('#fff6dc', 34 + i * 82, 14, 44, 5); g.fillStyle = 'rgba(255,238,200,.13)'; g.beginPath(); g.moveTo(X + 34 + i * 82, Y + 19); g.lineTo(X + 78 + i * 82, Y + 19); g.lineTo(X + 108 + i * 82, Y + 200); g.lineTo(X + 4 + i * 82, Y + 200); g.fill(); }
-    const shelf = (y0, rows, cols, dy) => { for (let q = 0; q < rows; q++) { for (let x = 14; x < 496;) { const w = 6 + r() * 11, h = dy * (.45 + r() * .4); f(pick(cols), x, y0 + (q + 1) * dy - h, w, h); x += w + 1 + (r() > .9 ? 9 : 0); } f('rgba(40,28,20,.8)', 8, y0 + (q + 1) * dy, 496, 4); } };
+    const shelf = (y0, rows, cols, dy) => { for (let q = 0; q < rows; q++) { for (let x = 14; x < 496;) { const w = 6 + r() * 11, h = dy * (.45 + r() * .4); f(pick(cols), x, y0 + (q + 1) * dy - h, w, h); if (art && k === 3) paintShelfLabel(g, art, k, q, x, X + x, Y + y0 + (q + 1) * dy - h, w, h); x += w + 1 + (r() > .9 ? 9 : 0); } f('rgba(40,28,20,.8)', 8, y0 + (q + 1) * dy, 496, 4); } };
     if (k < 2) { f('#3a2a20', 0, 150, 512, 60); f('#d9c6a3', 0, 146, 512, 6); for (let i = 0; i < 5; i++) { f('#1f2a26', 40 + i * 92, 46, 74, 50); for (let j = 0; j < 4; j++) f('rgba(255,255,255,.55)', 48 + i * 92, 54 + j * 10, 30 + r() * 26, 3); } for (let i = 0; i < 16; i++) f(pick(['#e8d8b4', '#b5672e', '#f3efe6', '#8b3a2a']), 20 + i * 30, 132, 18, 14); }
     else if (k === 2) { shelf(40, 3, ['#5d8f4e', '#b7782d', '#d9b45a', '#7a2e2a', '#c9d3cf', '#2f4f5f'], 34); f('#2a1a12', 0, 160, 512, 50); f('#8a5a34', 0, 156, 512, 6); for (let i = 0; i < 7; i++) f('#120c0a', 30 + i * 70, 182, 22, 66); }
     else if (k === 3) shelf(34, 5, ['#c8342c', '#2c64a8', '#e8b52e', '#3e8f4a', '#f2f2ee', '#e0762c', '#6a4a8a'], 38);
@@ -131,7 +138,10 @@ function rooms() {
     else if (k === 6) { f('#e9edf0', 0, 140, 512, 64); f('#355a80', 0, 136, 512, 6); for (let i = 0; i < 4; i++) { f('#2a3946', 40 + i * 122, 56, 66, 42); f('#c9d6df', 44 + i * 122, 60, 58, 34); } }
     else { shelf(44, 3, ['#b98b52', '#3f5a6b', '#e4d9c3', '#a4513a', '#6d7f56'], 46); for (let i = 0; i < 5; i++) f(pick(['#7f5a3a', '#e0d4ba', '#4b6170']), 30 + i * 96, 196, 58, 40); }
     if (r() > .2) { const px = 90 + r() * 300; f('#1c1a1c', px, 108, 24, 74); g.fillStyle = '#6a4632'; g.beginPath(); g.arc(X + px + 12, Y + 97, 10, 0, 7); g.fill(); } }
-  _rooms = new THREE.CanvasTexture(c); _rooms.colorSpace = THREE.SRGBColorSpace; _rooms.anisotropy = 4; return _rooms;
+  }; paintRooms(); // Old exact seeded fallback before image load.
+  _rooms = new THREE.CanvasTexture(c); _rooms.colorSpace = THREE.SRGBColorSpace; _rooms.anisotropy = 4;
+  loadShelfAtlas(art => { paintRooms(art); _rooms.needsUpdate = true; }); // Same cached texture identity, one repaint.
+  return _rooms;
 }
 
 /* Display-only original forecourt colors, derived from the same fictional identity as its sign.
@@ -178,14 +188,14 @@ export class Places {
       if (/^shop:/.test(k) && t.stations?.some(s => s.shop && Math.hypot(s.shop.x - x, s.shop.z - z) < Math.max(s.shop.hx, s.shop.hz) + 3)) continue;   // the station's own shop carries its name board
       const f = shopWall(data, cent, x, z, 34, free, roadNear, Math.min(9, 4.2 + poi.n.length * 0.2), taken, access, clear, k === 'amenity:place_of_worship'); if (!f) continue;
       t.doors.push({ id: poi.id, k, n: poi.n, x: t.ox + f.px + f.nx * 1.4, z: t.oz + f.pz + f.nz * 1.4, yaw: Math.atan2(f.nx, f.nz), w: k === 'amenity:place_of_worship' || treats(poi) ? 0 : f.w }); if (k === 'amenity:place_of_worship' || treats(poi)) { n++; continue; }   // a door you can be sent to, not a shopfront
-      const fallback = isBankKind(k) ? bankStyle(poi.n) : STYLE[k] || generic(k), brand = fictionalBrandStyle(poi.n), st = brand ? { ...fallback, ...brand, awn: fallback.awn == null ? null : brand.awn ?? fallback.awn } : fallback, w = f.w, H1 = e => H(f.px + f.nx * 1.2 + f.ux * e * w / 2, f.pz + f.nz * 1.2 + f.uz * e * w / 2), y0 = Math.max(H1(-1), H1(0), H1(1)), low = y0 - Math.min(H1(-1), H1(0), H1(1)) + .25;
+      const fallback = isBankKind(k) ? bankStyle(poi.n) : STYLE[k] || generic(k), brand = fictionalBrandStyle(poi.n), art = retailIdentityStyle(poi.n,k) || wave2RetailIdentityStyle(poi.n,k), st = brand || art ? { ...fallback, ...brand, ...art, awn: fallback.awn == null ? null : art?.awn ?? brand?.awn ?? fallback.awn } : fallback, w = f.w, H1 = e => H(f.px + f.nx * 1.2 + f.ux * e * w / 2, f.pz + f.nz * 1.2 + f.uz * e * w / 2), y0 = Math.max(H1(-1), H1(0), H1(1)), low = y0 - Math.min(H1(-1), H1(0), H1(1)) + .25;
       // sign: its own cell of the atlas, a quad on the facade facing out (u runs left to right as seen from the street)
       const col = slot % COLS, row = Math.floor(slot / COLS), px = col * AW, py = row * AH; slot++;
       drawSign(ctx, px, py, poi.n, st);
       const ux = f.nz, uz = -f.nx, sw = Math.min(w * .94, 4.2), H0 = sw * AH / AW, A = atlas.height;
       quad(sp, su, si, [f.px + f.nx * 0.3, f.pz + f.nz * 0.3], ux, uz, f.nx, f.nz, sw / 2, y0 + 3.42 - H0 / 2, y0 + 3.42 + H0 / 2, [px / atlas.width, 1 - (py + AH) / A, (px + AW) / atlas.width, 1 - py / A]);
       { // the front itself, standing a hand's width off the wall: base, pillars, fascia, a door to one side, and glass with a room behind it
-        const yaw = Math.atan2(f.nx, f.nz), c = Math.cos(yaw), s = Math.sin(yaw), side = h2(poi.id, 3) > .5 ? 1 : -1, big = w > 3.6, dw = 1.05, dx = big ? side * (w / 2 - .32 - dw / 2) : 0, paint = [0x1f2226, 0x2c3f38, 0x4a2c26, 0xe4dfd2, 0x26344a, 0x6b5136][Math.floor(h2(poi.id, 9) * 6)], put = (lx, y, lz, sx, sy, sz, col) => fr.add(f.px + c * lx + s * lz, y0 + y, f.pz - s * lx + c * lz, sx, sy, sz, yaw, col), band = new THREE.Color(st.bg).getHex();
+        const yaw = Math.atan2(f.nx, f.nz), c = Math.cos(yaw), s = Math.sin(yaw), side = h2(poi.id, 3) > .5 ? 1 : -1, big = w > 3.6, dw = 1.05, dx = big ? side * (w / 2 - .32 - dw / 2) : 0, paint = st.retailArt ? st.trim : [0x1f2226, 0x2c3f38, 0x4a2c26, 0xe4dfd2, 0x26344a, 0x6b5136][Math.floor(h2(poi.id, 9) * 6)], put = (lx, y, lz, sx, sy, sz, col) => fr.add(f.px + c * lx + s * lz, y0 + y, f.pz - s * lx + c * lz, sx, sy, sz, yaw, col), band = new THREE.Color(st.bg).getHex();
         put(0, 3.42, .13, w, .84, .3, band); put(0, 3.87, .16, w + .1, .07, .4, paint); for (const e of [-1, 1]) put(e * (w / 2 - .1), 1.5 - low / 2, .12, .2, 3 + low, .28, paint); const l = big ? (side > 0 ? -w / 2 + .2 : dx + dw / 2) : 0, r = big ? (side > 0 ? dx - dw / 2 : w / 2 - .2) : 0, m = (l + r) / 2, gw = r - l;
         if (big) { put(m, .25 - low / 2, .13, gw, .5 + low, .26, paint); put(dx - side * (dw / 2 + .04), 1.5, .13, .08, 3, .26, paint); const bars = Math.max(1, Math.round(gw / 1.7)); for (let i = 1; i < bars; i++) put(l + gw * i / bars, 1.75, .13, .06, 2.5, .1, paint); put(m, 2.42, .13, gw, .05, .1, paint); }
         put(dx, 2.3, .13, dw, .08, .16, paint); put(dx, .1, .13, dw, .24, .12, paint); for (const e of [-1, 1]) put(dx + e * (dw / 2 - .04), 1.15, .13, .08, 2.3, .14, paint); put(dx - side * .3, 1.12, .23, .04, .5, .05, 0xc9ccd0); put(dx, .03 - low / 2, .5, dw + .3, low, .7, 0x8d8c88);
