@@ -56,7 +56,7 @@ export class CloudPass extends Pass {
             float dens = d * .0125 * (1. + 1.2 * storm), a = 1. - exp(-dens * stepL); sum += T * a * lightIn(up * .0125, m, h, d); at += T * a * t; T *= 1. - a; }
           t += stepL;
         }
-        float a = 1. - T; if (a < .003) return; at /= a; float thin = exp(-max(0., at - 3000.) / 21000.); gl_FragColor = vec4(sum * thin, 1. - a * thin);   // far ones sink into the air
+        float a = 1. - T; if (a < .003) return; at /= a; sum /= 1. + .3 * max(0., max(sum.r, sum.g) - 1.1 * a); float thin = exp(-max(0., at - 3000.) / 21000.); gl_FragColor = vec4(sum * thin, 1. - a * thin);   // far ones sink into the air
       }`);
     this.cloth = mat(COMMON + LIGHT + `uniform sampler2D tCloth; uniform vec4 box; uniform vec2 tall, place; uniform float pour, clock, jit;
       float drape(vec3 p){ vec2 uv = (p.xz + place - box.xy) / (box.zw - box.xy); if (uv.x < 0. || uv.y < 0. || uv.x > 1. || uv.y > 1.) return 0.; vec4 c = texture2D(tCloth, uv); if (c.g < .01) return 0.;   // r: where the damp air lies (m), g: how wet it is, b: how thick
