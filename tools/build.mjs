@@ -15,12 +15,14 @@ await build({...common,entryPoints:{gp:'src/gp-page.js'},outdir:'assets'});
 // Core is fully vendored: three, its addons and Rapier (wasm embedded) are bundled, so core.html boots with no network.
 await build({...common,external:[],entryPoints:{room:'src/room/main.js','skate-rapier':'src/room/skate-rapier.js'},outdir:'assets'});
 await build({...common,external:[],entryPoints:{desktop:'src/desktop/main.js'},outdir:'assets'});
+// Optional isolated neutral authoring bench: fully vendored Three, no CDN/auth/game dependency.
+await build({...common,external:[],entryPoints:{'neutral-study-preview':'ui/neutral-study-preview.js'},outdir:'assets'});
 await build({...common,external:[],entryPoints:{nav:'src/core/nav/recast-entry.js'},outdir:'assets'});   // recast-navigation (wasm inlined), loaded on the first nav.* command
 await build({...common,external:[],entryPoints:{core:'src/core/main.js'},outdir:'assets'});
 await build({...common,external:[],entryPoints:{filmkit:'src/film/live.js'},outdir:'assets',plugins:[{name:'core-three',setup(b){b.onResolve({filter:/n0trace\.js$/},()=>({path:'./engine/trace/n0trace.js',external:true}));b.onResolve({filter:/^three$/},()=>({path:'three',namespace:'core'}));b.onLoad({filter:/.*/,namespace:'core'},()=>({contents:'module.exports=globalThis.n0THREE',loader:'js'}));}}]});   // film scenes inside Core, loaded on the first film.* command; three is the copy Core already runs
 // cache-bust: the pages reference the bundles with ?v=<hash of the bundle>
 import fs from 'node:fs';import crypto from 'node:crypto';
-for(const [html,js] of [['effects.html','assets/index.js'],['3d.html','assets/studio.js'],['3d.html','assets/film.js'],['character.html','assets/figure.js'],['hub.html','assets/gp.js'],['index.html','assets/room.js'],['desktop.html','assets/desktop.js'],['lab.html','assets/gp.js'],['core.html','assets/core.js'],['after-hours.html','assets/core.js'],['physics.html','assets/core.js']]){
+for(const [html,js] of [['effects.html','assets/index.js'],['3d.html','assets/studio.js'],['3d.html','assets/film.js'],['character.html','assets/figure.js'],['hub.html','assets/gp.js'],['index.html','assets/room.js'],['desktop.html','assets/desktop.js'],['neutral-study.html','assets/neutral-study-preview.js'],['lab.html','assets/gp.js'],['core.html','assets/core.js'],['after-hours.html','assets/core.js'],['physics.html','assets/core.js']]){
   if(!fs.existsSync(js)||!fs.existsSync(html))continue;
   const h=crypto.createHash('sha1').update(fs.readFileSync(js)).digest('hex').slice(0,8);
   fs.writeFileSync(html,fs.readFileSync(html,'utf8').replace(new RegExp(js.replace('.','\\.')+'\\?v=\\w+','g'),js+'?v='+h));

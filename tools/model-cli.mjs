@@ -12,6 +12,7 @@ import { inspectionReport } from '../src/model/inspection.js';
 import { writeTiledPhoto } from './model-tile-png.mjs';
 import { modelDiff, renderModelComparison } from './model-diff.mjs';
 import { lodReview, writeLODReview, LOD_REVIEW_LIMITS } from './model-lod-review.mjs';
+import { writeLODPack, LOD_PACK_LIMITS } from './model-lod-pack.mjs';
 import { SHOTS_SCHEMA, SHOT_LIMITS, readShotPlan, runShotAudit } from './model-shots.mjs';
 
 const HELP = `n0 model: build detailed 3D models from a short script. Y is up, sizes in metres unless units() says otherwise.
@@ -58,6 +59,8 @@ const HELP = `n0 model: build detailed 3D models from a short script. Y is up, s
     diff old.pipe new.pipe --out compare.png --view hero,front --size 1800x1000
                                              matched orthographic before/after/absolute difference sheet
                                              use --only/--focus/--target/--span for specific details
+    lod-pack model.pipe --lods .5,.2 --out NEW_FOLDER [--collision]
+      independent compact GLBs per level, hashes and named source-part manifest; optional separate hull candidate
     lod-review model.pipe --lods .5,.2 --budget 40000 --out NEW_FOLDER
       inspect actual achieved LOD counts, topology, material seams, sampled deviation and projected aperture coverage
     build … --lods 0.5,0.2 --collision --textures 1024      for games: LOD parts, UCX_ hulls, texture size (0 for none)
@@ -142,7 +145,7 @@ joint("body", "feet")
 joint("body", "label")
 `;
 
-export const COMMANDS = ['help', 'new', 'build', 'view', 'review', 'watch', 'fn', 'looks', 'patterns', 'examples', 'show', 'guide', 'tools', 'measure', 'diff', 'inspect', 'shots', 'lod-review'];
+export const COMMANDS = ['help', 'new', 'build', 'view', 'review', 'watch', 'fn', 'looks', 'patterns', 'examples', 'show', 'guide', 'tools', 'measure', 'diff', 'inspect', 'shots', 'lod-review', 'lod-pack'];
 class Stop extends Error {}
 const stop = m => { throw new Stop(m); };
 
@@ -186,7 +189,7 @@ export async function modelMain(argv) {
     }
     if (cmd === 'examples') { const L = [...EXAMPLES.map(e => ({ ...e, kind: 'example' })), ...REGISTRY].filter(e => !pos[0] || (e.id + ' ' + e.about).toLowerCase().includes(pos[0].toLowerCase())); say(L.map(e => ({ id: e.id, kind: e.kind, about: e.about })), L.map(e => `${e.id.padEnd(22)}${e.about}`).join('\n')); return 0; }
     if (cmd === 'show') { console.log(read(pos[0])); return 0; }
-    if (cmd === 'tools') { const t = { commands: COMMANDS, photoModes: PHOTO_MODES, lodReview: { command: 'lod-review', schema: 'n0ise.model-lod-review.v1', limits:LOD_REVIEW_LIMITS }, namedShots: { command: 'shots', schema: SHOTS_SCHEMA, limits: SHOT_LIMITS, replayManifest: 'locked-shots.json' }, tiledPhoto: { command: 'view', flag: '--tiled', largestAxis: 8192, maxCoreSamples: 72_000_000, maxRegionSamples: 1_800_000, unsupported: ['depth', 'wire', 'labels', 'multi-view'] }, operations: functions(), looks: Object.keys(LOOKS), patterns: PATTERNS, views: VIEWS, examples: [...EXAMPLES, ...REGISTRY].map(e => e.id) }; console.log(opt.json ? JSON.stringify(t) : `${t.operations.length} operations, ${t.looks.length} looks, ${Object.keys(PATTERNS).length} patterns, ${t.examples.length} examples. Add --json for all of it.`); return 0; }
+    if (cmd === 'tools') { const t = { commands: COMMANDS, photoModes: PHOTO_MODES, lodPack: {command:'lod-pack',schema:'n0ise.model-lod-pack.v1',limits:LOD_PACK_LIMITS}, lodReview: { command: 'lod-review', schema: 'n0ise.model-lod-review.v1', limits:LOD_REVIEW_LIMITS }, namedShots: { command: 'shots', schema: SHOTS_SCHEMA, limits: SHOT_LIMITS, replayManifest: 'locked-shots.json' }, tiledPhoto: { command: 'view', flag: '--tiled', largestAxis: 8192, maxCoreSamples: 72_000_000, maxRegionSamples: 1_800_000, unsupported: ['depth', 'wire', 'labels', 'multi-view'] }, operations: functions(), looks: Object.keys(LOOKS), patterns: PATTERNS, views: VIEWS, examples: [...EXAMPLES, ...REGISTRY].map(e => e.id) }; console.log(opt.json ? JSON.stringify(t) : `${t.operations.length} operations, ${t.looks.length} looks, ${Object.keys(PATTERNS).length} patterns, ${t.examples.length} examples. Add --json for all of it.`); return 0; }
     if (cmd === 'new') { const f = pos[0] || 'model.pipe'; if (fs.existsSync(f) && !opt.force) stop(`${f} already exists. Pick another name, or add --force to replace it.`); const s = one('from') ? read(one('from')) : STARTER.replace('{NAME}', path.basename(f).replace(/\.\w+$/, '')); fs.writeFileSync(f, s); console.log(`wrote ${f}\nnext: n0 model view ${f} --out look.png`); return 0; }
     if (cmd === 'build') return buildOnce(pos[0]);
     if (cmd === 'view') { const m = model(read(pos[0]), { lint: false }); if (!m.ok) return fail(m); const out = one('out') || (pos[0] === '-' || !fs.existsSync(pos[0]) ? 'model' : pos[0].replace(/\.\w+$/, '')) + '.png'; let p;
@@ -204,6 +207,16 @@ export async function modelMain(argv) {
       const plan=readShotPlan(pos[1]),src=read(pos[0]),m=model(src,{render:false,svg:false,lint:false});if(!m.ok)return fail(m);
       const report=runShotAudit(m._result,plan,one('out'),src);
       say(report,`wrote ${report.totalImages} native images and ${report.contactPages.length} contact pages to ${one('out')}\nReplay: locked-shots.json • Details: report.json\n${report.shots.map(x=>x.id+': '+x.channels.map(c=>c.mode+' '+c.visiblePixels+' px covered').join(', ')).join('\n')}`);
+      return 0;
+    }
+    if (cmd === 'lod-pack') {
+      if(pos.length!==1||!one('out')||opt.out.length!==1)stop('Use: n0 model lod-pack model.pipe --lods .5,.2 --out NEW_FOLDER [--collision]');
+      const unexpected=Object.keys(opt).find(k=>!['json','out','lods','textures','collision','only','hide'].includes(k));
+      if(unexpected)stop('lod-pack does not accept --'+unexpected+'.');
+      if(fs.existsSync(one('out')))stop('LOD pack output folder already exists; choose a new folder.');
+      const source=read(pos[0]),m=model(source,{render:false,svg:false,lint:false});if(!m.ok)return fail(m);
+      const manifest=writeLODPack(m._result,source,{lods:many('lods')?.map(Number),textures:num('textures'),collision:opt.collision,only:many('only'),hide:many('hide')},one('out'));
+      say(manifest,'Wrote '+one('out')+'/manifest.json and independent assets:\n'+manifest.levels.map(l=>'  '+l.file+': '+l.triangles+' triangles, '+l.parts.length+' parts, '+l.bytes+' bytes'+(l.missedPartTargets==null?'':' • '+l.missedPartTargets+' part targets missed')).join('\n')+(manifest.collision?'\n  '+(manifest.collision.file||'No collision file')+': '+manifest.collision.triangles+' candidate triangles, '+manifest.collision.missingSourceParts.length+' source parts without a hull':'')+'\nLoad one render level at a time. No automatic runtime switching.');
       return 0;
     }
     if (cmd === 'lod-review') {
