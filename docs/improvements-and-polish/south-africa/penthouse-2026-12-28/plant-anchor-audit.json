@@ -1,0 +1,23 @@
+[
+  {
+    "id": "05-wild-olive-courtyard",
+    "audited_leaf_anchors": 657,
+    "max_signed_clearance_mm": -2.814999999999747,
+    "all_anchor_within_real_tapered_support": true,
+    "notes": "Analytic authored centreline test, not rendered ray or physics collision. Flower bracts attach separately to solid flower centres."
+  },
+  {
+    "id": "06-green-crown-palm",
+    "audited_leaf_anchors": 465,
+    "max_signed_clearance_mm": -1.8,
+    "all_anchor_within_real_tapered_support": true,
+    "notes": "Analytic authored centreline test, not rendered ray or physics collision. Flower bracts attach separately to solid flower centres."
+  },
+  {
+    "id": "10-bracts-in-stone",
+    "audited_leaf_anchors": 25,
+    "max_signed_clearance_mm": -4.399999999999971,
+    "all_anchor_within_real_tapered_support": true,
+    "notes": "Analytic authored centreline test, not rendered ray or physics collision. Flower bracts attach separately to solid flower centres."
+  }
+]
