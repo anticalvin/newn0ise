@@ -1,9 +1,8 @@
+import {spawnFixtureCli} from './cli-test-fixture.mjs';
 // Tile renderer proof: compare every decoded pixel against original single-frame
 // rendering, including halos, AA, cuts, weathered materials and transmission.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { fileURLToPath } from 'node:url';
-import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';
@@ -81,7 +80,7 @@ test('stream failures delete only partial output, preserve pre-existing destinat
 
 test('real n0 CLI creates a tiled PNG and reports camera, coverage, limits and disallowed modes',()=>{
  const d=fs.mkdtempSync(path.join(os.tmpdir(),'n0-tile-cli-')),f='s.pipe';fs.writeFileSync(path.join(d,f),'panel = box(0.9,0.6,0.04) | mat("brick")');
- const cli=(...a)=>spawnSync(process.execPath,[fileURLToPath(new URL('./n0.mjs',import.meta.url)),'model',...a],{cwd:d,encoding:'utf8'}),ok=(...a)=>{let c=cli(...a);assert.equal(c.status,0,c.stdout+' '+c.stderr);return JSON.parse(c.stdout);};
+ const cli=(...a)=>spawnFixtureCli('n0.mjs',['model',...a],{cwd:d,encoding:'utf8'}),ok=(...a)=>{let c=cli(...a);assert.equal(c.status,0,c.stdout+' '+c.stderr);return JSON.parse(c.stdout);};
  try{
   const o=ok('view',f,'--tiled','--size','320x240','--tile-size','128','--aa','1','--mode','albedo','--out','tiled.png','--json');assert.equal(o.width,320);assert.equal(o.height,240);assert.equal(o.tiled.tiles,6);assert.equal(o.tiled.completedTiles,6);
   ok('view',f,'--size','320x240','--aa','1','--mode','albedo','--out','plain.png','--json');

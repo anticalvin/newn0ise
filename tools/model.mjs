@@ -18,6 +18,9 @@ import { checkSketch, looksLikeSketch } from '../src/model/sketch.js';
 import { readBundle, makeBundle, scriptForMeshes } from '../src/model/p5bridge.js';
 import { modelItem, newProject, readProject, writeProject, updateObject, diagnose, listObjects } from '../src/model/project.js';
 
+import {enforceCliAccess} from './cli-access.mjs';
+await enforceCliAccess();
+
 // The working commands (help, new, view, review, looks …) live in model-cli.mjs; the flag form below stays exactly as it was.
 if (!process.argv[2] || process.argv[2] === '--help' || process.argv[2] === '-h') process.argv[2] = 'help';
 if (COMMANDS.includes(process.argv[2])) {

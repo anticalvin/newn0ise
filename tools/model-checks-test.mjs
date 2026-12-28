@@ -1,10 +1,10 @@
+import {spawnFixtureCli} from './cli-test-fixture.mjs';
 // Tests for checks that understand assemblies: declared relationships, ranking, JSON, strict exit code, speed.
 //   node --test tools/model-checks-test.mjs
 import { fileURLToPath } from 'node:url';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { spawnSync } from 'node:child_process';
 import { evaluate, check } from '../src/model/index.js';
 
 const run = src => { const r = evaluate(src, {}); assert.ok(r.ok, r.errors.map(e => e.message).join('; ')); return r; };
@@ -76,7 +76,7 @@ test('check() and the CLI: --json for agents, exit code 2 only for unexpected fi
   const c = check(fs.readFileSync(new URL('./model-fixtures/apartment.pipe', import.meta.url), 'utf8'), { render: false, svg: false });
   assert.ok(c.ok && !c.clean && c.counts.unexpected === c.findings.length && c.counts.declared > 200 && c.timings.total >= 0);
   assert.ok(c.findings.every(f => f.fix && f.rank));
-  const cli = (args, input) => spawnSync(process.execPath, [fileURLToPath(new URL('./model.mjs', import.meta.url)), ...args], { input, encoding: 'utf8' });
+  const cli = (args, input) => spawnFixtureCli('model.mjs',args, { input, encoding: 'utf8' });
   const fx = fileURLToPath(new URL('./model-fixtures/apartment.pipe', import.meta.url));
   assert.equal(cli([fx, '--strict']).status, 2);
   assert.equal(cli([fx]).status, 0);

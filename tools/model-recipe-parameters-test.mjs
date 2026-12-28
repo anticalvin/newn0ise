@@ -1,9 +1,9 @@
+import {spawnFixtureCli} from './cli-test-fixture.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { mkdtempSync,readFileSync,writeFileSync,existsSync,rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { spawnSync } from 'node:child_process';
 import { recipeParameters, rewriteRecipeParameters, RECIPE_PARAMETER_LIMIT, evaluate, toGLB, EXAMPLES } from '../src/model/index.js';
 import { stepRecipeValue } from '../src/model/recipe-parameters.js';
 import { makeBundle,readBundle } from '../src/model/p5bridge.js';
@@ -60,8 +60,8 @@ test('metadata remains an ignored comment to evaluation and native bundles prese
 });
 
 test('actual n0 CLI discovers, edits and evaluates native recipe; rejects overwrite, duplicate, range and geometry failure',()=>{
- const dir=mkdtempSync(join(tmpdir(),'n0-recipe-params-')), cli=new URL('./n0.mjs',import.meta.url).pathname;
- const command=(...args)=>spawnSync(process.execPath,[cli,'model',...args],{encoding:'utf8'});
+ const dir=mkdtempSync(join(tmpdir(),'n0-recipe-params-'));
+ const command=(...args)=>spawnFixtureCli('n0.mjs',['model',...args],{encoding:'utf8'});
  const input=join(dir,'source.pipe'), output=join(dir,'edited.pipe'), rejected=join(dir,'rejected.pipe');
  try{
   writeFileSync(input,original);let c=command('params',input,'--json');assert.equal(c.status,0,c.stderr);assert.deepEqual(JSON.parse(c.stdout).parameters.map(x=>x.name),['width','shift']);

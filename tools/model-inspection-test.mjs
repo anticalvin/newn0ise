@@ -1,8 +1,7 @@
+import {spawnFixtureCli} from './cli-test-fixture.mjs';
 // Tests exercise actual model CLI and the CPU renderer; no browser/GPU required.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { spawnSync } from 'node:child_process';
-import { fileURLToPath } from 'node:url';
 import fs from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';
@@ -76,7 +75,7 @@ test('read-only inspection lists bounds, physical size, triangle metrics and pat
 });
 
 test('real CLI gives framed PNGs, reports, pagination and failure diagnostics',()=>{
- const d=fs.mkdtempSync(path.join(os.tmpdir(),'n0-inspection-')), cli=(...a)=>spawnSync(process.execPath,[fileURLToPath(new URL('./n0.mjs',import.meta.url)),'model',...a],{cwd:d,encoding:'utf8'}), ok=(...a)=>{const c=cli(...a);assert.equal(c.status,0,c.stdout+' '+c.stderr);return c.stdout;};
+ const d=fs.mkdtempSync(path.join(os.tmpdir(),'n0-inspection-')), cli=(...a)=>spawnFixtureCli('n0.mjs',['model',...a],{cwd:d,encoding:'utf8'}), ok=(...a)=>{const c=cli(...a);assert.equal(c.status,0,c.stdout+' '+c.stderr);return c.stdout;};
  try {
   fs.writeFileSync(path.join(d,'a.pipe'),src);
   const m=JSON.parse(ok('view','a.pipe','--ortho','--target','0.16,0.1,0.01','--span','0.12','--mode','metallic','--size','120x120','--aa','1','--out','macro.png','--json'));

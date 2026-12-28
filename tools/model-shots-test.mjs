@@ -1,10 +1,9 @@
+import {spawnFixtureCli} from './cli-test-fixture.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
-import { spawnSync } from 'node:child_process';
 import { deflateSync } from 'node:zlib';
 import { createHash } from 'node:crypto';
 import { evaluate } from '../src/model/eval.js';
@@ -97,7 +96,7 @@ test('existing output directory or symlink is never overwritten',()=>withTemp(d=
 
 test('actual public CLI accepts explicit manifest, reports real image hashes, rejects render overrides',()=>withTemp(d=>{
   const m=plan(shot('cut',{channels:['clay','depth'],section_m:['x',0,'+'],only:['panel']}));fs.writeFileSync(path.join(d,'model.pipe'),source);fs.writeFileSync(path.join(d,'shots.json'),JSON.stringify(m));
-  const cli=(...a)=>spawnSync(process.execPath,[fileURLToPath(new URL('./n0.mjs',import.meta.url)),'model','shots','model.pipe','shots.json',...a],{cwd:d,encoding:'utf8',maxBuffer:1024*1024});
+  const cli=(...a)=>spawnFixtureCli('n0.mjs',['model','shots','model.pipe','shots.json',...a],{cwd:d,encoding:'utf8',maxBuffer:1024*1024});
   const p=cli('--out','audit','--json');assert.equal(p.status,0,p.stderr||p.stdout);const r=JSON.parse(p.stdout);assert.equal(r.totalImages,2);assert.deepEqual(r.shots[0].selectedParts,['panel']);
   assert.deepEqual(r,JSON.parse(fs.readFileSync(path.join(d,'audit','report.json'))));assert.equal(hash(fs.readFileSync(path.join(d,'audit',r.shots[0].channels[0].file))),r.shots[0].channels[0].sha256);
   const bad=cli('--out','bad','--size','400');assert.equal(bad.status,1);assert.match(bad.stderr,/manifest, not/);assert.equal(fs.existsSync(path.join(d,'bad')),false);
