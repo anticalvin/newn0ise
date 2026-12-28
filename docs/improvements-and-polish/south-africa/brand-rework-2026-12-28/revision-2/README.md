@@ -1,0 +1,15 @@
+# MZANZI commercial design revision 2 — real South African context, fictional artwork
+The initial parody wave had one repeated icon/title layout. The player's correction is the acceptance rule: each major commercial identity needs its own graphic language, era, type, layout, colour hierarchy, scale and architectural/material application. Distinct families can share visual grammar where appropriate (e.g. express/store variants). Do not copy actual brand marks, proprietary artwork or packaging. Never repaint public road/street/geography or official media credits.
+ 
+## Actual asset deliveries
+- **Retail:** 31 native outlined SVG fascia signs and same-source Canvas Path2D code. Actual 256×48 raster crop, high-resolution contact sheet, exact identity/category gates and original reference notes.
+- **Bank + fuel:** 12 independently designed fascia SVGs, 12 editable facade/forecourt design elevations and 12 original billboard art cells. Fictional banks remain partner locations for the existing EishBank virtual ledger; architecture elevations are proposals, not automatic building geometry changes.
+- **Street campaigns:** 8 original editable SVG ad variants, exact rendered 512×256 PNGs, append-only source atlas and original font licence sources. Base set of 40 old artworks retained.
+- **Pantry:** 12 actual static Blender GLBs, 126 closed parts, 61,080 triangles, embedded authored label images and six exact wrap seams; independent rendered Cycles gallery plus editable SVG, raster, texture sources and geometry checks. Designed fictional product identities including Harbour No. 9 pilchards, Mealie Moon maize meal and Fizzy Taxi cold drink. These are not new inventory purchases. All rights notes included.
+ 
+## Runtime handoff
+Functional naming and EishBank PR #667 is separate; the visual candidate adds only individually authored, selected shop and financial sign paths, a 20-cell append-only advert atlas, shelf background art and a texture on the existing Cold drink can. The original 40-cell asset remains byte-identical. No unnamed/unknown businesses are claimed to be redesigned; no real-world financial services, new item stock, prices, health or purchase behavior. Existing POI IDs, map geometry and bank transaction paths are preserved. Shared room3 shelf art includes convenience/chemist background windows; not actual shelf stock or live product placement. Only 43 selected mapped identities have bespoke sign art in this first wave. Other mapped commercial aliases already have fictional names, not yet unique native sign art.
+ 
+The code candidate uses the actual source from these archives; exact targeted tests, generated version and CI belong to runtime PR separately. Native browser screenshot not yet verified (local browser binary was unavailable); facade elevations and Cycles previews are art studies/real model renders, not game screenshots.
+ 
+References are official South African context links in the individual asset READMEs, including https://luckystar.co.za/timeline and https://luckystar.co.za/products . No external photos/logos copied. Individual ZIP file hashes/lengths in archive-manifest.json.
