@@ -514,8 +514,9 @@ Reusable native models, GLBs, source files, previews and curated brand artwork f
 | [hero-field-note-14-open](packs/hero-field-note-14-open.zip) | Original FIELD NOTE 14 open notebook display with molded keys and static vector status art | 1 |
 | [hero-field-note-14-closed](packs/hero-field-note-14-closed.zip) | Matching closed FIELD NOTE 14 notebook collectible and original labels | 1 |
 | [hero-field-note-14-sleeve](packs/hero-field-note-14-sleeve.zip) | Matching FIELD NOTE 14 padded textile carry sleeve with decorative stitched seam | 1 |
+| [hero-kleinwerk-city-care-van](packs/hero-kleinwerk-city-care-van.zip) | Original KLEINWERK City Care municipal service van with open service-bay art, actual metallic cargo grids, detailed cabin and livery | 1 |
 
-[Catalog](catalog.json) lists each exact SHA-256, byte count, original source pack, geometry output hashes, and validation status. Older vehicle studies in 02 are archived, not current choices. The preferred refined models are in 03. The 16 architecture Wave 02 outputs already live inside 01; do not duplicate that pack. The total of 10563 distinct GLB outputs includes two archived studies and assemblies; it is not a count of unique gameplay objects.
+[Catalog](catalog.json) lists each exact SHA-256, byte count, original source pack, geometry output hashes, and validation status. Older vehicle studies in 02 are archived, not current choices. The preferred refined models are in 03. The 16 architecture Wave 02 outputs already live inside 01; do not duplicate that pack. The total of 10564 distinct GLB outputs includes two archived studies and assemblies; it is not a count of unique gameplay objects.
 
 ## Agent workflow
 
