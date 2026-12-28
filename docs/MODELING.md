@@ -107,6 +107,10 @@ Each part: size, volume, area, watertight, pieces, holes (genus), wall thickness
 - `path(bend=0, …points)`: A 3D route for sweep(): path([0,0,0], [0,2,0], [1,3,0], bend=0.4). bend rounds the corners.
 - `profile | sweep(path, twist=0)` (pipe): Drag a 2D profile along a path to make a pipe, rail or handle.
 - `drape_sheet(w, d, height, nx=28, nz=28, steps=180, floor=0, pin="none", spheres=none, bend=0.0002, margin=none)`: Bake a rectangular sheet falling under gravity onto spherical supports and a floor using the shared cloth constraint solver. spheres=[[x,y,z,r],…]; pin can hold one edge (north,south,east,west) or corners. Set nx/nz for real mesh resolution, steps for settling, and bend for softness. Returns an open sheet; use solidify() for thickness. Checks continuous clearance on the baked thin surface; increase margin before thickening. No self-collision or arbitrary mesh collision.
+- `soft_panel(w, d, h, nx=64, nz=64, rounding=0.32, seam=none, edge=none, gather=0.075, pleats=24, fullness=1, seed=0, steps=500)`: Bake two joined soft skins with a relaxed visual bulge, a real sewn edge band and seeded gathers. Centred in X/Z; w,d,h are total size. rounding=0..0.45, seam and edge are scene lengths, gather=0..0.22, pleats = edge wrinkle count, fullness=0.65..1.8. Fixed bounded 2D relaxation, not real pressure/stress. Watertight prop geometry; use gathered vinyl or fabric materials.
+- `soft_ring(outer, inner, h, around=160, across=48, seam=none, edge=none, gather=0.075, pleats=20, fullness=1, seed=0, steps=500)`: An annular sewn soft prop: two relaxed skins joined around real inner and outer rims. outer and inner are radii; h is total vertical thickness. The middle is open geometry. seam/edge lengths, gathered wrinkle fraction, pleat count, and seed detail; around must be divisible by four, across even. Static visual prop only, not a physical pressure or buoyancy simulation.
+- `svg_panel(viewbox, layers, width, depth=0.002)`: Static decorative artwork from independently colored closed absolute SVG paths sharing one canvas: svg_panel([0,0,100,50],[[d,materialName],[d2,materialValue,0.001]],0.2). Layers are [path,material] or [path,material,rise]; the whole canvas width is set in model units, and SVG Y points down. Supports M/L/H/V/C/Q/Z outlines including holes; convert arcs, shorthand and strokes to outlines. Each layer has true geometry and its material, not a live UI.
+- `solid | face_art(body, face="front", at=none, depth=0, lift=0, detail=0, mode="raise", center=false)` (pipe): Place closed XY-plane graphic geometry (text3d, svg_solid, svg_panel) over a selected body face, preserving colors and readable orientation. at=[horizontal,vertical] from the body centre as seen from front/back/left/right/top/bottom. The artwork origin is kept (center=true recentres its bounds). depth=0 keeps graphic thickness; lift=0 seats it; detail sets maximum sample edge on a curved body, 0 selects automatic detail. Unsupported or steep sampled surface is refused. mode=engrave returns a cutter for cut(), not a modified body.
 - `hull(…things)`: The tightest skin around shapes or [x, y, z] points, like cling film: hull(sphere(0.2), sphere(0.1) | move(1)) is a smooth arm. Great for limbs, handles, hulls and housings.
 - `surface(f, nu=48, nv=24, wrap_u=false, wrap_v=false)`: A sheet from a function of u and v (0 to 1) that gives [x, y, z]. Wrap both ways for a closed solid; otherwise finish it with solidify(). Shells, petals, springs, horns, roofs.
 - `terrain(f, w, d, nx=60, nz=60, base=0.2)`: Ground from a height function: fn hills(x, z) = noise(x*0.5, z*0.5)*2. A closed block with a flat underside, base thick at its lowest.
@@ -687,3 +691,47 @@ chair_4 = chair() | attach(dining.seat_4, orient=true)
 ```
 
 Parts: island.worktop, island.carcass, island.ribs, island.sink.bowl, island.faucet.base, island.faucet.neck, stools_1.seat, stools_1.legs, stools_2.seat, stools_2.legs, stools_3.seat, stools_3.legs, dining.top, dining.legs, chair_1.seat, chair_1.frame, chair_2.seat, chair_2.frame, chair_3.seat, chair_3.frame, chair_4.seat, chair_4.frame. 1996 triangles.
+
+### Decorative status panel
+
+An editable static coastal sign using shared SVG layout, raised words, materials and an engraved geometric mark.
+
+```
+# Original decorative coastal transit/kiosk sign. Its visual status is static artwork.
+# SVG coordinates share the same canvas. The rear-facing sign uses the same user-facing orientation.
+slate = material("slate body", "#202528", metallic=0.35, roughness=0.54)
+sea = material("teal card", "#285755", metallic=0.18, roughness=0.42)
+ink = material("dark card", "#323c41", roughness=0.64)
+gold = material("ochre indicator", "#e3a744", metallic=0.26, roughness=0.38)
+type_color = material("warm ivory", "#eee5d2", roughness=0.48)
+muted = material("pale blue", "#86b5b7", roughness=0.48)
+# Actual front face with shallow rim; graphics are colored closed mesh layers.
+_blank = rbox(0.67,0.43,0.055,0.016,8)
+# Recessed decorative geometric signature on the top edge, not a printed illusion.
+_etch = svg_solid("M0 4 L4 0 L8 4 L4 8 Z M3 4 L4 3 L5 4 L4 5 Z",0.019,0.002)
+plate = _blank | cut(_etch | face_art(_blank,face="top",at=[0.21,0],mode="engrave",depth=0.003)) | mat(slate)
+# Canvas deliberately uses margins. Multiple closed SVG loops can form compound silhouettes and true holes.
+graphics = svg_panel([0,0,400,250], [
+  ["M8 8 H392 V52 H8 Z",sea],
+  ["M8 64 H175 V135 H8 Z M185 64 H392 V135 H185 Z",ink],
+  ["M8 149 H392 V193 H8 Z",ink],
+  ["M8 209 H392 V237 H8 Z",sea],
+  ["M184 161 H380 V166 H184 Z",muted,0.0028],
+  ["M184 161 H297 V166 H184 Z",gold,0.0056],
+  ["M358 17 L376 30 L358 43 L340 30 Z M350 30 L358 24 L366 30 L358 36 Z",type_color,0.0028]
+  ],0.6,0.0028) | face_art(plate,lift=0)
+# Edit typography in the same Model script; place directly on the actual face, above the vector layers.
+heading = text3d("COAST LINE",0.038,0.0024) | face_art(plate,at=[-0.065,0.140],lift=0.0028) | mat(type_color)
+day_label = text3d("TODAY",0.016,0.002) | face_art(plate,at=[-0.165,0.069],lift=0.0028) | mat(muted)
+day_number = text3d("07:20",0.032,0.0024) | face_art(plate,at=[-0.165,0.024],lift=0.0028) | mat(type_color)
+name = text3d("HARBOUR",0.023,0.0024) | face_art(plate,at=[0.134,0.058],lift=0.0028) | mat(type_color)
+name_small = text3d("MARKET WALK",0.015,0.002) | face_art(plate,at=[0.134,0.025],lift=0.0028) | mat(muted)
+footer_label = text3d("OPEN",0.024,0.0024) | face_art(plate,at=[-0.17,-0.060],lift=0.0028) | mat(type_color)
+bottom_copy = text3d("LOCAL SHUTTLE / WALK",0.018,0.002) | face_art(plate,at=[0,-0.145],lift=0.0028) | mat(type_color)
+# The graphics and words intentionally share the same face, like raised enamel printing.
+layered("plate","graphics")
+layered("graphics",["heading","day_label","day_number","name","name_small","footer_label","bottom_copy"])
+layered("plate",["heading","day_label","day_number","name","name_small","footer_label","bottom_copy"])
+```
+
+Parts: plate, graphics, heading, day_label, day_number, name, name_small, footer_label, bottom_copy. 15712 triangles.
