@@ -581,8 +581,22 @@ Reusable native models, GLBs, source files, previews and curated brand artwork f
 | [404-veld-lines-part02](packs/404-veld-lines-part02.zip) | VELD LINES — original native South African trees and shrub forms (2/4) | 2 |
 | [404-veld-lines-part03](packs/404-veld-lines-part03.zip) | VELD LINES — original native South African trees and shrub forms (3/4) | 4 |
 | [404-veld-lines-part04](packs/404-veld-lines-part04.zip) | VELD LINES — original native South African trees and shrub forms (4/4) | 5 |
+| [405-dune-drift-part01](packs/405-dune-drift-part01.zip) | DUNE DRIFT — 14 indigenous coastal dune, strandveld shrub and flower forms | 5 |
+| [405-dune-drift-part02](packs/405-dune-drift-part02.zip) | DUNE DRIFT — 14 indigenous coastal dune, strandveld shrub and flower forms | 3 |
+| [405-dune-drift-part03](packs/405-dune-drift-part03.zip) | DUNE DRIFT — 14 indigenous coastal dune, strandveld shrub and flower forms | 4 |
+| [405-dune-drift-part04](packs/405-dune-drift-part04.zip) | DUNE DRIFT — 14 indigenous coastal dune, strandveld shrub and flower forms | 2 |
+| [406-gutter-stoep-part01](packs/406-gutter-stoep-part01.zip) | GUTTER & STOEP — original ordinary South African street maintenance, corrugated, drain and refuse art | 8 |
+| [406-gutter-stoep-part02](packs/406-gutter-stoep-part02.zip) | GUTTER & STOEP — original ordinary South African street maintenance, corrugated, drain and refuse art | 8 |
+| [406-gutter-stoep-part03](packs/406-gutter-stoep-part03.zip) | GUTTER & STOEP — original ordinary South African street maintenance, corrugated, drain and refuse art | 1 |
+| [407-eastern-threads-part01](packs/407-eastern-threads-part01.zip) | EASTERN THREADS — indigenous Eastern forest and Midlands tree/bark/branch studies | 2 |
+| [407-eastern-threads-part02](packs/407-eastern-threads-part02.zip) | EASTERN THREADS — indigenous Eastern forest and Midlands tree/bark/branch studies | 2 |
+| [407-eastern-threads-part03](packs/407-eastern-threads-part03.zip) | EASTERN THREADS — indigenous Eastern forest and Midlands tree/bark/branch studies | 2 |
+| [407-eastern-threads-part04](packs/407-eastern-threads-part04.zip) | EASTERN THREADS — indigenous Eastern forest and Midlands tree/bark/branch studies | 2 |
+| [407-eastern-threads-part05](packs/407-eastern-threads-part05.zip) | EASTERN THREADS — indigenous Eastern forest and Midlands tree/bark/branch studies | 2 |
+| [407-eastern-threads-part06](packs/407-eastern-threads-part06.zip) | EASTERN THREADS — indigenous Eastern forest and Midlands tree/bark/branch studies | 3 |
+| [407-eastern-threads-part07](packs/407-eastern-threads-part07.zip) | EASTERN THREADS — indigenous Eastern forest and Midlands tree/bark/branch studies | 1 |
 
-[Catalog](catalog.json) lists each exact SHA-256, byte count, original source pack, geometry output hashes, and validation status. Older vehicle studies in 02 are archived, not current choices. The preferred refined models are in 03. The 16 architecture Wave 02 outputs already live inside 01; do not duplicate that pack. The total of 10867 distinct GLB outputs includes two archived studies and assemblies; it is not a count of unique gameplay objects.
+[Catalog](catalog.json) lists each exact SHA-256, byte count, original source pack, geometry output hashes, and validation status. Older vehicle studies in 02 are archived, not current choices. The preferred refined models are in 03. The 16 architecture Wave 02 outputs already live inside 01; do not duplicate that pack. The total of 10912 distinct GLB outputs includes two archived studies and assemblies; it is not a count of unique gameplay objects.
 
 ## Agent workflow
 
