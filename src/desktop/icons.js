@@ -16,6 +16,7 @@ const ART = {
   person: '<rect x="5" y="5" width="54" height="54" rx="12" fill="url(#g)" stroke="#8f7a6a"/><circle cx="32" cy="22" r="8" fill="#fff"/><path d="M15 52q0-17 17-17t17 17Z" fill="#fff"/>',
   board: '<rect x="5" y="5" width="54" height="54" rx="12" fill="url(#g)" stroke="#8d8a78"/><rect x="13" y="15" width="22" height="16" rx="3" fill="#fff" opacity=".92"/><circle cx="46" cy="22" r="6" fill="#2b2f45" opacity=".9"/><path d="M14 49q9-14 18-4t18-9" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round"/><path d="M16 38h14" stroke="#7c7660" stroke-width="2.4" stroke-linecap="round"/>',
   living: '<rect x="5" y="5" width="54" height="54" rx="12" fill="url(#g)" stroke="#7a4a3e"/><path d="M32 52V30M32 37c-10 0-16-5-16-14 10 0 16 5 16 14ZM32 30c0-10 5-16 15-17 1 11-5 17-15 17Z" fill="#ffffff55" stroke="#fff" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/>',
+  signals: '<rect x="5" y="5" width="54" height="54" rx="12" fill="url(#g)"/><g transform="translate(8 8) scale(2)" fill="none" stroke="#fff" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="5" cy="12" r="2.2"/><circle cx="19" cy="5.500" r="2.200"/><circle cx="19" cy="18.500" r="2.200"/><path d="M7.200 12c6 0 4-6.500 9.600-6.500M7.200 12c6 0 4 6.500 9.600 6.500"/></g>',
   nodes: '<rect x="5" y="5" width="54" height="54" rx="12" fill="url(#g)" stroke="#7a7aa0"/><path d="M19 22h12q8 0 8 10t8 10" fill="none" stroke="#fff" stroke-width="2.6"/><circle cx="17" cy="22" r="5" fill="#fff"/><circle cx="47" cy="42" r="5" fill="#fff"/><circle cx="35" cy="22" r="3.2" fill="#fff" opacity=".7"/>',
   core: '<rect x="5" y="5" width="54" height="54" rx="12" fill="url(#g)" stroke="#5a6a7e"/><path d="M32 11l19 11v21L32 54 13 43V22Z" fill="none" stroke="#fff" stroke-width="2.6" stroke-linejoin="round"/><path d="M27 25l13 7-13 7Z" fill="#fff"/>',
   moon: '<rect x="5" y="5" width="54" height="54" rx="12" fill="url(#g)" stroke="#4d587a"/><path d="M40 14a19 19 0 1 0 10 31A17 17 0 0 1 40 14Z" fill="#f3f1ff"/><path d="M8 52q12-7 24-3t24-4" stroke="#9fb3ff" stroke-width="2" fill="none" opacity=".8"/>',
@@ -26,7 +27,7 @@ const ART = {
 const PAL = {
   finder: ['#b8e6ff', '#3681c3'], folder: ['#d0efff', '#65a5d7'], disk: ['#e7edf5', '#9daec2'], note: ['#fff', '#dce3ec'], settings: ['#dce5f1', '#9baec6'],
   trash: ['#e3eef6', '#a3b3c6'], photo: ['#b8ddec', '#5d98b2'], studio: ['#c9b8f2', '#6a50b8'], effects: ['#9fe0e6', '#2a7f9b'], camera: ['#e3cfcf', '#7a5a62'], lab: ['#b6e8c4', '#3d8a63'],
-  cube: ['#a9c8f6', '#3f64b4'], person: ['#f5cfb4', '#c27850'], nodes: ['#c1c3f6', '#5a5ec0'], living: ['#f0b8a4', '#a8452f'], board: ['#f1e6c8', '#a8935a'], core: ['#9fb1c8', '#37465c'], moon: ['#8a98d8', '#232b5e'], arcade: ['#b5c6ea', '#6179a8'], clock: ['#e6eef6', '#9aaec4'], help: ['#a3d2ff', '#4382c5'],
+  cube: ['#a9c8f6', '#3f64b4'], person: ['#f5cfb4', '#c27850'], nodes: ['#c1c3f6', '#5a5ec0'], signals: ['#a8d8cf', '#2f7a6d'], living: ['#f0b8a4', '#a8452f'], board: ['#f1e6c8', '#a8935a'], core: ['#9fb1c8', '#37465c'], moon: ['#8a98d8', '#232b5e'], arcade: ['#b5c6ea', '#6179a8'], clock: ['#e6eef6', '#9aaec4'], help: ['#a3d2ff', '#4382c5'],
 };
 let n = 0;
 export const hasIcon = id => !!ART[id];

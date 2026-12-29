@@ -20,6 +20,7 @@ import {record as hubRecord} from './hub.js';
 import {CAMSIM_PARAMS,CAMSIM_FRAG,SIMS} from './camsim.js';
 import {QUAL,setMaskQuality,setAnimals,PERSON,startPerson,feedPerson,syntheticPerson,DRAWN,paintDrawn,clearDrawn,maskFor,resetMatteGL,MASK_DEFAULTS} from './matte.js';
 import {RENDERERS,RENDER_GROUPS} from './profiles-hardware.js';
+import {plug} from './signal/plug.js';
 import {SIG,SIGNALS,signalValue,V,hooks,attachGL,createGL,VS,HEAD,$,clamp,lerp,TABS,CT,CTL,PALS,hexRGB,lum255,rgbHex,PROFILES,PROFILE_GROUPS,BASE,P,E,MODS,applyProfile,canvas,stage,gl,GLOK,noGL,PR,mkProg,mkProgAsync,initGL,mkRT,freeRT,bindRT,samp,draw,TEX,initLUT,SRC,srcDims,uploadSrc,setSource,fitCanvas,demoCanvas,testCanvas,RB,readDrop,audio,ST,STAGES,stageModel,CHAINS,applyStages,buildChainUI,refreshChainUI,computeE,T,POINTER,PAINTQ,SZ,exportCap,expDims,EMBED,EMB,layout,syncSrc,renderFrame,CTX,adaptQ} from './engine.js';
 {const _c=document.getElementById('gl');attachGL(_c,document.getElementById('stage'),createGL(_c));}
 /* =====================================================================
@@ -1802,9 +1803,10 @@ function updateSignals(t){
 }
 /* a stage's params with its modulators applied (the saved params are never changed) */
 function modParams(l,m,t){
-  if(!l.mods||!l.mods.length)return l.params;
-  const V0={...l.params};
-  for(const md of l.mods){
+  const W0=hooks.wire,wired=W0&&m.params.filter(p=>p.t==='r'&&(l.uid+'.'+p.k) in W0);
+  if((!l.mods||!l.mods.length)&&!(wired&&wired.length))return l.params;
+  const V0={...l.params};if(wired)for(const p of wired)V0[p.k]=p.min+(p.max-p.min)*clamp(W0[l.uid+'.'+p.k],0,1);
+  for(const md of l.mods||[]){
     const p=m.params.find(x=>x.k===md.target);if(!p||p.t!=='r'||typeof V0[p.k]!=='number')continue;
     const w=signalValue(md.shape,t,md.rate);
     V0[p.k]=Math.min(p.max,Math.max(p.min,V0[p.k]+w*(md.depth/100)*(p.max-p.min)/2));
@@ -2195,6 +2197,9 @@ window.__embedRender=function(cv,w,h,t,dt){
 /* the 3D page gives every object its own effect stack: it can read the editor's stack, load one into the editor, or render a stored
    stack for one object without touching what the editor is showing */
 const EMBO=new Map();
+/* Effects as a view of a signal document (src/signal/plug.js) */
+if(!EMBED)WIRE=plug('effects',{targets:()=>STACK.layers.flatMap(l=>{const m=MODULES[l.module];if(!m)return[];return m.params&&m.params.length?m.params.filter(p=>p.t==='r').map(p=>({k:l.uid+'.'+p.k,label:(m.name||l.module)+': '+(p.label||p.k),min:p.min,max:p.max})):l.module==='crtlab'?Object.entries(CTL).filter(([,c])=>c.t==='r').map(([k,c])=>({k,label:c.label||c.l||c.n||k,min:c.min,max:c.max})):[];}),
+  drive:v=>{hooks.wire=v;},stop:()=>{hooks.wire=null;},undo:()=>undo(),redo:()=>redo(),save:()=>({p:P,l:stackState()}),load:p=>applySnap(JSON.stringify(p)),picture:()=>canvas});
 window.__embedGet=()=>JSON.stringify({p:P,l:stackState()});
 window.__embedLoad=s=>{try{applySnap(s);}catch(e){console.error(e);}};
 window.__embedRenderObj=function(id,json,live,cv,w,h,t,dt){
@@ -2332,9 +2337,10 @@ const el=(tag,cls,html)=>{const e=document.createElement(tag);if(cls)e.className
 /* ---------- history ---------- */
 const HIST=[],REDO=[];let lastSnap='';
 const stackState=()=>STACK.layers.map(l=>({u:l.uid,m:l.module,p:l.module==='crtlab'?null:l.params,o:l.opacity,b:l.blend,s:l.showSource,sel:l.select,t:l.thr,pos:l.pos,z:l.size,seed:l.seed,v:l.visible,c:l.color,mk:l.mask,so:l.solo,md:l.mods}));
+let WIRE=null;
 function snap(){
   const s=JSON.stringify({p:P,l:stackState()});
-  if(s!==lastSnap){if(lastSnap){HIST.push(lastSnap);keepMyLook();}if(HIST.length>60)HIST.shift();lastSnap=s;REDO.length=0;try{hubAuto();}catch(e){}}
+  if(s!==lastSnap){if(lastSnap){HIST.push(lastSnap);keepMyLook();}if(HIST.length>60)HIST.shift();WIRE&&WIRE.changed();lastSnap=s;REDO.length=0;try{hubAuto();}catch(e){}}
 }
 /* the last look made in Effects is a camera too: "My look" */
 function keepMyLook(){if(CAMMODE||SCENE_ONLY)return;const L=STACK.layers.filter(l=>l.visible&&l.module!=='crtlab'&&MODULES[l.module]&&!MODULES[l.module].hidden&&MODULES[l.module].family!=='Source');if(L.length)lsSet('n0ise.mylook',L.slice(0,6).map(l=>({m:l.module,p:l.params,o:l.opacity,b:l.blend})));}

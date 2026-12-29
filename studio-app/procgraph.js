@@ -75,6 +75,8 @@ const StudioProc = (() => {
       value:(c) => clamp(c.p.offset+(wave(c.p.shape,c.t*c.p.freq+c.p.phase,(c.p.seed|0)+(c.seed|0))-.5)*2*c.p.amp,0,1)}),
     keyframe: N('Keyframes','Modulation',{},[P.txt('points','Time:value pairs','0:0, 2:1, 4:0'),P.bool('smooth','Smooth',true),P.bool('loop','Loop',true)],{out:'number',dynamic:true,
       value:(c) => sampleKeys(keyframes(c.p.points),c.t,c.p.smooth,c.p.loop)}),
+    signal: N('Signal','Modulation',{},[P.sel('name','Listen to',['level','bass','mid','treble','beat','x','y','press','tiltx','tilty','hour'],'level')],{out:'number',dynamic:true,
+      value:(c) => clamp(globalThis.n0heard?.[c.p.name] ?? 0,0,1)}),
     map: N('Remap','Modulation',{input:'number'},[P.num('inMin','In min',-10,10,0),P.num('inMax','In max',-10,10,1),P.num('outMin','Out min',-10,10,0),P.num('outMax','Out max',-10,10,1),P.bool('clamp','Clamp',true)],{out:'number',
       value:(c) => { const v = c.num.input ?? 0; let u = (v-c.p.inMin)/((c.p.inMax-c.p.inMin) || 1); if (c.p.clamp) u = clamp(u,0,1); return lerp(c.p.outMin,c.p.outMax,u); }}),
 
