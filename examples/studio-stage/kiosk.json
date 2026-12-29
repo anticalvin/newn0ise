@@ -1,0 +1,18 @@
+{
+  "target":[0,1.18,0],
+  "lights":[
+    {"at":[-0.6,1.85,-0.24],"color":[1,0.55,0.22],"power":2.5,"radius":0.35},
+    {"at":[3.35,2.36,0.92],"color":[1,0.61,0.33],"power":4,"radius":0.22},
+    {"at":[-3,2.2,2.4],"color":[0.54,0.8,1],"power":3.5,"radius":0.62}
+  ],
+  "assets":[
+    {"name":"Plaza","model":"deck = rbox(8,0.34,6,0.08) | mat(\"stone\",\"#ada190\")","at":[0,-0.17,0],"materials":{"stone":{"pack":"terrazzo","meters":1.1}}},
+    {"name":"Espresso","model":"core:06-cafe-kiosk","at":[-0.55,0,-1.4]},
+    {"name":"Seating","model":"core:19-study-cafe-patio-set","instances":[{"at":[-2.35,0,1.65],"rotate":[0,-18,0]},{"at":[0.1,0,0.85],"rotate":[0,22,0]}]},
+    {"name":"Fern","model":"core:13_terracotta_cycad_planter","instances":[{"at":[-3.1,0,-0.45]},{"at":[1.5,0,-0.65]},{"at":[-3.05,0,-2.0]}]},
+    {"name":"Scooter","model":"core:TW09-scooter","at":[2.45,0,1.9],"rotate":[0,32,0]},
+    {"name":"Lantern","model":"core:16_street_lantern","at":[3.4,0,0.7]},
+    {"name":"Shade","model":"core:V20-fever-tree","at":[2.55,0,-1.95],"scale":0.48},
+    {"name":"Sign","model":"ring = filament(0.37,0.14,0.035,steps=160) | mat(\"brass\",\"#efaa4b\",metallic=0.86,roughness=0.21)","at":[-0.55,3.25,-1.42],"rotate":[75,0,0]}
+  ]
+}

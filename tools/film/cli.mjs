@@ -1,5 +1,5 @@
 /* n0 film: scenes, shots and movies from one JSON file. See guide.mjs for the format. */
-import {readFileSync, writeFileSync, mkdirSync, existsSync} from 'node:fs';
+import {readFileSync, writeFileSync, mkdirSync, existsSync, realpathSync} from 'node:fs';
 import {dirname, resolve, extname, basename} from 'node:path';
 import {compile, PLACES, QUALITY} from '../../src/film/film.js';
 import {filmGLB} from '../../src/film/glb.js';
@@ -33,4 +33,4 @@ export async function filmMain(argv) {
     console.log(o.json ? JSON.stringify({files, seconds: (Date.now() - t0) / 1000, warnings: film.warnings}) : files.join('\n'));
   } catch (e) { if (e.film || e.design || /^There is no|^Materials|^A |^"/.test(e.message)) die(e.message); throw e; }
 }
-if (process.argv[1] && resolve(process.argv[1]) === import.meta.filename) { await (await import('../cli-access.mjs')).enforceCliAccess(); await filmMain(process.argv.slice(2)); }
+if (process.argv[1] && existsSync(process.argv[1]) && realpathSync(process.argv[1]) === import.meta.filename) { await (await import('../cli-access.mjs')).enforceCliAccess(); await filmMain(process.argv.slice(2)); }

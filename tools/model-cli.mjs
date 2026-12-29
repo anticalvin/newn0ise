@@ -23,6 +23,11 @@ const HELP = `n0 model: build detailed 3D models from a short script. Y is up, s
   the loop
     new chair.pipe [--from dining_chair]     a starter script, or a copy of an example
     build chair.pipe --out chair.glb         check, build and save (.glb .stl .obj; repeat --out for more)
+    core-assets bench --json                 search the packed Core world catalogue with bounds and LOD counts
+    stage set.json --out set.glb             instanced scene with Studio PBR packs, also .png or .mp4
+    trace chair.pipe --out chair.mp4         --seconds 4 --fps 24 --orbit 360 --shutter 0.5
+      --surface path/to/pack --meters 1      bind a Studio material to all surfaces; GLB also supported
+      --end-el 60 --end-focus 1 --zoom 1     animate elevation and focus, zoom to frame details
     trace orrery_weave --out hero.png        Rust path tracer, --size 768 --height 768 --samples 32 --bounces 6
       --light Studio|Soft|Sky|Sunset|Night|Jewelry   --az 35 --el 30 --fov 35 --exposure 0 --aperture 0 --focus 1
       --no-floor --transparent --raw         omit floor, cut background, disable denoising
@@ -160,14 +165,14 @@ joint("body", "feet")
 joint("body", "label")
 `;
 
-export const COMMANDS = ['help', 'trace', 'new', 'build', 'view', 'review', 'watch', 'fn', 'looks', 'patterns', 'examples', 'show', 'guide', 'tools', 'measure', 'diff', 'inspect', 'shots', 'lod-review', 'lod-pack', 'texture-review', 'params', 'param-set'];
+export const COMMANDS = ['help', 'trace', 'stage', 'core-assets', 'new', 'build', 'view', 'review', 'watch', 'fn', 'looks', 'patterns', 'examples', 'show', 'guide', 'tools', 'measure', 'diff', 'inspect', 'shots', 'lod-review', 'lod-pack', 'texture-review', 'params', 'param-set'];
 class Stop extends Error {}
 const stop = m => { throw new Stop(m); };
 
 export async function modelMain(argv) {
-  const cmd = argv[0], opt = {}, pos = [], BOOL = ['json', ...(cmd === 'trace' ? ['raw'] : []), 'labels', 'collision', 'strict', 'transparent', 'no-floor', 'force', 'ortho', 'tiled', 'details'];
+  const cmd = argv[0], tracing = ['stage','trace'].includes(cmd), opt = {}, pos = [], BOOL = ['json', ...(tracing ? ['raw','glow'] : []), 'labels', 'collision', 'strict', 'transparent', 'no-floor', 'force', 'ortho', 'tiled', 'details'];
   for (let i = 1; i < argv.length; i++) { const x = argv[i]; if (!x.startsWith('--')) { pos.push(x); continue; } const [k, inl] = x.slice(2).split(/=(.*)/s); if (BOOL.includes(k)) opt[k] = true; else { const v = inl ?? argv[++i]; if (v === undefined) { console.error(`--${k} needs a value.`); return 1; } (opt[k] ??= []).push(v); } }
-  const KNOWN = [...BOOL, ...(cmd === 'trace' ? ['height','bounces','exposure','light','aperture'] : []), 'out', 'from', 'view', 'az', 'el', 'zoom', 'fov', 'focus', 'only', 'hide', 'section', 'mode', 'size', 'lods', 'textures', 'once', 'target', 'span', 'aa', 'limit', 'offset', 'tile-size', 'budget', 'deviation', 'samples', 'mask-size', 'sizes', 'target-density', 'texture-plan', 'set', 'matte'], bad = Object.keys(opt).find(k => !KNOWN.includes(k)); if (bad) { console.error(`There is no option --${bad}. See: n0 model help`); return 1; }
+  const KNOWN = [...BOOL, ...(tracing ? ['fps','seconds','orbit','end-el','end-focus','shutter','surface','meters','height','bounces','exposure','light','aperture'] : []), 'out', 'from', 'view', 'az', 'el', 'zoom', 'fov', 'focus', 'only', 'hide', 'section', 'mode', 'size', 'lods', 'textures', 'once', 'target', 'span', 'aa', 'limit', 'offset', 'tile-size', 'budget', 'deviation', 'samples', 'mask-size', 'sizes', 'target-density', 'texture-plan', 'set', 'matte'], bad = Object.keys(opt).find(k => !KNOWN.includes(k)); if (bad) { console.error(`There is no option --${bad}. See: n0 model help`); return 1; }
   const one = k => opt[k]?.at(-1), many = k => opt[k]?.flatMap(v => v.split(',')).map(v => v.trim()).filter(Boolean), num = k => { const v = one(k); if (v === undefined) return undefined; if (!Number.isFinite(+v)) stop(`--${k} must be a number.`); return +v; }, say = (data, text) => console.log(opt.json ? JSON.stringify(data, null, 1) : text), deflate = b => zlib.deflateSync(b);
   const read = f => { if (!f) stop(`Which script? n0 model ${cmd} chair.pipe`); if (f === '-') return fs.readFileSync(0, 'utf8'); if (fs.existsSync(f)) return fs.readFileSync(f, 'utf8'); const e = [...EXAMPLES, ...REGISTRY].find(x => x.id === f); if (e) return e.script; if (/[(|\n]/.test(f)) return f; stop(`There is no file or example called ${f}.`); };
   const fail = m => { const text = m.errors.map(e => `line ${e.line}:${e.col}  ${e.message}${e.hint ? ' ' + e.hint : ''}${e.snippet ? '\n' + e.snippet : ''}${e.suggestion ? `\nfix: replace "${e.suggestion.replace}" with "${e.suggestion.with}"` : ''}${e.signature ? '\nuse: ' + e.signature : ''}`).join('\n\n'); if (opt.json) console.log(JSON.stringify({ ok: false, errors: m.errors })); else console.error(text); return 1; };
@@ -203,7 +208,7 @@ export async function modelMain(argv) {
     if (!opt.tiled && one('tile-size') != null) stop('--tile-size needs --tiled.');
     if (one('texture-plan')!=null&&cmd!=='build'&&cmd!=='lod-pack')stop('--texture-plan is for build and lod-pack GLB exports.');
     if (cmd !== 'texture-review' && ['sizes','target-density'].some(k=>one(k)!=null)) stop('--sizes and --target-density are texture-review options.');
-    if (cmd !== 'lod-review' && ['budget','deviation','samples','mask-size'].some(k=>one(k)!=null && !(cmd==='trace' && k==='samples'))) stop('--budget, --deviation, --samples and --mask-size are lod-review options.');
+    if (cmd !== 'lod-review' && ['budget','deviation','samples','mask-size'].some(k=>one(k)!=null && !(tracing && k==='samples'))) stop('--budget, --deviation, --samples and --mask-size are lod-review options.');
     if (opt.details && cmd !== 'diff') stop('--details is a diff option. Use inspect --json for the part inventory.');
     if (cmd === 'help') { if (pos[0]) return modelMain(['fn', ...pos]); console.log(HELP); return 0; }
     if (cmd === 'guide') { console.log(GUIDE); return 0; }
@@ -247,22 +252,48 @@ export async function modelMain(argv) {
       return 0;
     }
     if (cmd === 'build') return buildOnce(pos[0]);
-    if (cmd === 'trace') {
-      const supported = new Set('out size height samples bounces light az el fov exposure aperture focus no-floor transparent raw force json'.split(' '));
-      for (const k of Object.keys(opt)) if (!supported.has(k) || opt[k].length > 1) stop('Unsupported or repeated trace option --'+k);
-      if (pos.length !== 1) stop('trace expects one script or example.');
-      const out = one('out');
-      if (!out || !/\.png$/i.test(out)) stop('trace requires --out file.png');
-      const m = model(read(pos[0]), {lint:false,render:false,svg:false});
-      if (!m.ok) return fail(m);
-      const {traceModel} = await import('./model-trace.mjs');
-      const {png,...info} = traceModel(m._result, {
-        width:num('size'),height:num('height'),samples:num('samples'),bounces:num('bounces'),
-        light:one('light'),az:num('az'),el:num('el'),fov:num('fov'),exposure:num('exposure'),
-        aperture:num('aperture'),focus:num('focus'),floor:!opt['no-floor'],transparent:opt.transparent,denoise:!opt.raw
-      });
-      fs.writeFileSync(out,png,{flag:opt.force?'w':'wx'});
-      say({ok:true,file:out,...info},'wrote '+out+' ('+info.width+'×'+info.height+', '+info.samples+' samples)');
+    if (cmd==='core-assets') {
+      const {coreAssets}=await import('./model-stage.mjs');
+      const list=coreAssets(pos.join(' '));
+      say(list,list.map(a=>a.model+'  '+a.triangles+' triangles').join('\n'));
+      return 0;
+    }
+    if (tracing) {
+      const out = one('out'), ext = path.extname(out||'').toLowerCase();
+      if (!['.png','.mp4','.glb'].includes(ext)||pos.length!==1) stop(cmd+' needs one input and --out file.png, file.mp4 or file.glb');
+      const supported = new Set(['out','force','json','surface','meters']);
+      if (ext!=='.glb') for (const k of 'size height samples bounces light az el fov exposure aperture focus no-floor raw zoom glow'.split(' ')) supported.add(k);
+      if (ext==='.mp4') for (const k of 'fps seconds orbit end-el end-focus shutter'.split(' ')) supported.add(k);
+      if (ext==='.png') supported.add('transparent');
+      for (const k of Object.keys(opt)) if (!supported.has(k)||opt[k].length>1) stop('Unsupported or repeated '+cmd+' option --'+k);
+      if (opt.meters&&!opt.surface) stop('--meters requires --surface');
+      if (fs.existsSync(out)&&!opt.force) stop('Output exists. Use --force to replace it.');
+      const {stage,dress}=await import('./model-stage.mjs');
+      let result, stats={};
+      if (cmd==='stage') {
+        const scene=await stage(pos[0]); result=scene.result;
+        stats={instances:scene.instances,placedTriangles:scene.triangles};
+      } else {
+        const m=model(read(pos[0]),{lint:false,render:false,svg:false});
+        if (!m.ok) return fail(m);
+        result=m._result;
+      }
+      if (opt.surface) dress(result.materials,{'*':{pack:one('surface'),meters:num('meters')}},process.cwd());
+      const write=bytes=>fs.writeFileSync(out,bytes,{flag:opt.force?'w':'wx'});
+      if (ext==='.glb') write(toGLB(result,{deflate}));
+      else {
+        const {traceModel,traceMovie}=await import('./model-trace.mjs');
+        const options={
+          width:num('size'),height:num('height'),samples:num('samples'),bounces:num('bounces'),
+          light:one('light'),az:num('az'),el:num('el'),fov:num('fov'),exposure:num('exposure'),
+          aperture:num('aperture'),focus:num('focus'),floor:!opt['no-floor'],transparent:opt.transparent,denoise:!opt.raw,
+          zoom:num('zoom'),glow:opt.glow,seconds:num('seconds'),fps:num('fps'),orbit:num('orbit'),
+          endEl:num('end-el'),endFocus:num('end-focus'),shutter:num('shutter'),force:opt.force
+        };
+        if(ext==='.mp4') Object.assign(stats,await traceMovie(result,out,options));
+        else {const {png,...info}=traceModel(result,options);write(png);Object.assign(stats,info);}
+      }
+      say({ok:true,file:out,...stats},'wrote '+out+' '+JSON.stringify(stats));
       return 0;
     }
     if (cmd === 'view') { const m = model(read(pos[0]), { lint: false }); if (!m.ok) return fail(m); const out = one('out') || (pos[0] === '-' || !fs.existsSync(pos[0]) ? 'model' : pos[0].replace(/\.\w+$/, '')) + '.png'; let p;

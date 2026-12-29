@@ -203,11 +203,13 @@ export function steps(w, n, cm) { const r = cm / 100, p = [], N = [], c = [], ix
 export class Kit {
   constructor(base, file = 'kit') { this.base = base; this.file = file; this.m = {}; this.extra = {}; this.ready = null; }
   load() {
-    return this.ready ||= Promise.all([fetch(this.base + this.file + '.json').then(r => r.json()), fetch(this.base + this.file + '.bin').then(r => r.arrayBuffer())]).then(([j, b]) => {
+    return this.ready ||= Promise.all([fetch(this.base + this.file + '.json').then(r => r.json()), fetch(this.base + this.file + '.bin').then(r => r.arrayBuffer())]).then(([j,b])=>this.unpack(j,b));
+  }
+  // Node's stage exporter reads the same binary without starting a server.
+  unpack(j,b) {
       const P = new Int16Array(b, 0, j.n * 3), I = new Uint16Array(b, j.n * 6, j.i), o = j.n * 6 + j.i * 2, N = new Int8Array(b, o, j.n * 3), C = new Uint8Array(b, o + j.n * 3, j.n * 3), G = new Uint16Array(256); for (let i = 0; i < 256; i++) G[i] = Math.round((i / 255) ** 2.2 * 65535);
       const cut = (v, i, s) => { const p = new Float32Array(v[1] * 3), n = new Float32Array(v[1] * 3), c = new Uint16Array(v[1] * 3); for (let k = 0; k < v[1] * 3; k++) { p[k] = P[v[0] * 3 + k] * s; n[k] = N[v[0] * 3 + k] / 127; c[k] = G[C[v[0] * 3 + k]]; } return { p, n, c, i: I.subarray(i[0], i[0] + i[1]) }; };
       for (const k in j.models) { const r = j.models[k]; this.m[k] = { b: r.b, k: r.k, f: r.f, room: r.r, get full() { const g = leafy(cut(r.v, r.i, r.s), k); Object.defineProperty(this, 'full', { value: g }); return g; }, get far() { const g = r.V ? leafyFar(cut(r.V, r.I, r.s), k) : this.full; Object.defineProperty(this, 'far', { value: g }); return g; } }; } this.ok = true; return this;
-    });
   }
   get(name) { const q = this.m[name] || this.extra[name]; if (q) return q; if (name.startsWith('plinth:')) { const g = plinth(...name.split(':').slice(1).map(Number)); return this.extra[name] = { b: g.b, full: g, far: g }; } if (name.startsWith('steps:')) { const g = steps(...name.split(':').slice(1).map(Number)); return this.extra[name] = { b: g.b, full: g, far: g }; } if (name.startsWith('boards:')) { const g = boards(...name.split(':').slice(1).map(Number)); return this.extra[name] = { b: g.b, full: g, far: g }; } if (!MORE.includes(name)) return null; const g = leafy(make(name), name); return this.extra[name] = { b: g.b, full: g, get far() { const q = coarse(g); Object.defineProperty(this, 'far', { value: q }); return q; } }; }
 }

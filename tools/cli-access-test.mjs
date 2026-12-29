@@ -13,7 +13,7 @@ import {cliFixture,spawnFixtureCli} from './cli-test-fixture.mjs';
 const root=fileURLToPath(new URL('.',import.meta.url));
 const env={...process.env};delete env.N0_CLI_PASSWORD;
 const denied=(entry,args=[],extra={})=>spawnSync(process.execPath,[join(root,entry),...args],{encoding:'utf8',env:{...env,...extra},input:''});
-const entries=[['n0.mjs',['guide']],['model.mjs',['--parts']],['design/cli.mjs',['templates']],['film/cli.mjs',['guide']]];
+const entries=[['n0.mjs',['guide']],['n0.mjs',['studio','help']],['n0.mjs',['studio','templates']],['model.mjs',['--parts']],['design/cli.mjs',['templates']],['film/cli.mjs',['guide']]];
 
 test('real distributed CLI defaults closed, including help and direct aliases',()=>{
  for(const [entry,args] of entries)for(const key of [undefined,'definitely-wrong']){

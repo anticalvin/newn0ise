@@ -1,5 +1,7 @@
 # Modeling for agents: the short guide
 
+[Studio texture packs, Core scene assembly and path-traced MP4](studio-stage/README.md) · `node tools/n0.mjs studio help` · `node tools/n0.mjs model core-assets bench --json`
+
 [Path-traced stills, braided geometry and live Studio compositing](LIVE_AND_TRACE.md)
 
 Write a script, build it, look at it, fix what it tells you. No browser, no GPU, no human UI needed. Same language everywhere (reference: [MODELING.md](MODELING.md), gallery: [model-gallery/index.html](model-gallery/index.html)).
