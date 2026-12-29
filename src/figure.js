@@ -15,6 +15,7 @@ import {createMotion} from './hx/motion-live.js';
 import {createGpuHair,HAIRFX} from './hx/hair-gpu.js';
 import {createLivingHair} from './hx/hair-live.js';
 import {createPoseProps} from './hx/pose-props.js';
+import {createHeld} from './hx/held.js';import {heldPanel} from './heldpanel.js';
 import {GROUPS as POSE_GROUPS,POSE_META} from './hx/poses.js';
 import {HAIRCUTS,HAIR_TYPES} from './hx/groom.js';
 import {motionPreview} from './figure-motion.js';
@@ -335,7 +336,7 @@ function piercingPanel(p){const L=()=>H.S.piercings||(H.S.piercings=[]),put=()=>
     slider(p,nm+' size',()=>a.size||1,v=>{Q.forEach(q=>q.size=v);H.applyMaterials();bump();},.6,id==='lobe'?4:2,null,{def:1,to:v=>Math.round(v*100),from:x=>x/100});}
   chips(p,'Grill',['None','Gold','Silver','Rose gold'],()=>({gold:'Gold',silver:'Silver',rose:'Rose gold'}[(H.S.teeth||{}).grill]||'None'),v=>{touch();H.S.teeth={...(H.S.teeth||{}),grill:{Gold:'gold',Silver:'silver','Rose gold':'rose'}[v]||'none'};H.applyMaterials();save();bump();});}
 const refit=()=>{writeLook();return H.outfit().then(()=>{save();bump();});};
-let preview,exporting=false;
+let preview,exporting=false,HD=null,heldKey='';
 const LOCKS={Body:['base','gender','age','height','stature','statureUser','weight','muscle','prop'],Face:['race','ident','identK','asym','seed','detail','skin','skinTex','eye','eyeX','iris','skinFit','tone','skinx','parts'],Hair:['hair','brows','beard','liveHair','hairLive'],Outfit:[...OUTFIT_KEYS,'wear'],Pose:['pose','expr','customPose']};
 const locked=new Set();
 function action(p,label,fn){
@@ -651,6 +652,7 @@ const TABS=[
     head(p,'Move');chips(p,'Performance',['Still',...MO.names],()=>MO.active||'Still',n=>{n==='Still'?stopAnim():startAnim(n);});
     slider(p,'Speed',()=>MO.speed,v=>{MO.speed=v;},.25,2,null,{preview:true,def:1});
     for(const [g,list] of Object.entries(POSE_GROUPS)){const l=list.filter(n=>POSES[n]);if(l.length)tiles(p,g,l.map(n=>({id:n,label:n,live:{kind:'body',pose:n}})),()=>H.S.pose,n=>{H.S.living=true;stopAnim();delete H.S.customPose;H.pose(n);save();bump();show(4,true);});}
+    heldPanel(p,{H,head,tiles,chips,sw,touch,put:re=>{save();bump();if(re)show(4,true);}});
     refinePanel(p);},
   p=>{head(p,'Saved looks');
     const back=drafts.choices().find(x=>x.label==='Last completed backup');if(back){const b=el('button','chip','Restore last completed backup');b.type='button';b.onclick=()=>setState(back.look);p.appendChild(b);}
@@ -883,7 +885,7 @@ try{
   if(!s0)s0={...structuredClone(DEFAULT),...structuredClone(PRESETS.Sienna)};
   if(transfer&&!chosenNative){const p=drafts.stage(s0);ownedDraft=p?.id||null;if(!p?.durable)storageWarning();}
   H=await createHuman({THREE,onTex:bump,initial:s0});H.expr();
-  WR=createWear({THREE,H,bump,toast,onState:()=>{const n=document.getElementById('wearinfo');if(n)n.textContent=wearLine();}});BS=createBodySculpt({H,THREE,slider,head,chips,el,touch,save,bump,toast,rerender:()=>show(0,true)});window.__body=BS;ST=createStrands({THREE,H,bump});ST.setTier(TIER);GR=createGear({THREE,H,toast,bump,save});window.__gear=GR;H.hooks.gearExport=GR.exportState;H.hooks.gearImport=GR.importState;if(GR.preset!=='none')setTimeout(()=>GR.refresh(),0);H.hooks.outfit=()=>{WR.onOutfit();ST.onOutfit();};H.hooks.body=()=>{H.pose(H.S.pose);MO?.snap();WR.onBody();ST.onBody();GR.onBody();};H.hooks.pose=()=>WR.onPose();window.__wear=WR;window.__strands=ST;
+  window.__held=HD=createHeld({H,root:H.root});WR=createWear({THREE,H,bump,toast,onState:()=>{const n=document.getElementById('wearinfo');if(n)n.textContent=wearLine();}});BS=createBodySculpt({H,THREE,slider,head,chips,el,touch,save,bump,toast,rerender:()=>show(0,true)});window.__body=BS;ST=createStrands({THREE,H,bump});ST.setTier(TIER);GR=createGear({THREE,H,toast,bump,save});window.__gear=GR;H.hooks.gearExport=GR.exportState;H.hooks.gearImport=GR.importState;if(GR.preset!=='none')setTimeout(()=>GR.refresh(),0);H.hooks.outfit=()=>{WR.onOutfit();ST.onOutfit();};H.hooks.body=()=>{H.pose(H.S.pose);MO?.snap();WR.onBody();ST.onBody();GR.onBody();};H.hooks.pose=()=>WR.onPose();window.__wear=WR;window.__strands=ST;
   FS=createFaceSculpt({THREE,H,camera,controls,canvas,el,toast,bump,save,edit,frameTo,goCam,EXPRESSIONS,refresh:()=>show(1,true)});window.__fs=FS;window.__cam={snapCam,goCam,frameTo};window.__three={THREE,camera,renderer,scene,controls,key,rim,fill,floor};scene.add(H.root);preview=createPreview(H,scene,camera,key,rim,touchy);LC=createLiveCloth({THREE,H});MO=createMotion({THREE,H});window.__motion=MO;LC.setTier(TIER);window.__cloth=LC;GH=createGpuHair({THREE,H,scene,mobile:touchy});GH.setTier(TIER);window.__hair=GH;{const PP=createPoseProps({H,scene}),prev=H.hooks&&H.hooks.pose;window.__props=PP;if(H.hooks)H.hooks.pose=n=>{prev&&prev(n);MO.onPose();PP.sync(n);};PP.sync(H.S.pose);}if(H.S.wear&&H.S.wear.on)WR.refresh();bgName='Dark';H.setTier(TIER);if(TIER==='Cinematic')loadStudioHdri();setLight(lightName);EXP=createExperimental({THREE,H,scene,bump,camera});window.__exp=EXP;show(tab);size();frame('body');
   /* build hair and cloth, then let the graphics driver compile every shader side by side before the first frame, instead of one after the other inside it */
   clothTick(performance.now());size();try{await Promise.race([renderer.compileAsync(scene,camera),new Promise(r=>setTimeout(r,9000))]);}catch(e){}painted=true;
@@ -903,6 +905,8 @@ initPen({canvas,toast});
 window.__gp=createGamepad({THREE,camera,controls,S:{},toast,sheet:null,bump,canvas,cycle:d=>{if(!H||replacingLook)return;const k=Object.keys(POSES),i=(k.indexOf(H.S.pose)+d+k.length)%k.length;H.pose(k[i]);toast(k[i],900);bump();if(tab===4)show(4,true);},vert:()=>false});
 let loopLast=0;
 /* keep it smooth: when frames run long the picture gives way before the motion does. Steps: sharpness, then strand count. Never on the first seconds, when shaders are still compiling. */
+/* what is in the hand follows every pose and breath; the grip is only worked out again when the thing, the stance or the body changes */
+function holdTick(){if(!HD)return;const e=H.S.held||null,k=e?JSON.stringify(e)+H.body.geometry.attributes.position.version:'';if(k!==heldKey){const had=heldKey;heldKey=k;HD.set(e).then(()=>{if(!e&&had)H.pose(H.S.pose);bump();}).catch(x=>console.warn('hold',x));}if(HD.active)HD.apply();}
 const PACE={t:0,ms:16,step:0,wait:3};
 function pace(dt){if(!H||document.hidden||dt>.09)return;PACE.wait-=dt;PACE.ms+=(dt*1000-PACE.ms)*.04;if(PACE.wait>0||PACE.ms<23||PACE.step>3)return;PACE.step++;PACE.wait=2;PACE.ms=17;
   const base=Math.min(TIER==='Low'?1.5:2,devicePixelRatio);renderer.setPixelRatio(Math.max(1,base*[1,.8,.7,.6,.55][PACE.step]));if(GH)GH.setLod([1,.85,.6,.45,.35][PACE.step]);size();}
@@ -915,5 +919,5 @@ window.__cine=CINE;window.__pace=PACE;window.__setLight=setLight;let gustT=0;con
 (function loop(now=performance.now()){requestAnimationFrame(loop);const dt=loopLast?Math.min(.1,Math.max(0,(now-loopLast)/1000)):1/60;loopLast=now;pace(dt);if(gustT>0){gustT=Math.max(0,gustT-dt);const g=2.6*Math.sin(Math.PI*Math.min(1,gustT/1.6));LC.gust=g;GH.gust=g;}
   if(motion){if(preview){preview.release();preview.clear();}motion.update(now,+$('#motionRate').value);bump();}
   else if(preview&&!exporting&&!replacingLook){const sculpt=(FS&&FS.on)||(BS&&BS.on),still=sculpt||H.S.pose==='A-pose'||H.S.pose==='T-pose'||H.S.pose==='Bind'||H.S.living===false;
-    if(MO.active||MO.busy)bump();MO.begin(dt);const live=MO.quiet(()=>preview.tick(now,!still,TIER,!!MO.active));if(live)bump();MO.end(dt);}
+    if(MO.active||MO.busy)bump();MO.begin(dt);const live=MO.quiet(()=>preview.tick(now,!still,TIER,!!MO.active));if(live)bump();MO.end(dt);holdTick();}
   expTick(now);clothTick(now);hairLiveTick(now);rigHead();pupilTick();stepCam();if(FS)FS.tick();controls.update();if(dirty>0&&painted){draw(now);dirty--;}})();

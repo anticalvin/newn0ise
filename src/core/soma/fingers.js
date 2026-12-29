@@ -23,11 +23,12 @@ export function fingerStep(ch, side, dt) {
   const i = side === 'R' ? 0 : 1, hold = Math.max(0, Math.min(1, ch.rig ? ch.rig[i] || 0 : 0)), main = (ch.handedness === 'right') === (side === 'R'), gun = ch.gun, aim = ch.aimW || 0;
   const long = gun && /rifle|shotgun|repeater|smg/.test(ch.gunKind || '');
   const gripW = gun ? (main ? 1 : sstep(Math.min(aim, ch.supW ?? 1) * 1.4 - 0.1)) : 0, fistW = gun && main ? 0 : sstep(hold * 1.2 - 0.1) * (1 - gripW), gripP = main ? POSE.grip : long ? POSE.fore : POSE.support;
+  const fit = gun && ch.gripFit ? ch.gripFit[side] : null;   // curls that touch this very gun (gunhands.js)
   st.t += dt;
   for (let f = 0; f < 5; f++) {
     for (let j = 0; j < 3; j++) {
-      let v = mix(POSE.relaxed.c[f][j], POSE.fist.c[f][j], fistW); v = mix(v, gripP.c[f][j], gripW);
-      if (main && gun && f === 1) v += POSE.trigger[j] * Math.min(1, ch.trig || 0) * gripW;
+      let v = mix(POSE.relaxed.c[f][j], POSE.fist.c[f][j], fistW); const own = fit ? fit[f * 3 + j] : NaN; v = mix(v, own === own ? own : gripP.c[f][j], gripW);
+      if (main && gun && f === 1) v += POSE.trigger[j] * (fit ? 0.45 : 1) * Math.min(1, ch.trig || 0) * gripW;
       // a hand at rest is never still: tiny slow drift per finger
       v += Math.sin(st.t * (0.6 + f * 0.11) + f * 1.7 + (side === 'R' ? 0 : 2)) * 0.025 * (1 - gripW - fistW);
       st.tgtC[f * 3 + j] = v;
