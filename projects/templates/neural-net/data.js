@@ -1,24 +1,35 @@
 // NEURAL-NET, shared by the page and the server: places, links, things, people and tuning as plain data. No DOM and no three in here.
 // Units are metres, y up, yaw 0 faces +z. Every sector has its own origin. `solid` is what a body cannot walk through: ['b', x, z, half x, half z, yaw?] or ['c', x, z, radius].
-export const PROTOCOL = 1;
-export const LIMITS = { players: 24, name: 18, say: 120, speed: 10.5, slack: 6, reach: 3.4, bytes: 1024, rate: 60 };
+import { BODIES } from './bodies.js';
+export const PROTOCOL = 2;
+export const LIMITS = { players: 64, name: 18, say: 120, speed: 10.5, slack: 6, reach: 3.4, bytes: 6144, rate: 60, here: 24, look: 5200, home: 80 };
 
 // ---------- bodies ----------
 export const AVATARS = {
-  human: { name: 'Human', line: 'Square jaw, borrowed coat', speed: 2.6, run: 5.6, jump: 4.6, r: 0.32, cam: [1.45, 4.1], swim: 0 },
-  shark: { name: 'Shark', line: 'Swims through air, tips well', speed: 3.0, run: 6.6, jump: 0, r: 0.5, cam: [1.35, 4.9], swim: 2.6 },
-  dog: { name: 'Dog', line: 'Low, fast, excellent listener', speed: 2.8, run: 8.4, jump: 4.9, r: 0.34, cam: [0.85, 3.4], swim: 0 },
-  tv: { name: 'Television', line: 'Walks. Broadcasts feelings', speed: 2.3, run: 4.9, jump: 5.2, r: 0.36, cam: [1.15, 4.0], swim: 0 },
+  human: { name: 'Human', line: 'The coat came with the body', speed: 2.6, run: 5.6, jump: 4.6, r: 0.32, cam: [1.45, 4.1], swim: 0 },
+  shark: { name: 'Shark', line: 'Swims through air', speed: 3.0, run: 6.6, jump: 0, r: 0.5, cam: [1.35, 4.9], swim: 2.6 },
+  dog: { name: 'Dog', line: 'Low and fast', speed: 2.8, run: 8.4, jump: 4.9, r: 0.34, cam: [0.85, 3.4], swim: 0 },
+  tv: { name: 'Television', line: 'Walks. Shows how it feels', speed: 2.3, run: 4.9, jump: 5.2, r: 0.36, cam: [1.15, 4.0], swim: 0 },
+  mine: { name: 'Your character', line: 'The one you made in the Character Builder', speed: 2.6, run: 5.8, jump: 4.7, r: 0.3, cam: [1.45, 4.1], swim: 0, group: 'People', look: true },
+  ...BODIES,
 };
 export const TINTS = ['#e2872c', '#c8342c', '#3f7f86', '#e6c34a', '#8a4a9c', '#efe3c2', '#5f7d3a', '#d9718a'];
 
 // ---------- things that can be carried ----------
 export const ITEMS = {
-  moonfish: { name: 'Moonfish', note: 'Warm. It hums the tune the bar was playing.' },
-  softhour: { name: 'Soft hour', note: 'A watch that gave up. It is always nearly six.' },
-  key: { name: 'Drawer key', note: 'Taken from a ribcage, politely.' },
-  valve: { name: 'Glass valve', note: 'Still glowing. Nothing is plugged in.' },
-  belt: { name: 'Glass Jaw belt', note: 'Won standing up.' },
+  moonfish: { name: 'Moonfish', note: 'A fish from the garden. It is warm.' },
+  softhour: { name: 'Soft hour', note: 'A watch that melted at ten to six.' },
+  key: { name: 'Drawer key', note: 'Opens the smallest drawer in the garden.' },
+  valve: { name: 'Glass valve', note: 'From the back of a television on Sulphur Street.' },
+  pebble: { name: 'Moon stone', note: 'From the crater floor. It stays warm.', lib: 'mineral' },
+  die: { name: 'Giant\'s die', note: 'Normal size, now that you are.', lib: 'gem_pink' },
+  feather: { name: 'Feather', note: 'From Overhead. It falls the wrong way.', lib: 'star' },
+  drop: { name: 'One raindrop', note: 'From 17:17. It has not landed yet.', lib: 'crystal2' },
+  pearl: { name: 'Pearl', note: 'From under the reading room.', lib: 'collectible_gear' },
+  cartridge: { name: 'Cartridge', note: 'The label says LONG MOON, unfinished.', lib: 'collectible_board' },
+  photo: { name: 'Photograph', note: 'A house on the Unused Block, before it was taken apart.', lib: 'parchment' },
+  ball: { name: 'Lost ball', note: 'Found on Elm Close.', lib: 'heart' },
+  belt: { name: 'Glass Jaw belt', note: 'Won in the ring.' },
 };
 export const DRINKS = ['Sulphur sour', 'Blue static', 'Slow dissolve', 'Second moon'];
 export const TRACKS = ['Low tide in B flat', 'Smoke for two', 'The dial between stations'];
@@ -29,11 +40,13 @@ export const EMOTES = ['wave', 'dance', 'nod', 'point'];
 export const SECTORS = {
   street: {
     name: 'Sulphur Street', address: 'CH 01', bounds: [-16.4, 8.7, -35.6, 36.4],
-    anchors: { start: [-1.2, 27, Math.PI], bar: [6.4, 3, -Math.PI / 2], ring: [0, -31, 0], phone: [-5.4, 15, Math.PI / 2] },
+    anchors: { start: [-1.2, 27, Math.PI], bar: [6.4, 3, -Math.PI / 2], home: [-6.6, 22.5, Math.PI / 2], stairs: [6.6, 19.7, -Math.PI / 2], ring: [0, -31, 0], phone: [-5.4, 15, Math.PI / 2] },
     links: {
       bar: { kind: 'door', at: [8.95, 3], y: 0.16, w: 1.9, h: 2.7, yaw: -Math.PI / 2, to: ['bar', 'street'], label: "Charlie's", how: 'portal' },
       ring: { kind: 'door', at: [0, -35.4], y: 0.9, w: 3.4, h: 3.2, yaw: 0, to: ['ring', 'street'], label: 'The Glass Jaw', how: 'portal' },
       phone: { kind: 'phone', at: [-7.3, 15], to: ['garden', 'phone'], label: 'Pick up', how: 'melt' },
+      home: { kind: 'door', at: [-8.95, 22.5], y: 0.16, w: 1.3, h: 2.6, yaw: Math.PI / 2, to: ['home', 'start'], label: 'Your door', how: 'portal' },
+      stairs: { kind: 'door', at: [8.95, 19.7], y: 0.16, w: 1.5, h: 2.6, yaw: -Math.PI / 2, to: ['railway', 'street'], label: 'Bay Line, trains', how: 'portal' },
     },
     things: { valve: { at: [-14.2, 6.2], item: 'valve', label: 'Take the glowing valve' }, bench: { at: [-10.6, -1.6], seat: [0.46, 0], label: 'Sit' }, bench2: { at: [-10.6, 9.6], seat: [0.46, Math.PI], label: 'Sit' } },
     solid: [
@@ -96,31 +109,44 @@ export const SECTORS = {
     floors: [],
   },
 };
+// Every other place is worked out by worlds.js, which puts itself here. Ask world(id) and never the table.
+export const finder = { find: null };
+export const world = id => (Object.hasOwn(SECTORS, id) ? SECTORS[id] : finder.find?.(id) || null);
 export const RING = { y: 1.05, half: 3.5, cage: 3.1, rounds: 3, round: 60, rest: 8, count: 10, downs: 3 };
 
 // ---------- people who live here (never presented as players) ----------
 // path: points walked in turn, wait = seconds at each
 export const PEOPLE = {
-  charlie: { name: 'Charlie', sector: 'bar', body: 'barman', tint: '#efe3c2', path: [[-2.4, -5.15], [0, -4.75], [2.4, -5.15], [0, -4.75]], wait: 5, face: 0, lines: ['The moon is on again. Same channel, different moon.', 'Drinks are free. Remembering them costs extra.', 'If the telephone rings, it is for whoever is nearest.', 'Put what you find in the cabinet. Three things and the weather changes.', 'The shark in the corner? Pays in teeth. Good teeth.'] },
-  mrsnow: { name: 'Mr Snow', sector: 'bar', body: 'tv', tint: '#e6c34a', path: [[7.9, -2.9]], wait: 60, face: -1.2, lines: ['…', '(He shows you a beach. The tide is going out.)', '(He shows you the back of your own head.)', '(Static, but friendly.)'] },
-  vesper: { name: 'Vesper', sector: 'bar', body: 'singer', tint: '#c8342c', path: [[6, 5.6]], wait: 60, face: Math.PI + 0.5, sing: true, lines: ['I only know songs from places that were switched off.', 'Dance, or lean on something. Leaning is a kind of dancing.'] },
-  biscuit: { name: 'Biscuit', sector: 'street', body: 'dog', tint: '#efe3c2', path: [[-6.4, 21], [-6.4, 5], [-10.4, 6.6], [-6.6, 3], [-6.6, -14], [6.3, -20], [6.3, 0]], wait: 3, speed: 2.1, lines: ['(Biscuit has been here before you.)', '(Biscuit looks at the telephone, then at you.)', '(Biscuit approves.)'] },
-  inspector: { name: 'Inspector Umber', sector: 'street', body: 'coat', tint: '#5f7d3a', path: [[6.6, 14], [6.4, -6], [6.6, -24], [6.4, -6]], wait: 6, speed: 1.25, lines: ['Somebody propped the moon up. I want to know what it was leaning on.', 'A door is only an address with manners.', 'I followed a fish here. It was a very ordinary fish.', 'They say the red door opens on the same room from the other side.'] },
-  operator: { name: 'The Operator', sector: 'garden', body: 'statuefolk', tint: '#efe3c2', path: [[-3, 2], [2, -9], [-4, -14], [-9, 4]], wait: 9, speed: 0.8, lines: ['You are early. Or the clock is tired.', 'Every number here is right. Only the callers are wrong.', 'The fish will come if you do not want it to.', 'Climb down when you are finished climbing.'] },
-  second: { name: 'Old Resin', sector: 'ring', body: 'coat', tint: '#8a4a9c', path: [[6.7, 4.6]], wait: 60, face: -2.2, lines: ['Ring the bell once to wait for a person. Twice for the Enamel Kid.', 'Everyone boxes in the same body here. Only the head is yours.', 'Slip first. Heroics after.', 'Guard drops when you are tired. So does everybody.'] },
+  charlie: { name: 'Charlie', sector: 'bar', body: 'suit', tint: '#efe3c2', path: [[-2.4, -5.15], [0, -4.75], [2.4, -5.15], [0, -4.75]], wait: 5, face: 0, news: true, lines: ['Evening. Drinks are free, glasses are not.', 'The television goes to the garden. Walk into it.', 'If you find something odd out there, there is a cabinet by the door for it.', 'Trains are across the street, down the stairs. Every line comes back here.', 'Your own place is the narrow door opposite. It keeps whatever you leave in it.'] },
+  mrsnow: { name: 'Mr Snow', sector: 'bar', body: 'tv', tint: '#e6c34a', path: [[7.9, -2.9]], wait: 60, face: -1.2, lines: ['(static)', '(a beach, tide going out)', '(a weather map of somewhere else)', '(static, a bit louder)'] },
+  vesper: { name: 'Vesper', sector: 'bar', body: 'formal', tint: '#c8342c', path: [[6, 5.6]], wait: 60, face: Math.PI + 0.5, sing: true, lines: ['Any requests? The jukebox knows three songs and so do I.', 'Press 2 if you feel like dancing.'] },
+  biscuit: { name: 'Biscuit', sector: 'street', body: 'dog', tint: '#efe3c2', path: [[-6.4, 21], [-6.4, 5], [-10.4, 6.6], [-6.6, 3], [-6.6, -14], [6.3, -20], [6.3, 0]], wait: 3, speed: 2.1, lines: ['(wags)', '(sniffs your pockets)', '(looks at the telephone, then at you)'] },
+  inspector: { name: 'Inspector Umber', sector: 'street', body: 'explorer', tint: '#5f7d3a', path: [[6.6, 14], [6.4, -6], [6.6, -24], [6.4, -6]], wait: 6, speed: 1.25, rounds: [{ sector: 'railway', path: [[2.4, 24], [-2.2, 4], [2.2, -22], [-2.2, 4]] }], lines: ['I am looking for a missing house. Three rooms, white boards, red door.', 'Last seen on the Unused Block. Somebody has been moving the pieces.', 'The Archive has a picture with a cloth over it. Lift the cloth.', 'I take the train at the half hour. Ask me again on the platform.'] },
+  operator: { name: 'The Operator', sector: 'garden', body: 'statuefolk', tint: '#efe3c2', path: [[-3, 2], [2, -9], [-4, -14], [-9, 4]], wait: 9, speed: 0.8, lines: ['Any telephone can dial. Open the dial and type whatever you like.', 'The same words always reach the same place. Tell a friend the words.', 'I once dialled "winter shark". I would bring a coat.', 'The stairs behind you go to a red door. The red door goes to the bar.'] },
+  second: { name: 'Old Resin', sector: 'ring', body: 'farmer', tint: '#8a4a9c', path: [[6.7, 4.6]], wait: 60, face: -2.2, lines: ['Ring once to wait for a person. Ring twice for the Enamel Kid.', 'Same body for everyone in there. Only the head is yours.', 'Slip first, then hit.', 'Your guard drops when you are tired. So does theirs.'] },
+  // further out. `rounds` are other places the same person keeps, by the clock
+  conductor: { name: 'Marguerite', sector: 'railway', body: 'manager', tint: '#2f7f7c', path: [[1.6, 32], [1.6, 12], [-1.8, -6], [1.6, -30], [-1.8, 0]], wait: 5, speed: 1.2, lines: ['Second Moon and the Eastern District on the left, Elm Close and Overhead on the right.', 'Water outside, yes. Glass has held so far.', 'The board over there says what is moving tonight.', 'Long Moon is an old line. The scenery is a bit rough.'] },
+  gardener: { name: 'Osei', sector: 'moon', body: 'cosmonaut', tint: '#e6c34a', path: [[-9, 8], [-12, 14], [-4, 9], [9, 6]], wait: 7, speed: 1.1, lines: ['The oak was here when I took the job. I just water it.', 'One sixth gravity. Jump gently until you get used to it.', 'Whoever lives in the room is very tidy. I have never met them.'] },
+  keeper: { name: 'Ottoline', sector: 'archive', body: 'medieval', tint: '#c8342c', path: [[3, 20], [-3, 6], [3, -12], [-3, -24]], wait: 8, speed: 1, lines: ['The frames show places you have been. Walk up to one and step in.', 'Empty frames are for later.', 'Mind the one with the cloth. It is not finished.'] },
+  engineer: { name: 'Bram', sector: 'exchange', body: 'engineer', tint: '#e2872c', path: [[4, 6], [9, 3], [4, -1], [-6, 6]], wait: 6, speed: 1.3, lines: ['That wheel is the gravity. It is the same gravity everywhere, so be nice.', 'It creeps back to normal by itself after two minutes.', 'The other desk puts the Eastern District in order. People there get a warning first.'] },
+  tenant: { name: 'Ines Pell', sector: 'east', body: 'neighbour', tint: '#5f7d3a', path: [[4, 47], [-4, 47], [-6, 41], [4, 43]], wait: 6, speed: 1.2, rounds: [{ sector: 'bar', path: [[-3.4, 3], [-2.2, 1.4]] }], lines: ['My flat was on the corner this morning.', 'They move the blocks four times an hour. You get a minute to stand clear.', 'In some orders there is a hatch open in the middle. I have not been down.'] },
+  child: { name: 'Number nine', sector: 'elm', body: 'casual', tint: '#3f7f86', path: [[-7, -14], [-7, -26], [6, -24], [6, -12]], wait: 5, speed: 1.7, lines: ['Our attic is bigger than our house.', 'Have you seen a ball?', 'That man over there has the wrong shadow.'] },
+  diver: { name: 'Tomas', sector: 'deep', body: 'dolphin', tint: '#5f7d3a', path: [[-8, 22], [8, 14], [14, -6], [-14, -10]], wait: 2, speed: 2.4, float: 2.4, lines: ['Space goes up, C goes down.', 'It is watching you. It watches everyone. It is only curious.', 'The bell still works. Try it.'] },
 };
+/** Where somebody is right now: people with more than one round change place every six minutes by the clock, the same on every machine. */
+export const roundOf = (d, now) => { if (!d.rounds) return d; const all = [d, ...d.rounds]; return all[Math.floor(now / 360000) % all.length]; };
 export const KID = { name: 'The Enamel Kid', avatar: 'tv', tint: '#efe3c2' };
 
 // ---------- shared movement: where the floor is and what stops you ----------
 const smooth = t => t * t * (3 - 2 * t);
 export function floorAt(id, x, z, y = 99) {
-  const s = SECTORS[id]; let h = 0;
+  const s = world(id); let h = 0;
   for (const f of s.floors) if (x >= f[0] && x <= f[1] && z >= f[2] && z <= f[3] && f[4] > h && f[4] <= y + 0.5) h = f[4];
   for (const m of s.mounds || []) { const d = Math.hypot(x - m[0], z - m[1]) / m[2]; if (d < 1) h = Math.max(h, m[3] * smooth(1 - d)); }
   return h;
 }
 export function collide(id, p, r) {
-  const s = SECTORS[id];
+  const s = world(id);
   for (let pass = 0; pass < 2; pass++) for (const c of s.solid) {
     if (c[0] === 'c') { const dx = p.x - c[1], dz = p.z - c[2], d = Math.hypot(dx, dz), m = c[3] + r; if (d < m) { const k = d > 1e-5 ? m / d : 0; p.x = c[1] + (d > 1e-5 ? dx * k : m); p.z = c[2] + dz * k; } continue; }
     const a = c[5] || 0, ca = Math.cos(a), sa = Math.sin(a), dx = p.x - c[1], dz = p.z - c[2], lx = dx * ca - dz * sa, lz = dx * sa + dz * ca, qx = Math.max(-c[3], Math.min(c[3], lx)), qz = Math.max(-c[4], Math.min(c[4], lz));
@@ -132,13 +158,13 @@ export function collide(id, p, r) {
   return clampTo(id, p);
 }
 export function clampTo(id, p) {
-  const s = SECTORS[id], b = s.bounds; p.x = Math.max(b[0], Math.min(b[1], p.x)); p.z = Math.max(b[2], Math.min(b[3], p.z));
+  const s = world(id), b = s.bounds; p.x = Math.max(b[0], Math.min(b[1], p.x)); p.z = Math.max(b[2], Math.min(b[3], p.z));
   if (s.round) { const d = Math.hypot(p.x, p.z); if (d > s.round) { p.x *= s.round / d; p.z *= s.round / d; } }
   return p;
 }
 // where a link leads right now. The street telephone is conditional: it rings through to the ring until the cabinet has three different things in it.
-export function destination(sector, link, world) {
-  const l = SECTORS[sector]?.links[link]; if (!l) return null;
-  if (sector === 'street' && link === 'phone' && !(world && world.eclipse)) return ['ring', 'phone'];
+export function destination(sector, link, state) {
+  const l = world(sector)?.links[link]; if (!l) return null;
+  if (sector === 'street' && link === 'phone' && !(state && state.eclipse)) return ['ring', 'phone'];
   return l.to;
 }

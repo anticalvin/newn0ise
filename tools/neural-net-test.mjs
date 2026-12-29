@@ -7,6 +7,7 @@ import path from 'node:path';
 import { serve } from './neural-net/server.mjs';
 import { createRoom } from '../projects/templates/neural-net/room.js';
 import { createBout, SLIP, BTN } from '../projects/templates/neural-net/boxing.js';
+import { resolve } from '../projects/templates/neural-net/worlds.js';
 import { SECTORS, PEOPLE, AVATARS, PROTOCOL, collide, floorAt, destination, LIMITS } from '../projects/templates/neural-net/data.js';
 
 const sleep = ms => new Promise(r => setTimeout(r, ms)), HELLO = { k: 'hello', v: PROTOCOL };
@@ -17,14 +18,14 @@ const run = (room, s) => { for (let i = 0; i < s * 60; i++) room.step(1 / 60); }
 test('every place holds together: links lead somewhere, and anchors, seats and people are not inside walls', () => {
   for (const [id, s] of Object.entries(SECTORS)) {
     for (const [n, a] of Object.entries(s.anchors)) for (const av of Object.values(AVATARS)) { const p = collide(id, { x: a[0], z: a[1] }, av.r); assert.ok(Math.hypot(p.x - a[0], p.z - a[1]) < 0.02, `${id}.${n} is blocked`); }
-    for (const [n, l] of Object.entries(s.links)) { assert.ok(SECTORS[l.to[0]]?.anchors[l.to[1]], `${id}.${n} leads nowhere`); const p = collide(id, { x: l.at[0], z: l.at[1] }, 0.5); assert.ok(Math.hypot(p.x - l.at[0], p.z - l.at[1]) < 2.2, `${id}.${n} cannot be reached`); }
+    for (const [n, l] of Object.entries(s.links)) { assert.ok(resolve(l.to[0] === 'home' ? 'home:abcdef12' : l.to[0])?.anchors[l.to[1]], `${id}.${n} leads nowhere`); const p = collide(id, { x: l.at[0], z: l.at[1] }, 0.5); assert.ok(Math.hypot(p.x - l.at[0], p.z - l.at[1]) < 2.2, `${id}.${n} cannot be reached`); }
     for (const [n, t] of Object.entries(s.things)) { const p = collide(id, { x: t.at[0], z: t.at[1] }, 0.5); assert.ok(Math.hypot(p.x - t.at[0], p.z - t.at[1]) < 2.4, `${id}.${n} cannot be reached`); }
   }
-  for (const [id, d] of Object.entries(PEOPLE)) if (id !== 'charlie') for (const at of d.path) { const p = collide(d.sector, { x: at[0], z: at[1] }, 0.3); assert.ok(Math.hypot(p.x - at[0], p.z - at[1]) < 0.02, `${id} stands inside something at ${at}`); }
+  for (const [id, d] of Object.entries(PEOPLE)) if (id !== 'charlie' && SECTORS[d.sector]) for (const at of d.path) { const p = collide(d.sector, { x: at[0], z: at[1] }, 0.3); assert.ok(Math.hypot(p.x - at[0], p.z - at[1]) < 0.02, `${id} stands inside something at ${at}`); }
   assert.ok(floorAt('garden', 13.5, -20) > 3.5 && floorAt('garden', 13.5, -20, 0) < 1, 'stairs are climbed, not jumped');
 });
 test('people walk their rounds without crossing walls', () => {
-  for (const [id, d] of Object.entries(PEOPLE)) { if (id === 'charlie') continue; for (let i = 0; i < d.path.length; i++) { const a = d.path[i], b = d.path[(i + 1) % d.path.length]; for (let t = 0; t <= 1; t += 0.02) { const x = a[0] + (b[0] - a[0]) * t, z = a[1] + (b[1] - a[1]) * t, p = collide(d.sector, { x, z }, 0.2); assert.ok(Math.hypot(p.x - x, p.z - z) < 0.02, `${id} walks through something near ${x.toFixed(1)}, ${z.toFixed(1)}`); } } }
+  for (const [id, d] of Object.entries(PEOPLE)) { if (id === 'charlie' || !SECTORS[d.sector]) continue; for (let i = 0; i < d.path.length; i++) { const a = d.path[i], b = d.path[(i + 1) % d.path.length]; for (let t = 0; t <= 1; t += 0.02) { const x = a[0] + (b[0] - a[0]) * t, z = a[1] + (b[1] - a[1]) * t, p = collide(d.sector, { x, z }, 0.2); assert.ok(Math.hypot(p.x - x, p.z - z) < 0.02, `${id} walks through something near ${x.toFixed(1)}, ${z.toFixed(1)}`); } } }
 });
 test('a client cannot teleport, reach across a room or use a link from far away', () => {
   const room = createRoom(), a = visitor(room, { name: 'A' }); a.do({ k: 'move', x: 3, z: -30, epoch: a.p.epoch }); assert.equal(a.p.z, 27); assert.ok(a.last('place'));
@@ -85,5 +86,5 @@ test('the server refuses strangers: other sites, other files, junk and oversized
   const s = await serve({ port: 0, quiet: true }); t.after(() => s.close()); const base = 'http://127.0.0.1:' + s.port;
   for (const p of ['/package.json', '/tools/neural-net/server.mjs', '/assets/../package.json', '/assets/%2e%2e/package.json', '/.git/config', '/supabase/README.md']) assert.equal((await fetch(base + p)).status, 404, p); assert.equal((await fetch(base + '/neural-net/health')).status, 200);
   const closed = (o, first) => new Promise(ok => { const w = new WebSocket(s.url, o); w.onopen = () => first && w.send(first); w.onclose = () => ok(true); w.onerror = () => ok(true); setTimeout(() => ok(false), 1500); });
-  assert.ok(await closed({ headers: { origin: 'https://example.com' } })); assert.ok(await closed({}, '{nope')); assert.ok(await closed({}, JSON.stringify({ ...HELLO, name: 'x'.repeat(4000) }))); assert.equal(s.room.players.size, 0);
+  assert.ok(await closed({ headers: { origin: 'https://example.com' } })); assert.ok(await closed({}, '{nope')); assert.ok(await closed({}, JSON.stringify({ ...HELLO, name: 'x'.repeat(LIMITS.bytes + 500) }))); assert.equal(s.room.players.size, 0);
 });
