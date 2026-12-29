@@ -19,6 +19,7 @@ export const ICONS={
   core:'<path d="M12 2.5 21 7.5v9L12 21.5 3 16.5v-9z"/><circle cx="12" cy="12" r="3.2"/><path d="M12 2.5v6.3M21 16.5l-6.2-3M3 16.5l6.2-3"/>',
   library:'<path d="M4 4.5h3.5v15H4zM9.5 4.5H13v15H9.5z"/><path d="m15 5.2 3.3-.9 3.2 14.6-3.3.8z"/>',
   board:'<rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><path d="m7.5 15 3-4 2.5 2.5 3.5-5"/><circle cx="8" cy="8.6" r=".9" fill="currentColor"/>',
+  living:'<path d="M12 21v-9M12 14c-4 0-6.5-2.2-6.5-6 4 0 6.5 2 6.5 6ZM12 11c0-4.2 2.4-7 6.5-7.5.2 4.5-2.3 7.5-6.5 7.5Z"/>',
   nodes:'<circle cx="5" cy="6" r="2.2"/><circle cx="5" cy="18" r="2.2"/><circle cx="19" cy="12" r="2.2"/><path d="M7.2 6C13 6 11 12 16.8 12M7.2 18C13 18 11 12 16.8 12"/>',
   character:'<circle cx="12" cy="6" r="3"/><path d="M12 9v6m0 0-3 6m3-6 3 6M6 12h12"/>',
   search:'<circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2"/>',
@@ -55,6 +56,7 @@ export const PAGES=[
   {id:'board',label:'Board',href:'board.html',icon:'board',hint:'Canvas for everything you make'},
   {id:'library',label:'Library',href:'library.html',icon:'library',hint:'Everything you saved, in every tool'},
   {id:'core',label:'Core',href:'core.html',icon:'core',hint:'Game engine and worlds'},
+  {id:'living',label:'Living',href:'living.html',icon:'living',hint:'Words and pictures that are alive'},
   {id:'nodes',label:'Nodes',href:'nodes.html',icon:'nodes',hint:'How your work is wired'},
   {id:'character',label:'Character',href:'character.html',icon:'character',hint:'Make a person'},
   {id:'physics',label:'Physics',href:'physics.html',icon:'cube',hint:'Physics playground'},
@@ -69,7 +71,7 @@ if(mobileLauncher){
 function pageFile(path){const s=path.split('/').pop()||'index.html',f=/\./.test(s)?s:s+'.html';return f==='studio.html'?'studio-app.html':f;}
 const here=(()=>{const p=pageFile(location.pathname),q=location.search;
   if(p==='effects.html')return /cam=1/.test(q)?'camera':'effects';
-  const m={'index.html':'room','hub.html':'hub','studio-app.html':'studio','lab.html':'lab','3d.html':'3d','core.html':'core','physics.html':'physics','after-hours.html':'after','nodes.html':'nodes','board.html':'board','library.html':'library','character.html':'character','human.html':'human'};return m[p]||'';})();
+  const m={'index.html':'room','hub.html':'hub','studio-app.html':'studio','lab.html':'lab','3d.html':'3d','core.html':'core','physics.html':'physics','after-hours.html':'after','nodes.html':'nodes','board.html':'board','living.html':'living','library.html':'library','character.html':'character','human.html':'human'};return m[p]||'';})();
 
 const el=(tag,attrs={},html='')=>{const e=D.createElement(tag);for(const k in attrs)e.setAttribute(k,attrs[k]);if(html)e.innerHTML=html;return e;};
 const reduced=()=>R.dataset.motion==='reduce'||(R.dataset.motion!=='full'&&matchMedia('(prefers-reduced-motion:reduce)').matches);
