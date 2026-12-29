@@ -2,6 +2,7 @@
    Nothing here is downloaded and nothing is a second avatar system: it only changes how the existing body and eye materials are lit (human.js calls into it).
    Everything can be switched off (H.setPortraitLook(false)) so the old look is one click away for side-by-side comparison. See docs/FACE_SCULPT.md. */
 
+import {inkUniforms,INK_GLSL,INK_COLOR} from './ink.js';
 import {HAIRLINE_GLSL,earSet} from './hx/hairline.js';
 import {FACE_GLSL,FACE_MM,MOUTH_Y} from './skinshade.js';
 const mulberry=a=>()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};
@@ -98,14 +99,14 @@ export function skinZones(THREE,geo,eyeL,eyeR,vmap,FB){
    Uniforms: uDetail 0/1, uTile (1/m), uDepth (m), uTexN, uSp (pore spacing in texels), uDet (texture), uSss, uScalp, uScalpCol; uLipCol + uLip (natural amount, makeup amount,
    gloss, 0), uFreckCol + uFreck, uMole[10] (canonical centre, radius mm) + uMoleN, uBeardCol + uBeardK (shadow, follicles). */
 export const skinUniforms=THREE=>({uLipCol:{value:new THREE.Color('#b2605f')},uLip:{value:new THREE.Vector4(.5,0,0,0)},uFreckCol:{value:new THREE.Color('#8a4a2a')},uFreck:{value:0},
-  uMole:{value:Array.from({length:10},()=>new THREE.Vector4(0,99,0,1))},uMoleN:{value:0},uBeardCol:{value:new THREE.Color('#20140e')},uBeardK:{value:new THREE.Vector2()},uLife:{value:new THREE.Vector4()},uMove:{value:new THREE.Vector4()},uHero:{value:0}});
+  uMole:{value:Array.from({length:10},()=>new THREE.Vector4(0,99,0,1))},uMoleN:{value:0},uBeardCol:{value:new THREE.Color('#20140e')},uBeardK:{value:new THREE.Vector2()},uLife:{value:new THREE.Vector4()},uMove:{value:new THREE.Vector4()},uHero:{value:0},...inkUniforms(THREE)});
 export function patchSkinShader(THREE,mat,U){
   mat.onBeforeCompile=sh=>{
     Object.assign(sh.uniforms,U);
-    sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nattribute vec3 faceCoord;attribute vec3 faceBase;attribute float beardMask;attribute vec4 skinZone;attribute float skCav;attribute float clothUnder;attribute float skTuck;varying float vCav;varying float vUnder;varying float vBeard;varying vec3 vFaceCoord;varying vec3 vFB;varying vec4 vZone;varying vec3 vSP;varying vec3 vSN;').replace('#include <begin_vertex>','#include <begin_vertex>\nvFaceCoord=faceCoord;vFB=faceBase;vBeard=beardMask;vZone=skinZone;vSP=position;vSN=normal;vCav=skCav;transformed-=objectNormal*(clothUnder+skTuck);vUnder=clothUnder;');
+    sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nattribute vec3 faceCoord;attribute vec3 faceBase;attribute float beardMask;attribute vec4 skinZone;attribute float skCav;attribute float clothUnder;attribute float skTuck;attribute vec4 limb;varying vec4 vLimb;varying float vCav;varying float vUnder;varying float vBeard;varying vec3 vFaceCoord;varying vec3 vFB;varying vec4 vZone;varying vec3 vSP;varying vec3 vSN;').replace('#include <begin_vertex>','#include <begin_vertex>\nvFaceCoord=faceCoord;vFB=faceBase;vBeard=beardMask;vZone=skinZone;vSP=position;vSN=normal;vCav=skCav;vLimb=limb;transformed-=objectNormal*(clothUnder+skTuck);vUnder=clothUnder;');
     const pars=`#include <common>
 uniform float uCav;uniform float uDetail,uTile,uDepth,uTexN,uSp,uScalp,uFreck;uniform vec2 uPart,uBeardK;uniform vec3 uFade;uniform vec3 uScalpCol,uLipCol,uFreckCol,uBeardCol;uniform float uHero;uniform vec4 uLife,uMove;uniform vec4 uLip,uMole[10];uniform int uMoleN;uniform sampler2D uDet;varying float vCav;varying float vUnder;varying float vBeard;varying vec3 vFaceCoord;varying vec3 vFB;varying vec4 vZone;varying vec3 vSP;varying vec3 vSN;
-${HAIRLINE_GLSL}${FACE_GLSL}
+${HAIRLINE_GLSL}${FACE_GLSL}${INK_GLSL}
 vec3 skFade(vec2 c){float fp=max(length(dFdx(c)),length(dFdy(c)))*${(TILE_M*1000).toFixed(1)};return vec3(1.-smoothstep(.36,.95,fp),1.-smoothstep(.2,.52,fp),1.-smoothstep(.5,1.6,fp));}
 float skH(vec2 c,vec3 f){vec4 t=texture2D(uDet,c);return (t.r-.5)*f.x*.62+(t.g-.5)*f.y*.34+(t.b-.5)*f.z*.22;}
 vec3 skPerturb(vec3 sp,vec3 sn,vec2 dh,float fd){vec3 sx=dFdx(sp),sy=dFdy(sp);vec3 R1=cross(sy,sn),R2=cross(sn,sx);float det=dot(sx,R1)*fd;vec3 g=sign(det)*(dh.x*R1+dh.y*R2);return normalize(abs(det)*sn-g);}`;
@@ -139,6 +140,7 @@ if(uDetail>.5){
   k*=.75+.5*skNoise(mm*2.6);k=mix(D*.3,k,near);vec3 fc=min(mix(uFreckCol,base*vec3(.5,.34,.24),.45),base*vec3(.72,.55,.46));base=mix(base,fc,clamp(k*(.55+.45*uFreck),0.,.88));}}
  // moles: flat brown or slightly raised, soft edged, never a perfect circle
  for(int i=0;i<uMoleN;i++){vec3 d=(c-uMole[i].xyz)*${FACE_MM.toFixed(1)};float r=uMole[i].w,l=length(d);if(l<r*1.6){float e=l+(skNoise(mm*1.7+float(i)*9.)-.5)*r*.6,k=1.-smoothstep(r*.62,r*1.08,e);base=mix(base,base*vec3(.2,.13,.1)*(.8+.5*skNoise(mm*5.)),k*.9);skHt+=.00035*r*k*(1.-.5*e/r)*fract(float(i)*.37+.4);}}
+${INK_COLOR}
  // the shadow of a beard on the skin: soft under the hair, single follicles close up
  if(uBeardK.x>.001&&vBeard>.004){float b=vBeard*vBeard*(3.-2.*vBeard),nr=1.-smoothstep(.12,.42,px),dt=nr>.01?skMarks(mm,.85,.07,.17,.92*b,.35):0.;
   base=mix(base,mix(base,uBeardCol,.94),clamp(b*uBeardK.x*(.82+.36*mott),0.,.96));base=mix(base,uBeardCol,mix(b*uBeardK.y*.34,dt*uBeardK.y,nr));skinOil*=1.-.7*b;}
@@ -173,7 +175,7 @@ if(uDetail>.5){
   skLip=red;skWet=red*body*(.55+.45*low)*(1.-.35*g1);skStr*=1.-smoothstep(-.04,.01,sd)*lf;skCav*=1.-red;
  }
  /* deep skin holds its warmth in brown, not in red */
- {float dl=dot(base,vec3(.3,.59,.11));skDark=1.-smoothstep(.05,.26,dl);base=mix(base,dl*vec3(1.42,.93,.66),.5*skDark*(1.-.7*skLip));}
+ {float dl=dot(base,vec3(.3,.59,.11));skDark=1.-smoothstep(.05,.26,dl);base=mix(base,dl*vec3(1.42,.93,.66),.5*skDark*(1.-.7*skLip)*(1.-inkA));}
  diffuseColor.rgb=mix(base,base*vec3(1.05,.9,.87),clamp(vZone.z,0.,1.)*.45*(1.-skLip));
 }
 float rootCover=0.;if(uScalp>.01&&vZone.w>.001){float hz=skHair(vFaceCoord,vZone.w);/* roots: dots close up, their average from further away, never flat paint */
@@ -207,7 +209,7 @@ if(uDetail>.5){vec2 dh=vec2(0.);vec3 sf=skFade(skCF);
 	  reflectedLight.directDiffuse += directLight.color * scat * BRDF_Lambert( sc ) * uSss * ( 1.0 - F ); }`);
     sh.fragmentShader=sh.fragmentShader.replace('#include <common>',pars).replace('#include <clearcoat_normal_fragment_maps>','#include <clearcoat_normal_fragment_maps>\n#ifdef USE_CLEARCOAT\n if(uDetail>.5)clearcoatNormal=normalize(mix(clearcoatNormal,normal,.8));\n#endif').replace('#include <lights_physical_fragment>','#include <lights_physical_fragment>\n\tmaterial.specularF90*=(1.-clamp(skCav,0.,1.)*skStr*.7)*(1.-.85*smoothstep(.2,.9,rootCover));material.specularColor*=(1.-clamp(skCav,0.,1.)*skStr*.6)*mix(.55,1.,smoothstep(.03,.36,dot(diffuseColor.rgb,vec3(.3,.59,.11))));\n#ifdef USE_CLEARCOAT\n\tif(uDetail>.5){material.clearcoat*=mix(1.,.5,skDark)*(.35+1.1*skinOil+2.4*skWet*(1.+2.*uLip.z))*(1.-clamp(skCav,0.,1.)*skStr)*(1.-rootCover);material.clearcoat=max(material.clearcoat,skSweat*.62*(1.-rootCover));material.clearcoatRoughness=mix(material.clearcoatRoughness,.16,max(skWet*.5,skSweat));}\n#endif\nmaterial.roughness=min(1.,material.roughness+.07*skDark*(1.-skWet));\n#ifdef USE_SHEEN\n\tmaterial.sheenColor*=clamp(diffuseColor.rgb*2.4,0.,1.)*(1.-.9*smoothstep(.2,.9,rootCover));\n#endif').replace('#include <color_fragment>',colorBlock).replace('#include <roughnessmap_fragment>',rough).replace('#include <normal_fragment_maps>',nrm).replace('#include <lights_physical_pars_fragment>',chunk).replace('#include <aomap_fragment>','#include <aomap_fragment>\n\t/* out in a world a face turned from the sun still has to read: lift what the surroundings give it, most where it faces the viewer, more for deep skin */\n\tif(uHero>.001){float hv=saturate(dot(normal,normalize(vViewPosition)));reflectedLight.indirectDiffuse*=1.+uHero*(.45+.85*hv)*(1.+.9*skDark);reflectedLight.indirectSpecular*=1.+uHero*(.5+.9*skDark);}\n\t{float cv=clamp(vCav*uCav,0.,1.);reflectedLight.indirectDiffuse*=1.-cv*.9;reflectedLight.indirectSpecular*=1.-cv*.9;reflectedLight.directDiffuse*=1.-cv*.5;reflectedLight.directSpecular*=1.-cv*.7;}');
   };
-  mat.skinU=U;mat.customProgramCacheKey=()=>'n0skin-p34';
+  mat.skinU=U;mat.customProgramCacheKey=()=>'n0skin-p35';
 }
 
 /* Eye shader: the iris is refracted through the cornea and sits behind it (parallax), the pupil follows uEye.z (the editor sets it from the light level). uEye = (iris radius px, base pupil radius px, pupil scale). */

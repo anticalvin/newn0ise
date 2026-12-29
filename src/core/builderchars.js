@@ -33,6 +33,10 @@ const SKIN = ['young_caucasian', 'young_african', 'young_asian', 'middleage_cauc
 const HAIRC = ['#2b1d14', '#3b2417', '#1a1410', '#6b4a2a', '#8a6a3c', '#4a4a4a', '#b3a58c'], CLOTH = ['#d9d2c6', '#2f3b4a', '#7d2f2a', '#3d5a45', '#5a4a6a', '#b89a5e', '#2b2b2f', '#8a8f94', '#c2410c', '#39556b'];
 const pick = (a, r) => a[Math.floor(r() * a.length) % a.length];
 
+/* about one adult in three on the street has ink. Its own dice, so nobody's face or clothes change because of it */
+const INKS = ['rose', 'skull', 'swallow', 'protea', 'dagger', 'moth', 'snake', 'koi', 'crown', 'eye', 'moon', 'daggerrose', 'lion', 'mandala', 'palm'];
+function inked(n, seed, adult) { let s = (n * 1103515245 + seed * 12345 + 7) >>> 0; const r = () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296); r(); if (!adult || r() > .36) return []; const o = [], places = ['forearmL', 'forearmR', 'armL', 'armR', 'handR', 'calfL', 'neck']; for (let i = 0, k = 1 + Math.floor(r() * 3); i < k; i++) { const place = places.splice(Math.floor(r() * places.length), 1)[0], design = r() < .15 && /arm/.test(place) ? pick(['band', 'barb', 'chain'], r) : pick(INKS, r); o.push({ place, design, opacity: .92, old: r() * .5, scale: .9 + r() * .4, rot: 0, dx: 0, dy: 0 }); } return o; }
+
 /** The look of the n-th NPC template: deterministic, varied. */
 export function makeLook(n, seed = 11, skins = SKIN, part = null) {
   let s = (n * 2654435761 + seed * 40503) >>> 0; const r = () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296), female = part?.sex ? part.sex === 'female' : n % 2 === 1, sex = female ? 'female' : 'male';
@@ -42,6 +46,7 @@ export function makeLook(n, seed = 11, skins = SKIN, part = null) {
     skinTex: skin + '_' + sex, tone: 0.85 + r() * 0.15, hair: { style: pick(HAIR[sex], r), color: pick(HAIRC, r) }, brows: { style: 'eyebrow00' + (1 + Math.floor(r() * 9)), color: pick(HAIRC, r) },
     suit: { style: 'none', color: '#555555' }, shoes: { style: 'shoes0' + (1 + Math.floor(r() * 6)), color: pick(CLOTH, r) }, top: { style: 'none', color: '#555555' }, bottom: { style: 'none', color: '#444444' },
   };
+  look.tattoos = inked(n, seed, look.age > .45);
   if (r() < .14) look.suit = { style: pick(WHOLE[sex], r), color: pick(CLOTH, r) }; else { const [t, own] = pick(TOPS[sex], r); look.top = { style: t, color: OWN_DYE.test(t) ? '#ffffff' : pick(CLOTH, r) }; look.bottom = { style: own && r() < .75 ? own : pick(LOWS[sex], r), color: '#ffffff' }; if (PRINTED[t] && r() < .3) look.mat = { top: { print: pick(['shweshwe', 'resort', 'camp', 'check', 'hibiscus'], r) } }; }
   if (!part) return look; if (part.top || part.suit) delete look.mat; const { sex: _s, tag, build, years, dyes, also, styled, extras, chains, ...slots } = part, put = v => Array.isArray(v) ? { style: v[0], color: v[1] } : { style: v, color: '#ffffff' };   // a cast part: named garments instead of a random suit
   for (const [k, v] of Object.entries(slots)) look[k] = put(v); if (slots.top || slots.bottom) look.suit = { style: 'none', color: '#555555' }; else if (slots.suit) for (const k of ['top', 'bottom']) look[k] = { style: 'none', color: '#555555' }; if (styled && STYLED[styled]) Object.assign(look, structuredClone(STYLED[styled].look), { styled }); if (extras) look.extras = structuredClone(extras); if (chains) look.chains = structuredClone(chains); if (years !== undefined) look.age = years; if (build !== undefined) look.weight = build; void [_s, tag, dyes, also]; return look;
@@ -66,7 +71,7 @@ export function missing(root, look) {
 }
 
 /* eyes, lashes and shoes lie inside the shadow of the body or under the feet: nobody can see theirs, and each was drawn once more for it */
-const casts = m => !/eye|cornea|lash|brow|teeth|tongue|shoe|flats|sandal|sneaker|flop/i.test(m.name);
+const casts = m => !/bodyhair|eye|cornea|lash|brow|teeth|tongue|shoe|flats|sandal|sneaker|flop/i.test(m.name);
 /* an eyeball is made of thousands of faces for the character page; on somebody in the street a few hundred look the same */
 const ball = m => /^(Eye|Cornea)\./.test(m.name) && m.geometry.parameters?.radius ? new THREE.SphereGeometry(m.geometry.parameters.radius, 22, 16) : null;
 export class BuilderChars {
@@ -88,7 +93,7 @@ export class BuilderChars {
   /* one builder, one body at a time: two looks built at once overwrite each other, and you come out wearing a stranger */
   makeTemplate(look, name) { const job = (this.queue || Promise.resolve()).then(() => this.makeNow(look, name)); this.queue = job.catch(() => {}); return job; }
   async makeNow(look, name) {
-    const h = this.h, t0 = performance.now(); h.load(look); await h.apply(); await h.outfit(); for (let i = 0; missing(h.root, look).length; i++) { if (i > 2) { if (!name.startsWith('npc')) break; throw new Error('these clothes did not load: ' + missing(h.root, look).join(', ')); } await new Promise(r => setTimeout(r, 700 * (i + 1))); await h.outfit(); } await h.groom?.()?.settled(true);   /* hair that is grown, not loaded, comes last: without waiting, a body was copied bald, or in the hair of whoever was made before */ const v = h.validate(); if (!v.ok) throw new Error('look failed the rig check: ' + v.errs[0]);
+    const h = this.h, t0 = performance.now(), mine = !name.startsWith('npc'); if (h.portrait) { h.portrait.inkRes = mine ? 2048 : 1024; h.portrait.fuzz = mine ? lowTier() ? .45 : 1 : lowTier() ? 0 : .22; } h.load(look); await h.apply(); await h.outfit(); for (let i = 0; missing(h.root, look).length; i++) { if (i > 2) { if (!name.startsWith('npc')) break; throw new Error('these clothes did not load: ' + missing(h.root, look).join(', ')); } await new Promise(r => setTimeout(r, 700 * (i + 1))); await h.outfit(); } await h.groom?.()?.settled(true);   /* hair that is grown, not loaded, comes last: without waiting, a body was copied bald, or in the hair of whoever was made before */ const v = h.validate(); if (!v.ok) throw new Error('look failed the rig check: ' + v.errs[0]);
     if (!name.startsWith('npc')) await h.skinLayers?.bake().catch(() => {});   /* your own skin is finished before it is copied: tone, tattoos and scars are in the map, the rest is drawn by the shader */
     h.pose('Relaxed'); h.root.updateMatrixWorld(true); const root = this.bake(look, name); await dressed(root); const T = await prepareTemplate({ root, gltf: null, warnings: [], name }, { height: (look.stature || 171) / 100, solve: false });
     if (!T.rigged) throw new Error('builder skeleton did not map to the humanoid roles (' + (T.warnings[0] || T.how) + ')'); T.look = look; if (!name.startsWith('npc') && !lowTier()) T.groom = Strands.keep(h); this.stats.buildMs.push(Math.round(performance.now() - t0)); return T;
