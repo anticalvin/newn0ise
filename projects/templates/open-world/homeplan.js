@@ -29,20 +29,61 @@ export const DRESS = {
   salt: { things: [['sofa~3', 1.86, 2.28, 180, 1], ['rug~0', -.35, .55, 0, 0], ['plant~4', .78, 2.45, 0, 1], ['plant~2', 2.68, 4.05, 0, 1], ['plant~0', -2.68, 4.05, 0, 1], ['art~0', -2.88, -1.45, 90, 0, 1.68], ['art~5', 1.95, -.55, 0, 0, 1.6]], bulbs: [[-2.8, 2.42, 4.2], [2.8, 2.42, 4.2]],
     boards: [[0xcdb48e, 0xc2a780, 0xd6bf9b], -2.96, 2.96, -2.68, 2.72, 1.18, -.6], wall: 0x7ba3a3, skirt: 0xf4efe2, drapes: [[-.78, .78], 2.66, 1.3, 2.3, 0xe8d9bd] },
 };
-/* the roof garden in front of the penthouse: past the terrace gate, round a raised pool with steps up to it. Heights are from the suite's own floor. */
-export const ROOF = {
-  gate: 1.15, near: 8.35, far: 18.5, half: 9.5, deck: -.35, rim: .54, water: .46, bed: -.3,
-  solid: [[-7.4, 9.3, 2.7, .5], [7.4, 9.3, 2.7, .5], [0, 15.25, 4.3, .15], [-4.15, 13.2, .15, 2.2], [4.15, 13.2, .15, 2.2], [-2.75, 11.15, 1.55, .15], [2.75, 11.15, 1.55, .15], ...[-2.9, -1.3, 1.3, 2.9].map(x => [x, 17, .34, .95]), ...[[-5.2, 17.4], [5.2, 17.4], [-8.4, 16], [8.4, 16]].map(([x, z]) => [x, z, .5, .5])],
+/* Surveyed roof terrace. The raised whole-deck platform encloses a recessed
+ * basin without subtracting the mapped tower slab. This is game geometry, not
+ * an engineering/load claim. Coordinates and heights are suite-local metres. */
+export const POOL = {
+  half: 3.95, near: 12.25, far: 18.1, wall: .15, entry: 1.4,
+  water: .46, bed: -.30, rim: .52, troughFar: 18.43,
+  // All stairs are within the water. Centre is a genuine stepped entry.
+  steps: [[12.25, 12.60, .24], [12.60, 12.95, -.04]],
 };
-export const roofFloor = (u, v) => { if (v < 7.7) return 0; if (Math.abs(u) < 1.2) { if (v > 10.05 && v < 10.4) return -.05; if (v >= 10.4 && v < 10.75) return .24; if (v >= 10.75 && v < 11.3) return ROOF.rim; if (v >= 11.3 && v < 11.8) return .1; } return Math.abs(u) < 4 && v >= 11.3 && v < 15.1 ? ROOF.bed : ROOF.deck; };
-/* is (u, v) over the water of the roof pool? */
-export const inPool = (u, v) => Math.abs(u) < 3.95 && v > 11.85 && v < 15.05;
+const ROOF_PROPS = {
+  loungers: [-8.1,-6.5,6.5,8.1].map(x=>[x,15.20,0]),
+  tables: [-7.3,7.3].map(x=>[x,14.75,0]),
+  lanterns: [-1,1].flatMap(s=>[[s*4.75,11.8,0],[s*4.75,17.8,0]]),
+  planters: [-8.1,8.1].map(x=>[x,11.1,0]),
+  olives: [[-6,10.55,.20], [6,10.55,-.20]],
+  palms: [[-8.20,17.45,.35], [8.20,17.45,-.35]],
+};
+export const ROOF = {
+  gate: 7.9, near: 9.05, far: 18.5, half: 9.5, deck: POOL.rim, rim: POOL.rim, water: POOL.water, bed: POOL.bed,
+  steps: [[8,8.35,.17], [8.35,8.70,.34], [8.70,9.05,.52]], ...ROOF_PROPS,
+  solid: [
+    // Flush coping is not an invisible fence. Swimmers can enter from any
+    // deck edge. Overflow lip/hidden catch trough form the protected far edge.
+    [0, (POOL.far+POOL.troughFar)/2, POOL.half+.12, (POOL.troughFar-POOL.far)/2],
+    ...ROOF_PROPS.loungers.map(([x,z])=>[x,z,.41,.95]),
+    ...ROOF_PROPS.tables.map(([x,z])=>[x,z,.23,.23]),
+    ...ROOF_PROPS.lanterns.map(([x,z])=>[x,z,.14,.14]),
+    ...ROOF_PROPS.planters.map(([x,z])=>[x,z,.38,.38]),
+    ...[...ROOF_PROPS.olives,...ROOF_PROPS.palms].map(([x,z])=>[x,z,.68,.68]),
+  ],
+};
+export const roofFloor = (u, v) => {
+  if (v < 8) return 0;
+  for (const [a,b,y] of ROOF.steps) if(v>=a&&v<b) return y;
+  if (Math.abs(u) < POOL.entry) for (const [a, b, y] of POOL.steps) if (v >= a && v < b) return y;
+  return Math.abs(u) < POOL.half && v >= POOL.near && v < POOL.far ? POOL.bed : ROOF.deck;
+};
+/* Nominal water and support share the same footprint: small visual ripples
+ * do not change gameplay swimming, and the inner treads stay submerged. */
+export const inPool = (u, v) => Math.abs(u) < POOL.half && v >= POOL.near && v < POOL.far;
 /* push a point out of boxes it is inside, each time along the shorter way */
 /* does the straight line from one spot to another go through a wall? furniture (a fifth value) does not count. Exact, however thin the wall or long the step */
 export function crosses(list, u, v, a, b) { const du = a - u, dv = b - v; for (const s of list) { if (s[4]) continue; let t0 = 0, t1 = 1, ok = true; for (const [p, d, m, h] of [[u, du, s[0], s[2]], [v, dv, s[1], s[3]]]) { if (Math.abs(d) < 1e-9) { if (Math.abs(p - m) >= h) { ok = false; break; } continue; } const q = (m - h - p) / d, r = (m + h - p) / d; t0 = Math.max(t0, Math.min(q, r)); t1 = Math.min(t1, Math.max(q, r)); if (t0 >= t1) { ok = false; break; } } if (ok) return true; } return false; }
 export function clear(u, v, list, r = .3) { for (const [a, b, w, d] of list) { const x = u - a, z = v - b, W = w + r, D = d + r; if (Math.abs(x) >= W || Math.abs(z) >= D) continue; if (W - Math.abs(x) < D - Math.abs(z)) u = a + (x < 0 ? -W : W); else v = b + (z < 0 ? -D : D); } return [u, v]; }
 export function inLobby(u, v, open) { [u, v] = clear(u, v, open ? LOBBY.solid : [...LOBBY.solid, LOBBY.shut]); const L = LOBBY, r = .3, out = v > 4.62; const w = out ? L.door - r : v < -4.7 ? .82 - r : L.half - r; return [Math.max(-w, Math.min(w, u)), Math.max(L.back + r, Math.min(5.8, v))]; }
-export function onRoof(u, v) { const gate = v < ROOF.near; if (!gate) [u, v] = clear(u, v, ROOF.solid); const w = gate ? ROOF.gate - .3 : ROOF.half - .3; return [Math.max(-w, Math.min(w, u)), Math.max(7, Math.min(ROOF.far - .3, v))]; }
+export function onRoof(u, v) {
+  const gate = v < ROOF.near, w=(gate ? ROOF.gate : ROOF.half)-.3;
+  u=Math.max(-w,Math.min(w,u));v=Math.max(7,Math.min(ROOF.far-.3,v));
+  // The hidden infinity catch trough is never a walkable exit or fall-through.
+  // Clamp its entire central section toward the live pool, not over the edge.
+  const cap=()=>{if(Math.abs(u)<POOL.half+.42&&v>POOL.far-.3)v=POOL.far-.3;};
+  cap();
+  if(!gate){for(let i=0;i<2;i++){[u,v]=clear(u,v,ROOF.solid);u=Math.max(-w,Math.min(w,u));v=Math.max(7,Math.min(ROOF.far-.3,v));cap();}}
+  return [u,v];
+}
 export const toWorld = (h, u, v) => { const c = Math.cos(h.yaw ?? h.angle), s = Math.sin(h.yaw ?? h.angle); return { x: h.x + u * c + v * s, z: h.z - u * s + v * c }; };
 export const toHome = (h, x, z) => { const c = Math.cos(h.yaw ?? h.angle), s = Math.sin(h.yaw ?? h.angle), a = x - h.x, b = z - h.z; return [a * c - b * s, a * s + b * c]; };
 /* a level landing before the glass, on a street that slopes: how much of it there is at a spot, 1 at the door and nothing out by the kerb. u, v from the street door */

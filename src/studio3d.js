@@ -1,3 +1,4 @@
+import {plug} from './signal/plug.js';
 import {createSceneTools} from './scene-tools.js';
 import {createInspectionView} from './inspection-view.js';
 import {readCameraPose,readCameraViews,cameraViewFileLabel,mountCameraViews} from './camera-views.js';
@@ -74,6 +75,7 @@ import {createN0} from './studio-adapter.js';
 import {createSceneKit} from './scenekit.js';
 import {createModelPanel} from './model/panel.js';
 import {createRecipeComparison} from './model/compare-panel.js';
+import {createOddLight} from './oddlight.js';
 import {createRender} from './render3d.js';
 import {planDetailPng,flipPngRows} from './detail-png.js';
 import {spinPlan,spinPosition,fitSpinPose,renderSpin} from './turntable-video.js';
@@ -1260,7 +1262,12 @@ const bgCol=new THREE.Color();
 /* what the Light setting adds, less when the scene is already bright */
 function viewFill(){const i=S.bright==null?1:S.bright,b=BRIGHT[i]||BRIGHT[2],k=clamp(1.5-(hemi.intensity+(scene.environmentIntensity||0)+key.intensity*.35),0,1);return{i,k,hemi:b[0]*k,env:b[1]*k};}
 /* The editor and the native still share these exact scene colors and fill lights. */
+const ODD=window.__odd=createOddLight({THREE,S,scene,el,sec:(...a)=>sec(...a),toast:(...a)=>toast(...a),onChange:(o,part,v)=>{
+  if(part==='shadow'&&v!=='own'&&!S.shadows){try{api.run({cmd:'environment',shadows:true});}catch(e){}}
+  if(part==='mirror'&&v!=='own')toast('Open Render to see the reflection.',2400);
+  bump();markDirty();uPush();}});
 function drawSceneColour(dst,view=camera){
+  ODD.sync();
   bgCol.set(S.bg);
   renderer.setRenderTarget(dst);renderer.setClearColor(bgCol,1);renderer.clear();
   const F=viewFill(),h0=hemi.intensity,e0=scene.environmentIntensity,fg=scene.fog,f0=fg?fg.far:0;
@@ -2615,6 +2622,7 @@ function refreshInspector(soft){
   inspEl.append(acts,advanced);
   if(PRO)PRO.dimensions(inspEl,o);
   if(PR)posePanel(o);
+  ODD.panel(inspEl,o);
   KIT.layersPanel(inspEl,o);
   if(o.meta&&o.meta.collide){ // collision: imported models use their real triangles (walls, doors, floors); a box is the fallback
     const cs=sec(inspEl,'Collision',({mesh:'real geometry',box:'box',none:'none'})[o.meta.collide]||'');
@@ -3357,6 +3365,7 @@ async function projectFiles(){
     else skipped.push(o.name);
   }
   curO=null;for(const it of items){const o=it.oid!=null?objById(it.oid):null;if(o&&o.meta&&o.meta.pose&&!it.pose)it.pose=o.meta.pose;}
+  for(const it of items){const o=it.oid!=null?objById(it.oid):null;if(o&&o.odd)it.odd={...o.odd};}
   if(MS)for(const it of items){const o=it.oid!=null?objById(it.oid):null;if(!o||!o.ltex)continue;
     it.ltex={};for(const [slot,d] of Object.entries(o.ltex)){try{const b=new Uint8Array(await (await fetch(d.url)).arrayBuffer()),f='lt'+it.oid+'_'+slot+'.png';files[f]=b;it.ltex[slot]={name:d.name,rep:d.rep,file:f};}catch(e){console.warn('lab texture save',e);}}}
   if(MS)for(const it of items){const o=it.oid!=null?objById(it.oid):null;if(!o||!o.paint)continue;try{const r=await MS.paintFiles(o,'pt'+it.oid);if(r){it.paint={meta:r.meta,refs:r.refs};Object.assign(files,r.files);}}catch(e){console.warn('paint save',e);}}
@@ -3495,7 +3504,7 @@ async function loadProject(u8){
     if(it.paint&&MS){try{await MS.paintLoad(o,it.paint,'pt'+it.oid,n=>F[n]);}catch(e){console.warn('paint load',e);}}
     return o;
   }
-  let loaded=0;const notLoaded=[];
+  let loaded=0;const notLoaded=[],fresh=new Map(),odds=[];
   // Rebuild with the actual material attached, even if the currently open
   // editor was displaying a Normal/Depth/Clay/Wire substitute. The native
   // file's saved view is restored below, just as before (legacy files retain
@@ -3503,8 +3512,11 @@ async function loadProject(u8){
   const priorView=S.view;S.view='shaded';
   try{
     for(const it of pj.items){
-      if(await restoreItem(it))loaded++;else notLoaded.push(it.name||it.kind);
+      const o=await restoreItem(it);if(o){loaded++;if(it.oid!=null)fresh.set(it.oid,o.id);if(it.odd)odds.push([o,it.odd]);}else notLoaded.push(it.name||it.kind);
     }
+    /* borrowed shadows point at the objects' new numbers */
+    for(const [o,v] of odds){const n={};for(const k of ['shadow','mirror']){if(v[k]==='none')n[k]='none';else if(fresh.has(v[k]))n[k]=fresh.get(v[k]);}if(Object.keys(n).length)o.odd=n;}
+    if(odds.length)UH.last=uSnap();   // the first undo after opening keeps the borrowed shadows
     if(S.rest)leaveRest();
   }catch(e){S.view=priorView;applyView();throw e;}
   S.view=priorView;
@@ -3518,6 +3530,11 @@ async function loadProject(u8){
   applyView();renderObjList&&renderObjList();refreshInspector&&refreshInspector();bump();
   return {count:loaded,notLoaded,skipped:Array.isArray(pj.skipped)?pj.skipped:[]};
 }
+/* 3D as a view of a signal document: modifiers can be driven, and an object can wear another tool's live picture */
+const WORN=new Map();function wearOff(){for(const [o,w] of WORN){o.root.material=w.was;w.mat.dispose();w.tex.dispose();}WORN.clear();bump();}
+WIRE=plug('3d',{targets:()=>[...MX.targets(),...S.objs.filter(o=>o.root&&o.root.isMesh).map(o=>({k:'wear.'+o.id,label:o.name+': wears a live picture',picture:true}))],drive:v=>MX.drive(v),stop:()=>{MX.drive({});wearOff();},undo:()=>undo3(),redo:()=>redo3(),
+  save:async()=>{const {files}=await projectFiles(),z=zipStore(files);return new Uint8Array(z instanceof Blob?await z.arrayBuffer():z);},load:b=>loadProject(new Uint8Array(b)),picture:()=>canvas,starter(){document.querySelector('[data-go=scene]')?.click();if(!S.objs.length){const o=addPrimitive('Knot');frameAll&&frameAll();return o;}},
+  show(target,bitmap){const o=objById(+target.slice(5))||objById(target.slice(5));if(!o||!o.root.isMesh)return;let w=WORN.get(o);if(!w){const cv=document.createElement('canvas'),was=o.root.material,mat=(Array.isArray(was)?was[0]:was).clone(),tex=new THREE.CanvasTexture(cv);tex.colorSpace=THREE.SRGBColorSpace;mat.map=tex;mat.color&&mat.color.set('#ffffff');mat.needsUpdate=true;w={cv,was,mat,tex};WORN.set(o,w);o.root.material=mat;}if(w.cv.width!==bitmap.width||w.cv.height!==bitmap.height){w.cv.width=bitmap.width;w.cv.height=bitmap.height;w.tex.dispose();}w.cv.getContext('2d').drawImage(bitmap,0,0);w.tex.needsUpdate=true;bump();}});
 window.__bvhBench=()=>bvhBench(THREE);window.__optimize=optimizeGLB;window.__n0proj={projectFiles,loadProject,zipStore,assetFromBytes};
 window.__cam={camera,controls};window.__lgt=LGT;window.__n3={api,S,MAT,MATPRESETS,addPrimitive,selectObj,removeObj,objById,THREE,markDirty};
 async function saveProject(){
@@ -3546,7 +3563,7 @@ document.addEventListener('visibilitychange',()=>{if(document.visibilityState===
 ['pointerup','keyup','change'].forEach(ev=>addEventListener(ev,markDirty,true));
 addEventListener('pagehide',()=>{clearTimeout(autoT);});
 /* undo and redo for the scene: where things are, whether they show, their colour and their look. Taken after each finished gesture. */
-const UH={u:[],r:[],last:null,busy:false};
+let WIRE=null;const UH={u:[],r:[],last:null,busy:false};
 const uSnap=()=>JSON.stringify({...DOC.snapScene(),cameraViews:savedCameraViews});
 function uApply(js){
   UH.busy=true;
@@ -3562,8 +3579,8 @@ function uApply(js){
 function uPush(){if(UH.busy||S.tab==='world'||(!S.objs.length&&!LGT.rig.length))return;const n=uSnap();
   if(UH.last!=null){const was=JSON.parse(UH.last).objs.map(d=>d.id),now=S.objs.map(o=>o.id);
     /* objects were added: that step can be undone (the added objects are removed again). Removals still just reset the baseline. */
-    if(was.join()!==now.join()){if(now.length>was.length&&was.every(i=>now.includes(i))){UH.u.push(UH.last);if(UH.u.length>50)UH.u.shift();UH.r.length=0;}UH.last=n;return;}}
-  else{UH.last=n;return;}if(n===UH.last)return;UH.u.push(UH.last);if(UH.u.length>50)UH.u.shift();UH.r.length=0;UH.last=n;}
+    if(was.join()!==now.join()){if(now.length>was.length&&was.every(i=>now.includes(i))){UH.u.push(UH.last);if(UH.u.length>50)UH.u.shift();UH.r.length=0;WIRE&&WIRE.changed();}UH.last=n;return;}}
+  else{UH.last=n;return;}if(n===UH.last)return;UH.u.push(UH.last);if(UH.u.length>50)UH.u.shift();UH.r.length=0;WIRE&&WIRE.changed();UH.last=n;}
 function undo3(){if(window.__edit&&window.__edit.active)return window.__edit.undo();if(window.__scu&&window.__scu.on)return window.__scu.undo();if(S.tab==='build'&&BLD)return BLD.undo();if(!UH.u.length){toast('Nothing to undo');return;}UH.r.push(uSnap());uApply(UH.u.pop());toast('Undo');}
 function redo3(){if((window.__edit&&window.__edit.active)||(window.__scu&&window.__scu.on)){toast('Press Done first, then redo.');return;}if(S.tab==='build'&&BLD)return BLD.redo();if(!UH.r.length){toast('Nothing to redo');return;}{const nx=JSON.parse(UH.r[UH.r.length-1]).objs;if(nx.some(d=>!objById(d.id))){UH.r.pop();toast('That step added an object. Add it again to redo.',3000);return;}}UH.u.push(uSnap());uApply(UH.r.pop());toast('Redo');}
 PRO=window.__pro3d=createPro3D({THREE,S,$,objById,el,btn,sec,chipRow,sliderRow,toast,MX,bump,uPush,markDirty:()=>markDirty(),deliver,holderBox,accelerate,select:id=>selectObj(id),setTab,showPage,addPrimitive,tall:()=>{if(!mqDesk.matches)sheet.setIdx(3);},renderObjList:()=>renderObjList(),shapes:Object.keys(PRIMS),

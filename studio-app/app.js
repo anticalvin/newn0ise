@@ -134,6 +134,7 @@
     if (!doc.layers.every(l => !l.anim?.tracks)) StudioAnim.autoKey(before.doc.layers,doc.layers,doc.time || 0);
     hubAuto();
     stack.push(before);
+    window.n0wire?.changed();
     revision++;
     dirty = true;
     sync();
@@ -5561,7 +5562,7 @@
   }
 
   /* a narrow window for the browser tests (tools/assetlink-proof.cjs): read and open a project and edit a layer through the same undo stack the UI uses */
-  window.__studioDoc = {get doc() { return doc; },serialize: () => JSON.stringify(doc),open: json => useDocument(normalize(JSON.parse(json))),select: id => { selection = [id]; contextKey = ''; sync(); },
+  window.__studioDoc = {get doc() { return doc; },redraw: schedule,serialize: () => JSON.stringify(doc),open: json => useDocument(normalize(JSON.parse(json))),select: id => { selection = [id]; contextKey = ''; sync(); },
     patch: (id,fn) => change(() => fn(doc.layers.find(l => l.id === id))),refreshLinks,get linkStatus() { return Object.fromEntries(assetLinks.status); }};
   setTool('select');
   setSheet('canvas');

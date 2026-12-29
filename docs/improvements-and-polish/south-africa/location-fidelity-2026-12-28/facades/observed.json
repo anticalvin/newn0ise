@@ -1,0 +1,409 @@
+{
+  "scope": "Native buildGeometry (near and mid), farColours, facadeStyle, actual Three.js BufferGeometry vertex colour; synthetic low-rise terrace pairs at logical existing heuristic bounds, not actual real properties. No browser, shaders, external source data, or network.",
+  "summary": {
+    "syntheticPairs": 64,
+    "insideVsOutsideEqual": 64,
+    "nearVsMidEqual": 64,
+    "nearVsFarEqual": 64,
+    "tagNearVsFarEqual": 64,
+    "lotColourVsFarMismatch": 64,
+    "distinctInsideColours": 43,
+    "distinctOutsideColours": 43
+  },
+  "sample": [
+    {
+      "id": 100,
+      "nearInside": {
+        "wall": "dfb46f",
+        "far": "dfb46f",
+        "style": 6
+      },
+      "nearOutside": {
+        "wall": "dfb46f",
+        "far": "dfb46f",
+        "style": 6
+      },
+      "midInside": {
+        "wall": "dfb46f",
+        "far": "dfb46f",
+        "style": 6
+      },
+      "tagged": {
+        "wall": "c85e8c",
+        "far": "c85e8c",
+        "style": 6
+      },
+      "lot": {
+        "wall": "5f77ba",
+        "far": "dfb46f",
+        "style": 6
+      }
+    },
+    {
+      "id": 101,
+      "nearInside": {
+        "wall": "e3c99f",
+        "far": "e3c99f",
+        "style": 6
+      },
+      "nearOutside": {
+        "wall": "e3c99f",
+        "far": "e3c99f",
+        "style": 6
+      },
+      "midInside": {
+        "wall": "e3c99f",
+        "far": "e3c99f",
+        "style": 6
+      },
+      "tagged": {
+        "wall": "c85e8c",
+        "far": "c85e8c",
+        "style": 6
+      },
+      "lot": {
+        "wall": "5f77ba",
+        "far": "e3c99f",
+        "style": 6
+      }
+    },
+    {
+      "id": 102,
+      "nearInside": {
+        "wall": "edddb8",
+        "far": "edddb8",
+        "style": 6
+      },
+      "nearOutside": {
+        "wall": "edddb8",
+        "far": "edddb8",
+        "style": 6
+      },
+      "midInside": {
+        "wall": "edddb8",
+        "far": "edddb8",
+        "style": 6
+      },
+      "tagged": {
+        "wall": "c85e8c",
+        "far": "c85e8c",
+        "style": 6
+      },
+      "lot": {
+        "wall": "5f77ba",
+        "far": "edddb8",
+        "style": 6
+      }
+    },
+    {
+      "id": 103,
+      "nearInside": {
+        "wall": "f1e8d4",
+        "far": "f1e8d4",
+        "style": 6
+      },
+      "nearOutside": {
+        "wall": "f1e8d4",
+        "far": "f1e8d4",
+        "style": 6
+      },
+      "midInside": {
+        "wall": "f1e8d4",
+        "far": "f1e8d4",
+        "style": 6
+      },
+      "tagged": {
+        "wall": "c85e8c",
+        "far": "c85e8c",
+        "style": 6
+      },
+      "lot": {
+        "wall": "5f77ba",
+        "far": "f1e8d4",
+        "style": 6
+      }
+    },
+    {
+      "id": 104,
+      "nearInside": {
+        "wall": "f5f2ea",
+        "far": "f5f2ea",
+        "style": 6
+      },
+      "nearOutside": {
+        "wall": "f5f2ea",
+        "far": "f5f2ea",
+        "style": 6
+      },
+      "midInside": {
+        "wall": "f5f2ea",
+        "far": "f5f2ea",
+        "style": 6
+      },
+      "tagged": {
+        "wall": "c85e8c",
+        "far": "c85e8c",
+        "style": 6
+      },
+      "lot": {
+        "wall": "5f77ba",
+        "far": "f5f2ea",
+        "style": 6
+      }
+    },
+    {
+      "id": 105,
+      "nearInside": {
+        "wall": "e5b499",
+        "far": "e5b499",
+        "style": 6
+      },
+      "nearOutside": {
+        "wall": "e5b499",
+        "far": "e5b499",
+        "style": 6
+      },
+      "midInside": {
+        "wall": "e5b499",
+        "far": "e5b499",
+        "style": 6
+      },
+      "tagged": {
+        "wall": "c85e8c",
+        "far": "c85e8c",
+        "style": 6
+      },
+      "lot": {
+        "wall": "5f77ba",
+        "far": "e5b499",
+        "style": 6
+      }
+    }
+  ],
+  "source": [
+    {
+      "path": "projects/templates/open-world/armed.js",
+      "blob": "3df75cf61116b7e878d4e370dfa099a2c5ed57da"
+    },
+    {
+      "path": "projects/templates/open-world/blocks.js",
+      "blob": "4213dbb6ced5887899d064fa66b2a86f8da5b9bc"
+    },
+    {
+      "path": "projects/templates/open-world/body.js",
+      "blob": "d1c55595102146c484c0580de37bd416d9a616af"
+    },
+    {
+      "path": "projects/templates/open-world/buildings.js",
+      "blob": "e41bea242a130990c90c6f14085b921360f19e0b"
+    },
+    {
+      "path": "projects/templates/open-world/cage.js",
+      "blob": "25c53b0c6392c85e34b714d789f4c9a258d11ef6"
+    },
+    {
+      "path": "projects/templates/open-world/can-brand-material.js",
+      "blob": "eb56ff886cf78212051e33bada839b83ba8d5d3e"
+    },
+    {
+      "path": "projects/templates/open-world/cash-confusers-brand.js",
+      "blob": "eda8d57c3141709138dc417f89155bc45ad861cc"
+    },
+    {
+      "path": "projects/templates/open-world/chase.js",
+      "blob": "92aba883fa226e1a14325719ed6ca71a2fc4bdf2"
+    },
+    {
+      "path": "projects/templates/open-world/climate.js",
+      "blob": "7cfcae19dc43bf489fa54cad125a350d5d9fd482"
+    },
+    {
+      "path": "projects/templates/open-world/counters.js",
+      "blob": "f8615739ab3b0bee38dec6afebca78b70f980083"
+    },
+    {
+      "path": "projects/templates/open-world/cover.js",
+      "blob": "da20cd4e533358e20d63f3195c92d8be6a7e8f11"
+    },
+    {
+      "path": "projects/templates/open-world/cracks.js",
+      "blob": "4aebf36da447e3b5d58eff6572d20a3365c50dce"
+    },
+    {
+      "path": "projects/templates/open-world/daily-rules.js",
+      "blob": "a76f8b2164c25098d62a0f45d09ad7e53cd709a2"
+    },
+    {
+      "path": "projects/templates/open-world/debris.js",
+      "blob": "3b18a26cdd8d4095d15f71fd9a7e07dbdaa0775f"
+    },
+    {
+      "path": "projects/templates/open-world/dust.js",
+      "blob": "f828df6f633ad3689abbcc05d0b3f6cbfaf465cd"
+    },
+    {
+      "path": "projects/templates/open-world/faces.js",
+      "blob": "8a58043b7925f0192bf6cc0691713bce569ef31c"
+    },
+    {
+      "path": "projects/templates/open-world/finish.js",
+      "blob": "db6e403188d4794451c8fb8a4e5996c499afb0b6"
+    },
+    {
+      "path": "projects/templates/open-world/garage.js",
+      "blob": "5a2b9aee3541a3366b7c503e182d6d0bc40a612d"
+    },
+    {
+      "path": "projects/templates/open-world/garden.js",
+      "blob": "9b405fdc8398a73d5383f938270203afa7283084"
+    },
+    {
+      "path": "projects/templates/open-world/goods.js",
+      "blob": "aaa4a5fdb8a88731ed2e3e2d0d1ea04816cea694"
+    },
+    {
+      "path": "projects/templates/open-world/graffiti.js",
+      "blob": "a1ca31a1035e69623fb2187fef34a4cdf4c37074"
+    },
+    {
+      "path": "projects/templates/open-world/ground.js",
+      "blob": "a365a2bd273b092f5bf5cd676bcaf7062a492b2b"
+    },
+    {
+      "path": "projects/templates/open-world/grounds.js",
+      "blob": "172a1c3c6658c06cce522c3debb3d3601f2652d4"
+    },
+    {
+      "path": "projects/templates/open-world/gym.js",
+      "blob": "4ccb00eda8c52b5c0f9b968dc4e566876d791c36"
+    },
+    {
+      "path": "projects/templates/open-world/hallwall.js",
+      "blob": "4e61f9b9fe215c7d2ab05a4bee0db4d252f4d36a"
+    },
+    {
+      "path": "projects/templates/open-world/homeplan.js",
+      "blob": "422c2ce78f78150b3ed1494b85a61e4b99929350"
+    },
+    {
+      "path": "projects/templates/open-world/junctions.js",
+      "blob": "a3d9b896ea334e4a60fedb800e5ea0a8d08deda9"
+    },
+    {
+      "path": "projects/templates/open-world/kitmore.js",
+      "blob": "bb81b82fd485d48498a92587c42c592a6e9e0736"
+    },
+    {
+      "path": "projects/templates/open-world/leafy.js",
+      "blob": "d0de99badf3ca31a792769f0bafc530dd9e337a3"
+    },
+    {
+      "path": "projects/templates/open-world/lighting.js",
+      "blob": "b04a6d3005fb875dd167d147a1a933cbf6d460ee"
+    },
+    {
+      "path": "projects/templates/open-world/locale.js",
+      "blob": "294bad76a8e1e72f58fe4a6c5d5443063641f27c"
+    },
+    {
+      "path": "projects/templates/open-world/lots.js",
+      "blob": "9d4a42a448c9dff37166f9630f19d215c82b1a58"
+    },
+    {
+      "path": "projects/templates/open-world/mood.js",
+      "blob": "81281afd096120e4d70ae77610b7b60cf331ca65"
+    },
+    {
+      "path": "projects/templates/open-world/native-package-surfaces.js",
+      "blob": "5fb8f38cfb958eb9ad0c9ba98a2e10f927585dac"
+    },
+    {
+      "path": "projects/templates/open-world/package-art.js",
+      "blob": "a8c320974ff7a95304d67d2a2da04268f63709c1"
+    },
+    {
+      "path": "projects/templates/open-world/quests.js",
+      "blob": "a48854731ffbf7ef7d26e7cc1b1a4d08de8eff54"
+    },
+    {
+      "path": "projects/templates/open-world/resale.js",
+      "blob": "11da4cd0380ef3c08db92d2c6d86e1878758ce55"
+    },
+    {
+      "path": "projects/templates/open-world/roads.js",
+      "blob": "26ad0acd08897acfdb84d6eafa57d72a6573e22d"
+    },
+    {
+      "path": "projects/templates/open-world/scenes.js",
+      "blob": "a4236b2a11bd6dbdbfa543cf9e0e26fcae56d0fc"
+    },
+    {
+      "path": "projects/templates/open-world/seats.js",
+      "blob": "57928a7b466a25e83c31914f4fb9076048a464c6"
+    },
+    {
+      "path": "projects/templates/open-world/settle.js",
+      "blob": "3c2d498500a3eabcead21c747de65aa482dd6af7"
+    },
+    {
+      "path": "projects/templates/open-world/shopdepth.js",
+      "blob": "94693b80252633a6a7138d3219b250fca3aa10ba"
+    },
+    {
+      "path": "projects/templates/open-world/smash.js",
+      "blob": "6a22117bd5f9e3a8b5dce760bc57880be00e22c3"
+    },
+    {
+      "path": "projects/templates/open-world/stage.js",
+      "blob": "e7431d3527d2deebcbdd3814ad7b7e7ee1c9f623"
+    },
+    {
+      "path": "projects/templates/open-world/stalls.js",
+      "blob": "902ebe7f26990ce33a8d7e67e8569b388bc2c2fa"
+    },
+    {
+      "path": "projects/templates/open-world/style.js",
+      "blob": "607629502b91301968bbb69fbfa8b87d5167879b"
+    },
+    {
+      "path": "projects/templates/open-world/surface.js",
+      "blob": "20b54bd73314de3edc4593f9087ba0f67e4dc475"
+    },
+    {
+      "path": "projects/templates/open-world/tempo.js",
+      "blob": "7ef8d4e3945cbba1e5da9de24e1a86a8506d2357"
+    },
+    {
+      "path": "projects/templates/open-world/variants.js",
+      "blob": "fd2b513ca601fec66e84050a9b20e30001e5844e"
+    },
+    {
+      "path": "projects/templates/open-world/wear.js",
+      "blob": "045e1328a13c65365e77cb69f40de49800b5b1a8"
+    },
+    {
+      "path": "projects/templates/open-world/yardkit.js",
+      "blob": "1eebaa2c9b0e4d2373234ed6168273e2e8e25817"
+    },
+    {
+      "path": "projects/templates/open-world/yardpacks.js",
+      "blob": "8c84084c91e56e468a56a26c59f427d739a37d19"
+    },
+    {
+      "path": "src/core/game-storage.js",
+      "blob": "4d328540a406e86a154157158739096b86ddfd41"
+    },
+    {
+      "path": "src/core/gunmodels.js",
+      "blob": "8ea16f17e5bafc1f99eb8ab42e35a599302e53ea"
+    },
+    {
+      "path": "src/core/moves.js",
+      "blob": "8d1d8bd8312a0ea04cb7e947db826335372a639b"
+    },
+    {
+      "path": "src/core/vehclasses.js",
+      "blob": "7b6a91843ecfced94b795cbbe84379ded7649946"
+    }
+  ]
+}

@@ -134,6 +134,10 @@ const StudioAnim = (() => {
   }
   /* what in / loop / out add at this moment; null when the layer simply sits where it is */
   function pose(l,time,doc,size) {
+    const own = ownPose(l,time,doc,size), wire = globalThis.n0pose?.(l,size); if (!wire) return own;   /* a live wire (src/signal/studio-plug.js) adds to the layer's own motion */
+    return own ? {...own,x:own.x+wire.x,y:own.y+wire.y,s:own.s*wire.s,r:own.r+wire.r,o:own.o*wire.o} : wire;
+  }
+  function ownPose(l,time,doc,size) {
     const a = l.anim; if (!a || !(a.in || a.out || a.loop)) return null;
     const start = l.start || 0, end = l.dur === undefined ? doc.duration : start+l.dur, out = {x:0,y:0,s:1,r:0,o:1};
     let on = false;

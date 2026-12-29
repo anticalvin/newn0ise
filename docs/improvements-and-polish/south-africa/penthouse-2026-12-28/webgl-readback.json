@@ -1,0 +1,74 @@
+{
+  "stats": {
+    "count": 192,
+    "materials": 192,
+    "slots": 20,
+    "fallbacks": 0,
+    "snacks": 17,
+    "oldProps": 21
+  },
+  "pool": {
+    "calls": 372,
+    "triangles": 2495694,
+    "programs": 28
+  },
+  "entry": {
+    "calls": 363,
+    "triangles": 2515556,
+    "programs": 28
+  },
+  "lounge": {
+    "calls": 308,
+    "triangles": 2128977,
+    "programs": 28
+  },
+  "garden": {
+    "calls": 226,
+    "triangles": 1966782,
+    "programs": 28
+  },
+  "bath": {
+    "calls": 200,
+    "triangles": 1691174,
+    "programs": 28
+  },
+  "art": {
+    "calls": 227,
+    "triangles": 1691195,
+    "programs": 28
+  },
+  "loft": {
+    "calls": 325,
+    "triangles": 2400734,
+    "programs": 28
+  },
+  "training": {
+    "calls": 209,
+    "triangles": 1594957,
+    "programs": 28
+  },
+  "pantry": {
+    "calls": 213,
+    "triangles": 1593238,
+    "programs": 28
+  },
+  "roof": {
+    "calls": 386,
+    "triangles": 2575980,
+    "programs": 28
+  },
+  "night": {
+    "calls": 372,
+    "triangles": 2495694,
+    "programs": 28
+  },
+  "water": {
+    "changed": 3221,
+    "pixels": 7400,
+    "meanChannelDelta": 1.2397297297297298,
+    "waterTransparent": true,
+    "waterDepthWrite": false
+  },
+  "errors": [],
+  "logs": []
+}

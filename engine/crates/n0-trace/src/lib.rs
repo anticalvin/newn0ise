@@ -7,6 +7,7 @@
 //! - physical sky with clouds, stars and moon (sky.rs), height fog with light shafts
 //! - sun, soft lamps and glowing meshes sampled directly, with resampling so hundreds of lamps stay clean
 //! - thin-lens focus, motion blur, Owen-scrambled Sobol samples, per-tile early stop
+//! - impossible light: shadows and mirrors with their own bodies, a clock per pixel, printed sunlight (impossible.rs)
 //! - a noise-steered denoiser that keeps textures sharp, bloom, AgX or ACES, grading (post.rs)
 //!
 //! The scene arrives as flat typed arrays so JavaScript copies each buffer once.
@@ -14,6 +15,7 @@
 mod bake;
 mod bsdf;
 mod bvh;
+mod impossible;
 mod material;
 mod math;
 mod post;
@@ -23,6 +25,7 @@ mod wide;
 
 use bsdf::*;
 use bvh::*;
+use impossible::*;
 use material::*;
 use math::*;
 use sampler::Rng;
@@ -59,6 +62,12 @@ struct Inst {
     /// world movement while the shutter is open
     vel: V,
     moving: bool,
+    /// which rays may meet this copy, and its group; see impossible.rs
+    rays: u32,
+    /// turning: axis times radians per shutter, around `pivot`
+    spin: V,
+    pivot: V,
+    turning: bool,
 }
 
 #[derive(Clone, Copy)]
@@ -136,6 +145,7 @@ pub struct Tracer {
     lit: f32,
     time: f32,
     clamp: f32,
+    odd: Odd,
     // camera
     cam_pos: V,
     cam_r: V,
@@ -195,6 +205,7 @@ impl Tracer {
             lit: 0.3,
             time: 0.0,
             clamp: 24.0,
+            odd: Odd::default(),
             cam_pos: v(0.0, 1.0, 4.0),
             cam_r: v(1.0, 0.0, 0.0),
             cam_u: v(0.0, 1.0, 0.0),
@@ -254,11 +265,70 @@ impl Tracer {
         self.insts.clear();
         self.texs.clear();
         self.mats.clear();
+        self.odd = Odd::default();
     }
 
     /// Forget the copies but keep the meshes and their trees, for the next frame of a movie. Add copies again, then `commit`.
     pub fn clear_instances(&mut self) {
         self.insts.clear();
+        self.odd.next_rays = ALL;
+        self.odd.last = 0;
+    }
+
+    /// Which rays meet the copies added from now on: camera 1, mirror 2, shadow 4, bounce 8, plus 16 times a group number.
+    /// Copies of one group that differ in these bits never shade or reflect each other, so a body can own a foreign shadow.
+    /// 15 is the ordinary world. `clear` and `clear_instances` go back to it.
+    pub fn set_rays(&mut self, bits: u32) {
+        self.odd.next_rays = bits;
+    }
+
+    /// Turning for the copies of the last `add_instances`: 6 floats each, axis times radians per shutter, then the point it turns around.
+    pub fn set_spin(&mut self, s: &[f32]) {
+        let from = self.odd.last;
+        for (i, c) in self.insts[from..].iter_mut().zip(s.chunks_exact(6)) {
+            i.spin = v(c[0], c[1], c[2]);
+            i.pivot = v(c[3], c[4], c[5]);
+            i.turning = i.spin.len() > 1e-6;
+            if i.turning {
+                i.moving = true;
+                i.id = false;
+            }
+        }
+    }
+
+    /// Every pixel looks at its own moment. `c`: kind (0 off, 1 rows, 2 columns, 3 rings, 4 around the middle, 5 the painted map), turns
+    /// (0 is one straight sweep), phase in turns, amount in shutters, and how much ordinary motion blur stays (1 is all of it).
+    /// Call before `commit`.
+    pub fn set_clock(&mut self, c: &[f32]) {
+        self.odd.clock = (c.len() >= 5 && c[0] >= 1.0).then(|| Clock {
+            kind: c[0] as u32,
+            turns: c[1],
+            phase: c[2],
+            amount: c[3],
+            blur: c[4].clamp(0.0, 1.0),
+        });
+        self.reset();
+    }
+
+    /// Painted time for clock kind 5: one number per cell, 0 is the earliest moment and 1 the latest, rows top to bottom.
+    pub fn set_clock_map(&mut self, w: u32, h: u32, d: &[f32]) {
+        if w > 0 && h > 0 && d.len() >= (w * h) as usize {
+            self.odd.map = Some((w as usize, h as usize, d[..(w * h) as usize].to_vec()));
+            self.reset();
+        }
+    }
+
+    /// Mirrors and shadows live at another moment than the body, in shutters: below 0 is the past. Call before `commit`.
+    pub fn set_delay(&mut self, mirror: f32, shadow: f32) {
+        self.odd.mirror = mirror;
+        self.odd.shadow = shadow;
+        self.reset();
+    }
+
+    /// Sunlight lands as print dots this many metres apart (0 turns it off). The light a surface gets on average stays the same.
+    pub fn set_light_screen(&mut self, metres: f32) {
+        self.odd.screen = metres.max(0.0);
+        self.reset();
     }
 
     /// `mats`: 32 floats per material, see src/film/materials.js.
@@ -368,6 +438,7 @@ impl Tracer {
     /// Places copies of a mesh: 12 floats each (x axis, y axis, z axis, position). `look`: 4 floats per copy (tint rgb, a number
     /// 0..1 that varies patterns) or empty. `vel`: 3 floats per copy, how far it moves while the shutter is open, or empty.
     pub fn add_instances(&mut self, mesh: u32, m: &[f32], look: &[f32], vel: &[f32]) {
+        self.odd.last = self.insts.len();
         if mesh as usize >= self.meshes.len() || self.meshes[mesh as usize].empty {
             return;
         }
@@ -392,6 +463,10 @@ impl Tracer {
                 seed: l.map_or(0.0, |l| l[3]),
                 vel: q,
                 moving: q.len() > 1e-6,
+                rays: self.odd.next_rays,
+                spin: ZERO,
+                pivot: ZERO,
+                turning: false,
             });
         }
     }
@@ -411,6 +486,7 @@ impl Tracer {
         self.has_cut = self.mats.iter().any(|m| m.cut > 0.0 && m.tex[0] >= 0);
         let mut cent = vec![];
         let mut bounds = vec![];
+        let reach = self.odd.reach();
         for i in &self.insts {
             let me = &self.meshes[i.mesh as usize];
             let (mut lo, mut hi) = (ONE * f32::MAX, ONE * f32::MIN);
@@ -425,7 +501,18 @@ impl Tracer {
                 hi = hi.vmax(q);
             }
             if i.moving {
-                let h = i.vel * 0.5;
+                if i.turning {
+                    // wherever it turns, it stays inside this ball
+                    let far = |a: f32, b: f32, c: f32| (a - c).abs().max((b - c).abs());
+                    let r = v(
+                        far(lo.x, hi.x, i.pivot.x),
+                        far(lo.y, hi.y, i.pivot.y),
+                        far(lo.z, hi.z, i.pivot.z),
+                    )
+                    .len();
+                    (lo, hi) = (i.pivot - ONE * r, i.pivot + ONE * r);
+                }
+                let h = i.vel * reach;
                 (lo, hi) = (lo.vmin(lo + h).vmin(lo - h), hi.vmax(hi + h).vmax(hi - h));
             }
             cent.push((lo + hi) * 0.5);
@@ -440,7 +527,7 @@ impl Tracer {
             self.top_root = widen(&nodes, &mut self.top, 0);
         }
         self.glows.clear();
-        for i in &self.insts {
+        for i in self.insts.iter().filter(|i| i.rays & BOUNCE != 0) {
             for &t in &self.meshes[i.mesh as usize].lamps {
                 let t = t as usize;
                 let (a, b, c) = (
@@ -964,7 +1051,7 @@ impl Tracer {
             };
             let sx = ((x as f32 + tent(jx)) / self.w as f32) * 2.0 - 1.0;
             let sy = 1.0 - ((y as f32 + tent(jy)) / self.h as f32) * 2.0;
-            let tm = rng.f() - 0.5;
+            let tm = self.odd.moment(rng.f() - 0.5, sx, sy, aspect);
             let (mut o, mut r, mut u, mut f) = (self.cam_pos, self.cam_r, self.cam_u, self.cam_f);
             if let Some((dp, dt)) = self.cam_move {
                 f = (self.cam_f * self.focus + (dt - dp) * tm).norm();
@@ -1171,7 +1258,8 @@ impl Tracer {
     }
 
     /// Light arriving straight from the sun and one lamp, already multiplied by how the surface reflects it.
-    fn direct(&self, p: V, ng: V, vw: V, s: &Surf, eps: f32, tm: f32, rng: &mut Rng) -> V {
+    fn direct(&self, p: V, ng: V, vw: V, s: &Surf, eps: f32, tm: f32, me: u32, rng: &mut Rng) -> V {
+        let tm = tm + self.odd.shadow;
         let f0 = v(0.04, 0.04, 0.04).lerp(s.a, s.m);
         let dif = s.a * ((1.0 - s.m) / PI);
         let wide = s.r.max(0.1);
@@ -1202,8 +1290,11 @@ impl Tracer {
             let l = (self.sky.sun_dir + t1 * (sx * sr) + t2 * (sy * sr)).norm();
             let k = f(l, true);
             if k.max_c() > 0.0 && through(l) {
-                let vis = self.visible(start(l), l, f32::MAX, tm);
-                col = col + k.mul(self.sky.sun_col).mul(vis);
+                let ink = self.odd.ink(p, self.sky.sun_dir, l.dot(s.n).abs());
+                if ink > 0.0 {
+                    let vis = self.visible(start(l), l, f32::MAX, tm, me);
+                    col = col + k.mul(self.sky.sun_col).mul(vis) * ink;
+                }
             }
         }
         let nl = self.lights.len();
@@ -1216,7 +1307,7 @@ impl Tracer {
                 0.0
             }
         }) {
-            let vis = self.visible(start(l), l, d - 2.0 * eps - 1e-3, tm);
+            let vis = self.visible(start(l), l, d - 2.0 * eps - 1e-3, tm, me);
             col = col + f(l, lobe).mul(e).mul(vis);
         }
         col
@@ -1267,11 +1358,11 @@ impl Tracer {
         };
         let mut c = self.sky.amb;
         if self.sky.sun_col.max_c() > 0.0 {
-            let vis = self.visible(p, self.sky.sun_dir, f32::MAX, tm);
+            let vis = self.visible(p, self.sky.sun_dir, f32::MAX, tm + self.odd.shadow, ALL);
             c = c + self.sky.sun_col.mul(vis) * phase(d.dot(self.sky.sun_dir));
         }
         if let Some((l, ds, e)) = self.pick_lamp(p, rng, |_, e| e.lum()) {
-            let vis = self.visible(p, l, ds - 0.02, tm);
+            let vis = self.visible(p, l, ds - 0.02, tm + self.odd.shadow, ALL);
             c = c + e.mul(vis) * phase(d.dot(l));
         }
         (c.mul(f.tint) * part, clear)
@@ -1297,6 +1388,11 @@ impl Tracer {
             dl = inst.inv.dir(d).norm();
             gn = inst.inv.dir_t(gn).norm();
             n = inst.inv.dir_t(n).norm();
+        }
+        if inst.turning {
+            dl = inst.inv.dir(turn(d, inst.spin, -tm)).norm();
+            gn = turn(gn, inst.spin, tm);
+            n = turn(n, inst.spin, tm);
         }
         let front = d.dot(gn) < 0.0;
         let ng = if front { gn } else { -gn };
@@ -1345,6 +1441,10 @@ impl Tracer {
                         tx = inst.m.dir(tx);
                         ty = inst.m.dir(ty);
                     }
+                    if inst.turning {
+                        tx = turn(tx, inst.spin, tm);
+                        ty = turn(ty, inst.spin, tm);
+                    }
                     let tx = (tx - n * n.dot(tx)).norm();
                     let ty = (ty - n * n.dot(ty)).norm();
                     let q = (t * 2.0 - ONE) * mt.nrm_k;
@@ -1374,6 +1474,8 @@ impl Tracer {
             };
             let nw = if inst.id {
                 nl
+            } else if inst.turning {
+                turn(inst.inv.dir_t(nl).norm(), inst.spin, tm)
             } else {
                 inst.inv.dir_t(nl).norm()
             };
@@ -1424,6 +1526,10 @@ impl Tracer {
                     a1 = inst.m.dir(tu).norm();
                     a2 = inst.m.dir(tw).norm();
                 }
+                if inst.turning {
+                    a1 = turn(a1, inst.spin, tm);
+                    a2 = turn(a2, inst.spin, tm);
+                }
                 n = (n - a1 * lim(hu) - a2 * lim(hw)).norm();
                 let _ = k;
             }
@@ -1449,7 +1555,9 @@ impl Tracer {
         )
     }
 
-    fn radiance(&self, mut o: V, mut d: V, tm: f32, rng: &mut Rng) -> Px {
+    fn radiance(&self, mut o: V, mut d: V, eye: f32, rng: &mut Rng) -> Px {
+        // the moment this path lives in, the kind of ray it is now, and the copy it left
+        let (mut tm, mut kind, mut me) = (eye, CAMERA, ALL);
         let mut out = Px::default();
         let mut thr = ONE;
         // features for the denoiser come from the first surface that is not a mirror or glass
@@ -1463,7 +1571,7 @@ impl Tracer {
         let mut dist = 0.0;
         let spread = self.tan_half * 2.0 / self.h as f32;
         for bounce in 0..self.max_bounces {
-            let hit = self.intersect(o, d, f32::MAX, tm);
+            let hit = self.meet(o, d, f32::MAX, tm, kind, me);
             let far = hit.as_ref().map_or(f32::MAX, |h| h.t);
             if self.fog.is_some() && sharp && !inside {
                 let (g, clear) = self.mist(o, d, far, tm, rng);
@@ -1497,6 +1605,7 @@ impl Tracer {
             let (s, ng, _front, m) = self.shade(&hit, o, d, tm, dist * spread, fine);
             let p = o + d * hit.t;
             let eps = 1e-3 * (1.0 + dist * 0.004);
+            me = self.insts[hit.inst].rays;
             if s.e.max_c() > 0.0 && (lamps_open || !m.is_lamp()) {
                 let c = thr.mul(s.e);
                 out.c = out.c
@@ -1525,6 +1634,7 @@ impl Tracer {
                             d = reflect(d, ng);
                         }
                         o = p + ng * eps;
+                        (kind, tm) = (MIRROR, eye + self.odd.mirror);
                     } else {
                         thr = thr.mul(s.a);
                         o = p - ng * eps;
@@ -1558,7 +1668,7 @@ impl Tracer {
                     out.d = dist;
                 }
             }
-            let c = thr.mul(self.direct(p, ng, vw, &s, eps, tm, rng));
+            let c = thr.mul(self.direct(p, ng, vw, &s, eps, tm, me, rng));
             out.c = out.c
                 + if bounce > 0 {
                     clamp_to(c, self.clamp * 0.4)
@@ -1581,8 +1691,10 @@ impl Tracer {
                 // clear coat: a thin smooth lacquer over everything else
                 d = reflect(d, s.n);
                 gloss = 0.0;
+                (kind, tm) = (MIRROR, eye + self.odd.mirror);
             } else if rng.f() < ps {
                 gloss = s.r;
+                (kind, tm) = (MIRROR, eye + self.odd.mirror);
                 if s.r < 0.04 {
                     d = reflect(d, s.n);
                     thr = thr.mul(fres) * (1.0 / ps);
@@ -1596,6 +1708,7 @@ impl Tracer {
                 }
             } else {
                 gloss = 1.0;
+                kind = BOUNCE;
                 let back = s.leaf > 0.0 && rng.f() < s.leaf * 0.5;
                 let n = if back { -s.n } else { s.n };
                 let (t1, t2) = basis(n);
@@ -1643,6 +1756,8 @@ impl Tracer {
         d: V,
         tmax: f32,
         tm: f32,
+        kind: u32,
+        me: u32,
         mut f: impl FnMut(f32, f32, f32, usize, usize) -> bool,
     ) {
         if self.order.is_empty() {
@@ -1661,10 +1776,17 @@ impl Tracer {
             for k in 0..l.n {
                 let ii = self.order[(l.at + k) as usize] as usize;
                 let i = &self.insts[ii];
+                if !meets(i.rays, kind, me) {
+                    continue;
+                }
                 let (mut lo, mut ld, mut lr) = (o, d, ray);
                 if i.moving {
                     lo = lo - i.vel * tm;
                     lr.o = lo;
+                    if i.turning {
+                        lo = i.pivot + turn(lo - i.pivot, i.spin, -tm);
+                        ld = turn(ld, i.spin, -tm);
+                    }
                 }
                 if !i.id {
                     lo = i.inv.point(lo);
@@ -1730,9 +1852,15 @@ impl Tracer {
         self.texs[m.tex[0] as usize].get(q(0), q(1)).1 < m.cut
     }
 
+    /// The nearest thing an ordinary ray meets.
+    #[cfg(test)]
     fn intersect(&self, o: V, d: V, tmax: f32, tm: f32) -> Option<Hit> {
+        self.meet(o, d, tmax, tm, CAMERA, ALL)
+    }
+
+    fn meet(&self, o: V, d: V, tmax: f32, tm: f32, kind: u32, me: u32) -> Option<Hit> {
         let mut best = None;
-        self.walk(o, d, tmax, tm, |t, u, w, tri, inst| {
+        self.walk(o, d, tmax, tm, kind, me, |t, u, w, tri, inst| {
             best = Some(Hit { t, u, w, tri, inst });
             false
         });
@@ -1740,14 +1868,14 @@ impl Tracer {
     }
 
     /// How much light gets from `o` along `d` to `tmax`: black when something solid is in the way, tinted by glass.
-    fn visible(&self, o: V, d: V, tmax: f32, tm: f32) -> V {
+    fn visible(&self, o: V, d: V, tmax: f32, tm: f32, me: u32) -> V {
         let mut from = o;
         let mut left = tmax;
         let mut c = ONE;
         for _ in 0..6 {
             let mut solid = false;
             let mut pane: Option<(f32, V)> = None;
-            self.walk(from, d, left, tm, |t, _, _, tri, _| {
+            self.walk(from, d, left, tm, SHADOW, me, |t, _, _, tri, _| {
                 let m = &self.mats[self.tm[tri] as usize];
                 if m.trans > 0.5 {
                     pane = Some((t, m.albedo * (m.trans * if m.thin { 0.92 } else { 0.8 })));

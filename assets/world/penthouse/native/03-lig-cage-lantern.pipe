@@ -1,0 +1,20 @@
+# LUS & LIG • LIG — smoked-bronze lantern with open lattice
+# Original static environment art; furniture or decor only.
+units("m")
+bronze=material("smoked champagne aluminium","#55534b",metallic=.74,roughness=.38,anisotropy=.32)
+brass=material("muted antique brass","#b49b67",metallic=.82,roughness=.44,anisotropy=.24)
+light=material("opal honey diffuser","#ebd2a1",emit=.35,roughness=.55)
+base=rbox(0.278,0.052,0.278,0.01248,segs=3)|surface_normals("angle",crease=45)|mat(bronze)|move(0,0.026,0)
+opal_foot=rbox(0.177,0.026,0.177,0.005,segs=3)|surface_normals("angle",crease=45)|mat(brass)|move(0,0.063,0)
+opal_diffuser=loft_sections([[.074,rrect(.146,.146,.022)],[.13,rrect(.169,.169,.024)],[.39,rrect(.169,.169,.024)],[.445,rrect(.131,.131,.02)]],samples=32,steps=3,tolerance=.0003)|mat(light)
+grid_z_0=open_grid(.244,.402,4,6,.008,.016,border=.014)|mat(bronze)|move(0,0.249,0.122)
+grid_z_1=open_grid(.244,.402,4,6,.008,.016,border=.014)|mat(bronze)|move(0,0.249,-0.122)
+grid_x_0=open_grid(.227,.402,4,6,.008,.016,border=.014)|mat(bronze)|rot(0,90,0)|move(0.122,0.249,0)
+grid_x_1=open_grid(.227,.402,4,6,.008,.016,border=.014)|mat(bronze)|rot(0,90,0)|move(-0.122,0.249,0)
+cap=rbox(0.265,0.042,0.265,0.01,segs=3)|surface_normals("angle",crease=45)|mat(bronze)|move(0,0.47,0)
+roof=rbox(0.2,0.014,0.2,0.00336,segs=3)|surface_normals("angle",crease=45)|mat(bronze)|move(0,0.495,0)
+lift_handle=circle(0.011,segs=12)|sweep(path([-0.077,0.499,0],[-0.075,0.556,0],[0,0.587,0],[0.075,0.556,0],[0.077,0.499,0],bend=0.023))|mat(brass)
+finish_bronze=join(base,grid_z_0,grid_z_1,grid_x_0,grid_x_1,cap,roof)
+finish_brass=join(opal_foot,lift_handle)
+finish_light=opal_diffuser
+show(finish_bronze,finish_brass,finish_light)

@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><!--n0:url--><script>(function(){var l=location;if(l.protocol!=='https:'||!/(^|\.)n0ise\.art$|\.github\.io$/.test(l.hostname))return;var s=l.pathname.split('/'),f=s.pop();if(!/\.html$/.test(f))return;var m={'studio-app.html':'studio','index.html':''},c=f in m?m[f]:f.slice(0,-5);try{history.replaceState(history.state,'',s.join('/')+'/'+c+l.search+l.hash)}catch(e){}})();</script><link rel="canonical" href="https://n0ise.art/living"><meta property="og:site_name" content="n0ise"><meta property="og:type" content="website"><meta property="og:url" content="https://n0ise.art/living"><meta property="og:title" content="n0ise / living"><meta name="description" content="Type a word and it comes alive. Touch it, breed it, save it as a file that goes on living. Free, in your browser."><meta property="og:description" content="Type a word and it comes alive. Touch it, breed it, save it as a file that goes on living. Free, in your browser."><meta property="og:image" content="https://n0ise.art/assets/brand/n0ise-512.png"><meta name="twitter:card" content="summary"><!--/n0:url-->
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
+<title>n0ise / living</title>
+<meta name="theme-color" content="#000000">
+<link rel="icon" href="icon.svg" type="image/svg+xml"><link rel="alternate icon" href="favicon.ico" sizes="48x48"><link rel="apple-touch-icon" href="assets/brand/apple-touch-icon.png"><script src="ui/update.js" defer></script>
+<link rel="stylesheet" href="ui/tokens.css"><link rel="stylesheet" href="ui/kit.css"><link rel="stylesheet" href="ui/living.css">
+<script src="ui/device.js"></script>
+</head>
+<body>
+<header id="top"><a class="home" href="hub.html" aria-label="n0ise home">n0ise <small>/ living</small></a><span data-n-launch></span><span class="who"><b id="title"></b><span id="age"></span></span></header>
+<main id="stage"><canvas id="art" role="img" tabindex="0"></canvas></main>
+<div id="bottom">
+  <section id="panel" class="n-glass" hidden></section>
+  <div id="hand"><button type="button" id="cut" aria-pressed="false">Cut</button><button type="button" id="pause">Pause</button></div>
+  <nav id="dock" class="n-glass" aria-label="Living tools"><button type="button" data-t="shape">Shape</button><button type="button" data-t="life">Life</button><button type="button" data-t="look">Look</button><button type="button" data-t="senses">Senses</button><button type="button" data-t="family">Family</button><button type="button" data-t="take">Take</button></nav>
+</div>
+<div id="note" class="n-glass" role="status" aria-live="polite" hidden></div>
+<dialog id="solid" aria-label="Core sample"><div class="view"></div><div class="acts"></div></dialog>
+<dialog id="nursery" aria-label="Nine children"><div class="grid"></div><div class="acts"><p>Tap to keep one. Hold two to cross them.</p><div class="n-seg"><button type="button" data-m="keep">Keep</button><button type="button" data-m="cross">Cross two</button></div><button type="button" class="n-btn lg" data-a="again">Nine more</button><button type="button" class="n-btn lg" data-a="close">Close</button></div></dialog>
+<script type="module" src="assets/living.js?v=5df1ae21"></script>
+<script type="module" src="ui/kit.js"></script>
+</body>
+</html>

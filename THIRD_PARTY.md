@@ -191,3 +191,5 @@ Building heights marked `hs: "estimate"` in `data/world/za/{capetown,johannesbur
 ### South Africa production kits (supplied by the project owner)
 
 `assets/world/brands.webp` packs forty of the ninety-seven fictional brand cards in the owner's *SA Complete Production Kit*: original n0ise concept artwork, text outlined from typefaces under the SIL Open Font Licence (no font file is shipped). `tools/world/brands.py` builds it. The minibus taxi, the police double-cab, the pavement stalls and the cable car follow the look of the owner's *Refined Vehicles*, *Iconic Hero Assets* and *Production Kit* models, but are built again in code (`src/core/carlivery.js`, `projects/templates/open-world/market.js`, `cableway.js`); no kit mesh is shipped. No maker's, operator's or police service's real badge is used.
+
+assets/place/capetown.json: roads © OpenStreetMap contributors, Open Database License (ODbL) 1.0, https://www.openstreetmap.org/copyright. Derived from the map tiles in data/world/za by tools/place-pack.mjs.

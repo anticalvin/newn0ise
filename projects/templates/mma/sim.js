@@ -108,7 +108,7 @@ export function createSim(opts = {}) {
     const [sx, sz] = strikePoint(a), px = a.prevSx == null ? sx : a.prevSx, pz = a.prevSz == null ? sz : a.prevSz; a.prevSx = sx; a.prevSz = sz;
     // distance from the defender's centre to the swept segment
     const vx = sx - px, vz = sz - pz, wx = d.x - px, wz = d.z - pz, L = vx * vx + vz * vz, t = L > 1e-9 ? clamp((wx * vx + wz * vz) / L, 0, 1) : 0, cx = px + vx * t, cz = pz + vz * t, dd = Math.hypot(d.x - cx, d.z - cz);
-    if (dd > m.r + T.bodyR) return; if (d.state === 'ko') return;
+    if (dd > m.r + (d.hurtR ?? T.bodyR)) return; if (d.state === 'ko') return;
     a.hit = true;
     // is the defender's guard covering the attacker? guard must be raised and the attacker inside the arc in front
     const toA = Math.atan2(a.x - d.x, a.z - d.z), arc = Math.abs(wrap(toA - d.yaw)), guarded = d.state === 'guard' && d.guard >= 1 && arc <= T.guardArc;

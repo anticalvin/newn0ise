@@ -77,7 +77,7 @@ export class Gyms {
   }
   /* a punch or a kick at the heavy bag, whenever you like: it swings away from you, and it costs nothing */
   strike(p, power = 1) {
-    if (this.job || this.bout) return false; const s = this.l.stalls.near(p.x, p.z, 3, 'gym'); if (!s?.bag) return false; const [x, z] = local(s, p.x, p.z), dx = BAG[0] - x, dz = BAG[2] - z, d = Math.hypot(dx, dz) || 1; if (d > 1.75) return false; const f = p.yaw - s.yaw, fx = Math.sin(f), fz = Math.cos(f); if ((dx * fx + dz * fz) / d < .55) return false;
+    if(this.job||this.bout)return false; if(this.w.home?.trainingBagStrike?.(p,power)){this.w.a.fx?.play?.('punch',.65);this.w.a.hap?.();return true;} const s = this.l.stalls.near(p.x, p.z, 3, 'gym'); if (!s?.bag) return false; const [x, z] = local(s, p.x, p.z), dx = BAG[0] - x, dz = BAG[2] - z, d = Math.hypot(dx, dz) || 1; if (d > 1.75) return false; const f = p.yaw - s.yaw, fx = Math.sin(f), fz = Math.cos(f); if ((dx * fx + dz * fz) / d < .55) return false;
     if (this.bagS !== s) { this.bagS = s; this.sw = null; } const S = this.sw ||= { a: 0, v: 0 }, k = Math.min(1.7, .95 * power); S.v = Math.max(-4, Math.min(4, S.v - fz * k)); S.w = Math.max(-4, Math.min(4, (S.w || 0) + fx * k)); this.w.a.fx?.play?.(power > 1.3 ? 'heavy' : 'punch', .9); this.w.a.hap?.(); return true;
   }
   /* the pads on your hands */
@@ -127,7 +127,7 @@ export class Gyms {
     const w = this.w, P = w.a.player, b = this.me; if (!P || P.hp == null || this.bout) return; const max = P.maxHp || 120; this.quiet = P.hp < (this.hpWas ?? P.hp) - .6 ? 0 : (this.quiet || 0) + dt; const m = mend(b, P.hp / max, this.quiet); if (m) P.hp = Math.max(1, Math.min(max, P.hp + m * dt * (m > 0 ? zest(this.l.mood?.joy ?? 58) : 1))); this.hpWas = P.hp;
     const h = hunger(b); if (h > (this.told ?? h)) w.say(['', 'Getting hungry. Any spaza, stall or shop will sort you out', 'Very hungry. You are slowing down', 'You have not eaten. Your health is going'][h], 4200); this.told = h;
   }
-  update(dt) { if(this.job)this.hint();
+  update(dt) { this.w.home?.updateTrainingBag?.(dt); if(this.job)this.hint();
     const w = this.w, b = this.me, me = w.walker; this.t += dt; if ((this.slow = (this.slow || 0) - dt) < 0) { this.slow = 1.5; const h = w.a.env.p.time, d = this.h0 == null ? 0 : (h - this.h0 + 24) % 24; this.h0 = h; if (d > 0 && d < 1) pass(b, d); this.apply(); if (!w.driving && !w.tour.mode && !me.swimming && !this.bout && !this.job) this.reshape(); }
     if (!w.driving && !w.tour.mode && !me.swimming && me.onGround && me.speed > 4) run(b, dt); this.live(dt);
     const J = this.job; if (J) this.stepJob(J, dt); const s = J?.s || this.bagS; if (s?.bag && J?.id === 'bag') this.bagS = s; if (this.bagS?.bag) { const S = this.sw ||= { a: 0, v: 0 }; S.v += (-S.a * 11 - S.v * .9) * dt; S.a += S.v * dt; S.w = (S.w || 0) + (-(S.b || 0) * 11 - (S.w || 0) * .9) * dt; S.b = (S.b || 0) + S.w * dt; this.bagS.bag.rotation.set(S.a, 0, S.b); }

@@ -30,6 +30,15 @@ RULES
   Things that are not in the kit: {"model":"torus(1,0.3) | rot(x=90)"} (n0 model), {"glb":"file.glb","size":2}, {"text":"HELLO","height":1.2,"depth":0.3}, {"shape":"box","size":[1,2,1],"material":"oak"}
   Pictures: "pictures":{"poster":"art.png","wall":{"sketch":"flow"},"sign":{"text":"OPEN"}} then "material":{"color":"#fff","map":"poster"} (add "glowmap" and "glow":"#fff" for a screen).
 
+IMPOSSIBLE LIGHT
+  "shadow" or "mirror" on a thing: its shadow or its reflection is something else. {"kit":"car","shadow":"statue","mirror":{"shape":"torus"}}. A name, a whole thing with turn, scale and at, or false for none.
+  It stands on the same spot and is as large as the body unless it has a scale. The look of a shadow shows best with a low sun (time "golden hour").
+  "light":{"print":0.08}    sunlight lands as print dots this many metres apart
+  "light":{"late":0.5}      mirrors show things half a second ago.   "early":0.5  shadows move half a second before their bodies
+  "clock":{"by":"rows","seconds":2}    every row of the picture looks at another moment, so moving and spinning things bend.
+    by: rows, columns, rings, around, picture (with "picture":"name": dark is earlier, bright is later).   turns: waves instead of one sweep.   phase
+  Clock, late and early need something that moves: move, spin or bob.
+
 SHOTS (each is a cut in the movie)
   on: a thing's id, or id.mark, or [x,y,z]. Leave out to see everything.   frame: ${Object.keys(FRAMES).join(', ')}
   from: degrees around the subject, 0 is its front.   height: of the camera.   lens: 14 wide, 35 natural, 85 portrait.   fstop: 1.4 blurs the background, leave out for all sharp

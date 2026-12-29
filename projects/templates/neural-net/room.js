@@ -1,0 +1,149 @@
+// One room of the Neural-Net: the only authority on who is where, who owns what, who won. It has no sockets and no clock of its own, so exactly this code runs inside the
+// WebSocket server (tools/neural-net/server.mjs) and inside the page when you play alone. A client asks; the room decides. Movement is the one thing a client leads, and it is
+// held to a speed budget, the edges of the place and the reach of whatever is being touched.
+import { SECTORS, AVATARS, TINTS, ITEMS, DRINKS, TRACKS, EMOTES, PEOPLE, LIMITS, RING, KID, PROTOCOL, destination, clampTo } from './data.js';
+import { createBout, DT } from './boxing.js';
+
+const num = (v, d = 0) => (typeof v === 'number' && Number.isFinite(v) ? v : d), r2 = v => Math.round(v * 100) / 100, own = (o, k) => typeof k === 'string' && Object.hasOwn(o, k);
+export const cleanText = (s, n) => Array.from(String(s ?? '').normalize('NFC').replace(/[\p{C}\p{Zl}\p{Zp}]/gu, ' ').replace(/\s+/g, ' ').trim()).slice(0, n).join('');
+
+export function createRoom(o = {}) {
+  const store = o.store || { get: () => null, set: () => {} }, players = new Map();
+  const world = { juke: 0, jukeAt: 0, cabinet: [], eclipse: false, t: 0, ...(store.get('world') || {}) }; world.t = 0; world.jukeAt = 0;
+  const people = Object.entries(PEOPLE).map(([id, d], i) => ({ id, d, x: d.path[0][0], z: d.path[0][1], yaw: d.face || 0, i: 0, wait: d.wait * (0.4 + i * 0.13 % 0.6), line: i, v: 0 }));
+  let seq = 0, acc = 0, snapT = 0, bout = null, wait = null, boutIn = [null, null], boutQ = [];
+  const saveWorld = () => store.set('world', { juke: world.juke, cabinet: world.cabinet, eclipse: world.eclipse });
+  const profile = p => ({ name: p.name, avatar: p.avatar, tint: p.tint, items: p.items, wins: p.wins, losses: p.losses, seen: p.seen });
+  const save = p => { if (p.key) store.set('p:' + p.key, profile(p)); };
+  const tell = (p, m) => { try { p.send(m); } catch { /* the socket is closing; leave() follows */ } };
+  const all = (m, sector) => { for (const p of players.values()) if (!sector || p.sector === sector) tell(p, m); };
+  const pub = p => ({ id: p.id, name: p.name, avatar: p.avatar, tint: p.tint, sector: p.sector, party: p.party, wins: p.wins });
+  const roster = () => all({ k: 'roster', players: [...players.values()].map(pub) });
+  const you = p => tell(p, { k: 'you', items: p.items, wins: p.wins, losses: p.losses, seen: p.seen, hold: p.hold });
+  const say = (p, text) => tell(p, { k: 'note', text });
+  const near = (p, at, reach = LIMITS.reach) => Math.hypot(p.x - at[0], p.z - at[1]) <= reach;
+  const fighting = p => !!bout && bout.corners.some(c => c.id === p.id);
+
+  function put(p, sector, anchor, spread = 0) {
+    const a = SECTORS[sector].anchors[anchor] || Object.values(SECTORS[sector].anchors)[0], s = spread ? (spread % 2 ? 1 : -1) * Math.ceil(spread / 2) * 0.95 : 0;
+    p.sector = sector; p.x = a[0] + Math.cos(a[2]) * s; p.z = a[1] - Math.sin(a[2]) * s; clampTo(sector, p); p.yaw = a[2]; p.y = 0; p.seat = null; p.budget = LIMITS.slack; p.epoch++;
+    if (!p.seen.includes(sector)) { p.seen.push(sector); save(p); you(p); }
+  }
+  function travel(p, link) {
+    const to = destination(p.sector, link, world), l = SECTORS[p.sector].links[link]; if (!to) return;
+    if (!near(p, l.at, LIMITS.reach + 1)) return say(p, 'Move closer.'); if (fighting(p) || p.away > 0) return;
+    const from = p.sector; if (wait && wait.id === p.id) wait = null;
+    // a party in the same place goes together, unless a member has said they would rather stay
+    const crew = [p, ...(p.party ? [...players.values()].filter(q => q !== p && q.party === p.party && q.sector === from && !q.stay && !fighting(q) && near(q, l.at, 16)) : [])];
+    crew.forEach((q, i) => { if (wait && wait.id === q.id) wait = null; put(q, to[0], to[1], i); q.away = 0.6; tell(q, { k: 'travel', from, link, lead: p.id, sector: q.sector, x: r2(q.x), z: r2(q.z), yaw: r2(q.yaw), epoch: q.epoch }); });
+    all({ k: 'gone', ids: crew.map(q => q.id), link }, from); roster();
+  }
+  function give(p, item) { if (p.items.includes(item)) return false; p.items.push(item); save(p); you(p); return true; }
+  function use(p, id) {
+    const s = SECTORS[p.sector];
+    if (own(PEOPLE, id)) { const n = people.find(q => q.id === id); if (n.d.sector !== p.sector || !near(p, [n.x, n.z], 4.2)) return; n.line = (n.line + 1) % n.d.lines.length; n.hush = 4; if (n.d.path.length > 1) n.yaw = Math.atan2(p.x - n.x, p.z - n.z); return all({ k: 'say', id, npc: true, text: n.d.lines[n.line] }, p.sector); }
+    if (!own(s.things, id)) return; const t = s.things[id]; if (!near(p, t.at, t.reach || LIMITS.reach)) return say(p, 'Move closer.');
+    if (t.item) { if (p.items.includes(t.item) || world.cabinet.some(c => c.key === p.key && c.item === t.item)) return say(p, 'You already have ' + ITEMS[t.item].name.toLowerCase() + '.'); give(p, t.item); return all({ k: 'took', id: p.id, item: t.item }, p.sector); }
+    if (t.seat) { if ([...players.values()].some(q => q !== p && q.sector === p.sector && q.seat === id)) return say(p, 'Somebody is sitting there.'); p.seat = id; p.x = t.at[0]; p.z = t.at[1]; p.yaw = t.seat[1]; p.epoch++; return tell(p, { k: 'seat', id, epoch: p.epoch }); }
+    if (id === 'counter') { p.hold = DRINKS[(p.round = (p.round ?? -1) + 1) % DRINKS.length]; you(p); return all({ k: 'pour', id: p.id, drink: p.hold }, p.sector); }
+    if (id === 'juke') { world.juke = (world.juke + 1) % TRACKS.length; world.jukeAt = world.t; saveWorld(); return all({ k: 'juke', i: world.juke, by: p.name }); }
+    if (id === 'cabinet') return cabinet(p);
+    if (id === 'bell') return bell(p);
+  }
+  function cabinet(p) {
+    const mine = world.cabinet.findIndex(c => c.key === p.key), out = p.items.find(i => i !== 'belt' && !world.cabinet.some(c => c.item === i));
+    if (out && world.cabinet.length < 6) { p.items.splice(p.items.indexOf(out), 1); world.cabinet.push({ item: out, by: p.name, key: p.key }); all({ k: 'placed', id: p.id, item: out }, 'bar'); }
+    else if (mine >= 0) { const c = world.cabinet.splice(mine, 1)[0]; p.items.push(c.item); all({ k: 'took', id: p.id, item: c.item }, 'bar'); }
+    else return say(p, world.cabinet.length ? 'Nothing new to put in. Find something first.' : 'Empty. Find something in the garden and bring it here.');
+    save(p); you(p); const was = world.eclipse; world.eclipse = new Set(world.cabinet.map(c => c.item)).size >= 3; saveWorld(); all(worldView()); if (world.eclipse !== was) all({ k: 'eclipse', on: world.eclipse });
+  }
+  // ---------- the ring ----------
+  function bell(p) {
+    if (bout) return say(p, 'There is a bout on. Take a seat.');
+    if (!wait && players.size === 1) return begin(p, null);   // nobody to wait for
+    if (!wait) { wait = { id: p.id, t: 90 }; all({ k: 'ring', type: 'waiting', name: p.name }, 'ring'); return say(p, 'You are up next. Wait for a challenger, or ring again for the Enamel Kid.'); }
+    if (wait.id === p.id) return begin(p, null);
+    const q = players.get(wait.id); if (!q || q.sector !== 'ring') { wait = null; return bell(p); } begin(q, p);
+  }
+  const corner = p => ({ id: p.id, name: p.name, avatar: p.avatar, tint: p.tint, wins: p.wins });
+  function begin(a, b) { wait = null; for (const p of [a, b]) if (p) { p.seat = null; p.hold = null; you(p); } boutIn = [null, null]; boutQ = []; bout = createBout(corner(a), b ? corner(b) : { id: 'kid', ...KID, wins: 40 }, { seed: ++seq * 7919 % 99991, ai: b ? null : (a.wins > 2 ? 'hard' : a.wins ? 'normal' : 'easy'), rules: o.rules }); all({ k: 'ring', type: 'start', a: a.name, b: b ? b.name : KID.name }, 'ring'); }
+  function settle() {
+    const [a, b] = bout.corners.map(c => players.get(c.id)), w = bout.over.winner;
+    [a, b].forEach((p, i) => { if (!p) return; if (w === i) { p.wins++; if (bout.over.method !== 'Walkover') give(p, 'belt'); } else if (w >= 0) p.losses++; save(p); you(p); });
+    roster();
+  }
+  function endBout() { for (const c of bout.corners) { const p = players.get(c.id); if (p && p.sector === 'ring') { put(p, 'ring', 'out', c === bout.corners[0] ? 1 : 2); tell(p, { k: 'place', x: r2(p.x), z: r2(p.z), yaw: r2(p.yaw), epoch: p.epoch }); } } bout = null; boutQ = []; all({ k: 'ring', type: 'open' }, 'ring'); }
+  function stepBout() {
+    // the newest input wins, but a button pressed and let go between two steps still counts once
+    const ins = boutIn.map(q => { if (!q) return undefined; const v = { f: q.f, s: q.s, btn: q.btn | q.tap }; q.tap = 0; return v; }); bout.step(ins[0], ins[1]);
+    for (const e of bout.events) { boutQ.push(e); if (e.type === 'over') settle(); }
+    if (bout.phase === 'over' && bout.t <= 0) endBout();
+  }
+  // ---------- messages ----------
+  const HANDLE = {
+    move(p, m) {
+      if (fighting(p) || m.epoch !== p.epoch) return; if (p.seat) { if (m.seat) return; p.seat = null; }
+      const x = num(m.x, p.x), z = num(m.z, p.z), d = Math.hypot(x - p.x, z - p.z);
+      if (d > p.budget) { p.epoch++; return tell(p, { k: 'place', x: r2(p.x), z: r2(p.z), yaw: r2(p.yaw), epoch: p.epoch }); }
+      p.budget -= d; p.x = x; p.z = z; clampTo(p.sector, p); p.y = Math.max(0, Math.min(8, num(m.y))); p.yaw = num(m.yaw) % (Math.PI * 2); p.v = Math.max(0, Math.min(LIMITS.speed, num(m.v))); p.air = m.air ? 1 : 0;
+    },
+    go(p, m) { if (own(SECTORS[p.sector].links, m.link)) travel(p, m.link); },
+    use(p, m) { if (!fighting(p)) use(p, m.id); },
+    stand(p) { p.seat = null; },
+    sip(p) { if (!p.hold) return; p.sips = (p.sips || 0) + 1; all({ k: 'emote', id: p.id, e: 'sip' }, p.sector); if (p.sips >= 4) { p.sips = 0; p.hold = null; you(p); } },
+    emote(p, m) { if (EMOTES.includes(m.e)) all({ k: 'emote', id: p.id, e: m.e }, p.sector); },
+    say(p, m) { const text = cleanText(m.text, LIMITS.say); if (!text) return; if (p.talk < 1) return say(p, 'Slow down a little.'); p.talk -= 1; all({ k: 'say', id: p.id, text }, p.sector); },
+    be(p, m) { if (fighting(p)) return; if (own(AVATARS, m.avatar)) p.avatar = m.avatar; if (TINTS.includes(m.tint)) p.tint = m.tint; save(p); roster(); },
+    party(p, m) {
+      const q = players.get(m.id);
+      if (m.op === 'ask' && q && q !== p) { q.asks.set(p.id, world.t); tell(q, { k: 'ask', id: p.id, name: p.name }); say(p, 'Asked ' + q.name + ' to travel together.'); }
+      else if (m.op === 'yes' && q && p.asks.has(q.id)) { const fresh = world.t - p.asks.get(q.id) < 60; p.asks.delete(q.id); if (!fresh) return say(p, 'That invitation has expired.'); q.party ||= 'party' + ++seq; p.party = q.party; p.stay = false; say(q, p.name + ' is travelling with you.'); say(p, 'You travel together now. Any link takes you both.'); roster(); }
+      else if (m.op === 'leave' && p.party) { const id = p.party; p.party = null; const rest = [...players.values()].filter(x => x.party === id); if (rest.length === 1) rest[0].party = null; roster(); }
+      else if (m.op === 'stay') { p.stay = !!m.on; }
+    },
+    box(p, m) { if (!bout) return; const i = bout.corners.findIndex(c => c.id === p.id); if (i < 0) return; const btn = num(m.btn) & 127, was = boutIn[i]; boutIn[i] = { f: Math.max(-1, Math.min(1, num(m.f))), s: Math.max(-1, Math.min(1, num(m.s))), btn, tap: (was ? was.tap : 0) | (btn & ~(was ? was.btn : 0)) }; },
+    unbox(p) { if (wait && wait.id === p.id) { wait = null; all({ k: 'ring', type: 'open' }, 'ring'); } else if (bout && !bout.over) { const i = bout.corners.findIndex(c => c.id === p.id); if (i >= 0) { bout.forfeit(i); for (const e of bout.events) boutQ.push(e); bout.events.length = 0; settle(); } } },
+    home(p) { if (fighting(p)) return; const from = p.sector; put(p, 'street', 'start'); tell(p, { k: 'travel', from, link: null, sector: 'street', x: r2(p.x), z: r2(p.z), yaw: r2(p.yaw), epoch: p.epoch }); all({ k: 'gone', ids: [p.id] }, from); roster(); },
+    ping(p, m) { tell(p, { k: 'pong', t: num(m.t) }); },
+  };
+  const worldView = () => ({ k: 'world', juke: world.juke, jukeAt: r2(world.t - world.jukeAt), eclipse: world.eclipse, cabinet: world.cabinet.map(c => ({ item: c.item, by: c.by })) });
+
+  const room = {
+    players, world, people, get bout() { return bout; }, get waiting() { return wait; },
+    // hello: {name, avatar, tint, key, tab}. key is the visitor's own random secret and never leaves this function; the same key from another tab plays as a guest instead of pulling the first one out.
+    join(send, hello = {}) {
+      if (players.size >= LIMITS.players) { send({ k: 'full' }); return null; } if (hello.v !== PROTOCOL) { send({ k: 'old', v: PROTOCOL }); return null; }
+      let key = typeof hello.key === 'string' && /^[\w-]{16,64}$/.test(hello.key) ? hello.key : null; const tab = cleanText(hello.tab, 40);
+      const twin = key && [...players.values()].find(p => p.key === key); let back = null; if (twin) { if (twin.tab === tab) { back = twin; room.leave(twin.id, true); } else key = null; }
+      const was = (key && store.get('p:' + key)) || {}, id = 'v' + ++seq, items = Array.isArray(was.items) ? was.items.filter(i => own(ITEMS, i)) : [];
+      const p = { id, key, tab, send, name: cleanText(hello.name, LIMITS.name) || was.name || 'Visitor ' + seq, avatar: own(AVATARS, hello.avatar) ? hello.avatar : was.avatar || 'human', tint: TINTS.includes(hello.tint) ? hello.tint : was.tint || TINTS[seq % TINTS.length],
+        items, wins: num(was.wins), losses: num(was.losses), seen: Array.isArray(was.seen) ? was.seen.filter(s => own(SECTORS, s)) : [], x: 0, y: 0, z: 0, yaw: 0, v: 0, seat: null, hold: null, party: back ? back.party : null, stay: false, asks: new Map(), budget: LIMITS.slack, talk: 4, epoch: 1, away: 0, msgs: 0 };
+      players.set(id, p); if (back) { put(p, back.sector, null); p.x = back.x; p.z = back.z; p.yaw = back.yaw; } else put(p, 'street', 'start', players.size - 1);
+      tell(p, { k: 'welcome', id, name: p.name, sector: p.sector, x: r2(p.x), z: r2(p.z), yaw: r2(p.yaw), epoch: p.epoch, guest: !key && !!hello.key }); you(p); tell(p, worldView()); roster(); save(p); return id;
+    },
+    leave(id, quiet) { const p = players.get(id); if (!p) return; HANDLE.unbox(p); players.delete(id); save(p); if (p.party) { const rest = [...players.values()].filter(x => x.party === p.party); if (rest.length === 1 && !quiet) rest[0].party = null; } if (!quiet) roster(); },
+    message(id, m) { const p = players.get(id); if (!p || !m || typeof m !== 'object' || !own(HANDLE, m.k)) return; if (++p.msgs > LIMITS.rate * 2) return; HANDLE[m.k](p, m); },
+    step(dt) {
+      dt = Math.min(0.25, Math.max(0, dt)); world.t += dt;
+      for (const p of players.values()) { p.budget = Math.min(LIMITS.slack, p.budget + LIMITS.speed * dt); p.talk = Math.min(4, p.talk + dt * 0.5); p.msgs = Math.max(0, p.msgs - LIMITS.rate * dt); p.away = Math.max(0, p.away - dt); }
+      for (const n of people) {
+        n.v = 0; n.hush = Math.max(0, (n.hush || 0) - dt); const path = n.d.path; if (path.length < 2 || n.hush > 0) continue; if (n.wait > 0) { n.wait -= dt; if (n.d.face != null) n.yaw = n.d.face; continue; }
+        const t = path[(n.i + 1) % path.length], dx = t[0] - n.x, dz = t[1] - n.z, d = Math.hypot(dx, dz), sp = n.d.speed || 1.1; if (d < 0.12) { n.i = (n.i + 1) % path.length; n.wait = n.d.wait; continue; }
+        const s = Math.min(d, sp * dt); n.x += dx / d * s; n.z += dz / d * s; n.yaw = Math.atan2(dx, dz); n.v = sp;
+      }
+      if (wait && ((wait.t -= dt) <= 0 || players.get(wait.id)?.sector !== 'ring')) { wait = null; all({ k: 'ring', type: 'open' }, 'ring'); }
+      if (bout) { acc += dt; while (acc >= DT && bout) { acc -= DT; stepBout(); } } else acc = 0;
+      snapT -= dt; if (snapT > 0) return; snapT = o.every ?? (bout ? 1 / 30 : 1 / 20); snapshot();
+    },
+  };
+  function snapshot() {
+    const by = {}; for (const p of players.values()) (by[p.sector] ||= []).push(p); const now = Math.round(world.t * 1000);
+    for (const [sector, list] of Object.entries(by)) {
+      const m = { k: 'snap', t: now, s: sector, p: list.map(p => [p.id, r2(p.x), r2(p.y), r2(p.z), r2(p.yaw), r2(p.v), p.seat || 0, p.air || 0, p.hold ? 1 : 0]), n: people.filter(n => n.d.sector === sector).map(n => [n.id, r2(n.x), r2(n.z), r2(n.yaw), r2(n.v)]) };
+      if (sector === 'ring') { m.bout = bout ? bout.view() : null; m.wait = wait ? { id: wait.id, name: players.get(wait.id)?.name } : null; if (boutQ.length) { m.ev = boutQ; } }
+      for (const p of list) tell(p, m);
+    }
+    boutQ = [];
+  }
+  return room;
+}

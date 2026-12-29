@@ -1,0 +1,28 @@
+name: MZANZI penthouse visual
+on:
+  pull_request:
+    paths:
+      - 'projects/templates/open-world/penthouse.js'
+      - 'projects/templates/open-world/suite-*.js'
+      - 'projects/templates/open-world/homeplan.js'
+      - 'projects/templates/open-world/daily.js'
+      - 'projects/templates/open-world/gym.js'
+      - 'projects/templates/open-world/sitting.js'
+      - 'assets/world/penthouse/**'
+      - 'tools/penthouse-*.mjs'
+      - 'tools/cdp.mjs'
+      - '.github/workflows/penthouse-visual.yml'
+jobs:
+  suite-readback:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4.2.2
+      - uses: actions/setup-node@v4.4.0
+        with: { node-version: 22 }
+      - run: npm ci
+      - run: node --test tools/penthouse-geometry-test.mjs tools/penthouse-access-test.mjs tools/penthouse-loft-test.mjs tools/penthouse-pool-test.mjs tools/penthouse-roof-assets-test.mjs tools/penthouse-pantry-test.mjs tools/homes-test.mjs
+      - run: node tools/penthouse-visual-test.mjs
+      - uses: actions/upload-artifact@v4.6.2
+        if: always()
+        with: { name: penthouse-readback, path: tools/out/penthouse, if-no-files-found: ignore }
