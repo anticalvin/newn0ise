@@ -316,6 +316,38 @@ export class Tracer {
         wasm.tracer_set_camera_motion(this.__wbg_ptr, ptr0, len0);
     }
     /**
+     * Every pixel looks at its own moment. `c`: kind (0 off, 1 rows, 2 columns, 3 rings, 4 around the middle, 5 the painted map), turns
+     * (0 is one straight sweep), phase in turns, amount in shutters, and how much ordinary motion blur stays (1 is all of it).
+     * Call before `commit`.
+     * @param {Float32Array | number[]} c
+     */
+    set_clock(c) {
+        const ptr0 = passArrayF32ToWasm0(c, wasm.__wbindgen_malloc);
+        const len0 = WASM_VECTOR_LEN;
+        wasm.tracer_set_clock(this.__wbg_ptr, ptr0, len0);
+    }
+    /**
+     * Painted time for clock kind 5: one number per cell, 0 is the earliest moment and 1 the latest, rows top to bottom.
+     * @param {number} w
+     * @param {number} h
+     * @param {Float32Array | number[]} d
+     */
+    set_clock_map(w, h, d) {
+        const val2 = +w;
+        const val3 = +h;
+        const ptr0 = passArrayF32ToWasm0(d, wasm.__wbindgen_malloc);
+        const len0 = WASM_VECTOR_LEN;
+        wasm.tracer_set_clock_map(this.__wbg_ptr, val2, val3, ptr0, len0);
+    }
+    /**
+     * Mirrors and shadows live at another moment than the body, in shutters: below 0 is the past. Call before `commit`.
+     * @param {number} mirror
+     * @param {number} shadow
+     */
+    set_delay(mirror, shadow) {
+        wasm.tracer_set_delay(this.__wbg_ptr, mirror, shadow);
+    }
+    /**
      * horizon rgb, zenith rgb, ground rgb, intensity, sun direction xyz (towards the sun), sun rgb (radiance), sun angular radius in degrees,
      * and optionally a plain background rgb that only the camera sees.
      * @param {Float32Array | number[]} e
@@ -369,6 +401,13 @@ export class Tracer {
         wasm.tracer_set_frame(this.__wbg_ptr, n);
     }
     /**
+     * Sunlight lands as print dots this many metres apart (0 turns it off). The light a surface gets on average stays the same.
+     * @param {number} metres
+     */
+    set_light_screen(metres) {
+        wasm.tracer_set_light_screen(this.__wbg_ptr, metres);
+    }
+    /**
      * 12 floats per light: position xyz, radiant intensity rgb, spot axis xyz (pointing away from the
      * light), cos outer cone, cos inner cone (outer <= -1 means a point light), soft radius.
      * @param {Float32Array | number[]} l
@@ -392,6 +431,15 @@ export class Tracer {
      */
     set_max_bounces(n) {
         wasm.tracer_set_max_bounces(this.__wbg_ptr, n);
+    }
+    /**
+     * Which rays meet the copies added from now on: camera 1, mirror 2, shadow 4, bounce 8, plus 16 times a group number.
+     * Copies of one group that differ in these bits never shade or reflect each other, so a body can own a foreign shadow.
+     * 15 is the ordinary world. `clear` and `clear_instances` go back to it.
+     * @param {number} bits
+     */
+    set_rays(bits) {
+        wasm.tracer_set_rays(this.__wbg_ptr, bits);
     }
     /**
      * Keep only these rows (`y0, y1` pairs, starting on multiples of 8), so several workers on a phone do not each hold a whole picture.
@@ -441,6 +489,15 @@ export class Tracer {
             throw e;
         }
         wasm.tracer_set_scene(this.__wbg_ptr, ptr0, len0, ptr1, len1, ptr2, len2, ptr3, len3, ptr4, len4);
+    }
+    /**
+     * Turning for the copies of the last `add_instances`: 6 floats each, axis times radians per shutter, then the point it turns around.
+     * @param {Float32Array | number[]} s
+     */
+    set_spin(s) {
+        const ptr0 = passArrayF32ToWasm0(s, wasm.__wbindgen_malloc);
+        const len0 = WASM_VECTOR_LEN;
+        wasm.tracer_set_spin(this.__wbg_ptr, ptr0, len0);
     }
     /**
      * Stop sampling 8 x 8 tiles whose noise is below this share of their brightness (0.02 is clean, 0 never stops).
