@@ -18,6 +18,7 @@ export const TOOLS = {
   camera: {name: 'Camera', page: 'index.html#camera'},
   studio: {name: 'Studio', page: 'studio-app.html'},
   lab: {name: 'Lab', page: 'lab.html'},
+  living: {name: 'Living', page: 'living.html'},
   effects: {name: 'Effects', page: 'effects.html#from=hub'},
   '3d': {name: '3D', page: '3d.html#from=hub'},
 };
