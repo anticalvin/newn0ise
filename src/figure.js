@@ -40,7 +40,7 @@ import {createStrands} from './strands.js';
 import {COLOURWAYS,SLOTS,SLOT_LABEL,slotOf,buildCatalog,applyPiece,recolour,randomOutfit} from './wardrobe-kit.js';
 import {nearestReal} from './hx/wardrobe-migrate.js';
 import {STYLES as GROOMS,BEARDS} from './hairgen.js';
-import {PLACEMENTS,DESIGNS} from './skinlayers.js';
+import {inkPanel} from './inkpanel.js';
 import {EYE_LOOKS} from './portrait.js';
 import {PARTS,FACE_PARTS,BODY_PARTS,applyPart,clearPart,missing} from './parts.js';
 import {createBodySculpt} from './bodysculpt.js';
@@ -582,19 +582,15 @@ const TABS=[
         slider(p,'Thickness'+n,()=>c.size||1,v=>{c.size=v;H.applyMaterials();bump();},.6,1.8,null,{def:1,to:v=>Math.round(v*100),from:x=>x/100});});
       if(L().length<3){const a=el('button','chip','Add a chain');a.type='button';a.addEventListener('click',()=>{touch();L().push({style:'cuban',length:['mid','short','long'][L().length],metal:'gold',pendant:'none',over:false});put();});p.append(a);}}
     head(p,'Wet look');slider(p,'Soaked',()=>H.S.wet||0,v=>{H.S.wet=v;H.S.skinx={...H.S.skinx,sweat:v*.9};const c=H.S.hair;c.fx={...(c.fx||{}),wet:v,clump:Math.max(HAIRFX.clump??0,v*.85)};H.applyMaterials();H.applySkin();},0,1,null,{def:0});
-    head(p,'Skin, tattoos, makeup');
+    head(p,'Skin and makeup');
     sw(p,'Skin tone',SKIN,()=>H.S.skinFit?H.S.skin:'',c=>{touch();H.S.skin=c;H.S.skinFit=1;H.applySkin();H.skinLayers.schedule(100);save();bump();});
     slider(p,'Freckles',()=>(H.S.skinx||{}).freckles||0,v=>{H.S.skinx={...H.S.skinx,freckles:v};H.skinLayers.schedule(300);},0,1,null,{def:0});
     {const X=(k,l,d,ms=0)=>slider(p,l,()=>{const v=(H.S.skinx||{})[k];return v==null||v==='auto'?d():v;},v=>{H.S.skinx={...H.S.skinx,[k]:v};if(k==='wrinkles')H.skinLayers.schedule(500);H.applySkin();},0,1,null,{def:0});
       X('wrinkles','Lines and folds',()=>H.skinLife()[0]);X('sun','Sun damage',()=>0);X('sweat','Sweat',()=>0);}
-    slider(p,'Body hair',()=>(H.S.skinx||{}).bodyHair||0,v=>{H.S.skinx={...H.S.skinx,bodyHair:v};H.skinLayers.schedule(300);},0,1,null,{def:0});
+    slider(p,'Body hair',()=>(H.S.skinx||{}).bodyHair??(H.S.gender>.5?.38:0),v=>{H.S.skinx={...H.S.skinx,bodyHair:v};H.fuzz();},0,1,null,{def:0});slider(p,'Veins',()=>(H.S.skinx||{}).veins??.3,v=>{H.S.skinx={...H.S.skinx,veins:v};H.inkPaint();},0,1,null,{def:.3});
     chips(p,'Lips',['Natural','Rose','Red','Plum'],()=>({'':'Natural','#c9707a':'Rose','#a3202e':'Red','#6b2a4a':'Plum'}[((H.S.skinx||{}).makeup||{}).lip||'']||'Natural'),n=>{touch();const c={Natural:'',Rose:'#c9707a',Red:'#a3202e',Plum:'#6b2a4a'}[n];H.S.skinx={...H.S.skinx,makeup:{...((H.S.skinx||{}).makeup||{}),lip:c||undefined,lipAmt:c?.7:0}};H.skinLayers.schedule(100);save();});
     chips(p,'Eyes',['None','Liner','Winged liner'],()=>{const m=(H.S.skinx||{}).makeup||{};return m.liner?(m.wing?'Winged liner':'Liner'):'None';},n=>{touch();H.S.skinx={...H.S.skinx,makeup:{...((H.S.skinx||{}).makeup||{}),liner:n!=='None'?1:0,wing:n==='Winged liner'?1:0}};H.skinLayers.schedule(100);save();});
-    {const place=PLACEMENTS,pk=Object.keys(place);let selP=window.__tp||'chest',selD=window.__td||'star';
-      chips(p,'Tattoo place',pk.map(k=>place[k].label),()=>place[selP].label,n=>{selP=window.__tp=pk.find(k=>place[k].label===n);show(tab,true);});
-      chips(p,'Design',DESIGNS,()=>selD,n=>{selD=window.__td=n;show(tab,true);});
-      const add=el('button','chip','Add tattoo');add.type='button';add.addEventListener('click',()=>{touch();H.S.tattoos=[...(H.S.tattoos||[]),{place:selP,design:selD,color:'#15171c',opacity:.9,scale:1,rot:0,dx:0,dy:0}];H.skinLayers.schedule(100);save();show(tab,true);});p.appendChild(add);
-      (H.S.tattoos||[]).forEach((t,i)=>{const r=el('div','row');r.append(el('span','',place[t.place]?place[t.place].label+' · '+t.design:t.design));const rm=el('button','chip','Remove');rm.type='button';rm.addEventListener('click',()=>{touch();H.S.tattoos.splice(i,1);H.skinLayers.schedule(100);save();show(tab,true);});r.append(rm);p.appendChild(r);});}
+    inkPanel(p,{H,el,head,chips,slider,touch,save,bump,toast,redraw:()=>show(tab,true)});
     if(H.S.liveHair)return;head(p,'Experimental strands');p.appendChild(el('p','note','Real moving strands that swing with the head and the pose. Pick a style, then a quality. They sit on top of the fitted hair above; set that to None to see them alone.'));
     const st=EXP.state,styles=Object.entries(EXP.STYLES).map(([id,v])=>({id,label:v.label,svg:ICONS['hair_'+(id==='low ponytail'?'ponytail':id)]||ICONS.hair_pixie}));
     tiles(p,'Style',[{id:'off',label:'Off',svg:ICONS.strand_off},...styles],()=>st.hair?st.hair.style:'off',id=>{if(id==='off'){EXP.stopHair();}else if(!EXP.startHair(st.hair?st.hair.lod:'medium',id))toast('Could not find a scalp to grow hair from on this look.',3600);save();bump();});
@@ -757,8 +753,8 @@ addEventListener('keydown',e=>{if(motion||replacingLook)return;if((e.ctrlKey||e.
 
 /* ---- export ---- */
 /* export: the rig is rebuilt from the rest pose by default (neutral, with baked morphology); a posed portrait is an explicit choice */
-async function glb(neutral=true){await lookQueue;await H.groom().settled();save();exporting=true;preview.release();preview.clear();hairLiveOff();if(H.portrait.on){H.bakeFull=true;try{await H.skinLayers.bake();}finally{H.bakeFull=false;}}/* a file has no shader of ours: lips, freckles and beard shadow go into its picture */const keep=H.S.pose,was=MO&&MO.active;stopAnim();MO.snap();const sv=H.eyeShells.map(m=>m.visible);H.eyeShells.forEach(m=>m.visible=false); /* the additive cornea shell is a viewport effect and would export as an opaque black blend */if(neutral){H.pose('A-pose');MO.snap();}const ex=new GLTFExporter();H.root.updateMatrixWorld(true);
-  let undoCloth=()=>{};try{undoCloth=bakeCloth(THREE,['top','bottom','outer','suit'].map(k=>{const c=(H.S.mat||{})[k]||{};return {mesh:H.slotMesh(k),print:c.print,size:c.printSize,knit:c.fabric==='cable',color:(H.S[k]||{}).color};}));const run=()=>new Promise((ok,no)=>ex.parse(H.root,ok,no,{binary:true,onlyVisible:true,maxTextureSize:2048}));const all=()=>GH.asCards(()=>ST?ST.asCards(run):run());return await (LC?LC.exporting(all):all());}finally{undoCloth();exporting=false;H.eyeShells.forEach((m,i)=>m.visible=sv[i]);if(neutral){H.pose(keep);}H.skinLayers.schedule(0);if(was)startAnim(was);MO.snap();}}
+async function glb(neutral=true){await lookQueue;await H.groom().settled();save();exporting=true;preview.release();preview.clear();hairLiveOff();if(H.portrait.on){H.bakeFull=true;try{await H.skinLayers.bake();}finally{H.bakeFull=false;}}/* a file has no shader of ours: lips, freckles and beard shadow go into its picture */const keep=H.S.pose,was=MO&&MO.active;stopAnim();MO.snap();const sv=H.eyeShells.map(m=>m.visible);H.eyeShells.forEach(m=>m.visible=false);{const f=H.root.getObjectByName('BodyHair');if(f)f.visible=false;} /* the additive cornea shell is a viewport effect and would export as an opaque black blend */if(neutral){H.pose('A-pose');MO.snap();}const ex=new GLTFExporter();H.root.updateMatrixWorld(true);
+  let undoCloth=()=>{};try{undoCloth=bakeCloth(THREE,['top','bottom','outer','suit'].map(k=>{const c=(H.S.mat||{})[k]||{};return {mesh:H.slotMesh(k),print:c.print,size:c.printSize,knit:c.fabric==='cable',color:(H.S[k]||{}).color};}));const run=()=>new Promise((ok,no)=>ex.parse(H.root,ok,no,{binary:true,onlyVisible:true,maxTextureSize:2048}));const all=()=>GH.asCards(()=>ST?ST.asCards(run):run());return await (LC?LC.exporting(all):all());}finally{undoCloth();exporting=false;H.eyeShells.forEach((m,i)=>m.visible=sv[i]);H.fuzz();if(neutral){H.pose(keep);}H.skinLayers.schedule(0);if(was)startAnim(was);MO.snap();}}
 async function dl(neutral){try{const b=await glb(neutral),u=URL.createObjectURL(new Blob([b],{type:'model/gltf-binary'})),a=el('a');a.href=u;a.download='character.glb';a.click();setTimeout(()=>URL.revokeObjectURL(u),3000);toast('Saved character.glb ('+(b.byteLength/1048576).toFixed(1)+' MB, '+(neutral?'rest pose':'current pose')+').',3600);}catch(e){toast('Could not export: '+(e.message||e),4200);}}
 /* animation preview: a short walk cycle driven through the same rest-world-axis convention FIRST LIGHT uses */
 let motion=null;

@@ -19,6 +19,7 @@ function n3(x,y,z){const ix=Math.floor(x),iy=Math.floor(y),iz=Math.floor(z),fx=x
 function marks(x,y,z,cell,r0,r1,dens){const qx=x/cell,qy=y/cell,qz=z/cell,bx=Math.floor(qx-.5),by=Math.floor(qy-.5),bz=Math.floor(qz-.5);let k=0;
   for(let i=0;i<8;i++){const gx=bx+(i&1),gy=by+((i>>1)&1),gz=bz+(i>>2);if(h3(gx,gy,gz)>dens)continue;const a=h3(gx+91,gy,gz),b=h3(gx,gy+57,gz),c=h3(gx,gy,gz+33),j=h3(gx+7,gy+7,gz+7),r=r0+(r1-r0)*j*j,d=Math.hypot(qx-gx-.22-.56*a,qy-gy-.22-.56*b,qz-gz-.22-.56*c)*cell;k=Math.max(k,(1-ss(r*.55,r*1.3,d))*(.35+.65*b));}
   return k;}
+import {inkAtlas,inkUV} from './ink.js';
 import {hairlineAt,STYLE_BY_ID,BEARD_BY_ID,faceDensityAt} from './hairgen.js';
 import {lipMask,lipSD,freckleDensity,creaseShade,FACE_MM,MOUTH_Y} from './skinshade.js';
 
@@ -33,13 +34,14 @@ function boxBlur(src,N,r,passes=2){const a=new Float32Array(N*N*3),b=new Float32
 /* Photographic albedos carry blotches (lit patches, stains, baked shadow) that read as dirty, plastic skin once the tone is fitted. Keep the pore-scale detail, flatten the patches:
    out = blur(coarse) + (src - blur(fine)) * keep. amount 0 = untouched, 1 = patches fully flattened. The face structure (sockets, lips, nasal folds, cheeks) is painted back by the shader chain.
    (done in body space, see soften() below: a blur across the UV atlas bled one island into the next and drew a line down the cheek) */
+const NOLIMB=[0,0,0,0],uvO=[0,0];
 const FM_em_y=f=>f.em.y;
 const hexRGB=h=>{h=String(h||'#000').replace('#','');if(h.length===3)h=h.split('').map(c=>c+c).join('');const n=parseInt(h,16)||0;return[n>>16&255,n>>8&255,n&255];};
 
 /* tattoo placements: bone axis (a to b), mode (cyl wraps around the axis, plane projects along a direction), where on the axis (t), facing angle (0 = front, +z) */
 export const PLACEMENTS={
-  chest:{label:'Chest',mode:'plane',bone:'spine03',dir:[0,0,1],up:[0,1,0],size:28,dy:.14},
-  back:{label:'Upper back',mode:'plane',bone:'spine03',dir:[0,0,-1],up:[0,1,0],size:30,dy:.14},
+  chest:{label:'Chest',mode:'plane',bone:'spine03',dir:[0,0,1],up:[0,1,0],size:28,dy:.225},
+  back:{label:'Upper back',mode:'plane',bone:'spine03',dir:[0,0,-1],up:[0,1,0],size:30,dy:.2},
   abdomen:{label:'Abdomen',mode:'plane',bone:'spine04',dir:[0,0,1],up:[0,1,0],size:22},
   lowback:{label:'Lower back',mode:'plane',bone:'spine05',dir:[0,0,-1],up:[0,1,0],size:22},
   ribsL:{label:'Ribs left',mode:'plane',bone:'spine04',dir:[1,0,0],up:[0,1,0],size:20,dy:.04},
@@ -59,49 +61,20 @@ export const PLACEMENTS={
   neck:{label:'Neck',mode:'cyl',a:'neck01',b:'neck03',t:.5,size:10},
   cheekL:{label:'Cheek left',mode:'face',x:1.1,y:-.9,size:6},
   cheekR:{label:'Cheek right',mode:'face',x:-1.1,y:-.9,size:6},
-  torso:{label:'Full torso',mode:'plane',bone:'spine03',dir:[0,0,1],up:[0,1,0],size:62,dy:-.08,full:1},
+  torso:{label:'Full torso',mode:'plane',bone:'spine03',dir:[0,0,1],up:[0,1,0],size:46,dy:.06,full:1},
   fullArmL:{label:'Full arm left',mode:'cyl',a:'upperarm01.L',b:'wrist.L',t:.5,size:58,full:1},
   fullArmR:{label:'Full arm right',mode:'cyl',a:'upperarm01.R',b:'wrist.R',t:.5,size:58,full:1},
   fullLegL:{label:'Full leg left',mode:'cyl',a:'upperleg01.L',b:'foot.L',t:.5,size:95,full:1},
   fullLegR:{label:'Full leg right',mode:'cyl',a:'upperleg01.R',b:'foot.R',t:.5,size:95,full:1},
 };
-export const DESIGNS=['band','star','mandala','wings','moon','sun','arrows','rose','lines','geo','koi','tribal','text'];
-/* draw a built-in design into a 256 px canvas as black ink on transparent (colour comes from the layer) */
-export function drawDesign(id,text){
-  const c=document.createElement('canvas');c.width=c.height=256;const g=c.getContext('2d');g.clearRect(0,0,256,256);g.strokeStyle='#000';g.fillStyle='#000';g.lineWidth=5;g.lineCap='round';g.lineJoin='round';
-  const P=(f)=>{g.beginPath();f();};
-  switch(id){
-  case'band':for(let i=0;i<3;i++){g.lineWidth=i===1?10:4;P(()=>{g.moveTo(8,96+i*32);g.lineTo(248,96+i*32);g.stroke();});}for(let x=12;x<250;x+=16)P(()=>{g.moveTo(x,70);g.lineTo(x+8,82);g.lineTo(x+16,70);g.stroke();});break;
-  case'star':P(()=>{for(let i=0;i<10;i++){const a=-Math.PI/2+i*Math.PI/5,r=i%2?44:110;g.lineTo(128+Math.cos(a)*r,128+Math.sin(a)*r);}g.closePath();g.stroke();});P(()=>g.arc(128,128,122,0,6.283));g.stroke();break;
-  case'mandala':for(let k=0;k<3;k++){const n=8+k*4,r0=30+k*34;for(let i=0;i<n;i++){const a=i/n*Math.PI*2;P(()=>{g.ellipse(128+Math.cos(a)*r0,128+Math.sin(a)*r0,16+k*4,7+k*2,a,0,6.283);g.stroke();});}}P(()=>g.arc(128,128,10,0,6.283));g.fill();break;
-  case'wings':for(const s of[-1,1])for(let i=0;i<6;i++){P(()=>{g.moveTo(128,140);g.quadraticCurveTo(128+s*(40+i*12),120-i*14,128+s*(100-i*4),130-i*18);g.quadraticCurveTo(128+s*(60+i*10),140-i*8,128,150);g.stroke();});}break;
-  case'moon':P(()=>{g.arc(128,128,100,.7,5.6);g.arc(160,120,86,5.2,.9,true);g.closePath();g.fill();});for(const [x,y,r]of[[190,60,6],[210,100,4],[170,40,4]])P(()=>g.arc(x,y,r,0,6.283)),g.fill();break;
-  case'sun':P(()=>g.arc(128,128,40,0,6.283));g.stroke();for(let i=0;i<16;i++){const a=i/16*Math.PI*2,r1=56,r2=i%2?96:116;P(()=>{g.moveTo(128+Math.cos(a)*r1,128+Math.sin(a)*r1);g.lineTo(128+Math.cos(a)*r2,128+Math.sin(a)*r2);g.stroke();});}break;
-  case'arrows':P(()=>{g.moveTo(20,236);g.lineTo(236,20);g.stroke();});P(()=>{g.moveTo(236,20);g.lineTo(200,24);g.moveTo(236,20);g.lineTo(232,56);g.stroke();});P(()=>{g.moveTo(20,236);g.lineTo(26,200);g.moveTo(20,236);g.lineTo(56,230);g.stroke();});break;
-  case'rose':for(let i=0;i<5;i++){const r=14+i*20;P(()=>{g.arc(128,128,r,i*1.1,i*1.1+4.9);g.stroke();});}for(const s of[-1,1])P(()=>{g.moveTo(128,170);g.quadraticCurveTo(128+s*60,200,128+s*90,250);g.stroke();});break;
-  case'lines':for(let i=0;i<9;i++){g.lineWidth=2+(i%3)*2;P(()=>{g.moveTo(10,20+i*26);g.bezierCurveTo(90,i*26-20,170,60+i*26,246,20+i*26);g.stroke();});}break;
-  case'geo':P(()=>{for(let i=0;i<6;i++){const a=i/6*Math.PI*2;g.lineTo(128+Math.cos(a)*110,128+Math.sin(a)*110);}g.closePath();g.stroke();});P(()=>{for(let i=0;i<3;i++){const a=i/3*Math.PI*2-Math.PI/2;g.lineTo(128+Math.cos(a)*74,128+Math.sin(a)*74);}g.closePath();g.stroke();});P(()=>g.arc(128,128,30,0,6.283));g.stroke();break;
-  case'koi':P(()=>{g.moveTo(40,128);g.bezierCurveTo(70,40,170,40,210,110);g.bezierCurveTo(230,130,236,150,246,170);g.bezierCurveTo(220,160,210,170,200,190);g.bezierCurveTo(150,230,70,210,40,128);g.stroke();});P(()=>g.arc(70,120,6,0,6.283));g.fill();for(let i=0;i<5;i++)P(()=>{g.arc(110+i*18,128,16,3.4,6.0);g.stroke();});break;
-  case'tribal':g.lineWidth=12;for(let i=0;i<6;i++){P(()=>{g.moveTo(20,40+i*34);g.bezierCurveTo(80,i*34,120,90+i*34,236,30+i*34);g.stroke();});}for(let i=0;i<8;i++)P(()=>{g.moveTo(30+i*28,10);g.lineTo(44+i*28,40);g.lineTo(58+i*28,10);g.fill();});break;
-  case'text':g.font='700 64px Georgia,serif';g.textAlign='center';g.textBaseline='middle';g.fillText((text||'n0ise').slice(0,12),128,128,244);break;
-  }
-  return c;
-}
-const designCache=new Map(),imgCache=new Map();
-function inkOf(t,imgs){ /* {w,h,a:Uint8Array alpha, rgb:Uint8Array|null} for a tattoo */
-  const key=t.design==='img'?'img:'+t.imgId:t.design+(t.design==='text'?':'+t.text:'');
-  if(designCache.has(key))return designCache.get(key);
-  let r=null;
-  if(t.design==='img'){const im=imgCache.get(t.imgId)||(imgs&&imgs[t.imgId]&&loadImg(t.imgId,imgs[t.imgId]));if(!im||!im.ready)return null;
-    const c=document.createElement('canvas');c.width=c.height=256;const g=c.getContext('2d',{willReadFrequently:true});const k=Math.min(256/im.img.width,256/im.img.height);g.drawImage(im.img,(256-im.img.width*k)/2,(256-im.img.height*k)/2,im.img.width*k,im.img.height*k);
-    const d=g.getImageData(0,0,256,256).data,a=new Uint8Array(65536),rgb=new Uint8Array(65536*3);
-    for(let i=0;i<65536;i++){const lum=(d[i*4]*.3+d[i*4+1]*.59+d[i*4+2]*.11)/255;a[i]=t.ink==='color'?d[i*4+3]:Math.round(d[i*4+3]*clamp((1-lum)*1.35,0,1));rgb[i*3]=d[i*4];rgb[i*3+1]=d[i*4+1];rgb[i*3+2]=d[i*4+2];}
-    r={w:256,h:256,a,rgb:t.ink==='color'?rgb:null};
-  }else{const c=drawDesign(t.design,t.text),g=c.getContext('2d',{willReadFrequently:true}),d=g.getImageData(0,0,256,256).data,a=new Uint8Array(65536);for(let i=0;i<65536;i++)a[i]=d[i*4+3];r={w:256,h:256,a,rgb:null};}
-  designCache.set(key,r);return r;
-}
+const imgCache=new Map(),imgDone=new Map();
+/* somebody's own picture as ink: dark parts become black work, or it keeps its colours */
+export function imgInk(t,imgs){const key=t.imgId+'|'+(t.ink||'');if(imgDone.has(key))return imgDone.get(key);const im=imgCache.get(t.imgId)||(imgs&&imgs[t.imgId]&&loadImg(t.imgId,imgs[t.imgId]));if(!im||!im.ready)return null;
+  const N=768,c=document.createElement('canvas');c.width=c.height=N;const g=c.getContext('2d',{willReadFrequently:true}),k=Math.min(N/im.img.width,N/im.img.height);g.drawImage(im.img,(N-im.img.width*k)/2,(N-im.img.height*k)/2,im.img.width*k,im.img.height*k);
+  if(t.ink!=='color'){const I=g.getImageData(0,0,N,N),d=I.data;for(let i=0;i<d.length;i+=4){const l=(d[i]*.3+d[i+1]*.59+d[i+2]*.11)/255;d[i+3]=Math.round(d[i+3]*clamp((1-l)*1.35,0,1));d[i]=11;d[i+1]=12;d[i+2]=16;}g.putImageData(I,0,0);}
+  imgDone.set(key,c);return c;}
 let onImg=null;
-function loadImg(id,url){const o={img:new Image(),ready:false};o.img.onload=()=>{o.ready=true;designCache.delete('img:'+id);onImg&&onImg();};o.img.src=url;imgCache.set(id,o);return o;}
+function loadImg(id,url){const o={img:new Image(),ready:false};o.img.onload=()=>{o.ready=true;for(const k of imgDone.keys())if(k.startsWith(id+'|'))imgDone.delete(k);onImg&&onImg();};o.img.src=url;imgCache.set(id,o);return o;}
 
 export function createSkinLayers({THREE,H,onChange=()=>{},onStart=null}){
   let texTri=null,texN=0,baked={map:null,rough:null},timer=0,busy=false,pend=false,shapeV=-1,stats={ms:0,texels:0,n:0};
@@ -129,24 +102,15 @@ export function createSkinLayers({THREE,H,onChange=()=>{},onStart=null}){
     const X=S.skinx||{},ageY=H.meta.ageYears(),male=S.gender>.5,sd=(S.seed||1)*13+7;
     const R=rng(sd);
     const on=(k)=>X[k]!=null&&X[k]!==0&&X[k]!==false;
-    const fk=X.freckles||0,fcol=hexRGB(X.freckleColor||'#8a4a2a'),mk=X.moles||0,rd=X.redness||0,bl=X.blemish||0,vn=X.veins??.3,pg=X.pigment??.5,hairAmt=X.bodyHair||0,lipAmt=X.lips??.5,wr=X.wrinkles==null?'auto':X.wrinkles;
+    const fk=X.freckles||0,fcol=hexRGB(X.freckleColor||'#8a4a2a'),mk=X.moles||0,rd=X.redness||0,bl=X.blemish||0,vn=X.veins??.3,pg=X.pigment??.5,hairAmt=H.portrait.on&&!full?0:X.bodyHair||0,lipAmt=X.lips??.5,wr=X.wrinkles==null?'auto':X.wrinkles;
     const wrk=wr==='auto'?ss(32,72,ageY):wr;
     const mu=X.makeup||{};const life=H.skinLife?H.skinLife():[0,0];
     const bones={};const need=['spine03','spine04','upperarm01.L','upperarm02.L','lowerarm01.L','wrist.L','upperarm01.R','upperarm02.R','lowerarm01.R','wrist.R','upperleg01.L','lowerleg01.L','foot.L','upperleg01.R','lowerleg01.R','foot.R','neck01','neck03','spine05'];
     for(const n of need)bones[n]=bonePos(n);
     void mk;void R;const PU=H.portrait.uniforms,moleList=PU?PU.uMole.value.slice(0,PU.uMoleN.value):[];
     const sc=(X.scars||[]).map(s=>({...s}));
-    const tats=(S.tattoos||[]).filter(t=>t&&t.on!==false);
-    const tt=tats.map(t=>{const P=PLACEMENTS[t.place];if(!P)return null;const ink=inkOf(t,S.skinx&&S.skinx.imgs);if(!ink)return null;
-      const col=hexRGB(t.color||'#15171c'),size=(t.size||P.size)*.01*(t.scale||1)/2,rot=(t.rot||0)*Math.PI/180,al=clamp(t.opacity??.9,0,1),mirror=!!t.mirror;
-      let o={t,P,ink,col,size,rot,al,mirror};
-      if(P.mode==='plane'){const b=bones[P.bone]||bonePos(P.bone);if(!b)return null;const dir=new THREE.Vector3(...P.dir).normalize(),up=new THREE.Vector3(...P.up).normalize(),right=new THREE.Vector3().crossVectors(up,dir).normalize();
-        o.c=b.clone().add(up.clone().multiplyScalar((P.dy||0)+(t.dy||0)*.1)).add(right.clone().multiplyScalar((t.dx||0)*.1));o.dir=dir;o.up=up;o.right=right;o.rad=size*1.5+.04;}
-      else if(P.mode==='cyl'){const a=bones[P.a]||bonePos(P.a),b=bones[P.b]||bonePos(P.b);if(!a||!b)return null;const ax=b.clone().sub(a),len=ax.length();ax.normalize();
-        o.a=a;o.ax=ax;o.len=len;o.t0=clamp((P.t||.5)+(t.dy||0)*.25,0,1);const ref=Math.abs(ax.z)<.9?new THREE.Vector3(0,0,1):new THREE.Vector3(1,0,0);o.u=new THREE.Vector3().crossVectors(ax,ref).normalize();o.v=new THREE.Vector3().crossVectors(o.u,ax).normalize();
-        o.phi0=(t.dx||0)*Math.PI+(P.mode==='cyl'?(P.b.endsWith('.R')?Math.PI/2:-Math.PI/2)*0:0);o.c=a.clone().addScaledVector(ax,len*o.t0);o.rad=Math.max(size*1.6,.05)+(P.full?len*.55:0);}
-      else{o.c=null;}
-      return o;}).filter(Boolean);
+    /* tattoos: the shader draws them per pixel (ink.js). Here only for the plain tier and for files */
+    const tt=[];if(!(H.portrait.on&&!full)&&H.inkFrames){const {list,frames}=H.inkFrames();list.forEach((t,i)=>{const f=frames[i];if(!f)return;const A=inkAtlas([t],1024,x=>imgInk(x,imgs)),r=A.rects[0];if(!r)return;const d=A.canvas.getContext('2d').getImageData(0,0,1024,1024).data;tt.push({f,r,d});});}
     const FM=Fm;
     const hs=S.hair||{},hid=hs.style&&hs.style.startsWith('g:')?STYLE_BY_ID[hs.style.slice(2)]:null;
     let scalp=null;if(hid&&(!H.portrait.on||hs.render==='cards')){/* the shader draws roots under strand hair at pixel resolution */const L=Math.max(hid.top,hid.side||0);const c=hexRGB(hs.color||'#3b2417');scalp={spec:hid,k:L<2?.78:.9,c:[c[0]*.28,c[1]*.28,c[2]*.28]};}
@@ -154,7 +118,7 @@ export function createSkinLayers({THREE,H,onChange=()=>{},onStart=null}){
     let stub=null;if(bid){const c=hexRGB(bs.color||'#3b2417');stub={spec:bid,k:bid.len<.6?.08:.11,c:[c[0]*.3,c[1]*.3,c[2]*.3]};}
     /* the viewer and the game draw lips, freckles, moles and beard shadow per pixel (portrait.js). They are only painted into the map where that shader is not there: Low tier and exported files */
     const live=H.portrait.on&&!full,mm=FACE_MM;
-    return function shade(px,py,pz,nx,ny,nz,out,c0=9,c1=9,c2=9){
+    return function shade(px,py,pz,nx,ny,nz,out,c0=9,c1=9,c2=9,lb=NOLIMB){
       const q0=(px-FM.em.x)/FM.ip,q1=(py-FM.em.y)/FM.ip,q2=(pz-FM.em.z)/FM.ip,ax=Math.abs(q0);
       let r=out[0],g=out[1],b=out[2],rough=1;
       /* head zone mask in eye distance units: face 1 inside, falls off to the neck and scalp */
@@ -190,7 +154,7 @@ export function createSkinLayers({THREE,H,onChange=()=>{},onStart=null}){
       /* moles: the same list the shader draws */
       if(!live)for(const m of moleList){const d=Math.hypot(c0-m.x,c1-m.y,c2-m.z)*mm;if(d>m.w*1.4)continue;const k=(1-ss(m.w*.6,m.w*1.2,d))*.85;r=lerp(r,r*.48,k);g=lerp(g,g*.4,k);b=lerp(b,b*.36,k);}
       /* veins: bluish-green branching lines on forearms, back of hands, temples, inner wrists, feet; stronger on pale skin */
-      if(vn>0){const arm=Math.max(ss(.12,.22,Math.abs(px))*ss(.2,.0,py-(bones['wrist.L']?bones['wrist.L'].y:1.1)+.28)*ss(-.05,.15,py-(bones['wrist.L']?bones['wrist.L'].y:1.1)+.28)*0,0);void arm;
+      if(vn>0&&!live){const arm=Math.max(ss(.12,.22,Math.abs(px))*ss(.2,.0,py-(bones['wrist.L']?bones['wrist.L'].y:1.1)+.28)*ss(-.05,.15,py-(bones['wrist.L']?bones['wrist.L'].y:1.1)+.28)*0,0);void arm;
         const hand=ss(.2,.0,(bones['wrist.L']?Math.abs(py-bones['wrist.L'].y):1))*0;void hand;
         const wL=bones['wrist.L'],lL=bones['lowerarm01.L'];let zone=0;
         const side=px>0?'L':'R',wr2=bones['wrist.'+side],la=bones['lowerarm01.'+side];
@@ -227,23 +191,8 @@ export function createSkinLayers({THREE,H,onChange=()=>{},onStart=null}){
       /* nails: fingertips and toes, a gloss lacquer or natural */
       if(X.nails){const nl=nailMask(px,py,pz,nx,ny,nz);if(nl>0){const nc=hexRGB(X.nails.color||'#e8a7a7');const k=nl*clamp(X.nails.amt??.85,0,1);r=lerp(r,nc[0]*.9+r*.1,k);g=lerp(g,nc[1]*.9+g*.1,k);b=lerp(b,nc[2]*.9+b*.1,k);rough=Math.min(rough,lerp(1,.38,k));}}
       /* tattoos */
-      for(const T of tt){
-        let u,v,ok=false;
-        if(T.P.mode==='plane'){const dx=px-T.c.x,dy=py-T.c.y,dz=pz-T.c.z;if(dx*dx+dy*dy+dz*dz>T.rad*T.rad)continue;const nd=nx*T.dir.x+ny*T.dir.y+nz*T.dir.z;if(nd<.15)continue;
-          if(T.P.hand){/* back of the hand: only the hand mesh near the wrist/finger line */}
-          const du=dx*T.right.x+dy*T.right.y+dz*T.right.z,dv=dx*T.up.x+dy*T.up.y+dz*T.up.z;const c=Math.cos(T.rot),s=Math.sin(T.rot);u=(du*c+dv*s)/T.size;v=(-du*s+dv*c)/T.size;ok=true;}
-        else if(T.P.mode==='cyl'){const dx=px-T.a.x,dy=py-T.a.y,dz=pz-T.a.z,along=dx*T.ax.x+dy*T.ax.y+dz*T.ax.z;const rx=dx-T.ax.x*along,ry=dy-T.ax.y*along,rz=dz-T.ax.z*along;const rl=Math.hypot(rx,ry,rz);if(rl>.16||rl<.008)continue;
-          const al=along-T.len*T.t0;if(Math.abs(al)>T.rad)continue;const cu=(rx*T.u.x+ry*T.u.y+rz*T.u.z),cv=(rx*T.v.x+ry*T.v.y+rz*T.v.z);let phi=Math.atan2(cv,cu)-T.phi0;phi=Math.atan2(Math.sin(phi),Math.cos(phi));
-          const arc=phi*rl,c=Math.cos(T.rot),s=Math.sin(T.rot);u=(arc*c+al*s)/T.size;v=(-arc*s+al*c)/T.size;ok=true;}
-        else{ // face: cheek patch in eye coords
-          const dx=(q0-(T.P.x))*FM.ip,dy=(q1-T.P.y)*FM.ip;if(q2<0||dx*dx+dy*dy>T.rad*T.rad*.2)continue;const c=Math.cos(T.rot),s=Math.sin(T.rot);u=(dx*c+dy*s)/T.size;v=(-dx*s+dy*c)/T.size;ok=true;}
-        if(!ok||u<-1||u>1||v<-1||v>1)continue;
-        let uu=(T.mirror&&((T.P.mode==='cyl')?false:px<0))?-u:u;if(T.mirror&&T.P.mode==='cyl'&&px<0)uu=-u;
-        const ix=Math.floor((uu*.5+.5)*255),iy=Math.floor((.5-v*.5)*255),ii=iy*256+ix,a0=T.ink.a[ii]/255;if(a0<=.01)continue;
-        const edge=ss(0,.06,1-Math.abs(u))*ss(0,.06,1-Math.abs(v)),a=a0*T.al*edge;
-        let cr=T.col[0],cg=T.col[1],cb=T.col[2];if(T.ink.rgb){cr=T.ink.rgb[ii*3];cg=T.ink.rgb[ii*3+1];cb=T.ink.rgb[ii*3+2];}
-        /* ink sits in the skin: the skin texture still shows through, ink is slightly darker and cooler than its swatch */
-        r=lerp(r,cr*.82+r*.1,a);g=lerp(g,cg*.82+g*.1,a);b=lerp(b,cb*.84+b*.1,a);rough=Math.min(rough,lerp(1,.92,a));}
+      for(const T of tt){const k=inkUV(T.f,[px,py,pz],[nx,ny,nz],lb,uvO);if(k<=0)continue;const i=(Math.min(1023,(T.r[1]+uvO[1]*T.r[3])*1024|0)*1024+Math.min(1023,(T.r[0]+uvO[0]*T.r[2])*1024|0))*4,a=T.d[i+3]/255*k*T.f.al;if(a<.01)continue;
+        r=lerp(r,T.d[i]*.84+r*.08,a);g=lerp(g,T.d[i+1]*.84+g*.08,a);b=lerp(b,T.d[i+2]*.86+b*.08,a);rough=Math.min(rough,lerp(1,.92,a));}
       out[0]=clamp(r,0,255);out[1]=clamp(g,0,255);out[2]=clamp(b,0,255);out[3]=rough;
     };
     function nailMask(px,py,pz,nx,ny,nz){ /* fingertip proxies: the last 12 mm of every finger bone's tail on the back side, toes likewise */
@@ -288,7 +237,7 @@ export function createSkinLayers({THREE,H,onChange=()=>{},onStart=null}){
     const soften=base&&base.width?evenTone(D,N,P,I,geo.attributes.uv.array,(S.skinx&&S.skinx.smooth!=null)?S.skinx.smooth:.85):null;
     const rough=new Uint8ClampedArray(N*N*4);for(let i=0;i<N*N;i++){rough[i*4]=255;rough[i*4+1]=255;rough[i*4+2]=255;rough[i*4+3]=255;}
     const out=[0,0,0,1],UV=geo.attributes.uv.array;let cnt=0,nanTex=0;
-    const filled=new Uint8Array(N*N);
+    const filled=new Uint8Array(N*N),lb=[0,0,0,0],LB=geo.attributes.limb&&geo.attributes.limb.array;
     for(let y=0;y<N;y++){
       for(let x=0;x<N;x++){const t=texTri[y*N+x];if(t<0)continue;const a=I[t*3],b=I[t*3+1],c=I[t*3+2];
         const ax=UV[a*2]*N,ay=(1-UV[a*2+1])*N,bx=UV[b*2]*N,by=(1-UV[b*2+1])*N,cx=UV[c*2]*N,cy=(1-UV[c*2+1])*N,den=(by-cy)*(ax-cx)+(cx-bx)*(ay-cy);if(Math.abs(den)<1e-9)continue;
@@ -297,7 +246,7 @@ export function createSkinLayers({THREE,H,onChange=()=>{},onStart=null}){
         let nx=l1*Nn[a*3]+l2*Nn[b*3]+l3*Nn[c*3],ny=l1*Nn[a*3+1]+l2*Nn[b*3+1]+l3*Nn[c*3+1],nz=l1*Nn[a*3+2]+l2*Nn[b*3+2]+l3*Nn[c*3+2];const nl=Math.hypot(nx,ny,nz)||1;nx/=nl;ny/=nl;nz/=nl;
         const i4=(y*N+x)*4;const c0=FB?l1*FB[a*3]+l2*FB[b*3]+l3*FB[c*3]:9,c1=FB?l1*FB[a*3+1]+l2*FB[b*3+1]+l3*FB[c*3+1]:9,c2=FB?l1*FB[a*3+2]+l2*FB[b*3+2]+l3*FB[c*3+2]:9;
         if(soften)soften(i4,wx,wy,wz,Math.abs(c0)<.6&&c1>-1.45&&c1<-.8&&c2>-.4?ss(-.09,-.03,lipSD(c0,c1)):0); /* the lips of the photograph are taken back to skin; ours go on top */
-        const o0=D[i4],o1=D[i4+1],o2=D[i4+2];out[0]=o0;out[1]=o1;out[2]=o2;out[3]=1;shade(wx,wy,wz,nx,ny,nz,out,c0,c1,c2);if(!(Math.abs(out[0])<1e4&&Math.abs(out[1])<1e4&&Math.abs(out[2])<1e4&&Math.abs(out[3])<1e4)){nanTex++;out[0]=o0;out[1]=o1;out[2]=o2;out[3]=1;}D[i4]=out[0];D[i4+1]=out[1];D[i4+2]=out[2];const rv=Math.round(clamp(out[3],0,1)*255);rough[i4+1]=rv;filled[y*N+x]=1;cnt++;}
+        const o0=D[i4],o1=D[i4+1],o2=D[i4+2];out[0]=o0;out[1]=o1;out[2]=o2;out[3]=1;if(LB)for(let q=0;q<4;q++)lb[q]=l1*LB[a*4+q]+l2*LB[b*4+q]+l3*LB[c*4+q];shade(wx,wy,wz,nx,ny,nz,out,c0,c1,c2,lb);if(!(Math.abs(out[0])<1e4&&Math.abs(out[1])<1e4&&Math.abs(out[2])<1e4&&Math.abs(out[3])<1e4)){nanTex++;out[0]=o0;out[1]=o1;out[2]=o2;out[3]=1;}D[i4]=out[0];D[i4+1]=out[1];D[i4+2]=out[2];const rv=Math.round(clamp(out[3],0,1)*255);rough[i4+1]=rv;filled[y*N+x]=1;cnt++;}
       if((y&31)===31)await new Promise(r=>setTimeout(r,0));
     }
     /* dilate across seams so mip levels and bilinear taps never pick up empty texels */
@@ -313,5 +262,5 @@ export function createSkinLayers({THREE,H,onChange=()=>{},onStart=null}){
     stats={ms:Math.round(performance.now()-t0),texels:cnt,n:N,nan:nanTex};if(nanTex)console.warn('skin bake: '+nanTex+' texels had no valid colour and kept the base albedo');onChange(baked);
   }
   function schedule(ms=450){clearTimeout(timer);timer=setTimeout(async()=>{if(busy){pend=true;return;}busy=true;try{do{pend=false;await bake();}while(pend);}catch(e){console.warn('skin bake failed',e);}finally{busy=false;}},ms);}
-  return {schedule,bake,get baked(){return baked;},stats:()=>({...stats}),invalidate(){texTri=null;},placements:PLACEMENTS,designs:DESIGNS,needBake};
+  return {schedule,bake,get baked(){return baked;},stats:()=>({...stats}),invalidate(){texTri=null;},placements:PLACEMENTS,needBake};
 }

@@ -231,7 +231,7 @@ export function createLiveCloth({THREE,H}){
     return out;
   }
   function dispose(g){g.mesh.layers.enable(0);g.draw.removeFromParent();g.draw.geometry.dispose();}
-  function clear(){for(const g of list)dispose(g);list=[];key='';if(H.body.geometry.attributes.clothUnder){H.body.geometry.deleteAttribute('clothUnder');H.bodyHide&&H.bodyHide();}}
+  function clear(){for(const g of list)dispose(g);list=[];key='';if(H.body.geometry.attributes.clothUnder){H.body.geometry.deleteAttribute('clothUnder');H.bodyHide&&H.bodyHide();H.fuzz&&H.fuzz();}}
   const slots=['bottom','suit','top','outer'];
   function want(){return slots.map(s=>[s,H.slotMesh(s)]).filter(([,m])=>m&&m.isSkinnedMesh&&m.parent&&m.visible&&m.geometry.attributes.uv);}
   function build(){
@@ -273,7 +273,7 @@ export function createLiveCloth({THREE,H}){
     const G=H.body.geometry,edgeD=new Float32Array(G.attributes.position.count).fill(1e9),a=coverage(G.attributes.position.array,G.attributes.normal.array,list,.011,edgeD);heal(a,H.fullIndex(),.0106,a.length);{const Y=G.attributes.position.array;for(const g of list)if(!g.tight)for(let i=0;i<a.length;i++)if(a[i]>.008&&(Y[i*3+1]>g.neckY+.005||Y[i*3+1]>g.neckY-.06&&Math.hypot(Y[i*3],Y[i*3+2]-g.neckZ)<.1))a[i]=.008;} /* the neck stands out of a collar: it is tucked in, never taken away */
     enclosed(a,H.fullIndex(),edgeD);G.setAttribute('clothUnder',new THREE.BufferAttribute(a,1));
     /* skin that is well inside a garment is not drawn at all. Cuffs and collars keep a wide overlap because a sleeve really slides now */
-    {const I=H.fullIndex(),k=[],f=H.underFitted?H.underFitted(list.map(g=>g.slot)):()=>false,off=inset(i=>a[i]>=.0106||f(i),I,a.length);for(let t=0;t<I.length;t+=3)if(!(off(I[t])&&off(I[t+1])&&off(I[t+2])))k.push(I[t],I[t+1],I[t+2]);G.setIndex(new THREE.BufferAttribute(a.length>65535?new Uint32Array(k):new Uint16Array(k),1));}
+    {const I=H.fullIndex(),k=[],f=H.underFitted?H.underFitted(list.map(g=>g.slot)):()=>false,off=inset(i=>a[i]>=.0106||f(i),I,a.length);for(let t=0;t<I.length;t+=3)if(!(off(I[t])&&off(I[t+1])&&off(I[t+2])))k.push(I[t],I[t+1],I[t+2]);G.setIndex(new THREE.BufferAttribute(a.length>65535?new Uint32Array(k):new Uint16Array(k),1));H.fuzz&&H.fuzz();}
     if(!H.body.customDepthMaterial){const m=new THREE.MeshDepthMaterial();m.onBeforeCompile=sh=>{sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nattribute float clothUnder;').replace('#include <begin_vertex>','vec3 transformed=position-normal*clothUnder*2.6;');};m.customProgramCacheKey=()=>'n0bodydepth';H.body.customDepthMaterial=m;} /* covered skin must not shade the cloth over it */
     list.forEach((g,i)=>{const up=list.slice(i+1);if(!up.length)return;const f=g.rest,NN=new Float32Array(g.np*3),t=g.ftri;for(let k=0;k<t.length;k+=3){const a=t[k]*3,b=t[k+1]*3,c=t[k+2]*3,ux=f[b]-f[a],uy=f[b+1]-f[a+1],uz=f[b+2]-f[a+2],vx=f[c]-f[a],vy=f[c+1]-f[a+1],vz=f[c+2]-f[a+2],n=[uy*vz-uz*vy,uz*vx-ux*vz,ux*vy-uy*vx];for(const v of [a,b,c])for(let q=0;q<3;q++)NN[v+q]+=n[q];}
       for(let k=0;k<g.np;k++){const l=Math.hypot(NN[k*3],NN[k*3+1],NN[k*3+2])||1;NN[k*3]/=l;NN[k*3+1]/=l;NN[k*3+2]/=l;}g.under=heal(coverage(f,NN,up,.01),t,.00985,g.np);
