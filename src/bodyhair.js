@@ -16,7 +16,7 @@ export function fuzzMaterial(THREE){const m=new THREE.MeshLambertMaterial({color
 function grow(c,L,p,n,F,o){const ax=Math.abs(c[0]),sg=c[0]<0?-1:1;let d=0,len=10,x=0,y=-1,z=0;
   if(L[0]>.5){const A=F[sg>0?0:1],e=A.e2,q=(p[0]-A.b[0])*e[0]+(p[1]-A.b[1])*e[1]+(p[2]-A.b[2])*e[2],t=q/A.l2;x=e[0];y=e[1];z=e[2];
     const out=n[0]*A.d[0]+n[1]*A.d[1]+n[2]*A.d[2];
-    if(L[1]>.5){const k=ss(.15,.6,out);d=t<1.32?5*k*ss(1.32,1.05,t):9*k*g2(t-1.62,.13);len=t<1.32?7:5;}
+    if(L[1]>.5){const k=ss(.15,.6,out);d=t<1.32?5*k*ss(1.32,1.05,t):0;len=t<1.32?7:5;}
     else if(t>-.12){d=(5+15*ss(-.35,.55,out))*ss(-.12,.22,t)*(1-.45*ss(.86,1.02,t));len=13;x-=A.d[0]*.05;const s=[A.d[1]*e[2]-A.d[2]*e[1],A.d[2]*e[0]-A.d[0]*e[2],A.d[0]*e[1]-A.d[1]*e[0]];x+=s[0]*.5*sg;y+=s[1]*.5*sg;z+=s[2]*.5*sg;}
     else{d=3.2*ss(-.2,.7,out);len=8;}}
   else if(L[2]>.5){const t=-c[1],fr=n[2];if(t>12&&t<26){const sh=ss(18.6,20,t)*(1-ss(24.2,25.6,t));d=(6*ss(12.4,14.5,t)*(1-.7*g2(t-18.6,1))+13*sh)*(.55+.45*ss(-.4,.5,fr+Math.abs(n[0])*.4));len=11;}else if(t>=26&&n[1]>.5){d=1.5;len=5;}}

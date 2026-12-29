@@ -348,7 +348,7 @@ export async function createHuman(c){
   const boneIdx=new Map(man.bones.map((b,i)=>[b.n,i]));
   JW=createJewel({THREE,root,skeleton,body,pos,nrm,cav:cavAttr.array,eyes:()=>[Hd[boneIdx.get('eye.L')],Hd[boneIdx.get('eye.R')]]});
   CH=createChains({THREE,parent:root,skeleton,bind:new THREE.Matrix4(),pos,index:()=>fullIdx,skinI,skinW,eyes:()=>[Hd[boneIdx.get('eye.L')],Hd[boneIdx.get('eye.R')]],cover:()=>['top','suit'].map(k=>slotMesh(k)).filter(m=>m&&m.isSkinnedMesh&&m.geometry.index).map(m=>m.geometry)});
-  EX=createExtras({THREE,parent:root,body,skeleton,bind:new THREE.Matrix4(),pos,index:()=>fullIdx,skinI,skinW,joint:n=>{const i=boneIdx.get(n);return i==null?null:Hd[i].clone();},boneName:n=>boneIdx.get(n)??0,eyes:()=>[Hd[boneIdx.get('eye.L')],Hd[boneIdx.get('eye.R')]],cover:()=>['top','suit','outer'].map(k=>slotMesh(k)).filter(m=>m&&m.isSkinnedMesh&&m.geometry.index).map(m=>m.geometry)});
+  EX=createExtras({shod:()=>!!(S.shoes&&S.shoes.style!=='none'&&!/slide|sandal|flip/i.test(S.shoes.style)),THREE,parent:root,body,skeleton,bind:new THREE.Matrix4(),pos,index:()=>fullIdx,skinI,skinW,joint:n=>{const i=boneIdx.get(n);return i==null?null:Hd[i].clone();},boneName:n=>boneIdx.get(n)??0,eyes:()=>[Hd[boneIdx.get('eye.L')],Hd[boneIdx.get('eye.R')]],cover:()=>['top','suit','outer'].map(k=>slotMesh(k)).filter(m=>m&&m.isSkinnedMesh&&m.geometry.index).map(m=>m.geometry)});
   const boneByName=n=>bones[boneIdx.get(n)];
   /* ---- accessories: one group owned by the head bone, so glasses follow the skull (never the rotating eyeballs) and are always disposed ---- */
   const acc=new THREE.Group();acc.name='Accessories';boneByName('head').add(acc);
@@ -954,7 +954,7 @@ export async function createHuman(c){
   }
   /* body hair: men have some unless told otherwise. Grown again only when the shape, the clothes or the amount changes */
   let FZ=null;function fuzz(){const X=S.skinx||{},male=(S.gender??.5)>.5,am=clamp(X.bodyHair??(male&&S.age>.3?.38:0),0,1),most=PL.on?Math.round((PL.fuzz??1)*17000):0,cu=geo.attributes.clothUnder,key=[geo.attributes.position.version,geo.index.uuid||geo.index.count,geo.index.count,cu?cu.version+'/'+cu.array.length:0,tuck.version,am,male,most].join();
-    if(!am||most<50){if(FZ)FZ.visible=false;return;}
+    if(!am||most<50){if(FZ){root.remove(FZ);FZ.geometry.dispose();FZ.material.dispose();FZ=null;}return;} /* nobody keeps the last body's hair, not even hidden */
     if(!FZ){FZ=new THREE.SkinnedMesh(new THREE.BufferGeometry(),fuzzMaterial(THREE));FZ.name='BodyHair';FZ.frustumCulled=false;FZ.userData.noExport=true;FZ.renderOrder=1;root.add(FZ);FZ.bind(skeleton,new THREE.Matrix4());FZ.receiveShadow=true;}
     const c=X.bodyHairColor||(S.brows&&S.brows.color!=='#ffffff'&&S.brows.color)||'#2a1b12';FZ.material.color.set(c).multiplyScalar(.75);
     if(FZ.userData.key!==key){FZ.userData.key=key;const g=growBody(THREE,geo,{amount:am,most,seed:(S.seed||1)*7+3,female:!male,frames:armFrames(n=>Hd[boneIdx.get(n)].clone())});FZ.geometry.dispose();if(g)FZ.geometry=g;FZ.userData.empty=!g;}

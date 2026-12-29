@@ -292,7 +292,7 @@ function shuffleOutfit(){const r=Math.random,pick=a=>a[Math.floor(r()*a.length)]
   o.shoes={style:pick(shoes),color:pick(PAL)};
   /* things to wear with it: each kind now and then, never two of a kind */
   {const X=o.extras=[],add=(p,...ids)=>{if(r()<p){const id=pick(ids),d=EXTRAS[id];X.push({id,...(d.c&&r()<.6&&d.kind!=='eyes'?{color:pick(PAL)}:{}),...(d.metal?{metal:pick(['gold','gold','silver','rose','black'])}:{}),...(d.sided?{side:d.kind==='watch'?'L':'R'}:{})});}},smart=/^cut_jacket/.test((o.top||{}).style||'');
-    if(!smart)add(.34,'cap','snapback','bucket','bandana','sweatband');add(.4,'aviator','round','square','shield','oval','clear');add(.5,'watch','goldwatch','strapwatch','sportwatch');add(.45,'cuban','tennis','bangles','beads','wristband');add(.4,'bands','signet','stone');if(!smart)add(.22,'sling','crossbody');if(r()<.14&&!X.some(e=>EXTRAS[e.id].kind==='hat'))X.push({id:'headphones'});
+    if(!smart)add(.34,'cap','snapback','bucket','bandana','sweatband','beanie');add(.4,'aviator','round','square','shield','oval','clear','tint','cateye','wrap');if(!X.some(e=>EXTRAS[e.id].kind==='eyes'))add(.2,'hung');if(!smart)add(.14,'fingerless','wraps','driving');if(!smart)add(.16,'sleeve','elbowpad');add(.3,'crew','tube');add(.5,'watch','goldwatch','strapwatch','sportwatch');add(.45,'cuban','tennis','bangles','beads','wristband');add(.4,'bands','signet','stone');if(!smart)add(.26,'sling','crossbody','backpack');if(r()<.14&&!X.some(e=>EXTRAS[e.id].kind==='hat'))X.push({id:'headphones'});
     o.chains=r()<.45?[{style:pick(Object.keys(CHAINS)),length:pick(['short','mid','long']),metal:pick(['gold','silver','rose']),pendant:pick(Object.keys(PENDANTS)),over:false}]:[];
     const plain=PLAIN_FRONT.test((o.top||{}).style||''),m=o.mat={};o.decal=null;if(plain){const q=r();if(q<.3)o.decal={slot:'top',art:pick(Object.keys(ART)),x:.5,y:.5,scale:1.15,rot:0,opacity:1};else if(q<.6)m.top={print:pick(Object.keys(PRINTS).filter(k=>k!=='none'))};else if(q<.8)m.top={block:{mode:pick(['sleeves','raglan','band','lower','side']),color:pick(PAL)}};if(q<.8&&o.top.color==='#ffffff')o.top={...o.top,color:pick(PAL)};}
     if(!smart&&o.bottom&&!/jean|skirt|short/.test(o.bottom.style)&&r()<.2)m.bottom={block:{mode:'side',color:pick(PAL)}};}
@@ -319,7 +319,7 @@ function extrasPanel(p,groups){const L=()=>H.S.extras||(H.S.extras=[]),put=()=>{
       let re=false;if(d.kind==='hat'&&H.S.head&&H.S.head.style!=='none'){H.S.head.style='none';re=true;}if(d.kind==='eyes'&&H.S.glasses&&H.S.glasses.style!=='none'){H.S.glasses.style='none';re=true;}if(re)refit().then(()=>show(tab,true));else put();});
   const worn=L().filter(e=>EXTRAS[e.id]&&groups.includes(EXTRAS[e.id].group));if(!worn.length)return;const names=worn.map(e=>EXTRAS[e.id].label);let e=worn.find(q=>q.id===editing)||worn[worn.length-1];
   chips(p,'Adjust',names,()=>EXTRAS[e.id].label,n=>{editing=worn[names.indexOf(n)].id;show(tab,true);});const d=EXTRAS[e.id];
-  if(d.c)sw(p,d.kind==='eyes'?'Lens':d.kind==='watch'&&!/strap|sport/.test(e.id)?'Dial':'Colour',d.kind==='eyes'?LENS_COL:EXTRA_COL,()=>e.color||d.c,c=>{e.color=c;H.applyMaterials();});
+  if(d.c)sw(p,d.kind==='eyes'||d.kind==='hung'?'Lens':d.kind==='watch'&&!/strap|sport/.test(e.id)?'Dial':'Colour',d.kind==='eyes'||d.kind==='hung'?LENS_COL:EXTRA_COL,()=>e.color||d.c,c=>{e.color=c;H.applyMaterials();});
   if(d.metal)chips(p,'Metal',Object.values(METAL_NAMES),()=>METAL_NAMES[e.metal||d.metal],v=>{touch();e.metal=Object.keys(METAL_NAMES).find(k=>METAL_NAMES[k]===v);H.applyMaterials();});
   if(d.kind==='hat')chips(p,'Pattern',Object.values(PRINTS).map(x=>x.label),()=>(PRINTS[e.print||d.print]||PRINTS.none).label,v=>{touch();const k=Object.keys(PRINTS).find(q=>PRINTS[q].label===v);e.print=k;H.applyMaterials();});
   if(d.sided)chips(p,'Worn on',['Left','Right'],()=>(e.side||(d.kind==='watch'?'L':'R'))==='L'?'Left':'Right',v=>{touch();e.side=v==='Left'?'L':'R';H.applyMaterials();});
@@ -622,7 +622,7 @@ const TABS=[
       if(c().on??true){v('Weight','weight',0,2.5);v('Stiffness','stiffness',0,1);v('Wind','wind',0,3);
         const slow=(label,k,lo,hi)=>{const go=later(x=>{c()[k]=x;save();bump();});slider(p,label,()=>c()[k]??1,go,lo,hi,null,{preview:true,def:1});};slow('Looseness','ease',0,2.5);slow('Freedom','flow',.3,2);
         const r=el('div','row sw'),b=el('button','chip','Gust of wind');b.type='button';b.onclick=gust;const x=el('button','chip','Reset cloth');x.type='button';x.onclick=()=>{touch();delete H.S.cloth;save();show(3,true);bump();};r.append(b,x);p.appendChild(r);}}
-    head(p,'Hats, eyewear and headphones');extrasPanel(p,['Headwear','Eyewear']);head(p,'Watches, bracelets, rings and bags');extrasPanel(p,['Wrists','Hands','Bags']);
+    head(p,'Hats, eyewear and headphones');extrasPanel(p,['Headwear','Eyewear']);head(p,'Watches, bracelets, rings and bags');extrasPanel(p,['Wrists','Hands','Sleeves and socks','Bags']);
     head(p,'Fabric');const SL={Top:'top',Bottom:'bottom',Outerwear:'outer',Outfit:'suit',Shoes:'shoes'};let fs='top';
     chips(p,'Garment',Object.keys(SL),()=>Object.keys(SL).find(k=>SL[k]===fs),n=>{fs=SL[n];show(3,true);});
     const cfg=()=>(H.S.mat[fs]=H.S.mat[fs]||{});const mat=()=>{H.applyMaterials();save();bump();};

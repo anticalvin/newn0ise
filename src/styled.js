@@ -35,5 +35,15 @@ export const STYLED={
   karoo:L('Karoo','Road',w(SHIRT,'#8e2f28'),w(JEAN),w(BOOT),{mat:{top:{print:'tartan'}},extras:[x('cap',{color:'#4a3a2c'}),x('strapwatch')]}),
   biker:L('Long road','Road',w(TEE,'#141518'),w(FADED),w(BOOT),{outer:w('punkduck_winter_coat','#1b1d20'),decal:art('eagle'),mat:{outer:{fabric:'leather'}},extras:[x('bandana',{color:'#15171a'}),x('aviator',{metal:'silver',color:'#101113'}),x('signet',{metal:'silver'})],chains:[chain('cuban','silver','mid')]}),
   protea:L('Protea','Road',w(FIT,'#e8dcc4'),w(SLIM),w('toigo_ankle_boots_female','#6b4228'),{decal:art('protea',1),extras:[x('bucket',{color:'#6b4228'}),x('stone'),x('crossbody')]}),
-  acid:L('Bleach','Road',w(TANK,'#17191d'),w(LOOSE,'#3d5270'),w(SNEAK,'#15171a'),{mat:{bottom:{print:'acid'}},extras:[x('snapback',{print:'bandana',color:'#15171a'}),x('oval',{metal:'silver'}),x('cuban',{metal:'silver'})],chains:[chain('cuban','silver','short')]})
+  acid:L('Bleach','Road',w(TANK,'#17191d'),w(LOOSE,'#3d5270'),w(SNEAK,'#15171a'),{mat:{bottom:{print:'acid'}},extras:[x('snapback',{print:'bandana',color:'#15171a'}),x('oval',{metal:'silver'}),x('cuban',{metal:'silver'})],chains:[chain('cuban','silver','short')]}),
+  ringside:L('Ringside','Sport',w(TANK,'#17191d'),w(SHORT2,'#7a1f2c'),w(RUN,'#17191d'),{mat:{bottom:bl('side','#f2efe8')},extras:[x('wraps'),x('sweatband',{color:'#15171a'}),x('earbuds')],chains:[chain('fine','gold','mid','bolt')]}),
+  throttle:L('Full throttle','Road',w(TANK,'#e8e2d4'),w(FADED),w(BOOT),{extras:[x('hung'),x('fingerless'),x('strapwatch')],chains:[chain('ball','silver','mid','dogtags')]}),
+  neon:L('After midnight','Night out',w(SHIRT,'#2b2433'),w('cut_trousers_black'),w(OX),{mat:{top:{print:'resort'}},extras:[x('square'),x('goldwatch'),x('signet')],chains:[chain('iced','silver','short'),chain('rope','gold','mid','plate')]}),
+  saltwater:L('Salt water','Beach and pool',w(TANK,'#f2efe8'),w(SHORT,'#1f6f7a'),w(SLIDE,'#2a2622'),{mat:{bottom:{print:'hibiscus'}},extras:[x('snapback',{color:'#e9e0cc'}),x('beads',{color:'#e9e0cc'})],chains:[chain('cord','silver','mid','tooth')]}),
+  linenrun:L('Driving north','Road',w(POLO,'#e9dcc0'),w(CHINO,'#8a7a5c'),w(OX),{extras:[x('tint'),x('driving'),x('goldwatch')],chains:[chain('fine','gold','mid','key')]}),
+  halfpipe:L('Half pipe','Street',w(TEE,'#e8b84a'),w(SHORT,'#3a3f46'),w(TENNIS,'#f2efe8'),{decal:art('bolt'),extras:[x('beanie',{color:'#7d2f2a'}),x('tube'),x('backpack'),x('elbowpad',{side:'R'})],chains:[chain('ball','silver','short')]}),
+  pearls:L('Pearl diver','Night out',w('punkduck_v_neck_top','#17191d'),w('cut_trousers_black'),w('toigo_ankle_boots_female'),{extras:[x('cateye'),x('bands'),x('tennis')],chains:[chain('pearl','gold','short'),chain('fine','gold','mid','protea')]}),
+  halfcourt:L('Half court','Sport',w(TANK,'#1f3f7a'),w(SHORT2,'#1f3f7a'),w(SNEAK,'#f2efe8'),{mat:{bottom:bl('side','#f2efe8')},extras:[x('sleeve',{side:'R'}),x('kneepads'),x('crew'),x('sweatband')],chains:[]}),
+  courier:L('Courier','Street',w(LONG,'#5c6248'),w(LOOSE,'#23262b'),w(RUN,'#17191d'),{extras:[x('wrap',{color:'#b5561c'}),x('fingerless'),x('backpack',{color:'#c8641c'}),x('beanie',{color:'#15171a'}),x('sportwatch')],chains:[]})
 };
+
