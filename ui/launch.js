@@ -2,7 +2,7 @@
    connection the last used app and the shared pieces are prefetched. Also registers the service worker. Links work without it. */
 const SAVE = (() => { const c = navigator.connection || {}; return !!c.saveData || /^(slow-2g|2g|3g)$/.test(c.effectiveType || ''); })();
 const MOBILE = !!(window.n0Device && window.n0Device.mobile); // phones: launcher only, nothing of Core is fetched (ui/device.js)
-export const APPS = ['effects.html', 'studio-app.html', 'lab.html', '3d.html', 'character.html', 'board.html', 'library.html', 'nodes.html', 'living.html'].concat(MOBILE ? [] : ['core.html']);
+export const APPS = ['effects.html', 'studio-app.html', 'lab.html', '3d.html', 'character.html', 'board.html', 'library.html', 'nodes.html', 'living.html', 'signals.html'].concat(MOBILE ? [] : ['core.html']);
 const EXTRA = {'core.html': ['assets/engine/n0engine_bg.wasm']};
 const seen = new Set();
 const page = href => { try { const u = new URL(href, location.href); if (u.origin !== location.origin) return ''; const s = u.pathname.split('/').pop(); if (!s) return ''; const f = /\./.test(s) ? s : s + '.html'; return f === 'studio.html' ? 'studio-app.html' : f; } catch (e) { return ''; } };

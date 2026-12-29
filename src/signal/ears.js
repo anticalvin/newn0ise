@@ -1,0 +1,15 @@
+/* The outside world as numbers 0..1: microphone or a track, finger, tilt, hour. Nothing is recorded or sent. */
+import {clamp} from './types.js';
+export function createEars() {
+  let A = null, n = null, src = null, stream = null, el = null, b = null, slow = 0, beat = 0, tilt = null; const now = {level: 0, bass: 0, mid: 0, treble: 0, beat: 0, x: .5, y: .5, press: 0, tiltx: .5, tilty: .5, hour: 0};
+  const open = async () => { A ||= new (window.AudioContext || window.webkitAudioContext)(); if (A.state === 'suspended') await A.resume(); if (!n) { n = A.createAnalyser(); n.fftSize = 1024; n.smoothingTimeConstant = .55; b = new Uint8Array(n.frequencyBinCount); } };
+  const off = () => { if (src) src.disconnect(); if (stream) stream.getTracks().forEach(t => t.stop()); if (el) { el.pause(); URL.revokeObjectURL(el.src); } src = stream = el = null; for (const k of ['level', 'bass', 'mid', 'treble', 'beat']) now[k] = 0; };
+  const onTilt = e => { tilt = [clamp(.5 + (e.gamma || 0) / 90), clamp(.5 + ((e.beta || 0) - 40) / 90)]; };
+  const band = (lo, hi) => { const k = n.fftSize / A.sampleRate, i0 = Math.max(1, Math.floor(lo * k)), i1 = Math.max(i0 + 1, Math.ceil(hi * k)); let s = 0; for (let i = i0; i < i1; i++) s += b[i]; return clamp(s / (i1 - i0) / 255 * 1.25); };
+  return {now, off, get hearing() { return !!src; }, get context() { return A; },
+    async mic() { if (!navigator.mediaDevices?.getUserMedia) throw new Error('This browser does not share the microphone here.'); let s; try { s = await navigator.mediaDevices.getUserMedia({audio: {echoCancellation: false, noiseSuppression: false}}); } catch (e) { throw new Error('The microphone is blocked. Allow it for this site in your browser settings, then try again.'); } off(); await open(); stream = s; src = A.createMediaStreamSource(s); src.connect(n); },
+    async track(file) { off(); await open(); el = new Audio(URL.createObjectURL(file)); el.loop = true; src = A.createMediaElementSource(el); src.connect(n); src.connect(A.destination); await el.play(); },
+    async test(make) { off(); await open(); src = make(A); src.connect(n); },
+    async tilt(on) { const D = window.DeviceOrientationEvent; if (!on) { removeEventListener('deviceorientation', onTilt); tilt = null; now.tiltx = now.tilty = .5; return; } if (!D) throw new Error('This device has no tilt sensor.'); if (D.requestPermission && await D.requestPermission() !== 'granted') throw new Error('Tilt is blocked. Allow motion for this site, then try again.'); addEventListener('deviceorientation', onTilt); },
+    read() { if (src) { n.getByteFrequencyData(b); now.bass = band(30, 180); now.mid = band(300, 2200); now.treble = band(3000, 9000); now.level = clamp(now.bass * .4 + now.mid * .5 + now.treble * .3); const jump = now.bass - slow; slow += (now.bass - slow) * .08; beat = jump > .16 && beat < .4 ? 1 : beat * .88; now.beat = beat; } if (tilt) [now.tiltx, now.tilty] = tilt; const d = new Date(); now.hour = (d.getHours() + d.getMinutes() / 60) / 24; return now; }};
+}

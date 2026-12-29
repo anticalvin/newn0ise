@@ -1336,6 +1336,7 @@ function computeE(t,dt){
     const w=signalValue(m.shape,t,m.rate);
     E[m.target]=clamp(E[m.target]+w*(m.depth/100)*(c.max-c.min)/2,c.min,c.max);
   }
+  if(hooks.wire)for(const k in hooks.wire){const c=CTL[k];if(c&&c.t==='r')E[k]=c.min+(c.max-c.min)*clamp(hooks.wire[k],0,1);}
   const wx=P.weather/100,seed=P.seed;
   const ch=ST.chanT0>-90?Math.max(0,1-(t-ST.chanT0)/.7):0;
   const add=(k,v)=>{E[k]=clamp(E[k]+v,CTL[k].min,CTL[k].max);};

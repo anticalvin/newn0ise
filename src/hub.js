@@ -19,6 +19,7 @@ export const TOOLS = {
   studio: {name: 'Studio', page: 'studio-app.html'},
   lab: {name: 'Lab', page: 'lab.html'},
   living: {name: 'Living', page: 'living.html'},
+  signals: {name: 'Signals', page: 'signals.html'},
   effects: {name: 'Effects', page: 'effects.html#from=hub'},
   '3d': {name: '3D', page: '3d.html#from=hub'},
 };
