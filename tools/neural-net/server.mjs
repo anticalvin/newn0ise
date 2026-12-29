@@ -11,20 +11,23 @@ import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { createRoom } from '../../projects/templates/neural-net/room.js';
 import { LIMITS } from '../../projects/templates/neural-net/data.js';
+import { publish } from '../../projects/templates/neural-net/worlds.js';
+import { readPublished } from './publish.mjs';
 
 const ROOT = fileURLToPath(new URL('../..', import.meta.url));
 const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.webp': 'image/webp', '.wasm': 'application/wasm', '.glb': 'model/gltf-binary', '.ico': 'image/x-icon', '.webmanifest': 'application/manifest+json', '.woff2': 'font/woff2', '.ogg': 'audio/ogg', '.mp3': 'audio/mpeg' };
-const OPEN = /^\/(?:neural-net\.html|core\.html|touch-guard\.js|manifest\.webmanifest|version\.json|icon\.svg|favicon\.ico|(?:assets|ui|projects)\/[\w./-]+)$/;   // what a visitor may read: the game, not the repository
+const OPEN = /^\/(?:neural-net\.html|core\.html|touch-guard\.js|manifest\.webmanifest|version\.json|icon\.svg|favicon\.ico|(?:assets|ui|projects|worlds\/neural)\/[\w./-]+)$/;   // what a visitor may read: the game, not the repository
 
 export function fileStore(file) {
   let data = {}; try { data = JSON.parse(fs.readFileSync(file, 'utf8')); } catch (e) { if (e.code !== 'ENOENT') throw new Error('Cannot read ' + file + ': ' + e.message); }
   let timer = null; const flush = () => { timer = null; const t = file + '.tmp'; fs.writeFileSync(t, JSON.stringify(data)); fs.renameSync(t, file); };
-  return { get: k => (Object.hasOwn(data, k) ? data[k] : null), set: (k, v) => { data[k] = structuredClone(v); timer ||= setTimeout(flush, 800); }, flush: () => { if (timer) { clearTimeout(timer); flush(); } } };
+  return { get: k => (Object.hasOwn(data, k) ? data[k] : null), set: (k, v) => { if (v === null) delete data[k]; else data[k] = structuredClone(v); timer ||= setTimeout(flush, 800); }, flush: () => { if (timer) { clearTimeout(timer); flush(); } } };
 }
 // without --data, people are remembered until the server stops: a dropped line still comes back to the same pockets
-export function memoryStore(max = 5000) { const m = new Map(); return { get: k => (m.has(k) ? structuredClone(m.get(k)) : null), set(k, v) { m.delete(k); m.set(k, structuredClone(v)); if (m.size > max) m.delete([...m.keys()].find(x => x !== 'world')); }, flush() {} }; }
+export function memoryStore(max = 5000) { const m = new Map(); return { get: k => (m.has(k) ? structuredClone(m.get(k)) : null), set(k, v) { m.delete(k); if (v === null) return; m.set(k, structuredClone(v)); if (m.size > max) m.delete([...m.keys()].find(x => x !== 'world')); }, flush() {} }; }
 const frame = (op, body) => { const n = body.length, h = n < 126 ? Buffer.from([0x80 | op, n]) : n < 65536 ? Buffer.from([0x80 | op, 126, n >> 8, n & 255]) : null; if (!h) throw new Error('message too large'); return Buffer.concat([h, body]); };
 
+for (const [id, m] of readPublished()) { const bad = publish(id, m); if (bad.length) console.error('Not published: ' + id + ' (' + bad.join(', ') + ')'); }
 export async function serve({ port = 8790, host = '127.0.0.1', data = null, origins = [], files = true, rules, hz = 60, quiet = false } = {}) {
   const store = data ? fileStore(data) : memoryStore(), room = createRoom({ store, rules }), socks = new Set(), perIp = new Map();
   const server = http.createServer((q, r) => {

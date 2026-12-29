@@ -1,0 +1,20 @@
+// A small GLB reader and writer for the asset pipeline. No dependencies: it reads what the packs contain and writes plain, quantised GLB that three and Core both open.
+import path from 'node:path';
+const CT = { 5120: Int8Array, 5121: Uint8Array, 5122: Int16Array, 5123: Uint16Array, 5125: Uint32Array, 5126: Float32Array }, NC = { SCALAR: 1, VEC2: 2, VEC3: 3, VEC4: 4, MAT4: 16 };
+const NORM = { 5120: 127, 5121: 255, 5122: 32767, 5123: 65535 };
+export function readGlb(buf) {
+  if (buf.readUInt32LE(0) !== 0x46546c67) throw Error('not a GLB'); const jl = buf.readUInt32LE(12), json = JSON.parse(buf.subarray(20, 20 + jl).toString('utf8')), at = 20 + jl; return { json, bins: [at < buf.length ? buf.subarray(at + 8, at + 8 + buf.readUInt32LE(at)) : Buffer.alloc(0)] };
+}
+export async function readGltf(text, load) { const json = JSON.parse(text), bins = []; for (const b of json.buffers || []) bins.push(b.uri.startsWith('data:') ? Buffer.from(b.uri.split(',')[1], 'base64') : await load(b.uri)); return { json, bins }; }
+export function accessor(g, i) {   // -> plain numbers, normalised integers turned back into floats
+  const a = g.json.accessors[i], n = NC[a.type], T = CT[a.componentType], out = new Float32Array(a.count * n); if (a.bufferView === undefined) return out; const v = g.json.bufferViews[a.bufferView], bin = g.bins[v.buffer || 0], base = (v.byteOffset || 0) + (a.byteOffset || 0), sz = T.BYTES_PER_ELEMENT, stride = v.byteStride || sz * n, dv = new DataView(bin.buffer, bin.byteOffset + base), k = a.normalized ? 1 / NORM[a.componentType] : 1;
+  const get = { 5120: 'getInt8', 5121: 'getUint8', 5122: 'getInt16', 5123: 'getUint16', 5125: 'getUint32', 5126: 'getFloat32' }[a.componentType]; for (let e = 0; e < a.count; e++) for (let c = 0; c < n; c++) out[e * n + c] = dv[get](e * stride + c * sz, true) * k; return out;
+}
+export function image(g, i, load) { const im = g.json.images[i]; if (im.bufferView !== undefined) { const v = g.json.bufferViews[im.bufferView]; return g.bins[v.buffer || 0].subarray(v.byteOffset || 0, (v.byteOffset || 0) + v.byteLength); } return im.uri.startsWith('data:') ? Buffer.from(im.uri.split(',')[1], 'base64') : load(im.uri); }
+export class Writer {
+  constructor(name) { this.j = { asset: { version: '2.0', generator: 'n0ise neural-net assets' }, scene: 0, scenes: [{ nodes: [] }], nodes: [], meshes: [], materials: [], accessors: [], bufferViews: [], buffers: [], extensionsUsed: [], extensionsRequired: [] }; this.parts = []; this.n = 0; this.j.scenes[0].name = name; }
+  use(x) { for (const k of ['extensionsUsed', 'extensionsRequired']) if (!this.j[k].includes(x)) this.j[k].push(x); }
+  acc(arr, type, o = {}) { const comp = +Object.keys(CT).find(k => arr instanceof CT[k]), n = NC[type], b = Buffer.from(arr.buffer, arr.byteOffset, arr.byteLength), pad = (4 - b.length % 4) % 4; this.j.bufferViews.push({ buffer: 0, byteOffset: this.n, byteLength: b.length, ...(o.stride ? { byteStride: o.stride } : {}), ...(o.target ? { target: o.target } : {}) }); this.parts.push(b, Buffer.alloc(pad)); this.n += b.length + pad; const a = { bufferView: this.j.bufferViews.length - 1, componentType: comp, count: arr.length / (o.stride ? o.stride / arr.BYTES_PER_ELEMENT : n), type }; if (o.norm) a.normalized = true; if (o.min) { a.min = o.min; a.max = o.max; } this.j.accessors.push(a); return this.j.accessors.length - 1; }
+  out() { const j = this.j; j.buffers = [{ byteLength: this.n }]; for (const k of ['extensionsUsed', 'extensionsRequired', 'materials', 'animations', 'skins']) if (!j[k]?.length) delete j[k]; let s = Buffer.from(JSON.stringify(j)); s = Buffer.concat([s, Buffer.alloc((4 - s.length % 4) % 4, 32)]); const h = Buffer.alloc(20); h.writeUInt32LE(0x46546c67, 0); h.writeUInt32LE(2, 4); h.writeUInt32LE(28 + s.length + this.n, 8); h.writeUInt32LE(s.length, 12); h.writeUInt32LE(0x4e4f534a, 16); const bh = Buffer.alloc(8); bh.writeUInt32LE(this.n, 0); bh.writeUInt32LE(0x004e4942, 4); return Buffer.concat([h, s, bh, ...this.parts]); }
+}
+void path;

@@ -6,7 +6,7 @@ import { gameStorage } from '../../../src/core/game-storage.js';
 // The public server, once one is hosted (wss://...). Empty means: ask the site the page came from, and otherwise play alone.
 export const SERVER = '';
 const KEY = 'n0.neural-net.v1', read = () => { try { return JSON.parse(gameStorage.getItem(KEY)) || {}; } catch { return {}; } }, write = v => { try { gameStorage.setItem(KEY, JSON.stringify(v)); } catch { /* storage is full or off: this visit is not remembered */ } };
-export const memory = { get: k => read()[k] ?? null, set: (k, v) => { const m = read(); m[k] = v; write(m); } };
+export const memory = { get: k => read()[k] ?? null, set: (k, v) => { const m = read(); if (v === null) delete m[k]; else m[k] = v; write(m); }, wipe: () => { try { gameStorage.removeItem(KEY); sessionStorage.removeItem('n0.nn.tab'); } catch { /* nothing kept */ } } };
 const rnd = () => { const a = new Uint8Array(18); crypto.getRandomValues(a); return Array.from(a, b => b.toString(36).padStart(2, '0')).join('').slice(0, 32); };
 export function whoami() { let key = memory.get('key'); if (!key) memory.set('key', key = rnd()); let tab = null; try { tab = sessionStorage.getItem('n0.nn.tab'); if (!tab) sessionStorage.setItem('n0.nn.tab', tab = rnd()); } catch { tab = rnd(); } return { key, tab }; }
 

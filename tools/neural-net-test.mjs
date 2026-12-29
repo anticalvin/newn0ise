@@ -7,6 +7,9 @@ import path from 'node:path';
 import { serve } from './neural-net/server.mjs';
 import { createRoom } from '../projects/templates/neural-net/room.js';
 import { createBout, SLIP, BTN } from '../projects/templates/neural-net/boxing.js';
+import { resolve, dial, publish, eastOrder, AUTHORED, suggest } from '../projects/templates/neural-net/worlds.js';
+import { fromCore } from '../projects/templates/neural-net/fromcore.js';
+import { BODIES } from '../projects/templates/neural-net/bodies.js';
 import { SECTORS, PEOPLE, AVATARS, PROTOCOL, collide, floorAt, destination, LIMITS } from '../projects/templates/neural-net/data.js';
 
 const sleep = ms => new Promise(r => setTimeout(r, ms)), HELLO = { k: 'hello', v: PROTOCOL };
@@ -17,14 +20,14 @@ const run = (room, s) => { for (let i = 0; i < s * 60; i++) room.step(1 / 60); }
 test('every place holds together: links lead somewhere, and anchors, seats and people are not inside walls', () => {
   for (const [id, s] of Object.entries(SECTORS)) {
     for (const [n, a] of Object.entries(s.anchors)) for (const av of Object.values(AVATARS)) { const p = collide(id, { x: a[0], z: a[1] }, av.r); assert.ok(Math.hypot(p.x - a[0], p.z - a[1]) < 0.02, `${id}.${n} is blocked`); }
-    for (const [n, l] of Object.entries(s.links)) { assert.ok(SECTORS[l.to[0]]?.anchors[l.to[1]], `${id}.${n} leads nowhere`); const p = collide(id, { x: l.at[0], z: l.at[1] }, 0.5); assert.ok(Math.hypot(p.x - l.at[0], p.z - l.at[1]) < 2.2, `${id}.${n} cannot be reached`); }
+    for (const [n, l] of Object.entries(s.links)) { assert.ok(resolve(l.to[0] === 'home' ? 'home:abcdef12' : l.to[0])?.anchors[l.to[1]], `${id}.${n} leads nowhere`); const p = collide(id, { x: l.at[0], z: l.at[1] }, 0.5); assert.ok(Math.hypot(p.x - l.at[0], p.z - l.at[1]) < 2.2, `${id}.${n} cannot be reached`); }
     for (const [n, t] of Object.entries(s.things)) { const p = collide(id, { x: t.at[0], z: t.at[1] }, 0.5); assert.ok(Math.hypot(p.x - t.at[0], p.z - t.at[1]) < 2.4, `${id}.${n} cannot be reached`); }
   }
-  for (const [id, d] of Object.entries(PEOPLE)) if (id !== 'charlie') for (const at of d.path) { const p = collide(d.sector, { x: at[0], z: at[1] }, 0.3); assert.ok(Math.hypot(p.x - at[0], p.z - at[1]) < 0.02, `${id} stands inside something at ${at}`); }
+  for (const [id, d] of Object.entries(PEOPLE)) if (id !== 'charlie' && SECTORS[d.sector]) for (const at of d.path) { const p = collide(d.sector, { x: at[0], z: at[1] }, 0.3); assert.ok(Math.hypot(p.x - at[0], p.z - at[1]) < 0.02, `${id} stands inside something at ${at}`); }
   assert.ok(floorAt('garden', 13.5, -20) > 3.5 && floorAt('garden', 13.5, -20, 0) < 1, 'stairs are climbed, not jumped');
 });
 test('people walk their rounds without crossing walls', () => {
-  for (const [id, d] of Object.entries(PEOPLE)) { if (id === 'charlie') continue; for (let i = 0; i < d.path.length; i++) { const a = d.path[i], b = d.path[(i + 1) % d.path.length]; for (let t = 0; t <= 1; t += 0.02) { const x = a[0] + (b[0] - a[0]) * t, z = a[1] + (b[1] - a[1]) * t, p = collide(d.sector, { x, z }, 0.2); assert.ok(Math.hypot(p.x - x, p.z - z) < 0.02, `${id} walks through something near ${x.toFixed(1)}, ${z.toFixed(1)}`); } } }
+  for (const [id, d] of Object.entries(PEOPLE)) { if (id === 'charlie' || !SECTORS[d.sector]) continue; for (let i = 0; i < d.path.length; i++) { const a = d.path[i], b = d.path[(i + 1) % d.path.length]; for (let t = 0; t <= 1; t += 0.02) { const x = a[0] + (b[0] - a[0]) * t, z = a[1] + (b[1] - a[1]) * t, p = collide(d.sector, { x, z }, 0.2); assert.ok(Math.hypot(p.x - x, p.z - z) < 0.02, `${id} walks through something near ${x.toFixed(1)}, ${z.toFixed(1)}`); } } }
 });
 test('a client cannot teleport, reach across a room or use a link from far away', () => {
   const room = createRoom(), a = visitor(room, { name: 'A' }); a.do({ k: 'move', x: 3, z: -30, epoch: a.p.epoch }); assert.equal(a.p.z, 27); assert.ok(a.last('place'));
@@ -68,6 +71,46 @@ test('boxing: the Kid can be fought to a finish, three rounds go to the cards, a
   const room = createRoom(), a = visitor(room, { name: 'A' }), b = visitor(room, { name: 'B' }), c = visitor(room, { name: 'C' }); for (const v of [a, b, c]) { v.p.sector = 'ring'; stand(v, 6, 7); } a.do({ k: 'use', id: 'bell' }); assert.ok(room.waiting && !room.bout); b.do({ k: 'use', id: 'bell' }); assert.ok(room.bout); c.do({ k: 'use', id: 'bell' }); assert.match(c.last('note').text, /bout on/);
   run(room, 4); assert.equal(c.last('snap').bout.phase, 'fight', 'a spectator sees the same bout'); c.do({ k: 'box', f: 1, s: 0, btn: 1 }); room.leave(b.id); assert.equal(room.bout.over.method, 'Walkover'); assert.equal(a.p.wins, 1); assert.ok(!a.p.items.includes('belt'), 'no belt for a walkover'); run(room, 7); assert.equal(room.bout, null); assert.equal(a.p.sector, 'ring');
 });
+const shelf = () => { const mem = {}; return { mem, get: k => mem[k] ?? null, set: (k, v) => { if (v === null) delete mem[k]; else mem[k] = structuredClone(v); } }; }, KEY = c => c.repeat(24);
+test('the same words reach the same place on every machine, and different words do not', () => {
+  assert.equal(dial('  Winter SHARK!! '), dial('winter shark')); const a = resolve(dial('winter shark')), b = resolve(dial('winter shark')), c = resolve(dial('paper crown')); assert.equal(JSON.stringify(a.spec()), JSON.stringify(b.spec())); assert.notEqual(JSON.stringify(a.spec()), JSON.stringify(c.spec()));
+  for (const w of ['winter shark', 'the kitchen at night', 'zzz', '1', 'moon moon moon']) { const p = resolve(dial(w)); assert.ok(p?.anchors.start, w); for (const [n, l] of Object.entries(p.links)) assert.ok(resolve(l.to[0])?.anchors[l.to[1]], `${w}: ${n} leads nowhere`); assert.ok(Object.values(p.links).some(l => !l.to[0].startsWith('~')), w + ' has no way back to a permanent place'); }
+  for (const [id, w] of Object.entries(AUTHORED)) for (const [n, l] of Object.entries(w.links)) assert.ok(resolve(l.to[0])?.anchors[l.to[1]], `${id}.${n} leads nowhere`); assert.ok(suggest(['~winter shark'], 'street').every(w => resolve(dial(w))));
+});
+test('dialling goes through the room: any words work, rubbish does not, and a party goes together', () => {
+  const room = createRoom(), a = visitor(room, { name: 'Ada' }), b = visitor(room, { name: 'Bo' }); a.do({ k: 'party', op: 'ask', id: b.id }); b.do({ k: 'party', op: 'yes', id: a.id }); a.do({ k: 'dial', to: 'Paper Crown' }); assert.equal(a.p.sector, '~paper crown'); assert.equal(b.p.sector, '~paper crown');
+  for (const bad of ['', '   ', '!!!', null, 7, {}, '__proto__', 'pub:nothing', 'home:zzz']) { const was = a.p.sector; a.do({ k: 'dial', to: bad }); assert.ok(resolve(a.p.sector), 'left nowhere by ' + String(bad)); if (typeof bad !== 'string' || !bad.trim()) assert.equal(a.p.sector, was); }
+});
+test('a home is private until it is opened, keeps what is put in it, and nobody else can change it', () => {
+  const store = shelf(), room = createRoom({ store }), a = visitor(room, { name: 'Ada', key: KEY('a'), tab: '1' }), b = visitor(room, { name: 'Bo', key: KEY('b'), tab: '2' }), id = 'home:' + a.p.pid; assert.ok(!id.includes(KEY('a')), 'the key is in the address');
+  a.do({ k: 'dial', to: id }); assert.equal(a.p.sector, id); b.do({ k: 'dial', to: id }); assert.equal(b.p.sector, 'street'); a.do({ k: 'rooms', things: [{ p: 'crystal2', x: 1, y: 0, z: 1, r: 0, s: 1 }, { p: '<b>', x: NaN }] }); assert.equal(a.last('rooms').things.length, 1);
+  assert.equal(b.last('roster').players.find(p => p.id === a.id).sector, null, 'others are told that somebody is at home'); a.do({ k: 'rooms', open: true }); run(room, 1); b.do({ k: 'dial', to: id }); assert.equal(b.p.sector, id); b.do({ k: 'rooms', things: [] }); assert.equal(store.mem['h:' + a.p.pid].things.length, 1);
+  const again = createRoom({ store }), a2 = visitor(again, { name: 'Ada', key: KEY('a'), tab: '1' }); assert.equal(a2.p.pid, a.p.pid); a2.do({ k: 'dial', to: id }); assert.equal(a2.last('rooms').things.length, 1);
+});
+test('forgetting leaves nothing behind', () => {
+  const store = shelf(), room = createRoom({ store }), a = visitor(room, { name: 'Ada', key: KEY('a'), tab: '1' }); a.do({ k: 'dial', to: 'home:' + a.p.pid }); a.do({ k: 'rooms', things: [{ p: 'crystal2', x: 1, y: 0, z: 1, r: 0, s: 1 }] }); a.do({ k: 'echo', on: true, text: 'back soon' }); assert.ok(JSON.stringify(store.mem).includes('back soon')); a.do({ k: 'forget' }); room.leave(a.id); run(room, 1); const left = JSON.stringify(store.mem); assert.ok(!left.includes('Ada') && !left.includes('back soon') && !left.includes(a.p.pid), left);
+});
+test('a recording says only what its owner wrote, under their name, and can be taken away', () => {
+  const room = createRoom({ store: shelf() }), a = visitor(room, { name: 'Ada', key: KEY('a'), tab: '1' }), b = visitor(room, { name: 'Bo', key: KEY('b'), tab: '2' }); a.do({ k: 'echo', on: true, text: 'Water the oak <script>' }); room.leave(a.id); run(room, 40); const e = b.last('world').echoes; for (const q of e) assert.equal(q.name, 'Ada'); assert.ok(!JSON.stringify(e).includes('<script>'));
+});
+test('the Eastern District is the same for everybody, uses every block once, and changes', () => {
+  for (let e = 0; e < 40; e++) { const o = eastOrder(e); assert.deepEqual(o, eastOrder(e)); assert.deepEqual(o.map(q => q.b).sort((x, y) => x - y), [...Array(16).keys()]); } assert.notDeepEqual(eastOrder(1), eastOrder(2));
+  let now = 1.7e12; const room = createRoom({ now: () => now }), a = visitor(room, { name: 'A' }); a.p.sector = 'exchange'; const d = Object.entries(AUTHORED.exchange.things).find(([, t]) => t.act === 'defrag'); stand(a, ...d[1].at); a.do({ k: 'use', id: d[0] }); assert.ok(a.last('defrag').soon); for (let i = 0; i < 660; i++) { now += 1000 / 60; room.step(1 / 60); } const m = a.box.filter(q => q.k === 'defrag' && !q.soon); assert.equal(m.length, 1); assert.equal(m[0].epoch, m[0].from + 1);
+});
+test('a character from the Builder is kept as plain numbers and words, and anything else in it is dropped', () => {
+  const room = createRoom(), look = { sex: 0.4, tone: '#aa7755', top: { style: 'tee', color: '#fff' } }, a = visitor(room, { name: 'A', avatar: 'mine', look }), b = visitor(room, { name: 'B' }); void a; const got = b.box.filter(m => m.k === 'look').at(-1)?.look; assert.ok(got && got.tone === '#aa7755');
+  for (const bad of [{ img: 'data:image/png;base64,AAAA' }, { u: 'https://x.example/a.png' }, { p: '../../secret' }, { h: '<img onerror=1>' }, { big: 'x'.repeat(9000) }]) { const r = createRoom(), c = visitor(r, { name: 'C', avatar: 'mine', look: bad }), w = visitor(r, { name: 'W' }), t = JSON.stringify(w.box); void c; for (const s of ['data:', 'https:', '../', '<img', 'xxxx']) assert.ok(!t.includes(s), 'passed on ' + s); }
+});
+test('a world made in Core becomes a place, and one that would hurt is refused', () => {
+  for (const f of fs.readdirSync('worlds/neural').filter(f => f !== 'index.json')) { const id = f.slice(0, -5); assert.deepEqual(publish(id, JSON.parse(fs.readFileSync('worlds/neural/' + f, 'utf8'))), [], id); assert.ok(resolve('pub:' + id).film); assert.ok(typeof resolve('pub:' + id).spec() === 'object'); }
+  for (const bad of [null, {}, { format: 'n0.neural-place/1' }, { format: 'n0.neural-place/1', name: 'x'.repeat(500), scene: { things: Array(90000).fill({}) } }, { format: 'n0.neural-place/1', name: 'x', scene: { things: [{ kit: 'rock', at: [0, 0], scatter: { count: 1e9, radius: 5 } }] } }, { format: 'n0.neural-place/1', name: 'x', scene: { pictures: { a: 'https://x.example/a.png' }, things: [] } }]) assert.ok(publish('bad', bad).length, 'took ' + JSON.stringify(bad)?.slice(0, 60)); assert.equal(resolve('pub:bad'), null); assert.throws(() => fromCore({ hello: 1 }, { name: 'x' }));
+});
+test('there are at least twenty-five more bodies, each with files that are really there', () => {
+  const lib = JSON.parse(fs.readFileSync('assets/neural/library.json', 'utf8')), text = JSON.stringify(lib); let n = 0; for (const [k, b] of Object.entries(BODIES)) { if (!b.lib) continue; n++; assert.ok(text.includes('"' + b.lib + '"'), k + ' has no model'); assert.ok(b.speed > 0 && b.r > 0 && b.cam.length === 2, k); } assert.ok(n >= 25, n + ' bodies');
+});
+test('gravity is shared, and comes back by itself', () => {
+  const room = createRoom(), a = visitor(room, { name: 'A' }), b = visitor(room, { name: 'B' }); a.p.sector = 'exchange'; stand(a, ...AUTHORED.exchange.things.gravity.at); a.do({ k: 'use', id: 'gravity' }); assert.ok(b.last('world').gravity < 1); run(room, 122); assert.equal(b.last('world').gravity, 1);
+});
 test('two real clients over sockets: they meet, travel together, and one watches the other box', async t => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'n0nn-')), data = path.join(dir, 'd.json'), s = await serve({ port: 0, data, quiet: true }); t.after(async () => { await s.close(); fs.rmSync(dir, { recursive: true, force: true }); });
   const connect = async h => { const ws = new WebSocket(s.url), box = []; ws.onmessage = e => box.push(JSON.parse(e.data)); await new Promise((ok, no) => { ws.onopen = ok; ws.onerror = no; }); const send = m => ws.send(JSON.stringify(m)); send({ ...HELLO, ...h }); const until = async (f, ms = 4000) => { const t0 = Date.now(); for (;;) { const m = box.findLast(f); if (m) return m; if (Date.now() - t0 > ms) throw new Error('timed out: ' + f); await sleep(15); } }; const w = await until(m => m.k === 'welcome'); return { ws, box, send, until, id: w.id, epoch: () => Math.max(...box.filter(m => m.epoch).map(m => m.epoch)) }; };
@@ -85,5 +128,5 @@ test('the server refuses strangers: other sites, other files, junk and oversized
   const s = await serve({ port: 0, quiet: true }); t.after(() => s.close()); const base = 'http://127.0.0.1:' + s.port;
   for (const p of ['/package.json', '/tools/neural-net/server.mjs', '/assets/../package.json', '/assets/%2e%2e/package.json', '/.git/config', '/supabase/README.md']) assert.equal((await fetch(base + p)).status, 404, p); assert.equal((await fetch(base + '/neural-net/health')).status, 200);
   const closed = (o, first) => new Promise(ok => { const w = new WebSocket(s.url, o); w.onopen = () => first && w.send(first); w.onclose = () => ok(true); w.onerror = () => ok(true); setTimeout(() => ok(false), 1500); });
-  assert.ok(await closed({ headers: { origin: 'https://example.com' } })); assert.ok(await closed({}, '{nope')); assert.ok(await closed({}, JSON.stringify({ ...HELLO, name: 'x'.repeat(4000) }))); assert.equal(s.room.players.size, 0);
+  assert.ok(await closed({ headers: { origin: 'https://example.com' } })); assert.ok(await closed({}, '{nope')); assert.ok(await closed({}, JSON.stringify({ ...HELLO, name: 'x'.repeat(LIMITS.bytes + 500) }))); assert.equal(s.room.players.size, 0);
 });
