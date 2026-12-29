@@ -111,7 +111,7 @@ export function poseWeapon(character, dt, state) {
   const G = grips[right ? 'R' : 'L'], H = grips[right ? 'L' : 'R']; gun.updateWorldMatrix(true, true); (character.gunMount || gun).getWorldPosition(G.p);
   const barrel = rollU.set(0, -1, 0).applyQuaternion(gun.getWorldQuaternion(orientation)).normalize(), top = up.set(0, 0, -1).applyQuaternion(orientation).normalize(); side.crossVectors(top, barrel);
   G.w = blend; G.f.copy(barrel).addScaledVector(top, -.12).normalize(); G.n.copy(side).multiplyScalar(-sign);
-  secondary.end.getWorldPosition(H.p); H.w = sw;
+  secondary.end.getWorldPosition(H.p); H.w = sw; H.free = !!sp;
   if (long) { H.f.copy(barrel).multiplyScalar(.62).addScaledVector(side, sign * .72).addScaledVector(top, .16).normalize(); H.n.copy(top); H.p.addScaledVector(top, -.005); }
   else { H.f.copy(barrel).addScaledVector(side, sign * .42).addScaledVector(top, -.1).normalize(); H.n.copy(side).multiplyScalar(sign); if (!sp) H.p.addScaledVector(side, -sign * .028); }
 }

@@ -10,6 +10,7 @@
 // Honest limits: no twist bones, fingers or toes are driven (they stay as authored), no foot IK (feet can slide a little on turns), embedded animation clips are not played,
 // the clip solver works on the vertices in the bind pose and does not know morph targets or cloth.
 import * as THREE from 'three';
+import { gunGrip, restHand, handOnGun } from './gunhands.js';
 import { clone as skClone } from 'three/addons/utils/SkeletonUtils.js';
 import { VIS } from './character.js';
 import { twoBone, footAnkle } from './soma/gait.js';
@@ -215,7 +216,7 @@ export function instantiate(T, ch) {
   const rest = new Map(); const bonePos = r => { const x = roles.find(z => z.role === r); return x ? at(x.bone, new V()) : null; };
   for (const x of roles) { const m4 = new M().multiplyMatrices(rinv, x.bone.matrixWorld), q = new Q().setFromRotationMatrix(new M().extractRotation(m4)); let dir = null; if (AIM[x.role]) { let c = bonePos(AIM[x.role][0]); if (!c) { const k = x.bone.children.find(z => z.isBone); if (k) c = at(k, new V()); } if (c) dir = c.sub(at(x.bone, new V())).normalize(); } rest.set(x.role, { q, dir, local: x.bone.position.clone() }); drv.bones[x.role] = x.bone.name; }
   // fingers (MakeHuman-style finger1-1.L ... finger5-3.R): curl about the hand's across axis so a held gun or a guard closes the hand. Rigs without these bones keep their authored fingers.
-  const fing = { L: [], R: [] }, fingAxis = { L: null, R: null }, handAx = { L: null, R: null };
+  const fing = { L: [], R: [] }, fingAxis = { L: null, R: null }, handAx = { L: null, R: null }, handRest = { L: null, R: null };
   scene.traverse(n => { if (!n.isBone) return; const m = /^finger([1-5])-([1-3])\.?([LR])$/i.exec(String(n.name).replace(/\s/g, '')); if (m) fing[m[3].toUpperCase()].push({ b: n, f: +m[1], j: +m[2], q: n.quaternion.clone(), ax: null }); });
   for (const sd of ['L', 'R']) {
     const F = fing[sd], pick = (f, j) => { const x = F.find(z => z.f === f && z.j === j); return x ? x.b : null; }, wr = bonePos('hand.' + sd), m1 = pick(3, 1) && at(pick(3, 1), new V()), th = pick(1, 1) && at(pick(1, 1), new V());
@@ -223,6 +224,7 @@ export function instantiate(T, ch) {
     const f = m1.clone().sub(wr).normalize(), t = th.clone().sub(m1); t.addScaledVector(f, -t.dot(f)).normalize();
     const n = sd === 'R' ? new V().crossVectors(t, f) : new V().crossVectors(f, t), axW = new V().crossVectors(f, n).normalize();   // a right hand pointing forward with the thumb toward the body has its palm facing down: n = t x f
     for (const z of F) { const m4 = new M().multiplyMatrices(rinv, z.b.matrixWorld), q = new Q().setFromRotationMatrix(new M().extractRotation(m4)), qi = q.clone().invert(); z.ax = axW.clone().applyQuaternion(qi); z.sx = n.clone().normalize().applyQuaternion(qi); }
+    { const J = {}; for (const z of F) J[z.f + '-' + z.j] = at(z.b, new V()).toArray(); const hb = rest.get('hand.' + sd); if (F.length === 15 && hb) handRest[sd] = restHand(sd, J, wr); }
     fingAxis[sd] = axW; handAx[sd] = { f: f.clone(), n: n.clone().addScaledVector(f, -n.dot(f)).normalize(), palm: wr.distanceTo(m1) * .88 };
   }
   const CURLJ = [[0.55, 0.6, 0.5], [0.95, 1.25, 0.8], [1.0, 1.3, 0.85], [1.0, 1.3, 0.85], [1.05, 1.3, 0.8]], qc = new Q();
@@ -241,7 +243,10 @@ export function instantiate(T, ch) {
   // A hand on a gun (weaponpose.js): the palm faces the grip and the fingers lie along the barrel. gW: where the wrist has to be, gQ: the turn from rest, both in root space; gK: how much.
   const gW = new V(), gQ = new Q(), gF = new V(), gN = new V(), gX = new V(), gM = new M(), gI = new Q(); let gK = 0;
   const hold = sd => { const P = ch.grips?.[sd], A = handAx[sd]; if (!P || !A || !(P.w > .01)) return false; gK = Math.min(1, P.w); gI.copy(rootQ).invert(); gF.copy(P.f).applyQuaternion(gI).normalize(); gN.copy(P.n).applyQuaternion(gI); gN.addScaledVector(gF, -gN.dot(gF)).normalize();
-    gQ.setFromRotationMatrix(gM.makeBasis(gF, gN, gX.crossVectors(gF, gN))); gM.makeBasis(A.f, A.n, gX.crossVectors(A.f, A.n)); gQ.multiply(gI.setFromRotationMatrix(gM).invert()); gW.copy(P.p).applyMatrix4(rinv).addScaledVector(gF, -A.palm).addScaledVector(gN, -.028); return true; };
+    gQ.setFromRotationMatrix(gM.makeBasis(gF, gN, gX.crossVectors(gF, gN))); gM.makeBasis(A.f, A.n, gX.crossVectors(A.f, A.n)); gQ.multiply(gI.setFromRotationMatrix(gM).invert()); gW.copy(P.p).applyMatrix4(rinv).addScaledVector(gF, -A.palm).addScaledVector(gN, -.028);
+    // our own guns: the exact place this hand takes on this gun, fingers and all (gunhands.js). A hand that is fetching a magazine is on its own
+    if (ch.gunRig && handRest[sd] && !P.free) { const main = (ch.handedness === 'right') === (sd === 'R'), G = gunGrip(ch.gunRig, ch.gunKind, handRest[sd], main); if (G) { ch.gunRig.group.updateWorldMatrix(true, false); handOnGun(G, ch.gunRig, rinv, handRest[sd], gQ, gW); } (ch.gripFit || (ch.gripFit = {}))[sd] = G ? G.curl : null; } else if (ch.gripFit) ch.gripFit[sd] = null;
+    return true; };
   drv.sync = () => {
     ch.root.updateMatrixWorld(); rinv.copy(ch.root.matrixWorld).invert(); ch.root.matrixWorld.decompose(tmp, rootQ, d1);
     // hips height: follow the procedural pelvis (crouch, bob, knockdown) in proportion
@@ -307,7 +312,8 @@ export function instantiate(T, ch) {
       const worldWant = new Q().multiplyQuaternions(rootQ, want); bone.quaternion.copy(pq.invert().multiply(worldWant));
     }
     // fingers: each finger has its own curl and spread (soma/fingers.js): relaxed, fist in a guard, wrapped round a grip with the index on the trigger
-    for (const sd of ['R', 'L']) { const F = fing[sd]; if (!F.length) continue; const st = fingerStep(ch, sd, Math.min(0.1, ch.dtLast || 0.016));
+    for (const sd of ['R', 'L']) { const F = fing[sd]; if (!F.length) continue; if (!ch.gun) ch.gripFit = null;
+      const st = fingerStep(ch, sd, Math.min(0.1, ch.dtLast || 0.016));
       for (const z of F) { z.b.parent.updateWorldMatrix(true, false); const f = z.f - 1, j = z.j - 1; qc.setFromAxisAngle(z.ax, st.curl[f * 3 + j] * (z.f === 1 ? 0.8 : 1)); z.b.quaternion.copy(z.q).multiply(qc); if (j === 0 && z.sx) { qc.setFromAxisAngle(z.sx, st.spread[f] * (sd === 'R' ? -1 : 1)); z.b.quaternion.multiply(qc); } } }
     wrapper.updateMatrixWorld(true);
   };
