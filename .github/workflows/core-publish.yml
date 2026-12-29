@@ -25,4 +25,4 @@ jobs:
       - run: node --test tools/core-lantern-relay-test.mjs
       - run: node tools/core-lantern-relay-browser.mjs
       - run: node tools/core-publish-ui.mjs
-      - run: node tools/core-smoke.mjs 'workspace: ASTRA local demo access and relock'
+      - run: node tools/core-smoke.mjs 'ASTRA local demo access and relock'
