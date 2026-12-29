@@ -451,7 +451,7 @@ app.editor = createEditor(app);
 app.post = createPost(app);
 app.film = createFilm(app);
 app.shooter = createShooter(app); app.aimv = createAimView(app); app.handling = HANDLING; app.handlingProfiles = HANDLING_PROFILES;  app.StreamedCar = StreamedCar; app.lv = createLevel(app); app.sampleLevel = () => sampleLevel(app); app.kits = createKits(app);
-for (const t of [templates.arcade, templates.platformer, templates.topdown, templates.sandbox, templates.voxel, templates.ground]) app.engine.use(t);
+for (const t of [templates.arcade, templates.platformer, templates.topdown, templates.sandbox, templates.voxel, templates.ground, templates.neuralNet]) app.engine.use(t);
 app.start = start;
 // Direct links run before the desktop workspace patches app.start.
 const launchScene = window.coreLoading || (fn => fn());

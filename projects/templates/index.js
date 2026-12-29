@@ -10,4 +10,5 @@ import voxel from './voxel/module.js';
 import ground from './voxel/ground.js';
 import encounters from './encounters.js';
 import mma from './mma/module.js';
-export { openWorld, firstLight, horde, arcade, platformer, topdown, sandbox, voxel, ground, encounters, mma };
+import neuralNet from './neural-net/module.js';
+export { neuralNet, openWorld, firstLight, horde, arcade, platformer, topdown, sandbox, voxel, ground, encounters, mma };
