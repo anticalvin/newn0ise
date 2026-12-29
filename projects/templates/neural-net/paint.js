@@ -90,17 +90,18 @@ export const STYLES = {
   print: st(1.2, 0.8, 0, 0, 0, 1, 0, 0, 1.2, 0.2, 0.8, 0),         // newsprint dots
   deep: st(1.4, 0.25, 0, 0, 0, 0, 0, 1, 1.05, 1.1, 0.8, 0),        // seen through water
   memory: st(3.2, 0, 0, 0, 0, 0, 0, 0.12, 0.14, 1.3, 0.7, 0.55),
+  under: st(0, 0, 0, 0, 0, 0, 0.42, 0, 1.1, 0.7, 0.8, 0),           // the same, with the lights still on
   source: st(0, 0, 0, 0, 0, 0, 1, 0, 1, 0.4, 0, 0),                // the structure underneath
 };
 const FULL = 'varying vec2 v; void main(){v=uv;gl_Position=vec4(position.xy,0.,1.);}';
-const LOOK_FS = `varying vec2 v; uniform sampler2D a,da,b,bl; uniform vec2 px; uniform float near,far,ink,t,mixK,mode,grainK,flash,expo,flip; uniform vec3 inkC,paperC,lift,gain,vigC; uniform vec2 focus; uniform float sat,brushK; uniform bool plain; uniform vec4 A0,A1,A2,B0,B1,B2,front,scan; uniform mat4 inv; ${noise}
-float lin(float d){ return near*far/(far-d*(far-near)); }
+const LOOK_FS = `varying vec2 v; uniform sampler2D a,da,b,bl; uniform vec2 px; uniform float near,far,ink,t,mixK,mode,grainK,flash,expo,flip; uniform vec3 inkC,paperC,lift,gain,vigC; uniform vec2 focus; uniform float sat,brushK; uniform bool plain,rev; uniform vec4 A0,A1,A2,B0,B1,B2,front,scan; uniform mat4 inv; ${noise}
+float lin(float d){ return rev?near*far/(near+d*(far-near)):near*far/(far-d*(far-near)); }   // Core draws with reversed depth where it can
 vec4 at(vec2 u){ return texture2D(a,u); }
 // Kuwahara: of the four corners around a point, keep the calmest. Detail becomes strokes and edges stay sharp.
 vec3 brush(vec2 u,float r){ vec3 best=vec3(0.); float low=1e9; for(int q=0;q<4;q++){ vec2 d=vec2(q==0||q==2?-1.:1.,q<2?-1.:1.); vec3 m=vec3(0.),s=vec3(0.); float n=0.; for(int i=0;i<=3;i++)for(int j=0;j<=3;j++){ vec4 c=at(u+d*vec2(float(i),float(j))*px*r*.5); float w=.02+c.a; vec3 k=min(c.rgb*expo,vec3(3.)); m+=k*w; s+=k*k*w; n+=w; } m/=n; s=abs(s/n-m*m); float e=s.r+s.g+s.b; if(e<low){low=e;best=m;} } return best; }
 vec3 film(vec3 x){ x=max(x,0.); return clamp((x*(2.2*x+.12))/(x*(2.*x+.62)+.13),0.,1.); }
 vec3 srgb(vec3 c){ return mix(c*12.92,1.055*pow(max(c,vec3(1e-5)),vec3(1./2.4))-.055,step(.0031308,c)); }
-vec3 world(vec2 u,float d){ vec4 p=inv*vec4(vec3(u,d)*2.-1.,1.); return p.xyz/p.w; }
+vec3 world(vec2 u,float d){ if(rev)d=1.-d; vec4 p=inv*vec4(vec3(u,d)*2.-1.,1.); return p.xyz/p.w; }
 float bayer(vec2 p){ p=mod(floor(p),4.); vec2 q=mod(p,2.),h=floor(p*.5); float a=q.x*2.+q.y*3.-q.x*q.y*4.,b=h.x*2.+h.y*3.-h.x*h.y*4.; return (a*4.+b+.5)/16.-.5; }
 float ruled(float x,float w){ float f=abs(fract(x)-.5)*2.; return smoothstep(w,w+.32,1.-f); }
 void main(){
@@ -120,10 +121,10 @@ void main(){
   col+=texture2D(bl,u).rgb*p2.y*.55; col=film(col*gain+lift); float l=dot(col,vec3(.3,.59,.11)); col=mix(vec3(l),col,sat*p2.x); vec2 q=(v-focus)*vec2(1.05,1.); col=mix(col,col*vigC,smoothstep(.3,.86,length(q)));
   vec2 pix=v/px*(900./(1./px.y));
   if(p1.x>0.){ // an engraver has one tone and changes the distance between lines; which way they run follows the surface
-    float tone=sqrt(max(l,0.)); vec3 n=abs(N); vec2 dr=n.y>.7?vec2(.18,1.):n.x>n.z?vec2(.85,.55):vec2(-.75,.62); float s1=dot(pix,dr)/5.2,s2=dot(pix,vec2(dr.y,-dr.x))/5.2,s3=(pix.x+pix.y)/4.1; float h=max(ruled(s1,mix(.02,1.05,clamp(tone*1.5,0.,1.))),max(ruled(s2,mix(.1,1.05,clamp(tone*2.4,0.,1.))),ruled(s3,mix(.2,1.05,clamp(tone*4.2,0.,1.))))); col=mix(col,mix(vec3(1.),inkC*1.4,h*.92),p1.x); l=dot(col,vec3(.3,.59,.11)); }
+    float tone=sqrt(max(l,0.)); vec3 n=abs(N); vec2 dr=n.y>.7?vec2(.18,1.):n.x>n.z?vec2(.85,.55):vec2(-.75,.62); float s1=dot(pix,dr)/5.2,s2=dot(pix,vec2(dr.y,-dr.x))/5.2,s3=(pix.x+pix.y)/4.1; float h=max(ruled(s1,mix(.02,1.05,clamp(tone*1.06,0.,1.))),max(ruled(s2,mix(.1,1.05,clamp(tone*1.7,0.,1.))),ruled(s3,mix(.2,1.05,clamp(tone*3.,0.,1.))))); col=mix(col,mix(vec3(1.),inkC*1.4,h*.92),p1.x); l=dot(col,vec3(.3,.59,.11)); }
   if(p1.y>0.){ mat2 r=mat2(.966,.259,-.259,.966); vec2 g=r*pix/5.; vec2 f=fract(g)-.5; float dt=sqrt(max(0.,1.-l))*.68; col=mix(col,mix(mix(col*1.5,paperC,.45),col*.55,smoothstep(dt+.07,dt-.07,length(f))),p1.y*.85); }
-  if(p2.w>0.){ float s=max(raw.r-max(raw.g,raw.b)*1.6,0.); vec3 duo=mix(inkC,paperC,smoothstep(.02,.92,l)); duo=mix(duo,vec3(.62,.05,.03),smoothstep(.05,.28,s)); col=mix(col,duo,p2.w); }   // red survives: it is the only colour a plate printer keeps on the bench
-  float wire=max(p1.z,sc); if(wire>0.){ vec3 g=abs(fract(P-.5)-.5)/max(fwidth(P),1e-4), n=abs(N); float ln=min(min(n.x>.6?9.:g.x,n.y>.6?9.:g.y),n.z>.6?9.:g.z), grid=(1.-smoothstep(.4,1.5,ln))*(1.-smoothstep(24.,110.,z)); float ed=max(edge,e*.8); vec3 paper=mix(vec3(.02,.034,.08),vec3(.035,.07,.14),n.y)*(1.+fig*2.); vec3 lines=mix(vec3(.25,.6,.75),vec3(.95,.78,.38),fig); if(d0>=.99999){grid=0.;ed=0.;paper=vec3(.008,.012,.03);} col=mix(col,film(paper+lines*(ed*2.4+grid*.8)),wire); }
+  if(p2.w>0.){ float s=max(raw.r-max(raw.g,raw.b)*3.2,0.); vec3 duo=mix(inkC,paperC,smoothstep(.02,.92,l)); duo=mix(duo,vec3(.62,.05,.03),smoothstep(.05,.28,s)); col=mix(col,duo,p2.w); }   // red survives: it is the only colour a plate printer keeps on the bench
+  float wire=max(p1.z,sc); if(wire>0.){ vec3 g=abs(fract(P-.5)-.5)/max(fwidth(P),1e-4), n=abs(N); float ln=min(min(n.x>.6?9.:g.x,n.y>.6?9.:g.y),n.z>.6?9.:g.z), grid=(1.-smoothstep(.4,1.5,ln))*(1.-smoothstep(24.,110.,z)); float ed=max(edge,e*.8); vec3 paper=mix(vec3(.02,.034,.08),vec3(.035,.07,.14),n.y)*(1.+fig*2.); vec3 lines=mix(vec3(.25,.6,.75),vec3(.95,.78,.38),fig); if(z>far*.97){grid=0.;ed=0.;paper=vec3(.008,.012,.03);} col=mix(col,film(paper+lines*(ed*2.4+grid*.8)),wire); }
   col=mix(col,vec3(1.,.93,.75),max(rim*.75,srim*.6));
   float gr=nnH(v/px+floor(t*12.)*7.3)-.5, pp=nnN(v/px*.42)-.5; col+=(gr*.02+pp*.009)*grainK*(1.-l*.5); col=mix(col,vec3(.96,.9,.76),flash); col=srgb(clamp(col,0.,1.));
   if(p0.w>1.&&wire<.5){ vec2 g=p0.z>1.?floor(v*vec2(floor(p0.z*asp),p0.z)):floor(v/px); col=floor(col*p0.w+bayer(g)+.5)/p0.w; }
@@ -136,11 +137,11 @@ const BLUR = 'varying vec2 v; uniform sampler2D a; uniform vec2 d; void main(){ 
 const four = n => ({ value: new THREE.Vector4(...n) });
 export class Paint {
   constructor(renderer) {
-    this.r = renderer; this.q = 1; const rt = () => { const t = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: 4, depthTexture: new THREE.DepthTexture(4, 4, THREE.UnsignedIntType) }); return t; }, small = () => new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, depthBuffer: false });
+    this.r = renderer; this.pi = new THREE.Matrix4(); this.q = 1; const rt = () => { const t = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: 4, depthTexture: new THREE.DepthTexture(4, 4, renderer.capabilities.reversedDepthBuffer ? THREE.FloatType : THREE.UnsignedIntType) }); return t; }, small = () => new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, depthBuffer: false });
     this.a = rt(); this.b = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: 2 }); this.s = new THREE.WebGLRenderTarget(4, 4); this.g0 = small(); this.g1 = small(); this.w = this.h = 0; this.style = 'painted'; const P = STYLES.painted;
     this.cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1); this.scene = new THREE.Scene(); const mat = (fragmentShader, uniforms) => new THREE.ShaderMaterial({ vertexShader: FULL, fragmentShader, depthTest: false, depthWrite: false, toneMapped: false, uniforms });
     this.m = mat(LOOK_FS, { a: { value: this.a.texture }, da: { value: this.a.depthTexture }, b: { value: this.s.texture }, bl: { value: this.g0.texture }, px: { value: new THREE.Vector2() }, near: { value: 0.1 }, far: { value: 300 }, brushK: { value: 1 }, ink: { value: 1 }, t: { value: 0 }, mixK: { value: 0 }, mode: { value: 0 }, grainK: { value: 1 }, flash: { value: 0 }, plain: { value: false }, sat: { value: 1 }, expo: { value: 1 }, focus: { value: new THREE.Vector2(0.5, 0.52) }, inkC: { value: C('#0d0612') }, paperC: { value: C('#f2e6c8') }, lift: { value: new THREE.Vector3() }, gain: { value: new THREE.Vector3(1, 1, 1) }, vigC: { value: new THREE.Vector3(0.45, 0.34, 0.5) },
-      A0: four(P.a), A1: four(P.b), A2: four(P.c), B0: four(P.a), B1: four(P.b), B2: four(P.c), front: four([0, 0, 0, 0]), scan: four([0, 0, 0, 0]), inv: { value: new THREE.Matrix4() } });
+      A0: four(P.a), A1: four(P.b), A2: four(P.c), B0: four(P.a), B1: four(P.b), B2: four(P.c), rev: { value: false }, front: four([0, 0, 0, 0]), scan: four([0, 0, 0, 0]), inv: { value: new THREE.Matrix4() } });
     this.bright = mat(BRIGHT, { a: { value: this.a.texture }, expo: { value: 1 } }); this.blur = mat(BLUR, { a: { value: null }, d: { value: new THREE.Vector2() } }); this.quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), this.m); this.scene.add(this.quad);
   }
   get u() { return this.m.uniforms; }
@@ -159,7 +160,7 @@ export class Paint {
   render(scene, camera, next) {
     const r = this.r, u = this.u, q = this.quad, pass = (m, to) => { q.material = m; r.setRenderTarget(to); r.render(this.scene, this.cam); }; if (next) { r.setRenderTarget(this.b); r.clear(); r.render(next.scene, next.camera); } r.setRenderTarget(this.a); r.clear(); r.render(scene, camera);
     if (u.A2.value.y + u.B2.value.y > 0) { this.bright.uniforms.expo.value = u.expo.value; pass(this.bright, this.g0); const B = this.blur.uniforms, W = this.g0.width, H = this.g0.height; for (const s of [1, 2.4]) { B.a.value = this.g0.texture; B.d.value.set(s / W, 0); pass(this.blur, this.g1); B.a.value = this.g1.texture; B.d.value.set(0, s / H); pass(this.blur, this.g0); } }
-    u.near.value = camera.near; u.far.value = camera.far; u.inv.value.multiplyMatrices(camera.matrixWorld, camera.projectionMatrixInverse); pass(this.m, null);
+    u.near.value = camera.near; u.far.value = camera.far; u.rev.value = !!r.capabilities.reversedDepthBuffer; { const h = Math.tan(camera.fov * Math.PI / 360) * camera.near / camera.zoom, w = h * camera.aspect; u.inv.value.multiplyMatrices(camera.matrixWorld, this.pi.makePerspective(-w, w, h, -h, camera.near, camera.far).invert()); } pass(this.m, null);
   }
   dispose() { this.a.depthTexture.dispose(); for (const t of [this.a, this.b, this.s, this.g0, this.g1]) t.dispose(); for (const m of [this.m, this.bright, this.blur]) m.dispose(); this.quad.geometry.dispose(); }
 }
