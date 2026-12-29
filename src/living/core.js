@@ -50,7 +50,7 @@ export function step(L) {
   while (L.cursor < L.log.length && L.log[L.cursor][0] <= L.tick) {
     const [, kind, a, b] = L.log[L.cursor++], w = L.s.world;
     if (kind === TOUCH || kind === CUT) L.rule.touch(L, a / 4, b / 4, kind === CUT);
-    else if (kind === SOUND) w[0] = a / 15; else if (kind === TILT) { w[1] = a / 15; w[2] = b / 15; } else if (kind === DAY) w[3] = a / 15;
+    else if (kind === SOUND) w[0] = a / 15; else if (kind === TILT) { w[1] = a / 15; w[2] = b / 15; } else if (kind === DAY) w[3] = a / 15; else if (L.rule.event) L.rule.event(L, kind, a, b);
   }
   L.rule.step(L); L.tick++;
 }

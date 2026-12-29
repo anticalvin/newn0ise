@@ -20,6 +20,9 @@ export const TOOLS = {
   lab: {name: 'Lab', page: 'lab.html'},
   living: {name: 'Living', page: 'living.html'},
   signals: {name: 'Signals', page: 'signals.html'},
+  sculpt: {name: 'Sculpt', page: 'sculpt.html'},
+  time: {name: 'Time', page: 'time.html'},
+  breed: {name: 'Breed', page: 'breed.html'},
   effects: {name: 'Effects', page: 'effects.html#from=hub'},
   '3d': {name: '3D', page: '3d.html#from=hub'},
 };

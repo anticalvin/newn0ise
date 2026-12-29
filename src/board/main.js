@@ -5,6 +5,7 @@ import { Board, uid } from './doc.js';
 import { buildDemo } from './demo.js';
 import { View, COLORS, STICKY } from './view.js';
 import { drawBoard, fitCamera, contentBox, measureText, FONT } from './render.js';
+import { createAlive, livesIn } from './alive.js';
 import { readArchive, archiveToBlob, fileName, ArchiveError, QUOTA } from './archive.js';
 
 const $ = id => document.getElementById(id);
@@ -211,10 +212,11 @@ let cur = null; // {id, board, view, entry, dirty, saving, timer, draftT}
 const images = (() => {
   const map = new Map(), pending = new Set(), bad = new Set();
   return {
-    get(h) { if (!h) return null; if (map.has(h)) return map.get(h); if (!pending.has(h) && !bad.has(h)) { pending.add(h); (async () => { try { const a = await lib.getAsset(h); if (!a) throw 0; const bm = await createImageBitmap(new Blob([a.bytes], { type: a.mime })); map.set(h, bm); } catch { bad.add(h); } pending.delete(h); cur && cur.view.invalidate(); })(); } return null; },
+    get(h) { if (!h) return null; const l = alive.picture(h); if (l) return l; if (map.has(h)) return map.get(h); if (!pending.has(h) && !bad.has(h)) { pending.add(h); (async () => { try { const a = await lib.getAsset(h); if (!a) throw 0; const bm = await createImageBitmap(new Blob([a.bytes], { type: a.mime })); map.set(h, bm); if (livesIn(a.bytes)) alive.wake(h, a.bytes); } catch { bad.add(h); } pending.delete(h); cur && cur.view.invalidate(); })(); } return null; },
     missing(h) { return bad.has(h); }, put(h, bm) { map.set(h, bm); },
   };
 })();
+const alive = createAlive({ now: () => cur, said: t => toast(t, { ms: 5000 }) });
 async function openBoard(id) {
   if (cur && !await closeBoard()) return;
   const l = await lib.loadDoc(id);
@@ -525,7 +527,7 @@ async function addImageFile(file, sx, sy) {
     let bm; try { bm = await createImageBitmap(file); } catch { throw new ArchiveError('This browser cannot read that image. Try a PNG or JPEG'); }
     let blob = file, w = bm.width, h = bm.height; const big = Math.max(w, h) > 4096, keep = /^image\/(png|jpeg|webp|gif|avif)$/.test(file.type) && file.size < 9 * 1048576 && !big;
     if (!keep) { const k = Math.min(1, 4096 / Math.max(w, h)); w = Math.round(w * k); h = Math.round(h * k); const c = document.createElement('canvas'); c.width = w; c.height = h; c.getContext('2d').drawImage(bm, 0, 0, w, h); bm.close && bm.close(); blob = await new Promise(r => c.toBlob(r, file.type === 'image/png' ? 'image/png' : 'image/jpeg', .9)); if (!blob) throw new ArchiveError('Could not prepare that image'); bm = await createImageBitmap(blob); }
-    const bytes = new Uint8Array(await blob.arrayBuffer()), hash = await lib.putAsset(bytes, file.name); images.put(hash, bm);
+    const bytes = new Uint8Array(await blob.arrayBuffer()), hash = await lib.putAsset(bytes, file.name); images.put(hash, bm); if (livesIn(bytes)) alive.wake(hash, bytes);
     const rect = $('cv').getBoundingClientRect(); cur.view.addImage(hash, w, h, sx != null ? sx - rect.left : undefined, sy != null ? sy - rect.top : undefined); hap();
   } catch (e) { toast(e instanceof ArchiveError ? e.message : 'Could not add that image. ' + (e && /quota/i.test(e.name) ? 'This device is out of storage' : 'Try another file'), { kind: 'error' }); }
 }
@@ -537,6 +539,7 @@ function boardMenu() {
     { icon: 'fit', label: 'Fit everything', run: () => v.fit() },
     { icon: 'layers', label: 'Objects', hint: String(b.order.filter(i => !b.get(i).parent).length), run: objectsSheet },
     b.lockedIds().length && { icon: 'unlock', label: 'Unlock all', hint: String(b.lockedIds().length), run: () => { const n = v.unlockAll(); toast('Unlocked ' + n + (n > 1 ? ' items' : ' item')); syncChrome(); } },
+    alive.count() && { icon: 'copy', label: 'Living pieces', hint: alive.running ? 'Moving' : 'Still', run: () => { alive.running = !alive.running; toast(alive.running ? 'Moving. Put two edge to edge and they react' : 'Still'); } },
     { icon: 'snap', label: 'Snapping and guides', hint: v.snap ? 'On' : 'Off', run: () => { v.snap = !v.snap; toast('Snapping ' + (v.snap ? 'on' : 'off')); } },
     document.fullscreenEnabled || document.webkitFullscreenEnabled ? { icon: 'full', label: document.fullscreenElement ? 'Exit full screen' : 'Full screen', run: toggleFull } : null,
     { icon: 'swap', label: 'Switch tool', hint: 'Lab, Effects, 3D', run: () => { if (window.n0ui && n0ui.switcher) n0ui.switcher(true); else location.href = 'hub.html'; } },
@@ -586,6 +589,7 @@ async function handoff() {
   if (!/[?&]from=/.test(location.search)) return;
   try {
     const { take } = await import('../handoff.js'), rec = await take('board'); if (!rec || !rec.blob) { toast('Nothing was waiting to be added'); return; }
+    if (rec.meta && rec.meta.archive) { history.replaceState(null, '', location.pathname); await importFile(new File([rec.blob], 'family.n0board')); await new Promise(r => setTimeout(r, 300)); cur && cur.view.fit(); return; }
     const name = (rec.meta && rec.meta.name) || 'From n0ise'; const e = await lib.createBoard({ name }); history.replaceState(null, '', location.pathname); location.hash = e.id; await new Promise(r => setTimeout(r, 120));
     await addImageFile(new File([rec.blob], (rec.meta && rec.meta.file) || 'image.png', { type: rec.blob.type || 'image/png' })); cur && cur.view.fit();
   } catch { toast('Could not receive that picture. Try sending it again', { kind: 'error' }); }
@@ -593,5 +597,5 @@ async function handoff() {
 
 /* offline: the service worker caches Board's pages and modules the first time they load (network first, cache when offline) */
 if (/^https?:$/.test(location.protocol) && 'serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
-window.n0board = { get cur() { return cur; }, get lib() { return lib; }, state, route };
+window.n0board = { get cur() { return cur; }, get lib() { return lib; }, state, route, alive };
 boot();

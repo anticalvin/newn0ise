@@ -52,6 +52,8 @@ Four finished examples are in `examples/impossible/`. In the 3D page, select an 
 
 Limits: the 3D page's live view shows the borrowed shadow but not the borrowed reflection, which appears in Render only. Late, early and clock need something that moves. GLB export leaves the stand-ins out.
 
+A picture can be a life: `"pictures": {"life": {"live": {"rule": "coral", "seed": 3, "moment": 2600}, "palette": "coral"}}`, or `"live": "piece.n0live"`. It gives `life` and `life.normal`. Empty places are clear, so with `"cut": 0.2` a body is made of the living thing alone. `examples/impossible/living-reflection.json` is a chrome dancer whose reflection is alive.
+
 ## Honest limits
 
 - People are good at a medium distance. Faces are simple in close-ups.

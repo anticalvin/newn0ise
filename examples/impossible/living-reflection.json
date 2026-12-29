@@ -1,0 +1,7 @@
+{"name":"The reflection is alive","about":"A chrome body stands still. Its reflection is made of a living thing, and it grows.","size":[1200,1200],"weather":"clear","sky":{"sun":34,"heading":-60},"ground":{"material":"concrete"},"look":"natural",
+ "pictures":{"life":{"live":{"rule":"coral","seed":3,"moment":2600},"palette":"coral","width":2048}},
+ "materials":{"livingskin":{"map":"life","normal":"life.normal","cut":0.2,"rough":0.3,"coat":0.5,"glow":"#ffffff","glowmap":"life","power":0.55,"uvscale":0.55},"mirror":{"color":"#e9ebee","rough":0.004,"metal":1}},
+ "things":[{"id":"room","shape":"box","size":[14,8,0.2],"at":[0,-2.6],"material":"plaster"},
+  {"id":"glass","shape":"box","size":[2.1,2.6,0.05],"at":[0.35,-1.2],"material":"mirror"},
+  {"id":"body","kit":"person","pose":"dance","outfit":"dress","material":"chrome","at":[-0.7,0.15],"turn":35,"mirror":{"kit":"person","pose":"dance","outfit":"dress","material":"livingskin"}}],
+ "shots":[{"at":[1.25,1.35,4.8],"look":[-0.08,1.02,-0.6],"lens":60,"seconds":2}]}
