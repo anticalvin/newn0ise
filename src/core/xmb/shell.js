@@ -273,6 +273,7 @@ export function mountXmb(n0) {
       cats.push({ id: 'play', label: 'Development', icon: 'lab', items: [
         { id:'demo-lock', label:S.unlocked ? 'Lock demos' : 'Unlock demos', icon:'game', desc:'Experimental worlds and labs. Enter the demo code or use your existing personal password. This only changes the menu.', open:toggleDemos },
         ...(S.unlocked ? [
+        { id: 'neural-net', label: 'Neural-Net', icon: 'game', desc: 'A strange town inside the internet. Choose a body, explore, and meet others on a hosted network.', open: launch('neural-net') },
         { id:'quay-job', label:'Blackwater', icon:'car', desc:'The Quay Job · One diamond, two guards and a way out. Go in quietly or don’t.', open:launch('blackwater') },
         { id:'harbour-run', label:'Breakwater', icon:'car', desc:'Race the dock clock. Cross Amber, Teal and Coral in 90 seconds. F to drive, hold Q for weapons.', open:launch('breakwater') },
         { id:'blackwater', label:'Edit Blackwater', icon:'car', desc:'Change the shop, streets, guards and boathouse, then play your version.', open:launch('project:blackwater') },
