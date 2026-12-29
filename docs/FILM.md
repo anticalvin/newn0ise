@@ -35,6 +35,23 @@ The picture above is this file, [`examples/film/rain-chase.json`](../examples/fi
 
 Every mesh is stored once and placed by a two-level tree, rays are tested four boxes at a time with SIMD, passes stop early where the picture is already calm, and a denoiser guided by surface colour, normal and distance cleans up the rest. `--draft` is meant for looking and fixing; use `--quality high` or `final` once the shot is right.
 
+## Impossible light
+
+The path tracer lets you separate a thing from its shadow, its reflection and its moment. Everything else in the picture stays physically lit.
+
+| Write | What happens |
+| --- | --- |
+| `"shadow": "person"` on a thing | It casts another thing's shadow. `false` for none |
+| `"mirror": {"kit": "cherry"}` on a thing | Mirrors and water show another thing. `false` for none |
+| `"light": {"print": 0.08}` | Sunlight lands as print dots, 8 cm apart, on every surface |
+| `"light": {"late": 0.5}` | Mirrors show things half a second ago |
+| `"light": {"early": 0.5}` | Shadows move half a second before their bodies |
+| `"clock": {"by": "rows", "seconds": 1}` | Every row of the picture sees another moment. Also `columns`, `rings`, `around`, or a picture |
+
+Four finished examples are in `examples/impossible/`. In the 3D page, select an object and open **Shadow and reflection** in the inspector; the print dots are under Render → Light.
+
+Limits: the 3D page's live view shows the borrowed shadow but not the borrowed reflection, which appears in Render only. Late, early and clock need something that moves. GLB export leaves the stand-ins out.
+
 ## Honest limits
 
 - People are good at a medium distance. Faces are simple in close-ups.

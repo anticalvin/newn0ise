@@ -35,6 +35,7 @@ export function createFilm(app) {
     terrain.dirtyH = true; terrain.rev++; terrain.flush(); if (!phys.ready) return; phys.buildHeightfield();
     const R = phys.R, M = film.mats, half = S / 2 - 4, pos = []; let tris = 0; const flush = () => { if (!pos.length) return; const v = new Float32Array(pos), ix = new Uint32Array(v.length / 3).map((_, i) => i); cols.push(phys.addStatic(R.ColliderDesc.trimesh(v, ix).setFriction(.85))); pos.length = 0; };
     for (const c of film.copies) {
+      if (c.rays !== undefined && !(c.rays & 1)) continue;   // a stand-in that only throws a shadow or a reflection
       const q = film.meshes[c.mesh], P = q.pos, all = c.m.length / 12; let lo = 1e9, hi = -1e9, wide = 0; for (let i = 0; i < P.length; i += 3) { lo = Math.min(lo, P[i + 1]); hi = Math.max(hi, P[i + 1]); wide = Math.max(wide, Math.abs(P[i]), Math.abs(P[i + 2])); }
       if (hi - lo < .25 && all > 1 || wide > 700) continue;   // paper, moss and the land itself
       const list = []; for (let t = 0; t < q.mat.length; t++) { const m = q.mat[t] * 32; if (M[m + 26] > 0 || M[m + 11] === 15) continue; const o = t * 9, ys = Math.min(P[o + 1], P[o + 4], P[o + 7]), ax = P[o + 3] - P[o], ay = P[o + 4] - P[o + 1], az = P[o + 5] - P[o + 2], bx = P[o + 6] - P[o], by = P[o + 7] - P[o + 1], bz = P[o + 8] - P[o + 2], area = Math.hypot(ay * bz - az * by, az * bx - ax * bz, ax * by - ay * bx) / 2; if (area > .4 || (ys < lo + 3.2 && area > .0015)) list.push(t); }

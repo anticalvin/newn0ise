@@ -1,0 +1,3 @@
+{"name":"Every moment at once","about":"A marble dancer turns. Every row of the picture sees another moment of the turn.","size":[900,1200],"weather":"clear","sky":{"sun":28,"heading":-50},"ground":{"material":"concrete"},"look":"natural","clock":{"by":"rows","seconds":1},
+ "things":[{"id":"wall","shape":"box","size":[14,8,0.2],"at":[0,-2.6],"material":"darkconcrete"},{"id":"dancer","kit":"person","pose":"dance","outfit":"dress","material":"marble","spin":420}],
+ "shots":[{"at":[0,1.15,4.6],"look":[0,0.93,0],"lens":52,"seconds":2}]}

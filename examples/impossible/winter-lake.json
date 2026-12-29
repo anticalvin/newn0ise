@@ -1,0 +1,3 @@
+{"name":"The lake remembers summer","about":"A dead tree. The water shows it in blossom.","size":[1200,900],"weather":"clear","sky":{"sun":14,"heading":330},"ground":{"shape":"flat","material":"whitesand","size":3},"water":{"level":0.02,"material":"chrome"},"look":"natural",
+ "things":[{"id":"tree","kit":"deadtree","height":7,"at":[0,0],"mirror":{"kit":"cherry","height":7},"shadow":{"kit":"cherry"}}],
+ "shots":[{"at":[0,2.4,19],"look":[0,0.2,0],"lens":36,"seconds":2}]}

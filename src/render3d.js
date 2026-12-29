@@ -123,7 +123,7 @@ export function createRender({THREE, scene, camera, controls, S, canvas, toast, 
     if (overlay) return;
     const film = opts.film || null;
     if (!film && !S.objs.some(o => o.holder && o.holder.visible)) { toast('Add something to the scene, then render it.', 3500); return; }
-    const settings = {q: 1, size: 0, look: 'As in view', floor: true, dof: false, aperture: 1.1, focus: 100, denoise: true, glow: !!film, grain: false, cut: false, finish: film ? 'film' : 'light', exposure: 0, sharpen: 0.35, aspect: 'view', frame: true, shot: opts.shot || null}, kind = film ? 'film' : 'scene';
+    const settings = {q: 1, size: 0, look: 'As in view', floor: true, dof: false, aperture: 1.1, focus: 100, denoise: true, print: 0, glow: !!film, grain: false, cut: false, finish: film ? 'film' : 'light', exposure: 0, sharpen: 0.35, aspect: 'view', frame: true, shot: opts.shot || null}, kind = film ? 'film' : 'scene';
     { const r = recall(kind); for (const k of KEEP) if (typeof r[k] === typeof settings[k]) settings[k] = r[k]; if (!LIGHTS[settings.look]) settings.look = 'As in view'; if (settings.finish !== 'light' && settings.finish !== 'film' && !FINISHES[settings.finish]) settings.finish = film ? 'film' : 'light'; }
     if (settings.shot) { settings.frame = false; settings.aspect = 'shot'; }
     const before = document.activeElement, chip = (attr, val, label, on, more = '') => `<button type="button" class="rv-chip" data-${attr}="${val}" aria-pressed="${!!on}"${more}>${label}</button>`;
@@ -143,6 +143,7 @@ export function createRender({THREE, scene, camera, controls, S, canvas, toast, 
       ${film ? '' : `<div class="rv-opts" data-page="light" hidden>
         <div class="rv-row" data-g="look"><span>Light</span>${Object.keys(LIGHTS).map(k => chip('look', k, k, k === settings.look)).join('')}</div>
         <div class="rv-row"><span>Scene</span>${chip('floor', 1, 'Floor', settings.floor)}${chip('dof', 1, 'Focus blur', false)}${chip('cut', 1, 'No background', false, ' title="Saves a PNG with a transparent background"')}</div>
+        <div class="rv-row"><span>Print</span>${[[0, 'Off'], [0.6, 'Fine'], [1.2, 'Medium'], [2.6, 'Bold']].map(([v, l]) => chip('print', v, l, v === settings.print, ' title="Sunlight lands as print dots. Needs a light with a sun, such as Studio, Sunset or Day"')).join('')}</div>
       ${settings.shot ? '' : `<div data-lens hidden>
           <label class="rv-row rv-slide"><span>Aperture %</span><input type="range" min="0.1" max="5" step="0.1" value="1.1" data-s="aperture"><output>1.1</output></label>
           <label class="rv-row rv-slide"><span>Focus %</span><input type="range" min="30" max="180" value="100" data-s="focus"><output>100</output></label>
@@ -191,6 +192,7 @@ export function createRender({THREE, scene, camera, controls, S, canvas, toast, 
       else if (d.size != null) { pick(b, 'size', +d.size); stale(); }
       else if (d.look) { pick(b, 'look', d.look); stale(); }
       else if (d.aspect) { pick(b, 'aspect', d.aspect); stale(); }
+      else if (d.print != null) { pick(b, 'print', +d.print); stale(); }
       else if (d.finish) { pick(b, 'finish', d.finish); changed(); }
       else if (d.frame) { flip(b, 'frame'); stale(); }
       else if (d.floor) { flip(b, 'floor'); stale(); }
@@ -224,6 +226,8 @@ export function createRender({THREE, scene, camera, controls, S, canvas, toast, 
       const dist = cpos.distanceTo(tgt), blur = shot ? (shot.aperture > 0 ? [shot.aperture, shot.focus] : [0, 0]) : settings.dof ? [dist * settings.aperture / 100, dist * settings.focus / 100] : [0, 0];
       const {key, ...light} = lightsOf(settings.look), {box, triangles, ...parts} = sc;
       if (settings.look === 'Jewelry') light.lights = jewelryRig(THREE, box, cpos, light.lights);
+      /* dots are a share of the scene's size, so they look the same on a ring and on a house */
+      if (settings.print) light.print = box.getBoundingSphere(new THREE.Sphere()).radius * settings.print * .03;
       return {bundle: {...parts, ...light}, cam: new Float32Array([...cpos.toArray(), ...tgt.toArray(), ...camera.up.toArray(), shot ? shot.fov : camera.fov, ...blur]), key, ev: LIGHTS[settings.look].ev || 0, look: settings.look, triangles};
     }
 

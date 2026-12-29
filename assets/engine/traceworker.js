@@ -12,12 +12,15 @@ let t = null, whole = null, W = 0, H = 0, run = 0, ev = null, look = null;
 const yieldNow = () => new Promise(r => setTimeout(r, 0));
 
 /* the same steps as src/film/load.js */
+const place = (t, c, vel) => { t.set_rays(c.rays ?? 15); t.add_instances(c.mesh, c.m, c.look, vel); if (c.spin) t.set_spin(c.spin); };
+const odd = (t, o) => { if (o) { t.set_clock(o.clock); t.set_delay(...o.delay); } };
 function load(t, b, f) {
   t.clear(); t.set_materials(b.mats); for (const x of b.textures || []) t.add_texture(x.w, x.h, x.rgba, x.srgb);
   for (const m of b.meshes) t.add_mesh(m.pos, m.nrm, m.uv, m.col, m.mat);
-  for (const c of b.copies) t.add_instances(c.mesh, c.m, c.look, NONE);
-  t.set_lights(b.lights); if (f) { for (const c of f.copies) t.add_instances(c.mesh, c.m, c.look, c.vel); t.set_lights(f.lights); }
-  t.commit(); if (b.env) t.set_env(b.env); else t.set_atmosphere(b.sky); if (b.envMap) t.set_env_map(b.envMap.w, b.envMap.h, b.envMap.sharp, b.envMap.sw, b.envMap.sh, b.envMap.soft); t.set_fog(b.fog || NONE);
+  if (b.timeMap) t.set_clock_map(b.timeMap.w, b.timeMap.h, b.timeMap.d);
+  for (const c of b.copies) place(t, c, NONE);
+  t.set_lights(b.lights); if (f) { odd(t, f.odd); for (const c of f.copies) place(t, c, c.vel); t.set_lights(f.lights); }
+  t.commit(); if (b.env) t.set_env(b.env); else t.set_atmosphere(b.sky); if (b.envMap) t.set_env_map(b.envMap.w, b.envMap.h, b.envMap.sharp, b.envMap.sw, b.envMap.sh, b.envMap.soft); t.set_fog(b.fog || NONE); if (b.print) t.set_light_screen(b.print);
 }
 
 self.onmessage = async ({data}) => {

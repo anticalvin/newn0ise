@@ -74,6 +74,7 @@ import {createN0} from './studio-adapter.js';
 import {createSceneKit} from './scenekit.js';
 import {createModelPanel} from './model/panel.js';
 import {createRecipeComparison} from './model/compare-panel.js';
+import {createOddLight} from './oddlight.js';
 import {createRender} from './render3d.js';
 import {planDetailPng,flipPngRows} from './detail-png.js';
 import {spinPlan,spinPosition,fitSpinPose,renderSpin} from './turntable-video.js';
@@ -1260,7 +1261,12 @@ const bgCol=new THREE.Color();
 /* what the Light setting adds, less when the scene is already bright */
 function viewFill(){const i=S.bright==null?1:S.bright,b=BRIGHT[i]||BRIGHT[2],k=clamp(1.5-(hemi.intensity+(scene.environmentIntensity||0)+key.intensity*.35),0,1);return{i,k,hemi:b[0]*k,env:b[1]*k};}
 /* The editor and the native still share these exact scene colors and fill lights. */
+const ODD=window.__odd=createOddLight({THREE,S,scene,el,sec:(...a)=>sec(...a),toast:(...a)=>toast(...a),onChange:(o,part,v)=>{
+  if(part==='shadow'&&v!=='own'&&!S.shadows){try{api.run({cmd:'environment',shadows:true});}catch(e){}}
+  if(part==='mirror'&&v!=='own')toast('Open Render to see the reflection.',2400);
+  bump();markDirty();uPush();}});
 function drawSceneColour(dst,view=camera){
+  ODD.sync();
   bgCol.set(S.bg);
   renderer.setRenderTarget(dst);renderer.setClearColor(bgCol,1);renderer.clear();
   const F=viewFill(),h0=hemi.intensity,e0=scene.environmentIntensity,fg=scene.fog,f0=fg?fg.far:0;
@@ -2615,6 +2621,7 @@ function refreshInspector(soft){
   inspEl.append(acts,advanced);
   if(PRO)PRO.dimensions(inspEl,o);
   if(PR)posePanel(o);
+  ODD.panel(inspEl,o);
   KIT.layersPanel(inspEl,o);
   if(o.meta&&o.meta.collide){ // collision: imported models use their real triangles (walls, doors, floors); a box is the fallback
     const cs=sec(inspEl,'Collision',({mesh:'real geometry',box:'box',none:'none'})[o.meta.collide]||'');
@@ -3357,6 +3364,7 @@ async function projectFiles(){
     else skipped.push(o.name);
   }
   curO=null;for(const it of items){const o=it.oid!=null?objById(it.oid):null;if(o&&o.meta&&o.meta.pose&&!it.pose)it.pose=o.meta.pose;}
+  for(const it of items){const o=it.oid!=null?objById(it.oid):null;if(o&&o.odd)it.odd={...o.odd};}
   if(MS)for(const it of items){const o=it.oid!=null?objById(it.oid):null;if(!o||!o.ltex)continue;
     it.ltex={};for(const [slot,d] of Object.entries(o.ltex)){try{const b=new Uint8Array(await (await fetch(d.url)).arrayBuffer()),f='lt'+it.oid+'_'+slot+'.png';files[f]=b;it.ltex[slot]={name:d.name,rep:d.rep,file:f};}catch(e){console.warn('lab texture save',e);}}}
   if(MS)for(const it of items){const o=it.oid!=null?objById(it.oid):null;if(!o||!o.paint)continue;try{const r=await MS.paintFiles(o,'pt'+it.oid);if(r){it.paint={meta:r.meta,refs:r.refs};Object.assign(files,r.files);}}catch(e){console.warn('paint save',e);}}
@@ -3495,7 +3503,7 @@ async function loadProject(u8){
     if(it.paint&&MS){try{await MS.paintLoad(o,it.paint,'pt'+it.oid,n=>F[n]);}catch(e){console.warn('paint load',e);}}
     return o;
   }
-  let loaded=0;const notLoaded=[];
+  let loaded=0;const notLoaded=[],fresh=new Map(),odds=[];
   // Rebuild with the actual material attached, even if the currently open
   // editor was displaying a Normal/Depth/Clay/Wire substitute. The native
   // file's saved view is restored below, just as before (legacy files retain
@@ -3503,8 +3511,11 @@ async function loadProject(u8){
   const priorView=S.view;S.view='shaded';
   try{
     for(const it of pj.items){
-      if(await restoreItem(it))loaded++;else notLoaded.push(it.name||it.kind);
+      const o=await restoreItem(it);if(o){loaded++;if(it.oid!=null)fresh.set(it.oid,o.id);if(it.odd)odds.push([o,it.odd]);}else notLoaded.push(it.name||it.kind);
     }
+    /* borrowed shadows point at the objects' new numbers */
+    for(const [o,v] of odds){const n={};for(const k of ['shadow','mirror']){if(v[k]==='none')n[k]='none';else if(fresh.has(v[k]))n[k]=fresh.get(v[k]);}if(Object.keys(n).length)o.odd=n;}
+    if(odds.length)UH.last=uSnap();   // the first undo after opening keeps the borrowed shadows
     if(S.rest)leaveRest();
   }catch(e){S.view=priorView;applyView();throw e;}
   S.view=priorView;

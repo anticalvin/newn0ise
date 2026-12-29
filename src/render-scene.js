@@ -2,6 +2,7 @@
    The result is the same bundle the film layer makes (src/film/load.js), so the page, workers and tests load both the same way. */
 import {bakeFn} from './matbake.js';
 import {surfBakeFn} from './surfbake.js';
+import {plan} from './oddlight.js';
 
 export const MAT = 32;
 const el12 = m => { const e = m.elements; return [e[0], e[1], e[2], e[4], e[5], e[6], e[8], e[9], e[10], e[12], e[13], e[14]]; };
@@ -41,7 +42,9 @@ export function readTexture(tex, {max = 2048, green = false, rough = null} = {})
 
 export function gatherScene({THREE, S, camera}, {floor = false, matte = false, floorColor = null, maxTexture = 2048, textureBytes = 160e6, maxSplit = 400000} = {}) {
   const rows = [], matIx = new Map(), textures = [], texIx = new Map(), meshes = [], copies = [], shared = new Map(), box = new THREE.Box3();
-  let bytes = 0;
+  let bytes = 0, groups = 0;
+  /* copies of one mesh that the same rays may meet travel together */
+  const lists = new Map(), listOf = (at, rays) => { const k = at + '/' + rays; let l = lists.get(k); if (!l) { lists.set(k, l = []); copies.push({mesh: at, list: l, rays}); } return l; };
   const texture = (tex, key, opt, colour) => {
     if (!tex) return -1;
     const id = tex.uuid + key; if (texIx.has(id)) return texIx.get(id);
@@ -69,10 +72,15 @@ export function gatherScene({THREE, S, camera}, {floor = false, matte = false, f
   };
   const v = new THREE.Vector3(), n = new THREE.Vector3(), w4 = new THREE.Matrix4(), inst = new THREE.Matrix4(), uv2 = new THREE.Vector2();
   const visible = (o, top) => { for (let p = o; p; p = p.parent) { if (!p.visible) return false; if (p === top) return true; } return true; };
+  /* a hidden object can still lend its shadow: only its parts have to be showing */
+  const lends = (m, top) => { for (let p = m; p && p !== top; p = p.parent) if (!p.visible) return false; return true; };
   const cp = [camera.position.x, camera.position.y, camera.position.z];
 
   for (const o of S.objs) {
     if (!o.holder || !o.holder.visible) continue;
+    for (const {o: from, rays, pre} of plan(THREE, S, o, o.odd ? ++groups : 0)) read(from, rays, pre);
+  }
+  function read(o, rays, pre) {
     o.holder.updateMatrixWorld(true);
     const bake = bakeFn(o.mat), sbAll = surfBakeFn(o.surf);
     const ob = bake || sbAll ? new THREE.Box3().setFromObject(o.holder) : null, oc = ob ? ob.getCenter(new THREE.Vector3()) : null, oh = ob ? Math.max(1e-6, ob.getSize(new THREE.Vector3()).length() / 1.73 / 2) : 1;
@@ -89,7 +97,7 @@ export function gatherScene({THREE, S, camera}, {floor = false, matte = false, f
       rows.push(...row); variants.set(key, id); return id;
     };
     o.holder.traverse(mesh => {
-      if (!mesh.isMesh || !mesh.geometry || mesh.userData.noRender || !visible(mesh, o.holder)) return;
+      if (!mesh.isMesh || !mesh.geometry || mesh.userData.noRender || !(pre ? lends(mesh, o.holder) : visible(mesh, o.holder))) return;
       const g = mesh.geometry, p = g.attributes.position; if (!p) return;
       const nrmA = g.attributes.normal, uv = g.attributes.uv, idx = g.index, count = idx ? idx.count : p.count, mw = mesh.matrixWorld;
       const mlist = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
@@ -130,14 +138,15 @@ export function gatherScene({THREE, S, camera}, {floor = false, matte = false, f
           const end = Math.min(to, grp.start + grp.count);
           for (let f = Math.max(from, grp.start); f + 2 < end; f += 3) { const T = [f, f + 1, f + 2].map(k => corner(idx ? idx.getX(k) : k)); painted ? split(T, 0) : put(T, mi); }
         }
-        at = -1; if (M.length) { at = meshes.length; meshes.push({pos: P.done(), nrm: N.done(), uv: uv ? U.done() : new Float32Array(0), col: hasCol ? C.done() : new Float32Array(0), mat: new Uint32Array(M)}); copies.push({mesh: at, list: []}); }
+        at = -1; if (M.length) { at = meshes.length; meshes.push({pos: P.done(), nrm: N.done(), uv: uv ? U.done() : new Float32Array(0), col: hasCol ? C.done() : new Float32Array(0), mat: new Uint32Array(M)}); }
         if (key) shared.set(key, at);
       }
       if (at < 0) return;
       const pos = meshes[at].pos, exact = pos.length * places < 6e6; if (!exact && !g.boundingBox) g.computeBoundingBox();
       for (let k = 0; k < places; k++) {
         if (painted) w4.identity(); else { w4.copy(mw); if (mesh.isInstancedMesh) { mesh.getMatrixAt(k, inst); w4.multiply(inst); } }
-        copies[at].list.push(...el12(w4));
+        if (pre) w4.premultiply(pre);
+        listOf(at, rays).push(...el12(w4)); if (pre) continue;
         if (exact) for (let i = 0; i < pos.length; i += 3) box.expandByPoint(v.set(pos[i], pos[i + 1], pos[i + 2]).applyMatrix4(w4)); else box.union(g.boundingBox.clone().applyMatrix4(w4));
       }
     });
@@ -147,8 +156,8 @@ export function gatherScene({THREE, S, camera}, {floor = false, matte = false, f
   if (floor) {
     const y = Math.abs(box.min.y) < 0.08 ? 0 : box.min.y, r = Math.max(30, box.getSize(new THREE.Vector3()).length() * 8), row = new Array(MAT).fill(0), id = rows.length / MAT;
     [...(floorColor || [0.3, 0.3, 0.3]), 0, floorColor ? 1 : matte ? 0.85 : 0.5, 0, 0, 0, 0, matte || floorColor ? 0 : 0.35, floorColor ? 1.15 : 1.5].forEach((x, k) => { row[k] = x; }); row[15] = row[22] = 1; row[18] = row[19] = row[20] = row[21] = -1; rows.push(...row);
-    meshes.push({pos: new Float32Array([-r, y, -r, r, y, r, r, y, -r, -r, y, -r, -r, y, r, r, y, r]), nrm: new Float32Array(18).map((_, k) => (k % 3 === 1 ? 1 : 0)), uv: new Float32Array(0), col: new Float32Array(0), mat: new Uint32Array([id, id])}); copies.push({mesh: meshes.length - 1, list: [1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0]});
+    meshes.push({pos: new Float32Array([-r, y, -r, r, y, r, r, y, -r, -r, y, -r, -r, y, r, r, y, r]), nrm: new Float32Array(18).map((_, k) => (k % 3 === 1 ? 1 : 0)), uv: new Float32Array(0), col: new Float32Array(0), mat: new Uint32Array([id, id])}); copies.push({mesh: meshes.length - 1, list: [1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0], rays: 15});
   }
-  return {mats: new Float32Array(rows), textures, meshes, copies: copies.map(c => ({mesh: c.mesh, m: new Float32Array(c.list), look: new Float32Array(0)})), box, triangles: copies.reduce((a, c) => a + meshes[c.mesh].mat.length * c.list.length / 12, 0)};
+  return {mats: new Float32Array(rows), textures, meshes, copies: copies.map(c => ({mesh: c.mesh, m: new Float32Array(c.list), look: new Float32Array(0), ...(c.rays !== 15 ? {rays: c.rays} : {})})), box, triangles: copies.reduce((a, c) => a + meshes[c.mesh].mat.length * c.list.length / 12, 0)};
 }
 

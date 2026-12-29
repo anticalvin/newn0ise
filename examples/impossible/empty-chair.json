@@ -1,0 +1,4 @@
+{"name":"The chair remembers","about":"An empty chair. Its shadow is still dancing.","size":[1200,900],"weather":"clear","sky":{"sun":24,"heading":-38},"ground":{"material":"planks"},"look":"warm film",
+ "things":[{"id":"wall","shape":"box","size":[14,7,0.2],"at":[0,-1.6],"material":"whitewall"},
+  {"id":"chair","kit":"chair","style":"wood","at":[-0.9,0.1],"turn":28,"shadow":{"kit":"person","pose":"dance","outfit":"dress","hair":"long","scale":1.02,"turn":25}}],
+ "shots":[{"at":[0.55,1.35,5.2],"look":[0.35,0.95,-1],"lens":38,"seconds":2}]}

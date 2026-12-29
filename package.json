@@ -55,7 +55,7 @@
     "test:city-perf": "node tools/city-bench.mjs --seeds=7,23 --seconds=4 --check",
     "test:clips": "node --test tools/clipanim-test.mjs && node tools/core-smoke.mjs clips:",
     "test:polyedit": "node tools/polyedit-test.mjs",
-    "test:film": "node --test tools/film-test.mjs tools/render-finish-test.mjs tools/render-glass-test.mjs"
+    "test:film": "node --test tools/odd-light-test.mjs tools/film-test.mjs tools/render-finish-test.mjs tools/render-glass-test.mjs"
   },
   "devDependencies": {
     "@codemirror/autocomplete": "6.20.4",
