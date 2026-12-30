@@ -3,8 +3,9 @@ import { WheelWake, streamedWheelWake } from '../../../src/core/wheelwake.js';
 // remain in the signed forest coordinates; visual geometry is rebased by chunk.
 import * as THREE from 'three';
 import {Car} from '../open-world/vehicle.js';
+import {forestMood} from './journey-motifs.js';
 import {ForestKit} from './forest-kit.js';
-import {ForestJourney,CHUNK,WINDOW,WIDTH,ROAD_HALF,forestCentre,forestHeading,forestGround,chunkAt} from './forest-region.js';
+import {ForestJourney,CHUNK,WINDOW,WIDTH,ROAD_HALF,forestCentre,forestHeading,forestGround,chunkAt,nearestForestStation,forestClimate} from './forest-region.js';
 const T=Math.PI*2,V3=THREE.Vector3,clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const mat=(color,extra={})=>new THREE.MeshStandardMaterial({color,roughness:.88,...extra});
 function mesh(g,m){const o=new THREE.Mesh(g,m);o.receiveShadow=true;return o;}
@@ -76,6 +77,7 @@ function groundGeometry(start){
  const nx=40,nz=22,p=[],c=[],ix=[];
  for(let j=0;j<=nz;j++)for(let i=0;i<=nx;i++){
   const x=-WIDTH+i*WIDTH*2/nx,z=start+j*CHUNK/nz,y=forestGround(x,z),q=new THREE.Color().setHSL(.22+.037*Math.sin(x*.27+z*.16)+.022*Math.cos(z*.031),.30+.12*Math.sin(x*.18-z*.043),.25+.065*Math.sin(x*.46)*Math.cos(z*.36)+.018*Math.sin(z*.98+x*.41));
+  const dry=forestClimate(z).dryness,sand=new THREE.Color().setHSL(.088+.018*Math.sin(x*.1+z*.04),.51+.10*Math.sin(z*.037),.52+.06*Math.sin(x*.2+z*.055));q.lerp(sand,dry);
   p.push(x,y,z-start);c.push(q.r,q.g,q.b);
   if(i<nx&&j<nz){const o=j*(nx+1)+i;ix.push(o,o+nx+1,o+nx+2,o,o+nx+2,o+1);}
  }
@@ -84,15 +86,15 @@ function groundGeometry(start){
 class ForestArt {
  constructor(scene){
   this.scene=scene;this.root=new THREE.Group();scene.add(this.root);this.chunks=new Map();this.origin=0;this.kit=new ForestKit();this.kit.ready.then(()=>{if(!this.dead)this.refresh=true;});
-  this.geos={pine:coniferGeo(0),spruce:coniferGeo(1),broad:new THREE.IcosahedronGeometry(1,1),trunk:trunkGeo(),branches:branchesGeo(),fern:fernGeo(),stone:new THREE.IcosahedronGeometry(1,0),line:new THREE.BoxGeometry(.115,.014,3.1)};
-  this.mats={ground:mat('white',{vertexColors:true}),road:mat('white',{vertexColors:true,roughness:.87}),shoulder:mat('white',{vertexColors:true}),pine:mat('white',{vertexColors:true,side:THREE.DoubleSide}),broad:mat('#62785c'),trunk:mat('white',{vertexColors:true}),branch:mat('#665344',{side:THREE.DoubleSide}),fern:mat('#748861',{side:THREE.DoubleSide}),stone:mat('#696d62'),line:mat('#e1cf9b',{roughness:.95})};
+  this.geos={stationBase:new THREE.CylinderGeometry(1.40,1.40,.20,24),stationPost:new THREE.CylinderGeometry(.15,.23,1.4,12),stationRing:new THREE.TorusGeometry(.62,.075,8,32),stationDisc:new THREE.CylinderGeometry(.52,.52,.11,28),stationSlab:new THREE.BoxGeometry(1.18,.70,.23),stationPetal:new THREE.LatheGeometry([new THREE.Vector2(.10,0),new THREE.Vector2(.36,.14),new THREE.Vector2(.32,.42),new THREE.Vector2(.20,.55)],24),pine:coniferGeo(0),spruce:coniferGeo(1),broad:new THREE.IcosahedronGeometry(1,1),trunk:trunkGeo(),branches:branchesGeo(),fern:fernGeo(),stone:new THREE.IcosahedronGeometry(1,0),line:new THREE.BoxGeometry(.115,.014,3.1)};
+  this.mats={stationStone:mat('#545c62'),stationBronze:mat('#be9966',{roughness:.45,metalness:.37}),stationMilk:mat('#d0dedd',{roughness:.45}),ground:mat('white',{vertexColors:true}),road:mat('white',{vertexColors:true,roughness:.87}),shoulder:mat('white',{vertexColors:true}),pine:mat('white',{vertexColors:true,side:THREE.DoubleSide}),broad:mat('#62785c'),trunk:mat('white',{vertexColors:true}),branch:mat('#665344',{side:THREE.DoubleSide}),fern:mat('#748861',{side:THREE.DoubleSide}),stone:mat('#696d62'),line:mat('#e1cf9b',{roughness:.95})};
  }
  build(data,detail){
   let g=new THREE.Group(),start=data.start;g.userData.owned=[];
   const add=(geo,material)=>{g.userData.owned.push(geo);g.add(mesh(geo,material));};
-  add(groundGeometry(start),this.mats.ground);
+  const dryness=data.climate?.dryness||0,groundMat=dryness>.1?this.mats.ground.clone():this.mats.ground;if(groundMat!==this.mats.ground){groundMat.emissive.set('#ad7950');groundMat.emissiveIntensity=.13*dryness;g.userData.owned.push(groundMat);}add(groundGeometry(start),groundMat);
   const grey=(j,z)=>new THREE.Color().setHSL(.12,.075,.26+.016*Math.sin(z*.6+j*.7)+.009*Math.cos(z*1.8));
-  const verge=(j,z)=>new THREE.Color().setHSL(.09+.035*Math.sin(z*.031),.31,.29+.055*Math.sin(z*.43+j*2.4));
+  const verge=(j,z)=>new THREE.Color().setHSL(.09+.035*Math.sin(z*.031),.31,.29+.055*Math.sin(z*.43+j*2.4)).lerp(new THREE.Color('#a58358'),forestClimate(z).dryness);
   add(strip(start,-ROAD_HALF,ROAD_HALF,36,.045,grey),this.mats.road);
   for(const s of [-1,1])add(strip(start,s<0?-7.55:ROAD_HALF,s<0?-ROAD_HALF:7.55,36,.024,verge),this.mats.shoulder);
   for(const s of [-1,1])add(strip(start,s<0?-ROAD_HALF+.16:ROAD_HALF-.27,s<0?-ROAD_HALF+.27:ROAD_HALF-.16,36,.056,()=>new THREE.Color('#d6c7ac')),this.mats.line);
@@ -111,6 +113,18 @@ class ForestArt {
   g.add(instance(this.geos.stone,this.mats.stone,detail?data.stones.filter(t=>!this.kit.shapes.has(this.kit.stone(t))):data.stones,(o,t)=>{o.position.set(t.x,t.y+t.r*.34,t.z-start);o.scale.set(t.r,t.r*.64,t.r);o.rotation.y=t.yaw;}));
   if(detail){this.kit.trees(g,data);this.kit.plants(g,data);this.kit.stones(g,data);}this.kit.props(g,data);
   const missing=(data.props||[]).filter(t=>!this.kit.shapes.has(t.id));if(missing.length)g.add(instance(this.geos.stone,this.mats.stone,missing,(o,t)=>{o.position.set(t.x,t.y+t.r*.34,t.z-start);o.scale.set(t.r,t.r*.64,t.r);o.rotation.y=t.yaw;}));g.userData.detail=detail;
+  if(data.station){
+   const s=data.station,k=new THREE.Group();k.position.set(s.x,s.y,s.z-start);k.rotation.y=s.yaw;
+   const part=(id,material,x,y,z)=>{const q=mesh(this.geos[id],this.mats[material]);q.position.set(x,y,z);k.add(q);return q;};
+   part('stationBase','stationStone',0,.10,0);part('stationPost','stationBronze',0,.88,0);
+   if(s.motif.id==='ring'){part('stationRing','stationBronze',0,2.09,0);const inner=part('stationRing','stationMilk',0,2.09,.045);inner.scale.setScalar(.81);}
+   else if(s.motif.id==='clock'){part('stationRing','stationBronze',0,2.09,0);part('stationDisc','stationMilk',0,2.09,0).rotation.x=Math.PI/2;}
+   else if(s.motif.id==='lamp'){part('stationPetal','stationBronze',0,1.65,0);part('stationPetal','stationMilk',0,2.03,0).rotation.z=Math.PI;}
+   else part('stationSlab','stationBronze',0,1.88,0);
+   // A legible original sign, no external texture or hidden content.
+   const canvas=document.createElement('canvas');canvas.width=256;canvas.height=128;const cx=canvas.getContext('2d');cx.fillStyle='#233841';cx.fillRect(0,0,256,128);cx.strokeStyle=s.motif.tone;cx.lineWidth=4;cx.strokeRect(6,6,244,116);cx.fillStyle=s.motif.tone;cx.font='bold 24px sans-serif';cx.textAlign='center';cx.fillText('WAYMARK',128,33);cx.font='17px sans-serif';cx.fillText(s.motif.name,128,65);cx.font='14px monospace';cx.fillText((s.ordinal<0?'−':'+')+String(Math.abs(s.ordinal)).padStart(4,'0'),128,99);
+   const tex=new THREE.CanvasTexture(canvas);tex.colorSpace=THREE.SRGBColorSpace;const geo=new THREE.PlaneGeometry(1.17,.585),material=new THREE.MeshBasicMaterial({map:tex,side:THREE.DoubleSide});const plate=mesh(geo,material);plate.position.set(0,1.05,.19);k.add(plate);g.userData.owned.push(geo,material,tex);g.userData.stationId=s.id;g.add(k);
+  }
   this.root.add(g);return g;
  }
  sync(region,z){
@@ -137,9 +151,9 @@ export class ForestDrive {
  constructor(place,snapshot){
   this.place=place;this.scene=place.scene;this.art=new ForestArt(this.scene);this.journey=new ForestJourney({car:new Car(),snapshot});this.car=this.journey.car;this.car.root.visible=true;this.scene.add(this.car.root);
   for(const s of [-1,1]){const l=new THREE.SpotLight('#f2e1be',19,31,.29,.65,1.7);l.position.set(s*.65,.82,2.1);l.target.position.set(s*.7,-.1,18);this.car.root.add(l,l.target);}
-  this.wake=new WheelWake(this.scene,{particles:300,marks:800,seed:51});this.door=dreamDoor();this.scene.add(this.door);this.cameraReady=false;this.doorT=0;this.art.sync(this.journey.region,this.car.z);
+  this.wake=new WheelWake(this.scene,{particles:300,marks:800,seed:51});this.door=dreamDoor();this.scene.add(this.door);this.cameraReady=false;this.doorT=0;this.fogBase=this.scene.fog?.isFogExp2?this.scene.fog.density:null;this.fogColor=this.scene.fog?.isFogExp2?this.scene.fog.color.clone():null;this.dustColor=new THREE.Color('#b9aa92');this.art.sync(this.journey.region,this.car.z);
  }
- enterUI(g){this.help0={text:g.hud.help.textContent,hidden:g.hud.help.hidden};g.hud.note('The Green Distance · local drive. W/S throttle/reverse, A/D steer, Space brake. Stop near the road; look for a door.');if(g.hands?.buttons?.[3]){this.button0=g.hands.buttons[3][1];g.hands.buttons[3][1]='Brake';g.hands.buttons[3][0].textContent='Brake';}}
+ enterUI(g){this.help0={text:g.hud.help.textContent,hidden:g.hud.help.hidden};g.hud.note('The Green Distance · local drive. W/S throttle/reverse, A/D steer, Space brake. Pause at a waymark or stop for a dream door.');if(g.hands?.buttons?.[3]){this.button0=g.hands.buttons[3][1];g.hands.buttons[3][1]='Brake';g.hands.buttons[3][0].textContent='Brake';}}
  frame(g,dt,P){
   const j=this.journey,c=this.car,paused=g.busy()||g.hud.typing||g.hud.dialEl||g.hud.sideEl||g.hud.cab,s=paused?{x:0,y:0}:g.stick();
   if(!paused&&g.keys.has('r')){if(!this.recovered){j.recover();this.recovered=true;g.hud.note('Car returned to the road.');}}else this.recovered=false;
@@ -150,15 +164,16 @@ export class ForestDrive {
   const x=c.x,z=c.z-this.art.origin,y=c.y,hx=Math.sin(c.yaw),hz=Math.cos(c.yaw),target=new V3(x-hx*8.5,y+3.9,z-hz*8.5),look=new V3(x+hx*10,y+1.6,z+hz*10);
   if(!this.cameraReady||rebased){g.camera.position.copy(target);this.cameraReady=true;}else g.camera.position.lerp(target,1-Math.exp(-7*dt));g.camera.lookAt(look);this.wake.tick(dt,{originZ:this.art.origin,camera:g.camera,wind:.16,light:[.65,.77,.86]});
   P.update(dt,g.time,{camera:g.camera,tall:g.vh,p:{x,y,z}});
-  const speed=Math.round(Math.abs(c.speed)*3.6),dist=(j.distance/1000).toFixed(2),help='LOCAL DRIVE · '+speed+' km/h · '+dist+' km · W/S drive · A/D steer · Space brake · R recover · Tab dial';
+  const mood=forestMood(c.z),climate=forestClimate(c.z);if(this.fogBase!==null&&this.scene.fog?.isFogExp2){this.scene.fog.density=this.fogBase*(.80+.48*mood.mist)*(1-.27*climate.dryness);this.scene.fog.color.copy(this.fogColor).lerp(this.dustColor,climate.dryness*.78);}
+  const speed=Math.round(Math.abs(c.speed)*3.6),dist=(j.distance/1000).toFixed(2),station=nearestForestStation(c.z),way=station&&Math.abs(station.z-c.z)<160?' · '+station.motif.name+' '+Math.round(Math.abs(station.z-c.z))+' m':'',help='LOCAL DRIVE · '+climate.biome.toUpperCase()+' · '+speed+' km/h · '+dist+' km'+way+' · W/S drive · A/D steer · Space brake · R recover · Tab dial';
   if(g.hud.help.textContent!==help)g.hud.help.textContent=help;g.hud.help.hidden=false;
-  g.hint=null;if(j.canEnter()&&!paused)g.hud.ask('E','Step through the dream door · First Light Reservoir');else g.hud.ask(null);
+  g.hint=null;if(j.canEnter()&&!paused){const mark=j.stationHere();g.hud.ask('E',mark&&j.readStation!==mark.id?'Read waymark · '+mark.motif.name:'Step through the dream door · First Light Reservoir');}else g.hud.ask(null);
   // Shared presence remains at its bounded doorway. No local car coordinates,
   // path, distance or RNG state are sent into the shared multiplayer room.
   g.say();
  }
- use(g){if(g.busy())return;if(!this.journey.canEnter()){g.hud.note('Bring the car to a complete stop near the road.');return;}g.depart({k:'dial',to:'reservoir'});}
- leaveUI(g){if(this.help0){g.hud.help.textContent=this.help0.text;g.hud.help.hidden=this.help0.hidden;}if(g.hands?.buttons?.[3]&&this.button0){g.hands.buttons[3][1]=this.button0;g.hands.buttons[3][0].textContent=this.button0;}g.hud.ask(null);}
+ use(g){if(g.busy())return;if(!this.journey.canEnter()){g.hud.note('Bring the car to a complete stop near the road.');return;}const mark=this.journey.readWaymark();if(mark){g.hud.note(mark.motif.name+'. '+mark.motif.note+' Continue driving, or use the dream door.','item');return;}g.depart({k:'dial',to:'reservoir'});}
+ leaveUI(g){if(this.fogBase!==null&&this.scene.fog?.isFogExp2){this.scene.fog.density=this.fogBase;this.scene.fog.color.copy(this.fogColor);}if(this.help0){g.hud.help.textContent=this.help0.text;g.hud.help.hidden=this.help0.hidden;}if(g.hands?.buttons?.[3]&&this.button0){g.hands.buttons[3][1]=this.button0;g.hands.buttons[3][0].textContent=this.button0;}g.hud.ask(null);}
  snapshot(){return this.journey.snapshot();}
  dispose(){this.wake.dispose();this.art.dispose();this.car.root.removeFromParent();if(this.car.mesh.userData.model?.dispose)this.car.mesh.userData.model.dispose();else disposeTree(this.car.root);this.door.removeFromParent();disposeTree(this.door);}
 }

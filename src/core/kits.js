@@ -1,3 +1,4 @@
+import {roadGeometry,roadAt} from './driving-road.js';
 // Set pieces and game starts for the level creator. A set is a function that lists ordinary entity specs, so whatever it places can be moved, recoloured, deleted and undone like
 // anything built by hand. A game start is a whole small level of a type (shooter, platformer, race ...) that plays at once and is meant to be pulled apart.
 // Commands: level.kits, level.kit {id, at, yawDeg}, level.start {id}, level.scatter {names, at, radius, count}. The Build panel's "Games and sets" tab draws these lists.
@@ -93,7 +94,23 @@ const setOf = id => SETS.find(s => s[0] === id);
 const use = (K, id, x, z, yaw = 0) => K.at(x, z, yaw, k => setOf(id)[3](k, 3));
 const circuit = (pts, K, width = 11) => { const n = pts.length; for (let i = 0; i < n; i++) { const a = pts[i], b = pts[(i + 1) % n], L = Math.hypot(b[0] - a[0], b[1] - a[1]), y = Math.atan2(b[0] - a[0], b[1] - a[1]) / D; K.box((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, width, 0.02, L + 1, '#3c3f44', 0, y); K.put('build.cylinder', a[0], 0, a[1], 0, { size: [width, 0.021, width], color: '#3c3f44', finish: 'plain' }); } };
 
+// These are ordinary authored records. A closed road is physically traversable forever,
+// not a teleport/reset trick and not an unbounded streamed world.
+function scenicDrive(K,sand=false){
+ const parameters={shape:sand?'loop':'custom',...(sand?{}:{closed:true,points:JSON.stringify([[0,52],[24,50],[47,25],[45,-4],[35,-27],[10,-50],[-25,-47],[-48,-22],[-41,8],[-31,32]])}),radius:sand?32:43,width:sand?7:8.4,shoulder:sand?1.1:.7,dashed:true},path=roadGeometry(parameters);
+ K.put('drive.road',0,0,0,0,parameters,{tags:['driving-route']});
+ const car=roadAt(path,14,-1.9),start=roadAt(path,14,-.3);
+ K.start(start.x,start.z,car.yaw/D+90,.09).put('vehicle.car',car.x,.06,car.z,car.yaw/D,{color:sand?'#cf955c':'#364f54',model:sand?'utility':'coupe'});
+ const sign=roadAt(path,4,6);K.g('sign',sign.x,sign.z,sign.yaw/D+90,{text:sand?'Dune circuit · road & real loose sand':'Scenic circuit · free drive / no finish'});
+ for(let i=0;i<(sand?20:38);i++){const d=path.distance*(i+.5)/(sand?20:38),side=i%2?1:-1,q=roadAt(path,d,side*(8+(K.rnd()*6))),k=.75+K.rnd()*1.25;
+  if(sand)K.m(i%3?'nature.rock.pile':'nature.rock.tall',q.x,q.z,K.rnd()*360,{s:k*.85});
+  else K.m(['nature.tree.pine','nature.tree.oak','nature.tree.cypress','nature.tree.birch','nature.tree.pine'][i%5],q.x,q.z,K.rnd()*360,{s:k});}
+ for(let i=0;i<(sand?18:46);i++){const d=path.distance*(i+.2)/(sand?18:46),side=i%2?1:-1,q=roadAt(path,d,side*(sand?10+K.rnd()*6:14+K.rnd()*9));K.m(sand?['nature.rock.slab','nature.cactus','nature.rock.pile'][i%3]:['nature.tree.pine','nature.tree.oak','nature.bush','nature.tree.birch'][i%4],q.x,q.z,K.rnd()*360,{s:.65+K.rnd()*.9});}
+ if(!sand){for(let i=0;i<12;i++){const q=roadAt(path,path.distance*i/12,6.2);K.m('street.lamp.old',q.x,q.z,q.yaw/D);} }
+}
 export const GAMES = [
+  ['scenic-drive','Scenic driving loop','An editable continuous road, forest edges and a real drivable coupe. Drive as long as you like.',K=>scenicDrive(K,false),{session:{mode:'default',weapons:'none'},ground:'grass',time:16.1}],
+  ['sand-drive','Reactive sand driving loop','A closed paved circuit with loose-sand shoulders and off-road space. Actual wheel ruts; no timed finish.',K=>scenicDrive(K,true),{session:{mode:'default',weapons:'none'},ground:'reactive-sand',time:16.5}],
   ['shooter', 'First-person shooter', 'Clear the yard, wave after wave', K => {
     use(K, 'yard', 0, 0); K.start(0, 18); for (const [x, z, w, d] of [[0, -20, 40, 0.6], [0, 21, 40, 0.6], [-20, 0.5, 0.6, 41], [20, 0.5, 0.6, 41]]) K.box(x, z, w, 3.4, d, '#6f6b65');
     K.put('pickup.pistol', 1.5, 0, 16).put('pickup.rifle', -3.4, 0, -1).put('pickup.shotgun', 4, 0, -8).put('pickup.ammo', 6.5, 0, 9).put('pickup.ammo', -12, 0, 0).put('pickup.health', 13, 0, 8).put('pickup.health', -14, 0, -12); K.foe(0, -14).foe(8, -13).foe(-13, 3);

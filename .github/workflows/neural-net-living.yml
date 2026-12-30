@@ -14,6 +14,11 @@ on:
       - 'src/core/surface-detail.js'
       - 'src/core/wheelwake.js'
       - 'src/core/sand-imprint.js'
+      - 'src/core/atmosphere-profile.js'
+      - 'src/core/local-lights.js'
+      - 'src/core/road-stream.js'
+      - 'src/core/driving-road.js'
+      - 'src/core/prefabs/driving.js'
       - 'src/core/planar-surface.js'
       - '.github/workflows/neural-net-living.yml'
   push:
@@ -31,6 +36,11 @@ on:
       - 'src/core/surface-detail.js'
       - 'src/core/wheelwake.js'
       - 'src/core/sand-imprint.js'
+      - 'src/core/atmosphere-profile.js'
+      - 'src/core/local-lights.js'
+      - 'src/core/road-stream.js'
+      - 'src/core/driving-road.js'
+      - 'src/core/prefabs/driving.js'
       - 'src/core/planar-surface.js'
 jobs:
   reality:
@@ -45,8 +55,8 @@ jobs:
         env:
           PGLITE: /tmp/neural-test
         run: |
-          for f in test atlas-test liminal-test afterline-test visual-test workshop-test network-test contacts-test alpha-test activities-test residences-test street-interiors-test frontier-test identity-test timber-threshold-test gravity-test flagship-art-test identity-bay-test charlies-venue-test libration-test creator-publish-test orchid-test core-export-test forest-test broadcast-fish-test human-choice-test friend-messages-test orchard-web-test forest-assets-test sulphur-art-test; do
+          for f in test atlas-test liminal-test afterline-test visual-test workshop-test network-test contacts-test alpha-test activities-test residences-test street-interiors-test frontier-test identity-test timber-threshold-test gravity-test flagship-art-test identity-bay-test charlies-venue-test libration-test creator-publish-test orchid-test core-export-test forest-test broadcast-fish-test human-choice-test friend-messages-test orchard-web-test forest-assets-test sulphur-art-test city-identity-test gallery-test journey-test road-stream-test; do
             node --test "tools/neural-net-${f}.mjs" || exit 1
           done
           node --test tools/neural-reality-capabilities.test.mjs tools/n0ise-shared-username-test.mjs tools/n0ise-official-username-test.mjs
-          node --test tools/core-render-profile-test.mjs tools/surface-detail-test.mjs tools/wheelwake-test.mjs tools/core-planar-surface-test.mjs tools/sand-imprint-test.mjs
+          node --test tools/core-render-profile-test.mjs tools/surface-detail-test.mjs tools/wheelwake-test.mjs tools/core-planar-surface-test.mjs tools/sand-imprint-test.mjs tools/atmosphere-profile-test.mjs tools/night-local-test.mjs tools/core-authored-driving-test.mjs tools/beams-test.mjs

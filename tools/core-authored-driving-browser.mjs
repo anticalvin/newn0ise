@@ -1,0 +1,30 @@
+// Held camera proof using actual editable road prefab, preset records, original car/model kit,
+// real granular SandWorld + Terrain shader. No simulation fake or external assets.
+import {browser} from './neural-net-play.mjs';import {build} from 'esbuild';import {createServer} from 'node:http';import assert from 'node:assert/strict';
+const entry=`
+import * as THREE from 'three';
+import {buildRoad} from './src/core/prefabs/driving.js';
+import {roadGeometry,roadAt} from './src/core/driving-road.js';
+import {specsOf} from './src/core/kits.js';
+import {buildCarModel} from './src/core/carmodel.js';
+import {MODELS} from './src/core/modelkit-list.js';
+import {bake} from './src/core/modelkit.js';
+import {SurfaceMask} from './src/core/surfacemask.js';
+import {Terrain} from './src/core/terrain.js';
+import {makeShared} from './src/core/glsl.js';
+import {SandWorld} from './src/core/sandworld.js';
+const W=innerWidth,H=innerHeight,r=new THREE.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});r.setSize(W,H);r.outputColorSpace=THREE.SRGBColorSpace;r.toneMapping=THREE.ACESFilmicToneMapping;r.shadowMap.enabled=true;document.body.append(r.domElement);const cam=new THREE.PerspectiveCamera(52,W/H,.1,450);
+let s,stuff;const mat=(color,rough=.8)=>new THREE.MeshStandardMaterial({color,roughness:rough});
+function place(id,rec){const found=MODELS.find(m=>m[0]===id);if(!found)throw Error('Missing original model '+id);let g=new THREE.Group();for(const q of bake(found[4],name=>new THREE.MeshStandardMaterial({vertexColors:true,roughness:name==='metal'?.4:.86,metalness:name==='metal'?.55:0}))){const o=new THREE.Mesh(q.geometry,q.material);o.castShadow=true;o.receiveShadow=true;g.add(o);}g.position.fromArray(rec.position);g.rotation.set(...rec.rotation);if(rec.scale)g.scale.fromArray(rec.scale);s.add(g);}
+window.setup=id=>{s=new THREE.Scene();s.background=new THREE.Color('#a5bac7');s.fog=new THREE.FogExp2('#a5bac7',.007);const defs=specsOf(id),rd=defs.find(d=>d.prefab==='drive.road'),carRec=defs.find(d=>d.prefab==='vehicle.car'),record={id:'road',prefab:'drive.road',transform:{position:rd.position,rotation:rd.rotation,scale:[1,1,1]},components:{},parameters:rd.parameters},path=roadGeometry(rd.parameters),road=buildRoad(record,{});road.object.position.fromArray(rd.position);road.object.rotation.set(...rd.rotation);s.add(road.object);const car=buildCarModel(carRec.parameters.model,carRec.parameters.color);car.root.position.fromArray(carRec.position);car.root.position.y+=.8;car.root.rotation.set(...carRec.rotation);car.root.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}});s.add(car.root);
+ for(const d of defs.filter(x=>x.prefab==='asset'))place(d.parameters.assetId,d);
+ const sun=new THREE.DirectionalLight('#ffe6c6',2.6);sun.position.set(-24,34,12);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);Object.assign(sun.shadow.camera,{left:-50,right:50,top:50,bottom:-50,near:1,far:100});sun.shadow.bias=-.0004;sun.shadow.normalBias=.018;s.add(sun,sun.target,new THREE.HemisphereLight('#c4deed','#77714b',1.5));
+ let sand=null,T=null;if(id==='sand-drive'){const shared=makeShared();shared.uWater.value=-60;shared.uSun.value.copy(sun.position).normalize();document.documentElement.dataset.quality='low';T=new Terrain(shared);T.h.fill(0);T.paint.fill(0);T.clearSurf();T.dirtyH=T.dirtyP=true;T.flush();document.documentElement.dataset.quality='high';s.add(T.mesh);const a={terrain:T,water:{level:-60},level:true,levelSurface:'reactive-sand',surface:()=>new SurfaceMask([record]),entities:{rev:1},renderer:r};const m=a.surface();a.surface=()=>m;sand=new SandWorld(a);sand.rebuild();for(const x of [-2.2,2.2]){const st={};for(let i=0;i<290;i++)sand.wheel(st,x,i*.05-9,0,3,3700,.07,.24,1/60);}sand.syncDirty(true);T.flush();}else{const ground=new THREE.Mesh(new THREE.PlaneGeometry(320,320).rotateX(-Math.PI/2),mat('#64775a'));ground.receiveShadow=true;s.add(ground);}
+ stuff={path,carRec,sand,T,road,defs};return {records:defs.length,roadLength:path.distance,hulls:road.colliders().length,rut:sand?sand.sim.at(0,-2)-sand.sim.at(2.2,-2):null};
+};
+window.draw=(view)=>{const {path,carRec}=stuff;if(view==='aerial'){cam.position.set(55,67,65);cam.lookAt(0,0,0);}else if(view==='rut'){cam.position.set(5,1.45,-14);cam.lookAt(0,0,-1);}else{const q=roadAt(path,14,0),px=carRec.position[0],pz=carRec.position[2];cam.position.set(px-q.tx*9-q.tz*4,2.9,pz-q.tz*9+q.tx*4);cam.lookAt(px+q.tx*8,.85,pz+q.tz*8);}r.render(s,cam);const gl=r.getContext(),p=new Uint8Array(W*H*4);gl.readPixels(0,0,W,H,gl.RGBA,gl.UNSIGNED_BYTE,p);let n=0,asphalt=0;for(let i=0;i<p.length;i+=4){if(p[i]+p[i+1]+p[i+2]>12)n++;if(p[i]>22&&p[i]<125&&Math.abs(p[i]-p[i+1])<14&&Math.abs(p[i+1]-p[i+2])<14)asphalt++;}return {error:gl.getError(),visible:n/(W*H),asphalt:asphalt/(W*H)}};
+`;
+const js=(await build({stdin:{contents:entry,resolveDir:process.cwd()},bundle:true,format:'esm',write:false})).outputFiles[0].contents;
+const srv=createServer((q,r)=>{if(q.url==='/app.js')return r.setHeader('Content-Type','text/javascript').end(js);r.setHeader('Content-Type','text/html').end('<style>body{margin:0;overflow:hidden}</style><script type="module" src="/app.js"></script>');});
+await new Promise(r=>srv.listen(0,'127.0.0.1',r));const b=await browser({software:true,w:1120,h:720});
+try{const p=await b.page('http://127.0.0.1:'+srv.address().port,'typeof setup==="function"');for(const id of ['scenic-drive','sand-drive']){const q=await p.eval('return setup('+JSON.stringify(id)+')');assert.ok(q.records>=24&&q.roadLength>200&&q.hulls>100);for(const view of id==='sand-drive'?['aerial','drive','rut']:['aerial','drive']){const f=await p.eval('return draw('+JSON.stringify(view)+')');assert.equal(f.error,0);assert.ok(f.visible>.97);await p.shot('/tmp/core-'+id+'-'+view+'.jpg');if(view==='drive'||view==='aerial')assert.ok(f.asphalt>.025,JSON.stringify(f));}console.log(id,q);}assert.ok(!p.errors.some(e=>/Shader Error|VALIDATE_STATUS/.test(e)),p.errors.join('\n'));console.log('PASS: actual editable road prefab + original cars/trees/rocks + granular sand terrain renders at three held views');}finally{await b.close();srv.close();}

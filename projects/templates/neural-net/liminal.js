@@ -1,4 +1,5 @@
 // Dream Field: original linked, quiet architecture. Nothing here records visitors.
+import {interlineWaymark} from './journey-motifs.js';
 const P = Math.PI, T = P * 2;
 const mat = (color, rough = .65, metal = 0) => ({color, rough, metal});
 const stone = mat('#627c7c'), ceramic = mat('#e8d7b9', .32), petrol = mat('#233e42'), bronze = mat('#926e42', .36, .65), seat = mat('#785746', .92);
@@ -211,8 +212,38 @@ const passageShape = n => {
  const a=ARCH[n%ARCH.length], half=[12,18,15,21][Math.floor(n/ARCH.length)%4], width=n%5===4?7.0:6.0;
  return {a,half,width,seat:n%3===0||n%5===4};
 };
+// Small recurring room landmark: actual original shaped geometry, mounted
+// against the side wall, never across the center lane or either exit.
+function memoryStation(mark,n){
+ const {motif}=mark,accent=mat(motif.tone,.48,.12),dark=mat('#263a43',.71);
+ return mesh('interline-memory-'+motif.id+'-'+n,m=>{
+  m.use(stone).box(1.65,.18,.64,{at:[0,0,0],bevel:.06});
+  m.use(dark).box(.84,.79,.48,{at:[0,.18,0],bevel:.065});
+  m.use(bronze).box(1.29,.065,.58,{at:[0,.96,0],bevel:.025});
+  if(motif.id==='clock'){
+   m.use(bronze).tube(path(28,t=>[.51*Math.cos(t*T),1.58+.51*Math.sin(t*T),.03]),.056,{seg:8,closed:true});
+   m.use(ceramic).cyl(.47,.075,{at:[0,1.58,.02],turn:[90,0,0],seg:28});
+   for(let i=0;i<12;i++){const a=i*T/12;m.use(dark).tube([[.33*Math.sin(a),1.58+.33*Math.cos(a),.09],[.40*Math.sin(a),1.58+.4*Math.cos(a),.09]],.017,{seg:5});}
+   m.use(bronze).tube([[0,1.58,.10],[-.19,1.78,.10]],.027,{seg:6});m.tube([[0,1.58,.11],[.31,1.48,.11]],.021,{seg:6});
+  }else if(motif.id==='letters'){
+   m.use(bronze).box(1.1,.70,.43,{at:[0,1.03,0],bevel:.035});
+   for(let row=0;row<3;row++)for(let col=0;col<3;col++){
+    const x=(col-1)*.36,y=1.1+row*.22;m.use(accent).box(.30,.15,.055,{at:[x,y,.25],bevel:.012});
+    m.use(dark).tube([[x-.12,y+.125,.284],[x,y+.04,.284],[x+.12,y+.125,.284]],.009,{seg:5});
+   }
+  }else if(motif.id==='ring'){
+   m.use(bronze).tube(path(30,t=>[.55*Math.cos(t*T),1.59+.59*Math.sin(t*T),0]),.073,{seg:9,closed:true});
+   m.use(accent).tube(path(30,t=>[.45*Math.cos(t*T),1.59+.49*Math.sin(t*T),.035]),.023,{seg:7,closed:true});
+   m.use(dark).tube([[-.33,1.08,0],[-.16,1.27,0],[0,1.40,0]],.035,{seg:6});
+  }else{
+   m.use(bronze).lathe([[.28,0],[.29,.055],[.14,.12],[.09,.54],[.23,.60]],{at:[0,1.0,0],seg:18});
+   m.use(accent).lathe([[.22,0],[.38,.13],[.34,.31],[.20,.42]],{at:[0,1.57,0],seg:24});
+   m.use(milk).lathe([[.20,0],[.29,.13],[.17,.25]],{at:[0,1.63,0],seg:22});
+  }
+ },[mark.x,0,mark.z]);
+}
 function passageSpec(n,sh){
- const {a,half:h,width:w,seat:hasSeat}=sh,
+ const {a,half:h,width:w,seat:hasSeat}=sh,mark=interlineWaymark(n,h,w),
   floor=mat(a.floor,.57),wall=mat(a.wall,.68),roof=mat(a.ceiling,.48),trim=mat(a.trim,.37,.4),
   glow={color:a.light,glow:a.light,power:.65,rough:.6}, family=n%5;
  const things=[box(w*2+.1,.20,h*2+.4,floor,0,-.18,0)];
@@ -268,24 +299,29 @@ function passageSpec(n,sh){
   }
  }));
  if(hasSeat)for(const s of [-1,1])things.push({...bench,at:[s*(w-1.4),.02,0],turn:s*90});
+ if(mark.station)things.push({...memoryStation(mark,n),turn:mark.side>0?-90:90});
  const lightPositions=[-h*.6,0,h*.6];
  for(const z of lightPositions)for(const s of [-1,1])things.push({...lantern,at:[s*(w-.72),.02,z]});
- return {name:'Interline '+(n+1),things,ground:{shape:'flat',material:wall,size:Math.max(84,h*4)},time:a.time,weather:'haze',fog:.01,lamps:lightPositions.flatMap(z=>[-1,1].map(s=>({at:[s*(w-.72),1.5,z],color:a.light,power:8,size:.3})))};
+ return {name:'Interline '+(n+1),things,ground:{shape:'flat',material:wall,size:Math.max(84,h*4)},time:a.time,weather:'haze',fog:.01,lamps:lightPositions.flatMap(z=>[-1,1].map(s=>({at:[s*(w-.72),1.5,z],color:a.light,power:8*(.91+.12*Math.sin((n+z)*1.37)),size:.3}))).concat(mark.station?[{at:[mark.stand,2.6,mark.z],color:mark.motif.tone,power:3.8,size:.38}]:[])};
 }
 function passageRecipe(id,make,door){
  const n=passageIndex(id);if(n===null)return null;
- const sh=passageShape(n),{a,half:h,width:w,seat:hasSeat}=sh, num=String(n+1).padStart(3,'0');
+ const sh=passageShape(n),{a,half:h,width:w,seat:hasSeat}=sh, num=String(n+1).padStart(3,'0'),mark=interlineWaymark(n,h,w);
  const next=n+1<PASSAGE_COUNT?[passageId(n+1),'start']:['unsent','interline'];
  const prev=n>0?[passageId(n-1),'reverse']:['unsent','interline'];
  const backLink=['unsent','interline'];
  // Spawn beyond the touch radius. Both directions use a real open 4.8m mouth and
  // directional door crossing, and each arrival has a nearby opt-out threshold.
- return make(id,{name:'Interline '+num+' · '+a.name,address:'Interline '+num,about:'Go onwards, turn back, or step out',made:true,syms:[],layer:'The Dream Field',bounds:[-w+.2,w-.2,-h-.12,h+.12],high:a.rise+1.2,anchors:{start:[0,h-3.6,P],reverse:[0,-h+3.6,0]},sound:'room',
+ return make(id,{name:'Interline '+num+' · '+a.name,address:'Interline '+num,about:mark.chapterName+' · Go onwards, turn back, or step out',made:true,syms:[],layer:'The Dream Field',bounds:[-w+.2,w-.2,-h-.12,h+.12],high:a.rise+1.2,anchors:{start:[0,h-3.6,P],reverse:[0,-h+3.6,0]},sound:'room',
   links:{next:door(0,-h+.24,0,next,n+1<PASSAGE_COUNT?'Continue through':'End of this line · Return',{w:4.6,h:2.9,reach:2.3}),prev:door(0,h-.24,P,prev,n?'Return one room':'Back to Unsent Concourse',{w:4.6,h:2.9,reach:2.3}),
    exitNear:door(w-1.25,h-3.6,-P/2,backLink,'Step out · Unsent Concourse',{w:1.8,h:2.8,reach:2}),
    exitFar:door(-w+1.25,-h+3.6,P/2,backLink,'Step out · Unsent Concourse',{w:1.8,h:2.8,reach:2})},
-  signs:[['INTERLINE '+num,0,3.38,-h+.45,0,.36],['INTERLINE '+num,0,3.38,h-.45,180,.36],['STEP OUT',w-1.25,3.13,h-3.6,-90,.27],['STEP OUT',-w+1.25,3.13,-h+3.6,90,.27]],
-  look:{style:a.style,ink:a.wall,gain:[1,1,1],vig:[.08,.16,.28],haze:.0018,light:.58},
-  things:hasSeat?{west:{at:[-w+1.4,0],seat:[.64,-P/2],label:'Sit and wait'},east:{at:[w-1.4,0],seat:[.64,P/2],label:'Sit and wait'}}:{},
+  signs:[['INTERLINE '+num,0,3.38,-h+.45,0,.36],['INTERLINE '+num,0,3.38,h-.45,180,.36],['STEP OUT',w-1.25,3.13,h-3.6,-90,.27],['STEP OUT',-w+1.25,3.13,-h+3.6,90,.27],
+   [mark.chapterName.toUpperCase(),0,3.0,-h+.45,0,.20],[n===255?'END OF THE LINE':('NEXT '+String(n+2).padStart(3,'0')),0,2.73,-h+.46,0,.17],
+   ...(mark.station?[[mark.motif.name,mark.x,2.47,mark.z,mark.side>0?-90:90,.21]]:[])],
+  look:{style:a.style,ink:a.wall,gain:[1+.035*Math.sin(mark.chapter*.8),1,1+.045*Math.cos(mark.chapter*.9)],vig:[.08,.16,.28],haze:.0014+.00012*mark.chapter,light:.57+.035*Math.cos(mark.chapter*.85)},
+  waymark:{chapter:mark.chapterName,number:n+1,station:mark.station?mark.motif.id:null},
+  things:{...(hasSeat?{west:{at:[-w+1.4,0],seat:[.64,-P/2],label:'Sit and wait'},east:{at:[w-1.4,0],seat:[.64,P/2],label:'Sit and wait'}}:{}),
+   ...(mark.station?{memory:{at:[mark.stand,mark.z],act:'survey',label:'Read · '+mark.motif.name,reach:2.0,note:mark.chapterName+' / '+mark.motif.name+'. '+mark.motif.note+(mark.next===null?' The end of this line leads back to Unsent.':' Another waymark waits in Interline '+String(mark.next+1).padStart(3,'0')+'.')}}:{})},
   spec:()=>passageSpec(n,sh)});
 }

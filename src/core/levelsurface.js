@@ -82,17 +82,22 @@ function soil(app, kind, hazed) {
   return mat;
 }
 
-export const SURFACES = ['grid', 'asphalt', 'wet', ...Object.keys(GROUNDS)];
+export const SURFACES = ['grid', 'asphalt', 'wet', 'reactive-sand', ...Object.keys(GROUNDS)];
 export function levelSurface(app, floor, hazed) {
-  const grid = floor.material;
+  const grid=floor.material,gridGeom=floor.geometry,T=app.terrain;
+  const pos=[],uv=[],ix=[];for(const [x0,z0,x1,z1] of [[-500,-500,-128,500],[128,-500,500,500],[-128,-500,128,-128],[-128,128,128,500]]){const k=pos.length/3;pos.push(x0,0,z0,x0,0,z1,x1,0,z0,x1,0,z1);uv.push(0,0,0,1,1,0,1,1);ix.push(k,k+1,k+2,k+2,k+1,k+3);}
+  const apron=new THREE.BufferGeometry();apron.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));apron.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));apron.setIndex(ix);apron.computeVertexNormals();
+  const reactive=()=>app.levelSurface==='reactive-sand';
   app.setLevelSurface = kind => {
     if (floor.material !== grid) floor.material.dispose();
     app.levelSurface = SURFACES.includes(kind) ? kind : 'grid';
-    floor.material = app.levelSurface === 'grid' ? grid : GROUNDS[app.levelSurface] ? soil(app, app.levelSurface, hazed) : pavement(app, app.levelSurface === 'wet');
+    floor.geometry=reactive()?apron:gridGeom;floor.position.y=reactive()?-.004:.004;T.mesh.visible=reactive();if(app.sand?.mesh)app.sand.mesh.visible=reactive();
+    floor.material = app.levelSurface === 'grid' ? grid : reactive()?soil(app,'sand',hazed):GROUNDS[app.levelSurface] ? soil(app, app.levelSurface, hazed) : pavement(app, app.levelSurface === 'wet');
+    if(app.sandw){app.sandw.stale=true;app.sandw.ready=false;app.sandw.extAt=performance.now();}
   };
   app.levelSurface = 'grid';
   return () => {
-    if (floor.material !== grid) grid.dispose();
+    if (floor.material !== grid) grid.dispose();floor.geometry=gridGeom;apron.dispose();
     delete app.setLevelSurface; delete app.levelSurface;
   };
 }

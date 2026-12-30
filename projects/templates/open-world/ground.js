@@ -116,7 +116,7 @@ export function shadeFragment(fragment) {
         * edgeSky * edgeSky * skyFacing * (1. - uNight);`)
     .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
       if (uNight > .01 && uLampBox.z > 0.) { vec3 lp = ${HERE}; vec2 lu = (lp.xz - uLampBox.xy) * uLampBox.zw, le = abs(lu - .5); if (max(le.x, le.y) < .499) { vec3 ll = texture2D(uLampNear, lu).rgb; float over = dot(normal, (viewMatrix * vec4(0., 1., 0., 0.)).xyz) * .5 + .5;
-        totalEmissiveRadiance += (diffuseColor.rgb + .006) * (vec3(1., .63, .3) * ll.r + vec3(.86, .93, 1.) * ll.g + vec3(1., .76, .48) * ll.b * .8) * (.28 + .9 * over) * 1.7 * uNight * (1. - smoothstep(.38, .499, max(le.x, le.y))); } }`), HERE);
+        totalEmissiveRadiance += (diffuseColor.rgb + .006) * (vec3(1., .63, .3) * ll.r + vec3(.86, .93, 1.) * ll.g + vec3(1., .76, .48) * ll.b * .8) * (.16 + .58 * over) * .8 * uNight * (1. - smoothstep(.38, .499, max(le.x, le.y))); } }`), HERE);
 }
 /** People, trees, stalls and everything else that stands on the ground: the mountains take the sun from it too. Returns the material. */
 const shaded = new WeakSet();   // not a flag on the material: a clone would copy the flag but not the shader

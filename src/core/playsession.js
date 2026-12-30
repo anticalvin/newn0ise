@@ -35,6 +35,7 @@ export class PlaySession {
   begin() {
     if (this.snap) return; const a = this.a, core = a.core;
     this.snap = { ents: a.entities.serialize(), prefabs: a.prefabs ? a.prefabs.toJSON() : [], cam: this.cam(), hist: core.hist.slice(), ptr: core.ptr, sel: this.selection ? this.selection.get() : null };
+    if(a.levelSurface==='reactive-sand'&&a.snapshotTerrain)this.snap.reactiveTerrain={...a.snapshotTerrain(),base:a.terrain.base.slice()};
     this.last = null; this.kept = null; this.orig = this.snap.ents;
   }
   restoreDoc(ents, prefabs) { const a = this.a; a.prefabs && a.prefabs.load(prefabs); return a.entities.load(ents); }
@@ -43,6 +44,7 @@ export class PlaySession {
     const live = a.entities.serialize(), d = diffDocs(s.ents, live), dirty = d.changed.length + d.added.length + d.removed.length;
     this.last = dirty ? { base: s.ents, live, prefabs: s.prefabs, ...d } : null;
     if (dirty) this.restoreDoc(s.ents, s.prefabs);
+    if(s.reactiveTerrain){a.terrain.base.set(s.reactiveTerrain.base);a.restoreTerrain(s.reactiveTerrain);if(a.sandw){a.sandw.stale=true;a.sandw.ready=false;a.sandw.extAt=performance.now();}}
     core.hist.length = 0; core.hist.push(...s.hist); core.ptr = s.ptr;
     if (this.kept && this.kept.kept.length) { const before = this.orig, after = s.ents, pf = s.prefabs; core.push({ label: 'play.apply', undo: () => this.restoreDoc(before, pf), redo: () => this.restoreDoc(after, pf) }); }
     this.kept = null; this.orig = null; core.emit && core.emit('play.stop');

@@ -312,7 +312,7 @@ export class Terrain {
   endStroke() {
     const st = this.stroke; this.stroke = null; if (!st) return null;
     const patch = {};
-    if (st.hMap.size) { const idx = Int32Array.from(st.hMap.keys()); patch.h = { idx, before: Float32Array.from(st.hMap.values()), after: Float32Array.from(idx, i => this.h[i]) }; }
+    if (st.hMap.size) { const idx = Int32Array.from(st.hMap.keys()); patch.h = { idx, before: Float32Array.from(st.hMap.values()), after: Float32Array.from(idx, i => h[i]) }; }
     if (st.pMap.size) { const idx = Int32Array.from(st.pMap.keys()); patch.p = { idx, before: Uint32Array.from(st.pMap.values()), after: Uint32Array.from(idx, i => this.p32[i]) }; }
     return (patch.h || patch.p) ? patch : null;
   }
@@ -351,15 +351,16 @@ export class Terrain {
     if (this.dirtyS) { this.sTex.needsUpdate = true; this.uniforms.uSurfOn.value = this.hasSurf ? 1 : 0; this.dirtyS = false; }
   }
   // ---- persistence: only the delta from the seeded base, compressed ----
-  async pack() {
-    let merged = rust.deltaEncode(this.h, this.base);
+  async pack(snapshot=null) {
+    const h=snapshot?.h||this.h,paint=snapshot?.p||this.paint,surf=snapshot?.s||this.surf,hasSurf=snapshot?.s?snapshot.s.some(v=>v):this.hasSurf,base=snapshot?.base||this.base;
+    let merged = rust.deltaEncode(h,base);
     if (!merged) {   // JS fallback, byte-identical format
-      const idx = []; for (let i = 0; i < this.h.length; i++) if (Math.abs(this.h[i] - this.base[i]) > 1e-3) idx.push(i);
-      const iu = Uint32Array.from(idx), vu = Float32Array.from(idx, i => this.h[i]);
+      const idx = []; for (let i = 0; i < h.length; i++) if (Math.abs(h[i]-base[i]) > 1e-3) idx.push(i);
+      const iu = Uint32Array.from(idx), vu = Float32Array.from(idx, i => h[i]);
       merged = new Uint8Array(4 + iu.byteLength + vu.byteLength); new DataView(merged.buffer).setUint32(0, idx.length, true);
       merged.set(new Uint8Array(iu.buffer), 4); merged.set(new Uint8Array(vu.buffer), 4 + iu.byteLength);
     }
-    return { seed: this.seed, preset: this.preset, h: await zip(merged), paint: await zip(this.paint), surf: this.hasSurf ? await zip(this.surf) : undefined };
+    return { seed: snapshot?.seed??this.seed, preset:snapshot?.preset??this.preset, h: await zip(merged), paint: await zip(paint), surf: hasSurf ? await zip(surf) : undefined };
   }
   async unpack(o) {
     this.generate(o.seed, o.preset || 'coast');

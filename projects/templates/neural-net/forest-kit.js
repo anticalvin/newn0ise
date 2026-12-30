@@ -32,21 +32,21 @@ const dummy=new THREE.Object3D();
 export class ForestKit {
  constructor(){
   this.shapes=new Map();this.own=new Set();this.mat=new THREE.MeshStandardMaterial({vertexColors:true,color:0xffffff,roughness:.92,side:THREE.DoubleSide});
-  for(const [id,name,p,seed] of [['film-fern','fern',{size:.8},774],['film-grass','grass',{height:.42,spread:.45,blades:14,dry:0},812],['film-leaves','leaflitter',{size:2,count:28,leaves:'autumnleaf'},714]]){
+  for(const [id,name,p,seed] of [['film-fern','fern',{size:.8},774],['film-grass','grass',{height:.42,spread:.45,blades:14,dry:0},812],['film-dry-grass','grass',{height:.32,spread:.37,blades:10,dry:1},816],['film-leaves','leaflitter',{size:2,count:28,leaves:'autumnleaf'},714]]){
    const g=native(name,p,seed);this.shapes.set(id,g);this.own.add(g);
   }
   this.ready=Promise.allSettled(FOREST_PROPS.map(async id=>{const shape=await shapeOf(id);if(!this.dead)this.shapes.set(id,shape);return id;}));
  }
- assetT(t){const mix=season(t.z),r=chance(t,'tree');return t.species===2 || (t.species===1&&r<mix*.46)?pick(BROAD,chance(t,'broad')):pick(PINE,r);}
+ assetT(t){const mix=season(t.z),r=chance(t,'tree');if(t.species===3)return r>.5?'tree_dead_large':'tree_dead_medium';return t.species===2 || (t.species===1&&r<mix*.46)?pick(BROAD,chance(t,'broad')):pick(PINE,r);}
  tree(t){return this.shapes.has(this.assetT(t))&&Math.abs(t.x-forestCentre(t.z))<20;}
- plant(t){if(t.verge)return 'film-grass';const a=season(t.z),list=a>.55?PLANTS:PLANTS.filter(x=>x!=='flowers'&&x!=='bushberries_1');return pick(list,chance(t,'plant'));}
- stone(t){return pick(STONES,chance(t,'stone'));}
+ plant(t){if(t.dry>.68)return 'film-dry-grass';if(t.verge)return 'film-grass';const a=season(t.z),list=a>.55?PLANTS:PLANTS.filter(x=>x!=='flowers'&&x!=='bushberries_1');return pick(list,chance(t,'plant'));}
+ stone(t){return pick(t.dry>.6?STONES.slice(0,3):STONES,chance(t,'stone'));}
  // Add only existing geometry and native plant meshes; no generated physics in
  // this renderer. Roadside props are emitted by forestChunk and use its bins.
  batch(group,start,entries,select,transform){
   const map=new Map();for(const e of entries){const id=select(e);if(!this.shapes.has(id))continue;if(!map.has(id))map.set(id,[]);map.get(id).push(e);}
   for(const [id,rows] of map){const geo=this.shapes.get(id),sz=sizeOf(geo),q=new THREE.InstancedMesh(geo,this.mat,rows.length);q.name='forest:'+id;q.userData.forestAsset=id;q.receiveShadow=true;q.castShadow=false;
-   for(let i=0;i<rows.length;i++){const t=rows[i];dummy.position.set(t.x,t.y,t.z-start);dummy.rotation.set(0,t.yaw||0,0);dummy.scale.setScalar(1);transform(dummy,t,sz,id);dummy.updateMatrix();q.setMatrixAt(i,dummy.matrix);q.setColorAt(i,color(t.tint??chance(t,'tone')));}
+   for(let i=0;i<rows.length;i++){const t=rows[i];dummy.position.set(t.x,t.y,t.z-start);dummy.rotation.set(0,t.yaw||0,0);dummy.scale.setScalar(1);transform(dummy,t,sz,id);dummy.updateMatrix();q.setMatrixAt(i,dummy.matrix);const c=color(t.tint??chance(t,'tone'));if(t.dry)c.lerp(new THREE.Color('#c6a17c'),t.dry*.26);q.setColorAt(i,c);}
    q.instanceMatrix.needsUpdate=true;q.instanceColor.needsUpdate=true;q.computeBoundingSphere();group.add(q);
   }
  }

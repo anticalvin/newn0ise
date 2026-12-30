@@ -1,3 +1,4 @@
+import { FOG_DEFAULTS } from './atmosphere-profile.js';
 import {useEphemeralGameStorage} from './game-storage.js';
 import {createOnlinePeers} from './online-peers.js';
 import {createOnlineMissionMarker} from './online-mission-marker.js';
@@ -157,7 +158,7 @@ const app = {
   // input ownership lives in app.session (session.js): session.owner() / session.input
   slowmo(scale, dur) { this.slow.s = clamp(1 - (1 - scale) * TUNE.slowmo, 0.02, 1.5); this.slow.until = performance.now() + dur * 1000; },
   stepFx(a, x, z, sp) { const h = terrain.hAt(x, z); if (h > water.level + 0.1) sand.burst(x, h, z, sp > 4 ? 30 : 18, 0.8 + sp * 0.25, 0.9, 0.18); },
-  enterLevel() { this.levelSpawn = null; this.exitArena(); this.arenaOff = levelArena(this); if (this.editor) { this.editor.S.tab = 'level'; this.editor.S.fresh = true; } },
+  enterLevel(options={}) { this.levelSpawn = null; this.exitArena(); this.arenaOff = levelArena(this,options); if (this.editor) { this.editor.S.tab = 'level'; this.editor.S.fresh = true; } },
   exitArena() { this.film?.leave(); if (this.arenaOff) { this.arenaOff(); this.arenaOff = null; } core.noSave = false; },
   focusPoint() { return this.mode === 'explore' ? player.pos.clone() : (this.hit ? this.hit.clone() : this.cam.target.clone()); },
   afterTerrain(force) {
@@ -234,7 +235,7 @@ const app = {
       this._birds?.dispose(); this._birds = null;
       this.exitArena(); this.grab && this.grab.release(); terrain.generate(seed, preset); this.name = BIOME_ENV[preset] ? preset[0].toUpperCase() + preset.slice(1) : preset === 'blank' ? (island ? 'Blank island' : 'Blank level') : 'COAST_001';
       palms.items = []; palms.rebuild(); [...boulders.items].forEach(b => boulders.remove(b)); this.combat.clearEnemies(); entities.clear(); this.clearWorlds(); this.setPreset(preset);
-      env.set(BIOME_ENV[preset] ? BIOME_ENV[preset] : preset === 'blank' ? { time: 11, cloud: 0.3, wind: 0.35, windAng: 0, sea: 0.45, tide: 0 } : { time: 17.4, cloud: 0.38, wind: 0.55, windAng: 0, sea: 0.55, tide: 0 });
+      env.set({...FOG_DEFAULTS,...(BIOME_ENV[preset] ? BIOME_ENV[preset] : preset === 'blank' ? { time: 11, cloud: 0.3, wind: 0.35, windAng: 0, sea: 0.45, tide: 0 } : { time: 17.4, cloud: 0.38, wind: 0.55, windAng: 0, sea: 0.55, tide: 0 }) });
       if (preset === 'blank' && !island) this.enterLevel();
       if (preset === 'coast') this.populateCoast();
       this.spawn = this.defaultSpawn(); player.respawn(this.spawn[0], this.spawn[1], this.spawn[2]); player.inv = 0; if (preset === 'coast') this.populateLife(); sand.clear(); terrain.stamps = 0; terrain.prints.fill(0); terrain.dirtyF = true;

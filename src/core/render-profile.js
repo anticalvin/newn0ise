@@ -1,3 +1,4 @@
+import { scaleFog } from './atmosphere-profile.js';
 // A common render budget/capability policy, not a common art style.
 // Core/streamed views use the existing HDR post composer; Neural-Net keeps Paint's own
 // grade, ink, pixel grid and portal transitions. Returned values never mutate a supplied world look.
@@ -23,7 +24,7 @@ export function blankLook(p,env){
  const sun=dir?{dir,k:.35*day*n((up+.02)/.16,0)*(1-cloud*.65)}:null;
  // Short-range foreground is almost untouched. Warm low sun and cool, thin distance haze are independent of the scene material palette.
  const air=dir?{sun:dir,light:[.34+.46*gold,.35+.23*gold,.37+.05*gold],haze:[.18+.10*gold,.24+.03*gold,.31-.04*gold],density:(.00044+.00024*gold)*(.75+.25*cloud),floor:0,height:90-35*gold,shafts:.28*day*(.6+.4*gold)*(1-cloud*.6)}:null;
- return {...d,ao:.89,aoRadius:.82,bounce:.57,sun,air,strength:.135,threshold:1.45,radius:.66,vignette:.07,crisp:.12,grade:{gain:[1.018,1,.986],shade:[.993,1,1.018],sat:1.035,contrast:1.035},samples:p.aa};
+ return {...d,ao:.89,aoRadius:.82,bounce:.57,sun,air:scaleFog(air,env?.p),strength:.135,threshold:1.45,radius:.66,vignette:.07,crisp:.12,grade:{gain:[1.018,1,.986],shade:[.993,1,1.018],sat:1.035,contrast:1.035},samples:p.aa};
 }
 const oldLean={ao:0,mirror:0,lens:null,sun:null,bounce:0,crisp:0,clouds:null};
 export function streamedLook(base,p){
