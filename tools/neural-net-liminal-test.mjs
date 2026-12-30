@@ -104,3 +104,5 @@ test('each Interline architecture changes shape; twelve portal approaches and al
  }
  assert.ok(hashes.size>=10,'distinct architectural and room-length combinations');
 });
+
+test('First Light grade is local, readable dawn rather than global renderer change',()=>{const r=resolve('reservoir'),u=resolve('unsent');assert.deepEqual([r.look.light,r.look.haze,r.look.air,r.look.fog],[.56,.0015,.003,.55]);assert.equal(r.look.style,'deep');assert.deepEqual([u.look.light,u.look.haze,u.look.fog],[.48,.0018,undefined]);const f=compile(r.spec());assert.equal(f.counts.triangles,14166);assert.equal(f.sea,-.22);assert.equal(r.spec().fog,.028);assert.deepEqual(r.anchors.start,[0,15.5,Math.PI]);assert.deepEqual(Object.keys(r.things),['west','east']);});

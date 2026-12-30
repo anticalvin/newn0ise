@@ -6,12 +6,13 @@ const PI=Math.PI, box=(x,y,z,w,h,d,material,opts={})=>({shape:'box',at:[x,y,z],s
 export const RESIDENCES=Object.freeze({
  sulphur:{id:'sulphur',name:'Sulphur Street',region:'Civilization · The Surface',description:'Your original apartment overlooking the city. Existing shared home and invitations are unchanged.',shared:true},
  ridge:{id:'ridge',name:'Signal Ridge',region:'Frontier · The Long Road',description:'A timber shelter at the edge of the Long Road, looking into a valley of blue peaks and signal lights.',furnish:{x:6.35,z0:-7.5,z1:3.75,y:2.8}},
- tide:{id:'tide',name:'Tideglass House',region:'Civilization · Bay Line headland',description:'A pale-stone reading pavilion above the water, open to a distant breakwater and lighthouse.',furnish:{x:6.35,z0:-7.5,z1:3.75,y:2.8}}
+ tide:{id:'tide',name:'Tideglass House',region:'Civilization · Bay Line headland',description:'A pale-stone reading pavilion above the water, open to a distant breakwater and lighthouse.',furnish:{x:6.35,z0:-7.5,z1:3.75,y:2.8}},
+ ring:{id:'ring',name:'Ring House',region:'Frontier · Signal Ridge annex',description:'A separate timber home with an open carved-fretwork threshold, circular opening and intimate adjoining dining room. Its furnishings are independent of Signal Ridge.',furnish:{x:6.35,z0:-7.5,z1:3.75,y:2.8}}
 });
 const keyOf=id=>Object.hasOwn(RESIDENCES,id)&&!RESIDENCES[id].shared;
 export const residenceAddress=id=>keyOf(id)?'private:residence:'+id:null;
 const valid=(n,a,b)=>typeof n==='number'&&Number.isFinite(n)&&n>=a&&n<=b;
-function blank(){return {format:1,primary:'sulphur',properties:{ridge:{rev:0,things:[]},tide:{rev:0,things:[]}}};}
+function blank(){return {format:2,primary:'sulphur',properties:{ridge:{rev:0,things:[]},tide:{rev:0,things:[]},ring:{rev:0,things:[]}}};}
 export function checkedFurnishing(id,list) {
  const B=RESIDENCES[id]?.furnish;if(!B||!Array.isArray(list)||list.length>80)throw Error('Invalid residence furnishings.');
  return list.map(t=>{if(!t||typeof t.p!=='string'||!/^[a-z0-9_]{1,40}$/.test(t.p)||!valid(t.x,-B.x,B.x)||!valid(t.y,0,B.y)||!valid(t.z,B.z0,B.z1)||!valid(t.r,-PI*2,PI*2)||!valid(t.s,.2,3))throw Error('Keep furnishings within the room.');
@@ -21,7 +22,7 @@ export function checkedFurnishing(id,list) {
 }
 export class ResidenceStore {
  constructor(storage=gameStorage){this.storage=storage;}
- read(){const raw=this.storage.getItem(RESIDENCE_STORE);if(raw==null)return blank();let j;try{j=JSON.parse(raw);}catch{throw Error('Residence data is damaged; no changes were written.');}if(j?.format!==1||!Object.hasOwn(RESIDENCES,j.primary))throw Error('Unrecognized residence data; no changes were written.');const q=blank();q.primary=j.primary;for(const id of ['ridge','tide']){const p=j.properties?.[id];if(!p||!Number.isSafeInteger(p.rev)||p.rev<0)throw Error('Residence revision is invalid.');q.properties[id]={rev:p.rev,things:checkedFurnishing(id,p.things)};}return q;}
+ read(){const raw=this.storage.getItem(RESIDENCE_STORE);if(raw==null)return blank();let j;try{j=JSON.parse(raw);}catch{throw Error('Residence data is damaged; no changes were written.');}if(![1,2].includes(j?.format)||!Object.hasOwn(RESIDENCES,j.primary)||j.format===1&&j.primary==='ring')throw Error('Unrecognized residence data; no changes were written.');const q=blank();q.primary=j.primary;for(const id of (j.format===1?['ridge','tide']:['ridge','tide','ring'])){const p=j.properties?.[id];if(!p||!Number.isSafeInteger(p.rev)||p.rev<0)throw Error('Residence revision is invalid.');q.properties[id]={rev:p.rev,things:checkedFurnishing(id,p.things)};}return q;}
  write(q){this.storage.setItem(RESIDENCE_STORE,JSON.stringify(q));}
  primary(id){if(!Object.hasOwn(RESIDENCES,id))throw Error('Unknown residence.');const q=this.read();q.primary=id;this.write(q);return id;}
  property(id){if(!keyOf(id))throw Error('This is the original shared home.');return this.read().properties[id];}
@@ -30,7 +31,7 @@ export class ResidenceStore {
 // Each house is physically built in the same coordinate frame, but roof, furnishing, façade, terrain, water and view are authored per location.
 export function residenceSpec(id){
  if(!keyOf(id))throw Error('Unknown local residence.');
- const coast=id==='tide',wall=coast?'limestone':'oldplanks',frame=coast?'whitewood':'darkwood',floor=coast?'floortiles':'oak',H=3.25,ts=[];
+ const coast=id==='tide',ringHouse=id==='ring',wall=coast?'limestone':'oldplanks',frame=coast?'whitewood':'darkwood',floor=coast?'floortiles':'oak',H=3.25,ts=[];
  const add=(...a)=>ts.push(...a);
  // Entrance through an actual 1.9 m opening, stone threshold, exposed jambs, rear apertures and terrace.
  add(box(0,-.12,0,14,.18,9,floor),box(0,-.12,-6,14,.18,3,coast?'slate':'planks'),box(-4.15,0,4.5,5.7,H,.24,wall),box(4.15,0,4.5,5.7,H,.24,wall),box(0,2.5,4.5,2.6,.75,.24,wall),box(-1,0,4.5,.13,H,.3,frame),box(1,0,4.5,.13,H,.3,frame),box(0,0,4.48,1.9,.04,.5,'brass'));
@@ -44,7 +45,7 @@ export function residenceSpec(id){
  if(coast){add(box(0,H,-.4,15.5,.25,11.2,'limestone'),box(0,H+.23,-.4,15.7,.14,11.4,'steel'));for(let x=-6;x<=6;x+=1.2)add(box(x,H-.16,0,.11,.16,9.6,'whitewood'));}
  else {for(const side of [-1,1]){add(box(side*3.7,4.32,0,8,.2,10.6,'darkwood',{turn:[0,0,side*-16]}));for(let z=-4.8;z<=4.8;z+=.4)add(box(side*3.7,4.45,z,8,.1,.05,'steel',{turn:[0,0,side*-16]}));}add(box(0,5.45,0,.18,.16,10.8,'steel'));for(let z=-4;z<=4;z+=2)add(box(0,3.02,z,13.5,.19,.16,'darkwood'));for(const z of [-4.52,4.52])for(let i=0;i<8;i++)add(box(0,3.22+i*.255,z,Math.max(.3,13.8-i*1.73),.255,.16,'oldplanks'));}
  // The furniture/objects are separately authored by residence identity.
- add(...residenceArt(coast));
+ add(...residenceArt(coast,ringHouse));
  // Physical door control by the entrance, small low marker; private residence does not provide a shared portal.
  add(box(-.95,1.0,4.12,.18,.3,.08,'brass'),box(-.95,1.17,4.06,.12,.04,.05,{from:'lampwarm',glow:'#f5d493',power:1.5}));
  // Local landscape carries visual evidence of the named geographic destination.
@@ -54,5 +55,5 @@ export function residenceSpec(id){
 }
 export function residenceManifest(id){
  const R=RESIDENCES[id];if(!keyOf(id))throw Error('Unknown local residence.');
- return {name:R.name,address:'PRIVATE · '+(id==='ridge'?'RIDGE':'TIDE'),layer:R.region,about:R.description,private:true,residence:id,bounds:[-15,15,-14,11],high:8,anchors:{start:[0,3.1,PI]},links:{},things:{arrange:{at:[-3,1.5],label:'Arrange this residence',act:'arrange',reach:2.6},exit:{at:[0,4.35],label:'Return to the line',act:'residenceExit',reach:1.7},...residenceSeats(id==='tide')},look:{style:'film',ink:id==='ridge'?'#252337':'#152c36',light:.75},sound:id==='ridge'?'field':'room',spec:()=>residenceSpec(id)};
+ return {name:R.name,address:'PRIVATE · '+(id==='ring'?'RING':id==='ridge'?'RIDGE':'TIDE'),layer:R.region,about:R.description,private:true,residence:id,bounds:[-15,15,-14,11],high:8,anchors:{start:[0,3.1,PI]},links:{},things:{arrange:{at:[-3,1.5],label:'Arrange this residence',act:'arrange',reach:2.6},exit:{at:[0,4.35],label:'Return to the line',act:'residenceExit',reach:1.7},...residenceSeats(id==='tide',id==='ring')},look:{style:id==='ring'?'console2':'film',ink:id!=='tide'?'#252337':'#152c36',light:.75},sound:id!=='tide'?'field':'room',spec:()=>residenceSpec(id)};
 }

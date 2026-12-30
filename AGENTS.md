@@ -2,6 +2,7 @@
 n0ise Core is a no-build web game engine (three + Rapier, bundled by `node tools/build.mjs`). Work in `src/core`. Phone-first.
 
 - Making a game: read [docs/GAMEDEV.md](docs/GAMEDEV.md). Everything is `n0.exec({cmd,...})`; `{"cmd":"describe"}` lists the commands.
+- Working on Neural-Net / LOVE IS NOT A DOWNLOAD: first read its [scoped production guide](projects/templates/neural-net/AGENTS.md), [visual atlas](docs/neural-net/visual-atlas/README.md) and [quality gates](docs/neural-net/visual-atlas/QUALITY-GATES.md). Review the actual world captures and preserve the inhabited-web design standard.
 - Making any picture, movie or design from one JSON recipe (sketch, 3D, effects, text): `node tools/n0.mjs guide`. Details: [docs/AGENT_PLUGIN.md](docs/AGENT_PLUGIN.md)
 - Making a whole world, cinematic shots or a cutscene movie (streets, forests, cities, cars, people, weather, camera moves) from one JSON file: `node tools/n0.mjs film guide`, then `film new street --out scene.json` and `film render scene.json --draft`. Look at the sheet, fix, repeat. Details: [docs/FILM.md](docs/FILM.md)
 - Making 3D models from text (any page, Node CLI, Core): [docs/MODELING_AGENT.md](docs/MODELING_AGENT.md), index in [llms.txt](llms.txt). `node tools/model.mjs guide`, then `new`, `build`, `view`, `review`; older form `node tools/model.mjs script.pipe --render x.png` builds and shows you the result with no browser.

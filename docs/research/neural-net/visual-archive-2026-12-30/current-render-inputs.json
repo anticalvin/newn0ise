@@ -1,0 +1,386 @@
+{
+  "revision": "b401390699874ac86dc0e143e378a26131e98add",
+  "runtimeBundleRevision": "e082dfa",
+  "coreSHA256": "f5e6f085b17dfbc34bd620c1a04d948f1826b5098be87231bb20eff9d92a967d",
+  "filmkitSHA256": "a68b4a4b64f01e9030f8299b20e71470a6795573c0d8953e9aecfb461aad30b2",
+  "method": "Source-bundled focused browser renderer; actual handwritten Place or Realms/Film, native sky/materials, Rapier world, Paint postprocessing. Camera fixed, neutral travel mode and scan/flash; browser static local-only HTTP. 720x480 headless Chromium software SwiftShader. No production session or physical device proof.",
+  "captures": [
+    {
+      "id": "street",
+      "name": "Sulphur Street",
+      "style": "painted",
+      "eye": [
+        0,
+        2.3,
+        27
+      ],
+      "target": [
+        0,
+        2.7,
+        -29
+      ],
+      "tri": null,
+      "art": null,
+      "render": {
+        "frame": 21,
+        "calls": 1,
+        "triangles": 2,
+        "points": 0,
+        "lines": 0
+      },
+      "filename": "sulphur.png",
+      "ms": 28375,
+      "pngBytes": 825908,
+      "sourceSHA256": "f61fe431d0da53fcc0ab0858b9236bd5db4a03138d0c615a67fbb26d8f975c7e",
+      "lumaOver230Pct": 0.12,
+      "allRGBOver235Pct": 0.0,
+      "lumaMedian": 82.84
+    },
+    {
+      "id": "bar",
+      "name": "Charlie's",
+      "style": "painted",
+      "eye": [
+        -7.1,
+        1.9,
+        5.8
+      ],
+      "target": [
+        0.6,
+        1.7,
+        -3
+      ],
+      "tri": null,
+      "art": null,
+      "render": {
+        "frame": 21,
+        "calls": 1,
+        "triangles": 2,
+        "points": 0,
+        "lines": 0
+      },
+      "filename": "charlies.png",
+      "ms": 8534,
+      "pngBytes": 836821,
+      "sourceSHA256": "74952b0fadc705a044de6787094608724bb0bb9e92f5152bdd3efc8f7e864c1a",
+      "lumaOver230Pct": 0.01,
+      "allRGBOver235Pct": 0.0,
+      "lumaMedian": 34.08
+    },
+    {
+      "id": "garden",
+      "name": "The Held Moon",
+      "style": "painted",
+      "eye": [
+        0,
+        2.4,
+        26
+      ],
+      "target": [
+        0,
+        4.7,
+        -15
+      ],
+      "tri": null,
+      "art": null,
+      "render": {
+        "frame": 18,
+        "calls": 1,
+        "triangles": 2,
+        "points": 0,
+        "lines": 0
+      },
+      "filename": "held-moon.png",
+      "ms": 7095,
+      "pngBytes": 637437,
+      "sourceSHA256": "14d92c319d194f407ea8f234e7255a0672e428ca050bfd43a3a84d3804f8a7f2",
+      "lumaOver230Pct": 3.17,
+      "allRGBOver235Pct": 0.0,
+      "lumaMedian": 167.52
+    },
+    {
+      "id": "ring",
+      "name": "The Glass Jaw",
+      "style": "painted",
+      "eye": [
+        0,
+        2.9,
+        13.5
+      ],
+      "target": [
+        0,
+        1.5,
+        -1
+      ],
+      "tri": null,
+      "art": null,
+      "render": {
+        "frame": 21,
+        "calls": 1,
+        "triangles": 2,
+        "points": 0,
+        "lines": 0
+      },
+      "filename": "glass-jaw.png",
+      "ms": 7801,
+      "pngBytes": 836502,
+      "sourceSHA256": "41dc1719cbf24a24dd7e5e2a1d92e97e306aef1e4776b6fa228dc6586b6a3eed",
+      "lumaOver230Pct": 0.88,
+      "allRGBOver235Pct": 0.0,
+      "lumaMedian": 61.13
+    },
+    {
+      "id": "unsent",
+      "name": "Unsent Concourse",
+      "style": "deep",
+      "eye": [
+        0,
+        1.8,
+        17.6
+      ],
+      "target": [
+        0,
+        2,
+        -20
+      ],
+      "tri": 28544,
+      "art": null,
+      "render": {
+        "frame": 69,
+        "calls": 1,
+        "triangles": 2,
+        "points": 0,
+        "lines": 0
+      },
+      "filename": "unsent.png",
+      "ms": 11684,
+      "pngBytes": 692740,
+      "sourceSHA256": "e7df28d2c5164a16bf47c9cbe844458fd74982fbfe9e37ba651e84553aace857",
+      "lumaOver230Pct": 0.36,
+      "allRGBOver235Pct": 0.06,
+      "lumaMedian": 109.08
+    },
+    {
+      "id": "reservoir",
+      "name": "First Light Reservoir",
+      "style": "deep",
+      "eye": [
+        0,
+        1.8,
+        15.5
+      ],
+      "target": [
+        0,
+        1.2,
+        -12
+      ],
+      "tri": 14166,
+      "art": null,
+      "render": {
+        "frame": 69,
+        "calls": 1,
+        "triangles": 2,
+        "points": 0,
+        "lines": 0
+      },
+      "filename": "reservoir.png",
+      "ms": 9469,
+      "pngBytes": 505545,
+      "sourceSHA256": "6b6bb6526d348b863247e5d6728cd3a69ec2e489ba474c755411a9aa88962f21",
+      "lumaOver230Pct": 39.61,
+      "allRGBOver235Pct": 22.21,
+      "lumaMedian": 222.92
+    },
+    {
+      "id": "~liminal:passage:0",
+      "name": "Interline 001 \u00b7 The empty gallery",
+      "style": "print",
+      "eye": [
+        0,
+        1.7,
+        6
+      ],
+      "target": [
+        0,
+        1.8,
+        -12
+      ],
+      "tri": 15796,
+      "art": null,
+      "render": {
+        "frame": 69,
+        "calls": 1,
+        "triangles": 2,
+        "points": 0,
+        "lines": 0
+      },
+      "filename": "interline-001.png",
+      "ms": 9522,
+      "pngBytes": 922569,
+      "sourceSHA256": "093cbcdcd6dddde41a12a06fc88ea5ea85cced2519c8233ab1c133a906671100",
+      "lumaOver230Pct": 0.72,
+      "allRGBOver235Pct": 0.0,
+      "lumaMedian": 75.5
+    },
+    {
+      "id": "~liminal:passage:17",
+      "name": "Interline 018 \u00b7 The service passage",
+      "style": "etching",
+      "eye": [
+        0,
+        1.7,
+        6
+      ],
+      "target": [
+        0,
+        1.8,
+        -12
+      ],
+      "tri": 15908,
+      "art": null,
+      "render": {
+        "frame": 69,
+        "calls": 1,
+        "triangles": 2,
+        "points": 0,
+        "lines": 0
+      },
+      "filename": "interline-018.png",
+      "ms": 7195,
+      "pngBytes": 930039,
+      "sourceSHA256": "9ef333081fb55d2d87418a8e8bf59427dd423f7ca36f8d6762eda54b8d1b67a5",
+      "lumaOver230Pct": 24.34,
+      "allRGBOver235Pct": 0.0,
+      "lumaMedian": 162.54
+    },
+    {
+      "id": "~liminal:passage:100",
+      "name": "Interline 101 \u00b7 The empty gallery",
+      "style": "print",
+      "eye": [
+        0,
+        1.7,
+        6
+      ],
+      "target": [
+        0,
+        1.8,
+        -12
+      ],
+      "tri": 15236,
+      "art": null,
+      "render": {
+        "frame": 69,
+        "calls": 1,
+        "triangles": 2,
+        "points": 0,
+        "lines": 0
+      },
+      "filename": "interline-101.png",
+      "ms": 5641,
+      "pngBytes": 918147,
+      "sourceSHA256": "ce7fb8237888c2512d3d7e85b0a61ceffd4724a99d36a6cd4fd6866cae7df2cf",
+      "lumaOver230Pct": 0.7,
+      "allRGBOver235Pct": 0.0,
+      "lumaMedian": 74.64
+    },
+    {
+      "id": "market",
+      "name": "Night Market",
+      "style": "painted",
+      "eye": [
+        0,
+        2.3,
+        32
+      ],
+      "target": [
+        0,
+        2.5,
+        -28
+      ],
+      "tri": 1308180,
+      "art": {
+        "kind": "after-line",
+        "placed": 29,
+        "unique": 15,
+        "triangles": 125812
+      },
+      "render": {
+        "frame": 69,
+        "calls": 1,
+        "triangles": 2,
+        "points": 0,
+        "lines": 0
+      },
+      "filename": "market.png",
+      "ms": 28553,
+      "pngBytes": 819359,
+      "sourceSHA256": "b8c1847fa1f31073ec69833e48bd3a3e9f39474de4707e0b9b606ad020f7dfe8",
+      "lumaOver230Pct": 0.53,
+      "allRGBOver235Pct": 0.0,
+      "lumaMedian": 82.3
+    },
+    {
+      "id": "still",
+      "name": "The Still Hour",
+      "style": "etching",
+      "eye": [
+        0,
+        2,
+        45
+      ],
+      "target": [
+        0,
+        4,
+        0
+      ],
+      "tri": 1650814,
+      "art": null,
+      "render": {
+        "frame": 69,
+        "calls": 1,
+        "triangles": 2,
+        "points": 0,
+        "lines": 0
+      },
+      "filename": "still-hour.png",
+      "ms": 51490,
+      "pngBytes": 979488,
+      "sourceSHA256": "e6ef2bbc1e2647f880a0450f4971c29c83ff9c5b34a0582e16ddd5ecd2c7c144",
+      "lumaOver230Pct": 0.0,
+      "allRGBOver235Pct": 0.0,
+      "lumaMedian": 149.48
+    },
+    {
+      "id": "over",
+      "name": "Overhead",
+      "style": "print",
+      "eye": [
+        0,
+        2.1,
+        30
+      ],
+      "target": [
+        0,
+        30,
+        -18
+      ],
+      "tri": 3064066,
+      "art": null,
+      "render": {
+        "frame": 69,
+        "calls": 1,
+        "triangles": 2,
+        "points": 0,
+        "lines": 0
+      },
+      "filename": "overhead.png",
+      "ms": 49019,
+      "pngBytes": 967440,
+      "sourceSHA256": "5e9357e700ace7d3759b83d15dcd0b4248cc8ed70a56a541a3b4bb6bcc0c2f29",
+      "lumaOver230Pct": 7.03,
+      "allRGBOver235Pct": 4.73,
+      "lumaMedian": 99.03
+    }
+  ]
+}

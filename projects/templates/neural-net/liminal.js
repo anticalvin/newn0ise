@@ -122,7 +122,7 @@ export function attachLiminal(worlds,make,door,sym){
  links:{line:sym(0,21,['railway','unsent'],'Return to Bay Line',{reach:2}),reservoir:sym(0,-20,['reservoir','start'],'Pass through to First Light',{reach:2}),interline:door(7,7,-P/2,[passageId(0),'start'],'Walk into the Interline',{w:2.8,h:2.9})},
  signs:[['UNSENT',0,4.7,-22.43,0,.65],['No timetable. Leave when ready.',0,3.7,-22.43,0,.29],['BAY LINE',0,3.3,22.43,180,.4],['FIRST LIGHT',0,2.7,-22.43,0,.3],['THE INTERLINE',7,3.35,7,-90,.32]],
  things:Object.fromEntries([-1,1].flatMap(s=>[-11,1,13].map(z=>['seat'+s+'_'+z,{at:[s*5.6,z],seat:[.62,s*P/2],label:'Sit awhile'}]))),spec:concourseSpec});
- worlds.reservoir=make('reservoir',{name:'First Light Reservoir',address:'DR 02',about:'A horizon that can be shared in silence',bounds:[-12,12,-13,20],high:10,low:-1.8,anchors:{start:[0,15.5,P]},links:{back:sym(0,18,['unsent','reservoir'],'Return to Unsent Concourse',{reach:2})},sound:'moon',look:{style:'deep',ink:'#294b50',gain:[1.05,1.07,1.03],vig:[.04,.10,.18]},
+ worlds.reservoir=make('reservoir',{name:'First Light Reservoir',address:'DR 02',about:'A horizon that can be shared in silence',bounds:[-12,12,-13,20],high:10,low:-1.8,anchors:{start:[0,15.5,P]},links:{back:sym(0,18,['unsent','reservoir'],'Return to Unsent Concourse',{reach:2})},sound:'moon',look:{style:'deep',ink:'#294b50',gain:[1.05,1.07,1.03],vig:[.04,.10,.18],light:.56,haze:.0015,air:.003,fog:.55},
  things:{west:{at:[-10.4,-3.6],seat:[.64,-P/2],label:'Sit by the water'},east:{at:[10.4,-3.6],seat:[.64,P/2],label:'Sit by the water'}},signs:[['FIRST LIGHT',0,2.6,19.2,180,.3],['Return when ready',0,2,19.2,180,.22]],spec:reservoirSpec});
 }
 
