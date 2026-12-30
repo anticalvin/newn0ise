@@ -19,7 +19,7 @@ export function createBout(a, b, o = {}) {
   const sim = createSim({ seed: o.seed || 1, moves: PUNCHES, tuning: { cage: T.cage, round: 1e9, startGap: 3.2, hp: 100, stagger: 11, walk: 2.4, side: 2.3, back: 1.9 } });
   const bout = { sim, corners: [a, b], phase: 'countdown', t: 3, round: 1, downs: [0, 0], roundDowns: [0, 0], cards: [[], []], mark: [snap(sim.a), snap(sim.b)], over: null, events: [], count: 0, downed: -1, rise: 0, slipT: [0, 0], prev: [0, 0] };
   const F = [sim.a, sim.b], ev = (type, x = {}) => bout.events.push({ type, ...x });
-  const ai = o.ai ? sim.ai(o.ai, (o.seed || 1) * 7 + 3) : null; bout.isAi = i => !!ai && i === 1;
+  const ai = o.ai ? sim.ai(o.ai, (o.seed || 1) * 7 + 3) : null, ai0 = o.both ? sim.ai(o.ai, (o.seed || 1) * 13 + 5) : null; bout.isAi = i => (i ? !!ai : !!ai0);
   function snap(f) { return { dmg: f.stats.dmg, clean: f.stats.clean }; }
   const place = () => { const g = 1.6; [[-1, 0], [1, 1]].forEach(([s, i]) => { const f = F[i]; f.x = f.px = s * g; f.z = f.pz = 0; f.vx = f.vz = 0; f.yaw = s < 0 ? Math.PI / 2 : -Math.PI / 2; f.state = 'idle'; f.move = null; f.buf = null; f.hitstop = 0; f.guard = 0; f.lean = f.leanV = 0; f.spx = f.spz = 0; }); };
   // 10-point must: the round goes to whoever landed more, minus one for every time you were on the floor
@@ -32,7 +32,7 @@ export function createBout(a, b, o = {}) {
   bout.forfeit = i => { if (!bout.over) finish(1 - i, 'Walkover'); };
   // one 60 Hz step. in0/in1: {f, s, btn} (f toward the other boxer, s around them)
   bout.step = (in0 = NO_INPUT, in1 = NO_INPUT) => {
-    bout.events.length = 0; const ins = [in0, ai ? ai(sim.b, sim.a) : in1];
+    bout.events.length = 0; const ins = [ai0 ? ai0(sim.a, sim.b) : in0, ai ? ai(sim.b, sim.a) : in1];
     if (bout.phase === 'countdown' || bout.phase === 'rest') {
       bout.t -= DT; for (const f of F) { f.px = f.x; f.pz = f.z; f.spx = f.spz = 0; if (bout.phase === 'rest') { f.st = Math.min(f.maxSt, f.st + 30 * DT); f.hp = Math.min(f.maxHp, f.hp + 2.2 * DT); } }
       if (bout.t <= 0) { place(); bout.phase = 'fight'; bout.t = T.round; sim.phase = 'fight'; ev('bell', { round: bout.round }); }
