@@ -52,4 +52,4 @@ export function bulbCloud(lamps, material) {
 }
 export const bulbMaterial = () => new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { uNight: { value: 0 }, uPx: { value: 900 } },
   vertexShader: 'uniform float uPx; attribute vec2 tone; varying float vK; varying vec3 vC; void main(){ vec4 p = modelViewMatrix * vec4(position, 1.); gl_Position = projectionMatrix * p; float s = uPx * .45 * tone.y / max(1., -p.z); vK = clamp(s / 2.2, .6, 1.) * exp(p.z * .0002); vC = mix(vec3(1., .68, .34), vec3(.92, .95, 1.), tone.x); gl_PointSize = clamp(s, 2.2, min(42., max(2.2, uPx * .025))); }',
-  fragmentShader: 'uniform float uNight; varying float vK; varying vec3 vC; void main(){ float d = length(gl_PointCoord - .5) * 2.; float a = 1. - smoothstep(0., 1., d); gl_FragColor = vec4(vC * (a * a * .09 + pow(a, 9.) * .78) * uNight * vK, 1.); }' });
+  fragmentShader: 'uniform float uNight; varying float vK; varying vec3 vC; void main(){ float d = length(gl_PointCoord - .5) * 2.; float a = 1. - smoothstep(0., 1., d); gl_FragColor = vec4(vC * (a * a * .08 + pow(a, 11.) * .94) * uNight * vK, 1.); }' });
