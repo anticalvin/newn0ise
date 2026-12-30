@@ -90,6 +90,7 @@ export const STYLES = {
   photo: st(0, 0, 0, 0, 0, 0, 0, 0, 1, 0.8, 1, 0),                 // what Core draws, left alone
   film: st(0.9, 0, 0, 0, 0, 0, 0, 0, 0.86, 1.1, 1, 0),
   console: st(0, 0, 240, 32, 0, 0, 0, 0, 1.12, 0, 0, 0),           // 1998
+  console2: st(0, 0, 480, 64, 0, 0, 0, 0, 0.96, 0.25, 0.85, 0),   // authored early-2000s: readable texture, grounded contact shade
   handheld: st(0, 0.5, 150, 4, 0, 0, 0, 0, 0.2, 0, 0.6, 0.85),
   etching: st(0.8, 0.8, 0, 0, 1, 0, 0, 0, 0.5, 0.15, 1, 0.94),     // copper plate, one ink
   print: st(1.2, 0.8, 0, 0, 0, 1, 0, 0, 1.2, 0.2, 0.8, 0),         // newsprint dots
@@ -134,7 +135,7 @@ void main(){
   if(p2.w>0.){ float s=max(raw.r-max(raw.g,raw.b)*3.2,0.); vec3 duo=mix(inkC,paperC,smoothstep(.02,.92,l)); duo=mix(duo,vec3(.62,.05,.03),smoothstep(.05,.28,s)); col=mix(col,duo,p2.w); }   // red survives: it is the only colour a plate printer keeps on the bench
   float wire=max(p1.z,sc); if(wire>0.){ vec3 g=abs(fract(P-.5)-.5)/max(fwidth(P),1e-4), n=abs(N); float ln=min(min(n.x>.6?9.:g.x,n.y>.6?9.:g.y),n.z>.6?9.:g.z), grid=(1.-smoothstep(.4,1.5,ln))*(1.-smoothstep(24.,110.,z)); float ed=max(edge,e*.8); vec3 paper=mix(vec3(.02,.034,.08),vec3(.035,.07,.14),n.y)*(1.+fig*2.); vec3 lines=mix(vec3(.25,.6,.75),vec3(.95,.78,.38),fig); if(z>far*.97){grid=0.;ed=0.;paper=vec3(.008,.012,.03);} col=mix(col,film(paper+lines*(ed*2.4+grid*.8)),wire); }
   col=mix(col,vec3(1.,.93,.75),max(rim*.75,srim*.6));
-  float stable=clamp(p1.x+p1.y,0.,1.); float gr=mix(nnH(v/px+floor(t*12.)*7.3),nnH(floor(v/px)),stable)-.5, pp=nnN(v/px*.42)-.5; col+=(gr*.02+pp*.009)*grainK*(1.-l*.5); col=mix(col,vec3(.96,.9,.76),flash); col=srgb(clamp(col,0.,1.));
+  float stable=clamp(p1.x+p1.y,0.,1.); float laterConsole=step(360.,p0.z); stable=max(stable,laterConsole); float gr=mix(nnH(v/px+floor(t*12.)*7.3),nnH(floor(v/px)),stable)-.5, pp=nnN(v/px*.42)-.5; col+=(gr*.02+pp*.009)*grainK*(1.-l*.5)*mix(1.,.14,laterConsole); col=mix(col,vec3(.96,.9,.76),flash); col=srgb(clamp(col,0.,1.));
   if(p0.w>1.&&wire<.5){ vec2 g=p0.z>1.?floor(v*vec2(floor(p0.z*asp),p0.z)):floor(v/px); col=floor(col*p0.w+bayer(g)+.5)/p0.w; }
   if(mode>.5){ // the last picture of the place you left, running down like wax in front of the place you are in
     float n=nnN(vec2(v.x*8.,2.))*.6+nnN(vec2(v.x*29.,7.))*.28, drop=pow(clamp(mixK*1.9-n,0.,1.4),1.7); vec2 m=vec2(v.x+sin(v.y*11.+t*1.7)*.02*mixK,v.y+drop*(.55+.75*v.y)); float ed=m.y+nnN(vec2(v.x*60.,1.))*.03;

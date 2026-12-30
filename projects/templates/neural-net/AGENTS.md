@@ -1,0 +1,20 @@
+# Neural-Net — production instructions
+
+Read the repository's [root AGENTS.md](../../../AGENTS.md) first. This guide applies to work in this template and its game-specific authoring/tests. It complements the shared engine rules. If a requested operation uses the protected CLI, use the authorized credential workflow in root AGENTS; never guess, expose or bypass it.
+
+## Start here, every time
+1. Read the [living-internet master directive](../../../docs/neural-net/second-reality/LOVE_IS_NOT_A_DOWNLOAD_MASTER.md).
+2. Open the [visual atlas / production checklist](../../../docs/neural-net/visual-atlas/README.md) and [quality gates](../../../docs/neural-net/visual-atlas/QUALITY-GATES.md); inspect the actual visual references before building a room, street, dream or landscape.
+3. Read [Neural-Net](../../../docs/NEURAL_NET.md), the [shared runtime contract](../../../docs/NEURAL_UNIVERSAL_RUNTIME.md), and the relevant feature dossier. Run the current source or inspect the latest recorded screenshot for the *specific* world you modify. Reuse existing Core/Film/Character/3D/Studio capabilities rather than building competing systems.
+4. Identify current main and preserve newer work, saved IDs and meaningful existing experiences. Build a coherent vertical slice with both visual and interaction evidence; don't add disconnected mini-demos.
+
+## The job
+You are building the infrastructure of an inhabited spatial internet, not a level selector. Think like a resident and a designer collaborating in a society where ordinary people live inside extraordinary technology. Ask: Where would I meet somebody? What can we do together? Where would I return when I have nothing to accomplish? What happens if I reconnect tomorrow? A different body changes expression, not identity. A normal building has a real interior; a deliberate dream portal can change reality. Keep shared presence real, visible, consensual, private when appropriate, and never simulated as other people.
+
+## Style is measurable
+Art-direct each place from a concrete visual source, an original motif, a perspective composition and a physical material/lighting palette. Use recognizable low-poly silhouettes and authored details, not primitive blocks or a universal noisy retro post-process. Distinct visual grammars are intentional. Validate actual camera-height screenshots, close-ups, stable motion/aliasing, and the walkable route/interaction; present matched before/after when changing an existing location. Read the quality gates for checklists and required evidence.
+
+## Engineering
+Keep stable addresses, existing saves and permissions. Public world/presence, party messages, local private homes, and creator previews are separate trust boundaries. Account/private party upgrades require validated server-side permissions and real independent-client tests; never bypass admission or reveal private data. Use bounded data-only registries and validated components. Add reliable returns from every experimental reality. Never describe unsupported capabilities, offline bots or future content as live.
+
+Use direct source checks and the protected CLI only through authorized entry points. Run the Neural-Net workflows, relevant Core/SOMA tests, deterministic bundle rebuild, and release checks. Code existence is not evidence of behavior. A real user session, actual visuals, regression results and verified public deployment are four separate claims.

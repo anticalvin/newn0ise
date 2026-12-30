@@ -1,0 +1,4 @@
+# Held-camera renderer comparison: Ring House
+These are real isolated Neural-Net Paint browser outputs, at 1280×720, camera [-3.9, 1.68, -3.72], identical quaternion, FOV 65. Same compiled original timber threshold and furniture, same materials, lighting and camera. They compare only the film and new console2 postprocess profiles. The experimental capture was not a public game session. The console2 view maintains legible fine fretwork and silhouettes with less painterly speckle; Film remains useful for handcrafted dream scenes. The new, separately addressed Ring House uses console2; original Ridge and Tideglass remain Film. Creators can also choose the optional new profile in Workshop.
+
+The small WebGL temporal regression at 240×180 confirmed static frame equality for console2, print and etching; the painted profile still animates. No physical phone/performance claim. The new profile doesn't force snap/wobble or alter old worlds' settings.

@@ -1,3 +1,4 @@
+import {timberThreshold,thresholdDiningChair,timberPendant} from './timber-threshold.js';
 // Original, authored domestic models for the pilot residences. Dimensions are metres and geometry is native Film.
 const TAU=Math.PI*2;
 const box=(x,y,z,w,h,d,material,opts={})=>({shape:'box',at:[x,y,z],size:[w,h,d],material,...opts});
@@ -17,7 +18,7 @@ const paperArt=(coast)=>m=>{const W=.91,H=.68;m.use(coast?'whitewood':'darkwood'
 const chart=m=>{m.use(col('#e2d3ae')).box(.66,.006,.38,{bevel:.012});for(let i=0;i<8;i++)m.use(col(i%2?'#436c70':'#85948a')).tube(Array.from({length:20},(_,j)=>[-.29+j*.03,.008,-.14+i*.04+Math.sin(j*.47+i*.65)*.013]),.0018,{seg:4});m.use('brass').tube(arc(.18,.009,.09,.061,.04,20).map(([x,y,z])=>[x,.01,y-.009+.09]),.002,{seg:5,closed:true});};
 const sculpture=m=>{m.use(col('#b6b7a1',.39,.38)).lathe([[.12,0],[.14,.025],[.1,.055],[.055,.12],[.07,.19],[.02,.27],[.055,.36],[.025,.42]],{seg:32});m.use('brass').tube(arc(0,.34,0,.13,.18,36),.009,{seg:8,closed:true});m.use(col('#608d92',.3,.2)).sphere(.042,{at:[.05,.43,.015],seg:22});};
 // A decorative model always lives above an actual support surface; no unattached floating clutter.
-export function residenceArt(coast){
+export function residenceArt(coast,ringHouse=false){
  const ts=[],add=(...o)=>ts.push(...o),B=box,K=kit,M=model;
  const accent=coast?'#347778':'#965738';
  // Skirting, thresholds and wall rails keep the building from reading as raw primitive surfaces.
@@ -33,8 +34,15 @@ export function residenceArt(coast){
    // Distinct desk in the left view bay; chair pulls back toward open floor but outside the central route.
    add(B(-4.6,.80,-3.16,3.2,.08,.72,'darkwood',{bevel:.015}),B(-5.9,.06,-3.16,.67,.74,.65,'oak'),B(-3.29,.06,-3.16,.28,.74,.59,'oak'),K('chair',-4.6,-2.38,{style:'wood',turn:180},.06));
    add(M('ridge-radio',-5.55,.885,-3.16,radio),M('ridge-field-journal',-4.57,.88,-3.07,openBook,6),M('ridge-lamp-tray',-3.63,.88,-3.15,tray),M('ridge-desk-cup',-3.62,.9,-3.14,mug('#c9c3a9')),K('lamp',-5.94,-3.3,{style:'table',color:'#ffd49e',power:5},.88));
-   add(K('rug',-4.1,-1.37,{width:3.6,depth:1.55,color:'#556450',color2:'#c2ad78'},.065),K('table',-4.2,1.65,{width:2,depth:.95,wood:'oak'},.06),...[-4.85,-3.55].flatMap(x=>[K('chair',x,2.52,{turn:180},.06),K('chair',x,.78,{turn:0},.06)]));
+   add(K('rug',-4.1,-1.37,{width:3.6,depth:1.55,color:'#556450',color2:'#c2ad78'},.065));
+   if(ringHouse){add(K('rug',-4.2,1.65,{width:3.6,depth:2.8,color:'#594538',color2:'#b89968'},.065),K('table',-4.2,1.65,{width:2,depth:.95,wood:'darkwood'},.06),...[-4.85,-3.55].flatMap((x,i)=>[M('ring-dining-chair-near-'+i,x,.06,2.52,thresholdDiningChair(),180),M('ring-dining-chair-far-'+i,x,.06,.78,thresholdDiningChair(),0)]));}
+   else add(K('table',-4.2,1.65,{width:2,depth:.95,wood:'oak'},.06),...[-4.85,-3.55].flatMap(x=>[K('chair',x,2.52,{turn:180},.06),K('chair',x,.78,{turn:0},.06)]));
    add(M('ridge-supper-tray',-4.25,.805,1.66,tray),M('ridge-supper-cup',-4.22,.825,1.59,mug('#c59563')),M('ridge-second-cup',-3.95,.805,1.78,mug('#657b69')));
+   // An actual adjoining room: the ring aperture and fretwork form the threshold between
+   // the listening nook and the dining room. Main circulation still runs independently down the central aisle.
+   if(ringHouse){add(timberThreshold({id:'ridge-dining-ring',at:[-4.25,.06,-.17],width:5.08}));
+   // Dark casing and wall-mounted open timber rails pick up the same joinery elsewhere.
+   add(B(-4.25,3.09,-.17,5.08,.12,.31,'darkwood',{bevel:.01}),B(-6.78,.06,-.17,.13,3.03,.27,'darkwood',{bevel:.009}));}
    // A compact living nook rather than empty gallery space. Tactile furnishings and shelf-backed wall.
    add(K('rug',3.35,-1.5,{width:4.7,depth:3.25,color:'#95563b',color2:'#d0b77b'},.065),K('sofa',4.25,-.85,{width:2.85,color:accent,turn:-90},.06),K('table',2.82,-1.7,{width:1.2,depth:.82,height:.43,wood:'oak'},.06),K('chair',2.8,-3.15,{style:'wood',turn:0},.06),K('lamp',5.5,-2.8,{style:'floor',color:'#ffc187',power:7},.06));
    add(M('ridge-table-journal',2.78,.49,-1.72,book('#57635c'),-16),M('ridge-table-cup',3.02,.49,-1.55,mug('#e0c087')),M('ridge-table-pot',2.58,.49,-1.92,ceramic('#967b57',.16,.07)));
@@ -42,7 +50,7 @@ export function residenceArt(coast){
    add(K('bed',4.6,2.9,{color:'#c7b196',turn:90},.06),B(6,.06,3.3,.66,.5,.72,'darkwood',{bevel:.018}),M('ridge-bedside-book',6,.56,3.28,book('#723c32')),K('lamp',6.15,3.35,{style:'table',power:4},.56),M('ridge-bed-throw',4.35,.62,2.6,blanket('#745d4d'),90));
    add(K('plant',-2.02,-4.07,{height:1.35},.06),K('plant',6.13,-4.03,{height:1.7},.06));
    // Exposed woven-cable practicals align with the rafters, no low fixture in the walking route.
-   add(K('lamp',-4.3,1.65,{style:'hanging',color:'#ffd5a0',power:8},3.02),K('lamp',3.3,-1.7,{style:'hanging',color:'#ffc68a',power:7},3.02)); 
+   add(ringHouse?M('tiered-timber-pendant',-4.25,3.02,1.65,timberPendant()):K('lamp',-4.3,1.65,{style:'hanging',color:'#ffd5a0',power:8},3.02),K('lamp',3.3,-1.7,{style:'hanging',color:'#ffc68a',power:7},3.02));
  }else{
    // Tideglass: asymmetrical coastal gallery, built-in book wall, reading lounge, ceramic display and discreet sleeping screen.
    add(K('sofa',-4.75,-1.2,{width:3.1,color:'#a4bdba',turn:90},.06),K('rug',-3.85,-1.8,{width:3.8,depth:3.65,color:'#547d82',color2:'#d0c1a2'},.065),
@@ -75,11 +83,11 @@ export function residenceArt(coast){
 }
 
 // Every advertised seat is a real built seat, with an explicit nearby clear standing destination.
-export function residenceSeats(coast){
+export function residenceSeats(coast,ringHouse=false){
  const s={},a=(id,x,z,yaw,stand,role,height=.46)=>s[id]={at:[x,z],seat:[height,yaw],standAt:stand,label:'Sit · '+role,reach:1.35};
  if(!coast){
    a('desk-seat',-4.6,-2.38,Math.PI,[-4.6,-1.65],'Listening desk');
-   [-4.85,-3.55].forEach((x,i)=>{a('dining-near-'+i,x,2.52,Math.PI,[x,3.25],'Communal table');a('dining-far-'+i,x,.78,0,[x,0],'Communal table');});
+   [-4.85,-3.55].forEach((x,i)=>{a('dining-near-'+i,x,2.52,Math.PI,[x,3.25],'Communal table');a('dining-far-'+i,x,.78,0,ringHouse?[i===0?-4.5:-3.75,-.75]:[x,0],'Communal table');});
    [-.8,0,.8].forEach((d,i)=>a('lounge-sofa-'+i,4.05,-.85+d,-Math.PI/2,[3.25,-.45+i*.6],'Lounge sofa',.48));
    a('lounge-chair',2.8,-3.15,0,[1.65,-3.3],'Conversation chair');
  }else{

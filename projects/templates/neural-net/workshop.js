@@ -6,7 +6,7 @@ const finite = (v, a, b) => typeof v === 'number' && Number.isFinite(v) && v >= 
 const vec = (v, n, a, b) => Array.isArray(v) && v.length === n && v.every(x => finite(x, a, b));
 const clean = (v, n) => Array.from(String(v ?? '').normalize('NFC').replace(/[\p{C}\p{Zl}\p{Zp}]/gu,' ').trim()).slice(0,n).join('');
 export const NOTEBOOK = 'n0.neural-workshop/1', MAX_GLBS = 10, GLB_BYTES = 4 * 1024 * 1024, WORLD_BYTES = 10 * 1024 * 1024;
-export const STUDIO_STYLES = ['painted','photo','gouache','film','console','handheld','etching','print','deep','memory'];
+export const STUDIO_STYLES = ['painted','photo','gouache','film','console','console2','handheld','etching','print','deep','memory'];
 const SHAPES = ['box','sphere','cylinder','cone','plane','wall','torus'], TYPES = ['cube','wall','floor','platform','pillar','ball','capsule','knot','sphere','torus','plane','cylinder','cone'];
 const PREFABS = ['spawn','platform','stairs','room','door','ladder','target'];
 const PROPS = ['crate','bench','streetlamp','chair','table','bin','vending','phonebooth'];
