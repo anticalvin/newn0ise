@@ -112,19 +112,19 @@ export const HUD_STYLE = `
 
 /* Dial: the interface is a real navigator, not a pile of dashboard cards. */
 .nn-dial{position:absolute;inset:0;pointer-events:auto;background:rgba(3,6,10,.55);display:grid;place-items:center;padding:var(--safe);backdrop-filter:blur(5px);-webkit-backdrop-filter:blur(5px);z-index:6}
-.nn-dial .nn-card{width:min(1020px,100%);max-height:calc(100dvh - 2 * var(--safe));overflow:auto;display:grid;grid-template-columns:150px minmax(0,1fr);grid-template-rows:auto auto auto;gap:0 23px;padding:0 23px 21px;align-content:start;scrollbar-color:#56616b transparent;scrollbar-width:thin}
+.nn-dial .nn-card{width:min(1020px,100%);max-height:calc(100dvh - 2 * var(--safe));overflow:auto;display:grid;grid-template-columns:150px minmax(0,1fr);grid-template-rows:auto auto auto auto;gap:0 23px;padding:0 23px 21px;align-content:start;scrollbar-color:#56616b transparent;scrollbar-width:thin}
 .nn-dial .nn-card>*{min-width:0}
 .nn-dial-head{grid-column:1/-1;position:sticky;top:0;z-index:4;background:#161c25f7;display:flex;justify-content:space-between;align-items:center;gap:12px;margin:0 -23px 18px;padding:12px 23px;border-bottom:1px solid var(--rule);border-radius:16px 16px 0 0}
 .nn-dial-head .nn-wordmark{font:620 13px var(--mono);letter-spacing:.08em;color:#e4e8ea}
 .nn-dial-head .nn-context{display:block;color:var(--muted);font-size:11px;letter-spacing:.01em;margin-top:3px}
 .nn-dial-head .x{border-color:transparent;background:transparent;font-size:23px;font-weight:400;line-height:1;padding:0;text-align:center}
-.nn-tabs{grid-column:1;grid-row:2/span 2;display:flex;flex-direction:column;gap:4px;align-self:start;position:sticky;top:76px;overflow:auto;scrollbar-width:thin;border-right:1px solid var(--rule);padding-right:12px}
+.nn-tabs{grid-column:1;grid-row:2/span 3;display:flex;flex-direction:column;gap:4px;align-self:start;position:sticky;top:76px;overflow:auto;scrollbar-width:thin;border-right:1px solid var(--rule);padding-right:12px}
 .nn-tabs{counter-reset:destination}.nn-tabs button{counter-increment:destination;white-space:nowrap;text-align:left;border-color:transparent;background:none;font-size:13px;min-height:44px;color:#bcc3cc;padding:10px 12px;position:relative}
 .nn-tabs button::after{content:counter(destination,decimal-leading-zero);font:500 9px var(--mono);float:right;margin:5px 0 0 6px;color:#85959f}.nn-tabs button[aria-selected=true]::after{color:var(--signal)}
 .nn-tabs button:hover:not(:disabled){background:#ffffff0c}
 .nn-tabs button[aria-selected=true]{background:#8edbcb14;border-color:#88d8c731;color:#baf1e5;font-weight:650}
 .nn-tabs button[aria-selected=true]::before{content:"";position:absolute;left:4px;width:2px;top:10px;bottom:10px;background:var(--signal);border-radius:1px}
-.nn-panel{grid-column:2;grid-row:2;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:25px 24px;align-content:start;min-height:min(410px,52vh)}
+.nn-subnav{grid-column:2;grid-row:2;display:flex;gap:7px;align-items:center;border-bottom:1px solid var(--rule);padding:0 0 9px;margin:0 0 16px}.nn-subnav button{min-height:44px;padding:8px 12px;background:transparent;border-color:transparent;color:var(--muted);font-size:13px}.nn-subnav button[aria-pressed=true]{color:var(--signal);border-color:#88d8c747;background:#88d8c711}.nn-panel{grid-column:2;grid-row:3;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:25px 24px;align-content:start;min-height:min(410px,52vh)}
 .nn-panel>*{min-width:0}
 .nn-panel .full{grid-column:1/-1}
 .nn-dial .nn-card:not(:has(.nn-tabs))>section,.nn-dial .nn-card:not(:has(.nn-tabs))>button{grid-column:1/-1}
@@ -139,7 +139,7 @@ export const HUD_STYLE = `
 .nn-dial li button+button{margin-left:0}
 .nn-dial label{display:flex;justify-content:space-between;gap:12px;align-items:center;min-height:44px;font-size:13px;color:#cbd2d9}
 .nn-dial input[type=range]{width:min(180px,50%);height:32px;cursor:pointer}
-.nn-dial .wide{grid-column:2;grid-row:3;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;padding-top:18px;margin-top:18px;border-top:1px solid var(--rule)}
+.nn-dial .wide{grid-column:2;grid-row:4;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;padding-top:18px;margin-top:18px;border-top:1px solid var(--rule)}
 .nn-num{display:flex;gap:8px;min-width:0;margin-bottom:12px}
 .nn-num input,.nn-find{flex:1;min-width:0;width:100%}
 .nn-list{display:grid;gap:0;max-height:290px;overflow:auto;padding-right:3px;scrollbar-width:thin}
@@ -179,6 +179,24 @@ export const HUD_STYLE = `
 .nn-side>button{flex:none}
 .nn-side .nn-list{max-height:none;flex:1;min-height:80px}
 
+/* The Atlas is a place chooser, not a static settings list. Reference
+   captures are the visual layer; the user's actual destination is the data. */
+.nn-atlas-intro{margin-bottom:14px;display:flex;align-items:center;justify-content:space-between;gap:14px}.nn-atlas-intro>button{flex:none;margin:0!important}.nn-atlas-call{margin:17px 0 0;padding:15px 0 0;border-top:1px solid var(--rule)}.nn-atlas-call h2{font-size:15px}.nn-atlas-call h2::after{display:none}.nn-atlas-call p{font-size:12px}.nn-atlas-call .nn-chips{margin-bottom:0}.nn-atlas-intro .nn-kicker{margin-bottom:8px}.nn-atlas-intro h2{font-size:clamp(21px,3vw,30px);letter-spacing:-.045em}.nn-atlas-intro h2::after,.nn-atlas-feature h2::after,.nn-atlas-section-head h2::after{display:none}
+.nn-atlas-feature{position:relative;display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);min-height:220px;border:1px solid var(--rule);border-radius:15px;overflow:hidden;background:#10151e;isolation:isolate}
+.nn-atlas-visual{position:relative;min-width:0;overflow:hidden;background:#1e2630}.nn-atlas-image{width:100%;height:100%;object-fit:cover;display:block;aspect-ratio:16/9}
+.nn-atlas-feature .nn-atlas-visual{min-height:220px}.nn-atlas-feature .nn-atlas-visual::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,transparent 64%,#10151eb8)}
+.nn-atlas-meta{display:flex;flex-direction:column;align-items:start;gap:6px;min-width:0;padding:15px}
+.nn-atlas-feature .nn-atlas-meta{padding:22px 18px;justify-content:center}.nn-atlas-meta h2,.nn-atlas-meta h3{margin:0;font-weight:650;letter-spacing:-.035em;line-height:1.18;color:#eef0ee}.nn-atlas-feature h2{font-size:clamp(22px,3vw,32px)}.nn-atlas-meta h3{font-size:16px}.nn-atlas-code{font:500 10px/1.4 var(--mono);letter-spacing:.07em;text-transform:uppercase;color:var(--gold)}
+.nn-atlas-meta p{margin:0;font-size:12px;line-height:1.45;color:var(--muted)}.nn-atlas-meta button{margin-top:auto;min-height:44px;width:100%;text-align:center}.nn-atlas-feature button{margin-top:10px}
+.nn-atlas-section-head{margin:24px 0 10px;display:flex;align-items:end;justify-content:space-between;gap:12px;flex-wrap:wrap}.nn-atlas-section-head h2{margin:0}.nn-atlas-section-head>small{font-size:10px;letter-spacing:.02em;color:#a2b2b8}
+.nn-atlas-gallery{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:12px}
+.nn-atlas-destination{display:flex;flex-direction:column;min-width:0;overflow:hidden;border:1px solid var(--rule);border-radius:12px;background:#ffffff04}
+.nn-atlas-destination .nn-atlas-meta{flex:1;padding:12px;gap:5px}.nn-atlas-destination .nn-atlas-visual{height:auto;aspect-ratio:16/9}
+.nn-atlas-enter{margin-top:8px!important;color:#d5eee8!important;border-color:#88d8c74c!important;background:#88d8c70b!important}.nn-atlas-enter:hover:not(:disabled){background:#88d8c727!important}
+.nn-atlas-no-image{background:linear-gradient(135deg,#263039,#10151e);min-height:100px}
+.nn-atlas-directory-list{display:grid;gap:9px}.nn-atlas-directory-list .nn-atlas-family{border:1px solid var(--rule);border-radius:10px;padding:0}.nn-atlas-directory-list .nn-list{padding:0 13px 7px}.nn-atlas-fold{width:100%;border:0!important;background:none!important;display:flex;align-items:center;gap:10px;padding:10px 13px!important}.nn-atlas-fold strong{font-size:15px}.nn-atlas-fold small{margin-left:auto}.nn-atlas-chevron{font-size:19px;color:var(--signal);transition:transform .15s}.nn-atlas-fold[aria-expanded=true] .nn-atlas-chevron{transform:rotate(90deg)}
+.nn-atlas-directory .nn-find{width:min(280px,100%);flex:0 1 280px}
+@media(max-width:760px){.nn-atlas-intro{align-items:flex-start;flex-wrap:wrap;gap:4px}.nn-atlas-intro>button{width:100%;text-align:center;margin-bottom:6px!important}.nn-atlas-feature{grid-template-columns:1fr;min-height:0}.nn-atlas-feature .nn-atlas-visual{min-height:0;aspect-ratio:16/9}.nn-atlas-feature .nn-atlas-visual::after{background:linear-gradient(0deg,#10151e6b,transparent 40%)}.nn-atlas-feature .nn-atlas-meta{padding:14px}.nn-atlas-gallery{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.nn-atlas-destination .nn-atlas-meta{padding:10px}.nn-atlas-destination h3{font-size:15px}.nn-atlas-destination p{font-size:11px}.nn-atlas-code{font-size:9px}.nn-atlas-section-head{align-items:start}.nn-atlas-directory .nn-find{flex:1 1 100%;width:100%}}
 /* Dedicated private workspaces use the same surface language. Their controls
    and state remain owned by Workshop/Residence/Survey, not the HUD. */
 .nn .nn-workshop .ws-head,.nn .nn-res-title{background:transparent;border:0;border-bottom:1px solid var(--rule);padding:0 0 14px}
@@ -256,13 +274,13 @@ export const HUD_STYLE = `
  .nn-where i{font-size:9px}
  .nn-now{top:calc(max(12px,env(safe-area-inset-top)) + 64px);max-width:calc(100vw - 24px);font-size:10px}
  .nn-dial{padding:8px}
- .nn-dial .nn-card{grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto auto auto;padding:0 14px 16px;max-height:calc(100dvh - 16px);border-radius:14px}
+ .nn-dial .nn-card{grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto auto auto auto;padding:0 14px 16px;max-height:calc(100dvh - 16px);border-radius:14px}
  .nn-dial-head{margin:0 -14px;padding:8px 14px;border-radius:14px 14px 0 0}
  .nn-tabs{grid-column:1;grid-row:2;position:sticky;top:61px;z-index:3;flex-direction:row;gap:4px;overflow-x:auto;overflow-y:hidden;border-right:0;border-bottom:1px solid var(--rule);padding:5px 0 7px;margin:0 -14px 14px;padding-inline:14px;background:#161c25f9;scrollbar-width:none}
  .nn-tabs button{flex:none;min-height:44px;font-size:12px;padding:9px 11px}
  .nn-dial-head .nn-context::after{content:' · Swipe tabs';color:#8b9b9f}.nn-tabs button::after{display:none}.nn-tabs button[aria-selected=true]::before{left:12px;right:12px;top:auto;bottom:4px;width:auto;height:1px}
- .nn-panel{grid-column:1;grid-row:3;grid-template-columns:minmax(0,1fr);gap:19px;min-height:30vh}
- .nn-dial .wide{grid-column:1;grid-row:4;justify-content:start}
+ .nn-subnav{grid-column:1;grid-row:3;margin-top:-7px;margin-bottom:13px}.nn-panel{grid-column:1;grid-row:4;grid-template-columns:minmax(0,1fr);gap:19px;min-height:30vh}
+ .nn-dial .wide{grid-column:1;grid-row:5;justify-content:start}
  .nn-dial h2{font-size:18px}
  .nn-dial .nn-card:not(:has(.nn-tabs)){padding:14px}
  .nn-atlas-grid{grid-template-columns:1fr;gap:16px}

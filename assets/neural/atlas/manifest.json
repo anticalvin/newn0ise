@@ -1,0 +1,145 @@
+{
+  "kind": "authored world reference captures, not live population",
+  "images": [
+    {
+      "id": "street",
+      "file": "street.webp",
+      "source_capture": "final-street.png",
+      "capture_group": "flagship-art-work",
+      "source_sha256": "ce07e21bcec1f6a34e3c575844a3247378c3fdaf130615c8cd8e8982e1e056bc",
+      "crop": null,
+      "width": 640,
+      "height": 360,
+      "bytes": 25348,
+      "sha256": "0ec45c727260a27832893e1889127960c8783e30f4394bdddf945b25ad4bb006"
+    },
+    {
+      "id": "bar",
+      "file": "bar.webp",
+      "source_capture": "final-arrival.png",
+      "capture_group": "charlies-venue-work",
+      "source_sha256": "35e489f0cdbb8477d784c3ab0f9074c3199ea867f09ffe2fc979570e9f515826",
+      "crop": "center-fit 16:9",
+      "width": 640,
+      "height": 360,
+      "bytes": 25864,
+      "sha256": "d6d4ed741df18190a7860e0e6d7ee87b180d1fa9c5364a5b0a383954a8686a03"
+    },
+    {
+      "id": "aster-basin",
+      "file": "aster-basin.webp",
+      "source_capture": "aster-basin.png",
+      "capture_group": "frontier-work",
+      "source_sha256": "0b105822f9a894b39696e2e08caa9ee8dc160a2464aa3e174a00bced307b7542",
+      "crop": null,
+      "width": 640,
+      "height": 360,
+      "bytes": 8980,
+      "sha256": "789199c0879995c4e8e1e918b3c915b1eb98f90b88618ddab3343137d1830574"
+    },
+    {
+      "id": "aster-ridge",
+      "file": "aster-ridge.webp",
+      "source_capture": "aster-ridge.png",
+      "capture_group": "frontier-work",
+      "source_sha256": "763552708de1f659fc51d61a41d2f934bd4ea452b3e6edab7b351b16cdf6728b",
+      "crop": null,
+      "width": 640,
+      "height": 360,
+      "bytes": 10444,
+      "sha256": "1e3df4dcb11c5fdfc176547c1798ef3bafbdbea1118d38ab7eae0283d8986dc3"
+    },
+    {
+      "id": "unsent",
+      "file": "unsent.webp",
+      "source_capture": "unsent.png",
+      "capture_group": "liminal-work",
+      "source_sha256": "658d138b55fe208021d64cdeda809363fe9f567957720186f8db830de05565b8",
+      "crop": null,
+      "width": 640,
+      "height": 360,
+      "bytes": 32362,
+      "sha256": "1e618d0286ef0f008fc4b1f5b54040ac37841e5c1a17cc9576c0d582ee768e39"
+    },
+    {
+      "id": "reservoir",
+      "file": "reservoir.webp",
+      "source_capture": "reservoir.png",
+      "capture_group": "liminal-work",
+      "source_sha256": "966215e2ae2cc08fd901c9415ff47bf0cd989e1fdd810274baf86430bcb7e9a9",
+      "crop": null,
+      "width": 640,
+      "height": 360,
+      "bytes": 7804,
+      "sha256": "73e8c609952abad84d32be4ed81489c94dd0d215b06d6beb58fbc911bcd4b33a"
+    },
+    {
+      "id": "garden",
+      "file": "garden.webp",
+      "source_capture": "held-moon.jpg",
+      "capture_group": "experience",
+      "source_sha256": "e3cd232c8ce5e58ee39bc5cc657981543d3eb8fa58650f136dd3847fcd9f887a",
+      "crop": [
+        0.05,
+        0.25,
+        0.95,
+        0.93
+      ],
+      "width": 640,
+      "height": 360,
+      "bytes": 20426,
+      "sha256": "ee09b60566223359318d19e810ee35abe6ce140ed3af8e425ad6495ffa384056"
+    },
+    {
+      "id": "moon",
+      "file": "moon.webp",
+      "source_capture": "second-moon.jpg",
+      "capture_group": "experience",
+      "source_sha256": "c994b90cc466e58f4903bc209c7a2409544618690b2731762e749f14c2f1066b",
+      "crop": [
+        0.04,
+        0.13,
+        0.96,
+        0.93
+      ],
+      "width": 640,
+      "height": 360,
+      "bytes": 17842,
+      "sha256": "db3c7208438ca8deb9b3b00c615da1dbf8ea37ed031bd008dfa4b7cdf33f2b3c"
+    },
+    {
+      "id": "archive",
+      "file": "archive.webp",
+      "source_capture": "archive.jpg",
+      "capture_group": "experience",
+      "source_sha256": "d1763fa2fc5c3f466c4b3302ecac21f50d316f3abefd29927e0eaaa28684375b",
+      "crop": [
+        0.04,
+        0.13,
+        0.96,
+        0.93
+      ],
+      "width": 640,
+      "height": 360,
+      "bytes": 9300,
+      "sha256": "1023e3ee71550b9a53dba43e84bfac81cf0932d0fd929c17657154bc3974a482"
+    },
+    {
+      "id": "market",
+      "file": "market.webp",
+      "source_capture": "blackout.jpg",
+      "capture_group": "experience",
+      "source_sha256": "2d10ed44224738061f1b112a57d64eb0d8089bbd99a16e8286f2ebd4e8a55e95",
+      "crop": [
+        0.05,
+        0.25,
+        0.95,
+        0.91
+      ],
+      "width": 640,
+      "height": 360,
+      "bytes": 18736,
+      "sha256": "7a048a1a1d312ea6da9e2cccbe13af41cf305144910fef652a9609328e71d564"
+    }
+  ]
+}

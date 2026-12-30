@@ -1,3 +1,4 @@
+import { attachLibration } from './libration.js';
 // Where you can be. A place is a manifest: an address, edges, ways out, things to touch, the rules it runs on, how it is drawn, and (for everything but the first four) a film scene
 // that Core builds. The room on the server reads the same manifests, so this file knows nothing about pages or pictures.
 //   street, bar, garden, ring   the first four, built by hand in places.js
@@ -112,7 +113,7 @@ export const AUTHORED = {
     parts: () => { const styles = ['brick', 'brownstone', 'european', 'mediterranean', 'neon', 'office', 'brick', 'european'], out = []; for (let k = 0; k < 8; k++) { const r = dice(100 + k), t = [box(21, 0.18, 21, 'paving', 0, 0, 0, { bevel: 0.05 })]; if (k === 3) t.push(kit('oak', 0, 0, { height: 10 }), { kit: 'bench', at: [0, 0.18, 0], ring: { count: 4, radius: 5 } }, kit('cherry', -7, 6, { height: 7 }), kit('statue', 6, -6, { height: 4 })); else if (k === 6) t.push(at(S.spiral(60, 2.6), 0, 0, 0.18), kit('watertank', 6, 6, {}, 0.18), { kit: 'crate', at: [-6, -5], scatter: { count: 9, radius: 4 } }, kit('neonsign', 0, 9, { shape: 'arrow', size: 3 }, 3)); else { t.push(kit('building', 1.4, 0, { style: styles[k], floors: r.int(3, 8), width: 18, depth: 10, turn: 90, seed: k + 1 }, 0.18)); if (r() < 0.6) t.push(kit('building', 4, -4, { style: r.pick(styles), floors: r.int(2, 4), width: 11, depth: 7, turn: -90, seed: k + 20 }, 0.18)); t.push(kit(r.pick(['bin', 'hydrant', 'phonebooth', 'vending']), 8.6, 8, { turn: 180 }, 0.18), kit('planetree', 7.4, 6.4, { height: 7, seed: k }, 0.18), kit('streetlamp', 9.6, 9.6, {}, 0.18)); } out.push({ id: 'block' + k, spec: { ground: false, things: t }, copies: 2 }); } return out; } }),
 };
 
-Object.assign(AUTHORED, DISTRICTS(make)); Object.assign(PEOPLE, LOCALS); attachLiminal(AUTHORED, make, door, sym); attachFrontier(AUTHORED, make, door, sym);
+Object.assign(AUTHORED, DISTRICTS(make)); Object.assign(PEOPLE, LOCALS); attachLiminal(AUTHORED, make, door, sym); attachLibration(AUTHORED); attachFrontier(AUTHORED, make, door, sym);
 // how far the camera is opened in each place: a room lit by its own lamps wants far less than a real night outside
 for (const [k, v] of Object.entries({ market: 0.085, arcade: 0.2, hotel: 0.2, cinema: 0.3, laundry: 0.16, records: 0.2, club: 0.32, tvs: 0.3, flood: 0.5, memory: 0.8, main: 0.35, road: 0.5, roofs: 0.45, still: 0.55, over: 0.85 })) AUTHORED[k].look = { ...AUTHORED[k].look, light: v };
 // how much water lies on the ground, how thick the air is around a lamp, and how much sun or moon hangs in it
