@@ -6,12 +6,13 @@
 // STYLES are ways of being drawn. A style is twelve numbers, not a shader of its own, so two of them can share one picture: a new place arrives in the old one's hand and its own
 // sweeps outward from where you stand (the front), and the Navigator lays the bare structure over everything (the scan).
 import * as THREE from 'three';
+import { Light } from './light.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
 export const C = h => new THREE.Color(h);
 const noise = `float nnH(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);} float nnN(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(nnH(i),nnH(i+vec2(1,0)),f.x),mix(nnH(i+vec2(0,1)),nnH(i+vec2(1,1)),f.x),f.y);}`;
 // atmosphere every surface shares: distance fades toward `far` near the ground and toward `high` further up, so depth is stacked paper, not grey fog
-export const air = () => ({ nnFar: { value: C('#6b5a1e') }, nnHigh: { value: C('#b99a2c') }, nnAir: { value: new THREE.Vector3(18, 90, 0.9) }, nnShade: { value: C('#3a1c4e') }, nnTime: { value: 0 }, nnWave: { value: 0 }, nnExp: { value: 1 }, nnFill: { value: C('#000000') }, nnSnap: { value: 0 } });
+export const air = () => ({ nnFar: { value: C('#6b5a1e') }, nnHigh: { value: C('#b99a2c') }, nnAir: { value: new THREE.Vector3(18, 90, 0.9) }, nnShade: { value: C('#3a1c4e') }, nnTime: { value: 0 }, nnWave: { value: 0 }, nnExp: { value: 1 }, nnFill: { value: C('#000000') }, nnSnap: { value: 0 }, nnWall: { value: 0 } });
 // Early consoles kept corners on whole pixels. Any material can be made to do the same; nnSnap is how many steps there are down the screen, 0 for off.
 export const SNAP = 'if(nnSnap>0.&&gl_Position.w>0.){ vec2 nng=nnSnap*vec2(1.6,1.); gl_Position.xy=floor(gl_Position.xy/gl_Position.w*nng+.5)/nng*gl_Position.w; }';
 export function snappy(m, sky) { if (m.userData.nnSnap) return m; m.userData.nnSnap = true; const was = m.onBeforeCompile, key = m.customProgramCacheKey; m.onBeforeCompile = (s, r) => { was?.call(m, s, r); s.uniforms.nnSnap = sky.nnSnap; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nuniform float nnSnap;').replace('#include <project_vertex>', '#include <project_vertex>\n' + SNAP); }; m.customProgramCacheKey = () => key.call(m) + '|snap'; return m; }
@@ -20,10 +21,14 @@ export function cel(o = {}, sky = air()) {
   const m = new THREE.MeshLambertMaterial({ color: o.color ?? 0xffffff, map: o.map || null, vertexColors: !!o.vertex, side: o.side ?? THREE.FrontSide, emissive: o.emissive ?? 0x000000, emissiveMap: o.emissive ? o.map || null : null, transparent: !!o.transparent, opacity: o.opacity ?? 1 });
   m.userData.figure = !!o.figure;
   m.onBeforeCompile = s => {
-    Object.assign(s.uniforms, sky, { nnFig: { value: o.figure ? 0 : o.clean ? 0.25 : 1 }, nnBrush: { value: o.brush ?? (o.figure ? 0 : 0.16) }, nnGlow: { value: o.glow ?? 0 }, nnRim: { value: o.rim ?? 0 } });
+    Object.assign(s.uniforms, sky, { nnFig: { value: o.figure ? 0 : o.clean ? 0.25 : 1 }, nnBrush: { value: o.brush ?? (o.figure ? 0 : 0.16) }, nnGlow: { value: o.glow ?? 0 }, nnRim: { value: o.rim ?? 0 }, nnGloss: { value: o.gloss ?? 0 } });
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nuniform float nnSnap; varying vec3 nnP; varying vec3 nnW;').replace('#include <project_vertex>', '#include <project_vertex>\nvec4 nnq=vec4(transformed,1.);\n#ifdef USE_INSTANCING\nnnq=instanceMatrix*nnq;\n#endif\nnnP=(modelMatrix*nnq).xyz; nnW=normalize(mat3(modelMatrix)*objectNormal);\n' + SNAP);
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 nnP; varying vec3 nnW; uniform vec3 nnFar,nnHigh,nnAir,nnShade,nnFill; uniform float nnExp;uniform float nnFig,nnBrush,nnGlow,nnRim,nnTime; ${noise}`)
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 nnP; varying vec3 nnW; uniform vec3 nnFar,nnHigh,nnAir,nnShade,nnFill; uniform float nnExp;uniform float nnWall,nnGloss,nnFig,nnBrush,nnGlow,nnRim,nnTime; ${noise}`)
       .replace('#include <opaque_fragment>', `
+        float nnRel=0.; if(nnWall>0.&&nnFig>.9){ // plaster over brick: the courses show where it has come away, stains run down, and dirt climbs up
+          float nnV=1.-abs(nnW.y); vec2 q=abs(nnW.y)>.7?nnP.xz:abs(nnW.x)>abs(nnW.z)?nnP.zy:nnP.xy; float big=nnN(q*.5+4.)*.6+nnN(q*1.7)*.4, small=nnN(q*vec2(6.,9.));
+          if(nnV>.5){ vec2 b=q*vec2(3.4,8.6); b.x+=step(1.,mod(b.y,2.))*.5; vec2 f=fract(b); float joint=max(step(f.x,.07),step(f.y,.13)), one=nnH(floor(b)), bare=smoothstep(.5,.6,big+small*.12); nnRel=bare*(joint*-.42+(one-.5)*.4); float edge=smoothstep(.47,.5,big+small*.12)-bare; nnRel-=edge*.3*step(0.,edge); nnRel-=smoothstep(.62,.9,nnN(vec2(q.x*4.,q.y*.3)))*.26; nnRel-=smoothstep(1.2,.1,nnP.y+small*.5)*.32; }
+          nnRel+=(big-.5)*.34+(small-.5)*.12; diffuseColor.rgb*=1.+nnRel*nnWall; }
         vec3 nnAlb=max(diffuseColor.rgb,vec3(.004)), nnL=reflectedLight.directDiffuse/nnAlb*3.14159*nnExp;      // light alone, without the paint under it
         float nnM=max(nnL.r,max(nnL.g,nnL.b)); vec3 nnHue=nnM>1e-4?nnL/nnM:vec3(1.);
         vec2 nnUv=nnP.xz*.9+nnP.y*vec2(.55,1.15); float nnB=(nnN(nnUv*vec2(1.3,3.1))-.5)*.6+(nnN(nnUv*vec2(7.,2.2))-.5)*.4;   // a dry brush: it frays the edge of the light and mottles the flat
@@ -34,7 +39,7 @@ export function cel(o = {}, sky = air()) {
         outgoingLight+=nnHue*nnRim*nnS*pow(1.-abs(dot(normalize(vNormal),normalize(vViewPosition))),3.);
         float nnD=length(vViewPosition), nnF=smoothstep(nnAir.x,nnAir.y,nnD)*nnAir.z; outgoingLight=mix(outgoingLight,mix(nnFar,nnHigh,smoothstep(0.,34.,nnP.y)),nnF*(1.-nnGlow*.45)); outgoingLight/=nnExp;
         #include <opaque_fragment>
-        ${o.transparent ? '' : 'gl_FragColor.a=nnFig;'}`);
+        ${o.transparent ? '' : 'gl_FragColor.a=nnFig>.9?1.-.2*nnGloss:nnFig;'}`);
   };
   m.customProgramCacheKey = () => 'nn-cel' + (o.transparent ? 't' : '');
   return m;
@@ -94,12 +99,12 @@ export const STYLES = {
   source: st(0, 0, 0, 0, 0, 0, 1, 0, 1, 0.4, 0, 0),                // the structure underneath
 };
 const FULL = 'varying vec2 v; void main(){v=uv;gl_Position=vec4(position.xy,0.,1.);}';
-const LOOK_FS = `varying vec2 v; uniform sampler2D a,da,b,bl; uniform vec2 px; uniform float near,far,ink,t,mixK,mode,grainK,flash,expo,flip; uniform vec3 inkC,paperC,lift,gain,vigC; uniform vec2 focus; uniform float sat,brushK; uniform bool plain,rev; uniform vec4 A0,A1,A2,B0,B1,B2,front,scan; uniform mat4 inv; ${noise}
+const LOOK_FS = `varying vec2 v; uniform sampler2D a,da,b,bl,bw,gS,gL,gM,gR; uniform vec4 lk; uniform vec2 px; uniform float near,far,ink,t,mixK,mode,grainK,flash,expo,flip; uniform vec3 inkC,paperC,lift,gain,vigC; uniform vec2 focus; uniform float sat,brushK; uniform bool plain,rev; uniform vec4 A0,A1,A2,B0,B1,B2,front,scan; uniform mat4 inv; ${noise}
 float lin(float d){ return rev?near*far/(near+d*(far-near)):near*far/(far-d*(far-near)); }   // Core draws with reversed depth where it can
 vec4 at(vec2 u){ return texture2D(a,u); }
 // Kuwahara: of the four corners around a point, keep the calmest. Detail becomes strokes and edges stay sharp.
 vec3 brush(vec2 u,float r){ vec3 best=vec3(0.); float low=1e9; for(int q=0;q<4;q++){ vec2 d=vec2(q==0||q==2?-1.:1.,q<2?-1.:1.); vec3 m=vec3(0.),s=vec3(0.); float n=0.; for(int i=0;i<=3;i++)for(int j=0;j<=3;j++){ vec4 c=at(u+d*vec2(float(i),float(j))*px*r*.5); float w=.02+c.a; vec3 k=min(c.rgb*expo,vec3(3.)); m+=k*w; s+=k*k*w; n+=w; } m/=n; s=abs(s/n-m*m); float e=s.r+s.g+s.b; if(e<low){low=e;best=m;} } return best; }
-vec3 film(vec3 x){ x=max(x,0.); return clamp((x*(2.2*x+.12))/(x*(2.*x+.62)+.13),0.,1.); }
+vec3 film(vec3 x){ x=max(x,0.); float m=max(x.r,max(x.g,x.b)); x=mix(x,x*(1.+m*.04)/(1.+max(m-1.2,0.)*.42),.8); return clamp((x*(2.2*x+.12))/(x*(2.*x+.62)+.13),0.,1.); }
 vec3 srgb(vec3 c){ return mix(c*12.92,1.055*pow(max(c,vec3(1e-5)),vec3(1./2.4))-.055,step(.0031308,c)); }
 vec3 world(vec2 u,float d){ if(rev)d=1.-d; vec4 p=inv*vec4(vec3(u,d)*2.-1.,1.); return p.xyz/p.w; }
 float bayer(vec2 p){ p=mod(floor(p),4.); vec2 q=mod(p,2.),h=floor(p*.5); float a=q.x*2.+q.y*3.-q.x*q.y*4.,b=h.x*2.+h.y*3.-h.x*h.y*4.; return (a*4.+b+.5)/16.-.5; }
@@ -110,15 +115,17 @@ void main(){
   float sd=min(distance(P,scan.xyz),far*.9), sc=step(sd,scan.w), srim=(1.-smoothstep(0.,1.2,abs(sd-scan.w)))*step(.01,scan.w);
   if(p1.w>0.) u+=vec2(sin(v.y*17.+t*1.3)+sin(v.y*41.-t*2.1)*.4,cos(v.x*13.+t*1.1))*.0022*p1.w;
   float asp=px.y/px.x; if(p0.z>1.){ vec2 g=vec2(floor(p0.z*asp),p0.z); u=(floor(u*g)+.5)/g; }
-  vec4 c=at(u); float fig=1.-clamp(c.a,0.,1.); float d0=texture2D(da,u).r, z=lin(d0);
+  vec4 c=at(u); float fig=1.-clamp(c.a*1.25,0.,1.); float d0=texture2D(da,u).r, z=lin(d0);
   vec3 raw=min(c.rgb*expo,vec3(6.)), col=raw; float br=p0.x*brushK; if(br>.05) col=mix(brush(u,br*(1.+.5*smoothstep(8.,60.,z))),raw,smoothstep(.3,.7,fig));
   // contact shade: corners and the undersides of things, from depth alone
-  if(p2.z>0.&&z<70.){ float r=clamp(.55/z,.004,.09),o=0.; for(int i=0;i<8;i++){ float g=float(i)*2.399+nnH(floor(v/px))*6.28; vec2 q=vec2(cos(g)/asp,sin(g))*r*(.25+float(i)*.107); vec3 Q=world(u+q,texture2D(da,u+q).r)-P; float l=length(Q)+1e-4; o+=max(0.,dot(N,Q/l)-.12)*smoothstep(1.3,.1,l); } col*=1.-clamp(o*.2*p2.z,0.,.72)*(1.-fig*.6); }
+  if(p2.z>0.&&z<70.&&lk.x<=0.){ float r=clamp(.55/z,.004,.09),o=0.; for(int i=0;i<8;i++){ float g=float(i)*2.399+nnH(floor(v/px))*6.28; vec2 q=vec2(cos(g)/asp,sin(g))*r*(.25+float(i)*.107); vec3 Q=world(u+q,texture2D(da,u+q).r)-P; float l=length(Q)+1e-4; o+=max(0.,dot(N,Q/l)-.12)*smoothstep(1.3,.1,l); } col*=1.-clamp(o*.2*p2.z,0.,.72)*(1.-fig*.6); }
+  if(lk.x>0.){ // what light.js worked out: shade and bounce, lamps, reflections, then the air in front of it all
+    vec3 ck=col/max(max(col.r,max(col.g,col.b)),1e-3), alb=mix(vec3(.42),ck*.62,.72)*(.55+.45*smoothstep(0.,.25,max(col.r,max(col.g,col.b)))); vec4 sh=texture2D(gS,u); float o=mix(1.,sh.a,lk.x*(1.-fig*.45)); col*=mix(vec3(o),pow(vec3(o),vec3(.82,1.,.9)),.6); col+=(sh.rgb*2.2*lk.y+texture2D(gL,u).rgb*.3183*lk.z*mix(.5,1.,o)*(1.-fig*.35))*alb; vec4 re=texture2D(gR,u)*lk.w*(1.-fig); col=col*(1.-re.a*.85)+re.rgb; }
   // ink: where depth breaks, where the surface folds, and around every figure. The nib is thicker on figures and dries out with distance.
   float w=(1.1+.35*nnN(u*vec2(90.,60.)))*mix(1.,1.45,fig); vec2 o=px*w; float zl=lin(texture2D(da,u-vec2(o.x,0.)).r),zr=lin(texture2D(da,u+vec2(o.x,0.)).r),zu=lin(texture2D(da,u+vec2(0.,o.y)).r),zd=lin(texture2D(da,u-vec2(0.,o.y)).r);
   float curv=abs(1./zl+1./zr-2./z)+abs(1./zu+1./zd-2./z), e=smoothstep(.0045,.02,curv*z*.55/(1.+z*.03)); float al=abs(at(u-vec2(o.x,0.)).a-at(u+vec2(o.x,0.)).a)+abs(at(u-vec2(0.,o.y)).a-at(u+vec2(0.,o.y)).a);
   float edge=max(e*mix(.62,.95,fig)*(1.-smoothstep(26.,74.,z)),smoothstep(.35,.9,al)*(1.-smoothstep(30.,80.,z))); col=mix(col,inkC,clamp(edge*ink*p0.y,0.,1.));
-  col+=texture2D(bl,u).rgb*p2.y*.55; col=film(col*gain+lift); float l=dot(col,vec3(.3,.59,.11)); col=mix(vec3(l),col,sat*p2.x); vec2 q=(v-focus)*vec2(1.05,1.); col=mix(col,col*vigC,smoothstep(.3,.86,length(q)));
+  if(lk.x>0.) col+=texture2D(gM,u).rgb*(1.-fig*.5); col+=(texture2D(bl,u).rgb*.36+texture2D(bw,u).rgb*.5)*p2.y; col=film(col*gain+lift); float l=dot(col,vec3(.3,.59,.11)); col=mix(vec3(l),col,sat*p2.x); vec2 q=(v-focus)*vec2(1.05,1.); col=mix(col,col*vigC,smoothstep(.3,.86,length(q)));
   vec2 pix=v/px*(900./(1./px.y));
   if(p1.x>0.){ // an engraver has one tone and changes the distance between lines; which way they run follows the surface
     float tone=sqrt(max(l,0.)); vec3 n=abs(N); vec2 dr=n.y>.7?vec2(.18,1.):n.x>n.z?vec2(.85,.55):vec2(-.75,.62); float s1=dot(pix,dr)/5.2,s2=dot(pix,vec2(dr.y,-dr.x))/5.2,s3=(pix.x+pix.y)/4.1; float h=max(ruled(s1,mix(.02,1.05,clamp(tone*1.06,0.,1.))),max(ruled(s2,mix(.1,1.05,clamp(tone*1.7,0.,1.))),ruled(s3,mix(.2,1.05,clamp(tone*3.,0.,1.))))); col=mix(col,mix(vec3(1.),inkC*1.4,h*.92),p1.x); l=dot(col,vec3(.3,.59,.11)); }
@@ -137,15 +144,15 @@ const BLUR = 'varying vec2 v; uniform sampler2D a; uniform vec2 d; void main(){ 
 const four = n => ({ value: new THREE.Vector4(...n) });
 export class Paint {
   constructor(renderer) {
-    this.r = renderer; this.pi = new THREE.Matrix4(); this.q = 1; const rt = () => { const t = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: 4, depthTexture: new THREE.DepthTexture(4, 4, renderer.capabilities.reversedDepthBuffer ? THREE.FloatType : THREE.UnsignedIntType) }); return t; }, small = () => new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, depthBuffer: false });
-    this.a = rt(); this.b = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: 2 }); this.s = new THREE.WebGLRenderTarget(4, 4); this.g0 = small(); this.g1 = small(); this.w = this.h = 0; this.style = 'painted'; const P = STYLES.painted;
+    this.r = renderer; this.pi = new THREE.Matrix4(); this.q = 1; this.fine = true; const rt = () => { const t = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: 4, depthTexture: new THREE.DepthTexture(4, 4, renderer.capabilities.reversedDepthBuffer ? THREE.FloatType : THREE.UnsignedIntType) }); return t; }, small = () => new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, depthBuffer: false });
+    this.a = rt(); this.b = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: 2 }); this.s = new THREE.WebGLRenderTarget(4, 4); this.g0 = small(); this.g1 = small(); this.w0 = small(); this.w1 = small(); this.light = new Light(renderer); this.lit = null; this.w = this.h = 0; this.style = 'painted'; const P = STYLES.painted;
     this.cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1); this.scene = new THREE.Scene(); const mat = (fragmentShader, uniforms) => new THREE.ShaderMaterial({ vertexShader: FULL, fragmentShader, depthTest: false, depthWrite: false, toneMapped: false, uniforms });
-    this.m = mat(LOOK_FS, { a: { value: this.a.texture }, da: { value: this.a.depthTexture }, b: { value: this.s.texture }, bl: { value: this.g0.texture }, px: { value: new THREE.Vector2() }, near: { value: 0.1 }, far: { value: 300 }, brushK: { value: 1 }, ink: { value: 1 }, t: { value: 0 }, mixK: { value: 0 }, mode: { value: 0 }, grainK: { value: 1 }, flash: { value: 0 }, plain: { value: false }, sat: { value: 1 }, expo: { value: 1 }, focus: { value: new THREE.Vector2(0.5, 0.52) }, inkC: { value: C('#0d0612') }, paperC: { value: C('#f2e6c8') }, lift: { value: new THREE.Vector3() }, gain: { value: new THREE.Vector3(1, 1, 1) }, vigC: { value: new THREE.Vector3(0.45, 0.34, 0.5) },
+    this.m = mat(LOOK_FS, { a: { value: this.a.texture }, da: { value: this.a.depthTexture }, b: { value: this.s.texture }, bl: { value: this.g0.texture }, bw: { value: this.w0.texture }, gS: { value: null }, gL: { value: null }, gM: { value: null }, gR: { value: null }, lk: { value: new THREE.Vector4() }, px: { value: new THREE.Vector2() }, near: { value: 0.1 }, far: { value: 300 }, brushK: { value: 1 }, ink: { value: 1 }, t: { value: 0 }, mixK: { value: 0 }, mode: { value: 0 }, grainK: { value: 1 }, flash: { value: 0 }, plain: { value: false }, sat: { value: 1 }, expo: { value: 1 }, focus: { value: new THREE.Vector2(0.5, 0.52) }, inkC: { value: C('#0d0612') }, paperC: { value: C('#f2e6c8') }, lift: { value: new THREE.Vector3() }, gain: { value: new THREE.Vector3(1, 1, 1) }, vigC: { value: new THREE.Vector3(0.45, 0.34, 0.5) },
       A0: four(P.a), A1: four(P.b), A2: four(P.c), B0: four(P.a), B1: four(P.b), B2: four(P.c), rev: { value: false }, front: four([0, 0, 0, 0]), scan: four([0, 0, 0, 0]), inv: { value: new THREE.Matrix4() } });
     this.bright = mat(BRIGHT, { a: { value: this.a.texture }, expo: { value: 1 } }); this.blur = mat(BLUR, { a: { value: null }, d: { value: new THREE.Vector2() } }); this.quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), this.m); this.scene.add(this.quad);
   }
   get u() { return this.m.uniforms; }
-  size(w, h) { const pr = Math.min(devicePixelRatio || 1, 2), lim = Math.sqrt(1.9e6 * this.q / Math.max(1, w * h)), k = Math.min(pr, lim), W = Math.max(2, Math.round(w * k)), H = Math.max(2, Math.round(h * k)); if (W === this.w && H === this.h) return; this.w = W; this.h = H; this.a.setSize(W, H); this.b.setSize(W, H); this.s.setSize(W, H); this.g0.setSize(W >> 2, H >> 2); this.g1.setSize(W >> 2, H >> 2); this.u.px.value.set(1 / W, 1 / H); this.r.setPixelRatio(k); this.r.setSize(w, h, false); }
+  size(w, h) { const pr = Math.min(devicePixelRatio || 1, 2), lim = Math.sqrt(1.9e6 * this.q / Math.max(1, w * h)), k = Math.min(pr, lim), W = Math.max(2, Math.round(w * k)), H = Math.max(2, Math.round(h * k)); if (W === this.w && H === this.h) return; this.w = W; this.h = H; this.a.setSize(W, H); this.b.setSize(W, H); this.s.setSize(W, H); this.g0.setSize(W >> 2, H >> 2); this.g1.setSize(W >> 2, H >> 2); this.w0.setSize(Math.max(2, W >> 4), Math.max(2, H >> 4)); this.w1.setSize(Math.max(2, W >> 4), Math.max(2, H >> 4)); this.light.size(W, H); this.u.px.value.set(1 / W, 1 / H); this.r.setPixelRatio(k); this.r.setSize(w, h, false); }
   grade(g) { const u = this.u; u.lift.value.set(...g.lift); u.gain.value.set(...g.gain); u.vigC.value.set(...g.vig); u.inkC.value.set(g.ink); u.paperC.value.set(g.paper || '#f2e6c8'); u.sat.value = (g.sat ?? 1.08) / 1.08; u.brushK.value = (g.paint ?? 2.4) / 2.4; u.expo.value = g.expo ?? 1; this.set(g.style || 'painted'); }
   put(k, name) { const s = STYLES[name] || STYLES.painted, u = this.u; u[k + 0].value.set(...s.a); u[k + 1].value.set(...s.b); u[k + 2].value.set(...s.c); }
   set(name) { this.style = name; this.put('A', name); this.put('B', name); this.u.front.value.w = 0; this.sweep = null; }
@@ -159,8 +166,8 @@ export class Paint {
   // next: {scene, camera} drawn into `b`, which an open door or a television shows (see portal() in places.js)
   render(scene, camera, next) {
     const r = this.r, u = this.u, q = this.quad, pass = (m, to) => { q.material = m; r.setRenderTarget(to); r.render(this.scene, this.cam); }; if (next) { r.setRenderTarget(this.b); r.clear(); r.render(next.scene, next.camera); } r.setRenderTarget(this.a); r.clear(); r.render(scene, camera);
-    if (u.A2.value.y + u.B2.value.y > 0) { this.bright.uniforms.expo.value = u.expo.value; pass(this.bright, this.g0); const B = this.blur.uniforms, W = this.g0.width, H = this.g0.height; for (const s of [1, 2.4]) { B.a.value = this.g0.texture; B.d.value.set(s / W, 0); pass(this.blur, this.g1); B.a.value = this.g1.texture; B.d.value.set(0, s / H); pass(this.blur, this.g0); } }
-    u.near.value = camera.near; u.far.value = camera.far; u.rev.value = !!r.capabilities.reversedDepthBuffer; { const h = Math.tan(camera.fov * Math.PI / 360) * camera.near / camera.zoom, w = h * camera.aspect; u.inv.value.multiplyMatrices(camera.matrixWorld, this.pi.makePerspective(-w, w, h, -h, camera.near, camera.far).invert()); } pass(this.m, null);
+    if (u.A2.value.y + u.B2.value.y > 0) { this.bright.uniforms.expo.value = u.expo.value; pass(this.bright, this.g0); const B = this.blur.uniforms, W = this.g0.width, H = this.g0.height; for (const s of [1, 2.4]) { B.a.value = this.g0.texture; B.d.value.set(s / W, 0); pass(this.blur, this.g1); B.a.value = this.g1.texture; B.d.value.set(0, s / H); pass(this.blur, this.g0); } const w = this.w0.width, h = this.w0.height; let src = this.g0.texture; for (const s of [1, 1.8, 3]) { B.a.value = src; B.d.value.set(s / w, 0); pass(this.blur, this.w1); B.a.value = this.w1.texture; B.d.value.set(0, s / h); pass(this.blur, this.w0); src = this.w0.texture; } }
+    u.near.value = camera.near; u.far.value = camera.far; u.rev.value = !!r.capabilities.reversedDepthBuffer; { const h = Math.tan(camera.fov * Math.PI / 360) * camera.near / camera.zoom, w = h * camera.aspect; u.inv.value.multiplyMatrices(camera.matrixWorld, this.pi.makePerspective(-w, w, h, -h, camera.near, camera.far).invert()); } const o = this.lit, L = this.light; if (o && this.fine) { L.run(this.a, camera, { ...o, inv: u.inv.value, expo: u.expo.value, t: u.t.value }); const x = L.out; u.gS.value = x.shade; u.gL.value = x.lamp; u.gM.value = x.mist; u.gR.value = x.shine; u.lk.value.set(o.ao ?? 1, o.bounce ?? 1, o.lampK ?? 1, o.shine ? 1 : 0); } else u.lk.value.set(0, 0, 0, 0); pass(this.m, null);
   }
-  dispose() { this.a.depthTexture.dispose(); for (const t of [this.a, this.b, this.s, this.g0, this.g1]) t.dispose(); for (const m of [this.m, this.bright, this.blur]) m.dispose(); this.quad.geometry.dispose(); }
+  dispose() { this.light.dispose(); this.w0.dispose(); this.w1.dispose(); this.a.depthTexture.dispose(); for (const t of [this.a, this.b, this.s, this.g0, this.g1]) t.dispose(); for (const m of [this.m, this.bright, this.blur]) m.dispose(); this.quad.geometry.dispose(); }
 }

@@ -7,6 +7,8 @@ import { air, cel, glow, snappy, rand, C } from './paint.js';
 import { portal, card } from './places.js';
 import { clampTo } from './data.js';
 import { resolve, eastOrder, eastSlot } from './worlds.js';
+import { weather, glowing } from './surface.js';
+import { lampsOf } from './light.js';
 import { Screens } from './screens.js';
 import { SYMBOLS, hash, dice } from './symbols.js';
 import { prop, shapeOf, propMat, library } from './avatars.js';
@@ -34,10 +36,10 @@ class Place {
   async build() {
     const { K, wasm, renderer, R } = this.kit, w = this.w, film = this.film, S = this.scene, low = w.snap > 0; this.air = K.buildSky({ THREE, renderer, scene: S, film, skyMap: wasm.sky, shadow: 42, mapSize: 2048, width: 512 }); await rest();
     const baked = new Map(); this.bake = (m, n, tile, floor, wet) => { const k = [m.join(), n, tile, floor, wet].join('|'); if (!baked.has(k)) baked.set(k, wasm.bake(m, n, tile, floor, wet)); return baked.get(k); };
-    this.live = K.buildWorld({ THREE, film, bake: this.bake, colors: wasm.colors, size: low ? 64 : 256, maxCopies: 30000, lights: 7, detail: film.counts.triangles > 3e6 ? 3 : 1.7, anisotropy: 4 }); S.add(this.live.group); if (low) for (const m of this.live.materials) { this.sky.nnSnap.value = w.snap; snappy(m, this.sky); for (const k of ['map', 'normalMap', 'roughnessMap', 'emissiveMap']) if (m[k]) m[k].magFilter = THREE.NearestFilter; } await rest();
+    this.live = K.buildWorld({ THREE, film, bake: this.bake, colors: wasm.colors, size: low ? 64 : 256, maxCopies: 30000, lights: 7, detail: film.counts.triangles > 3e6 ? 3 : 1.7, anisotropy: 4 }); S.add(this.live.group); const L = w.look, age = { wet: L.wet || 0, grime: L.grime ?? 0.6, time: this.sky.nnTime }; this.age = age; for (const m of this.live.materials) weather(m, age); if (low) for (const m of this.live.materials) { this.sky.nnSnap.value = w.snap; snappy(m, this.sky); for (const k of ['map', 'normalMap', 'roughnessMap', 'emissiveMap']) if (m[k]) m[k].magFilter = THREE.NearestFilter; } await rest();
     // the sky's exposure belongs to the picture; figures painted with hard light are told it, so a person looks the same on the moon as at the bar
     const e = this.expo = this.air.exposure * (w.look.light || 1); this.sky.nnExp.value = e; const fog = S.fog, f = fog ? fog.color.clone().multiplyScalar(e) : C('#000'); this.sky.nnFar.value.copy(f); this.sky.nnHigh.value.copy(f); this.sky.nnAir.value.set(fog ? 0.4 / fog.density : 900, fog ? 2.6 / fog.density : 2000, fog ? 0.95 : 0); this.sky.nnShade.value.set('#2a2440'); this.sky.nnFill.value.set('#3a3a44');
-    this.grade = { ...w.look, expo: e, ink: w.look.ink }; this.phys(R); await rest(); this.openings(); await this.things(); if (w.parts) await this.pieces(); this.bake = null; S.updateMatrixWorld(true); this.world.step();
+    this.grade = { ...w.look, expo: e, ink: w.look.ink }; { const real = lampsOf(this.live.group), F = film.lights, more = []; for (let i = 0; i < F.length && more.length < 900; i += 12) { const p = Math.max(F[i + 3], F[i + 4], F[i + 5]); if (!real.some(l => Math.abs(l.p.x - F[i]) + Math.abs(l.p.y - F[i + 1]) + Math.abs(l.p.z - F[i + 2]) < 0.01)) more.push({ p: new V3(F[i], F[i + 1], F[i + 2]), c: [F[i + 3] * 0.8, F[i + 4] * 0.8, F[i + 5] * 0.8], r: clamp(4 + Math.sqrt(p), 5, 13) }); } const hum = fog ? 0.004 : 0.0025; this.lit = { lamps: [...real, ...more, ...glowing(film)], sun: this.air.sun, haze: L.haze ?? hum, air: L.air ?? (fog ? 0.012 : 0.004), wet: L.wet || 0, shine: true, ao: 1, bounce: 1, lampK: 1 }; } this.phys(R); await rest(); this.openings(); await this.things(); if (w.parts) await this.pieces(); this.bake = null; S.updateMatrixWorld(true); this.world.step();
   }
   // ---------- what can be stood on ----------
   phys(R) {
@@ -76,7 +78,7 @@ class Place {
   // ---------- places made of parts that move ----------
   async pieces() {
     const { K, wasm, R } = this.kit, eye = new THREE.PerspectiveCamera(60, 1, 0.1, 500); eye.position.set(0, 9, 40); eye.lookAt(0, 6, 0); eye.updateMatrixWorld(true); const defs = this.w.parts();
-    for (const d of defs) { const film = K.compile(d.spec); await rest(); let live = null, hard = null; for (let c = 0; c < (d.copies || 1); c++) { live ||= K.buildWorld({ THREE, film, bake: this.bake, colors: wasm.colors, size: 256, maxCopies: 4000, lights: 0, detail: 2, anisotropy: 4 }); live.update(eye, 900, 1.6); const g = new THREE.Group(), body0 = c ? live.group.clone() : live.group; g.add(body0); this.scene.add(g); const body = this.world.createRigidBody(R.RigidBodyDesc.kinematicPositionBased()); hard ||= triangles(film, 40); for (const t of hard) this.solid(t, null, body); this.parts[c * defs.length + defs.indexOf(d)] = { d, g, live, body, p: new V3(), yaw: 0, dp: new V3() }; await rest(); } }
+    for (const d of defs) { const film = K.compile(d.spec); await rest(); let live = null, hard = null; for (let c = 0; c < (d.copies || 1); c++) { live ||= K.buildWorld({ THREE, film, bake: this.bake, colors: wasm.colors, size: 256, maxCopies: 4000, lights: 0, detail: 2, anisotropy: 4 }); for (const m of live.materials) weather(m, this.age); live.update(eye, 900, 1.6); const g = new THREE.Group(), body0 = c ? live.group.clone() : live.group; g.add(body0); this.scene.add(g); const body = this.world.createRigidBody(R.RigidBodyDesc.kinematicPositionBased()); hard ||= triangles(film, 40); for (const t of hard) this.solid(t, null, body); this.parts[c * defs.length + defs.indexOf(d)] = { d, g, live, body, p: new V3(), yaw: 0, dp: new V3() }; await rest(); } }
   }
   put(q, x, y, z, yaw) { q.dp.set(x, y, z).sub(q.p); q.p.set(x, y, z); q.yaw = yaw; q.g.position.copy(q.p); q.g.rotation.y = yaw; q.body.setTranslation(q.p, true); q.body.setRotation({ x: 0, y: Math.sin(yaw / 2), z: 0, w: Math.cos(yaw / 2) }, true); }
   /** The Eastern District between two orders: k 0..1. Blocks are lifted out, carried along the streets at their own height, and set down. */
