@@ -1,0 +1,308 @@
+{
+  "three_revision": "187",
+  "asset_count": 25,
+  "total_triangles": 88806,
+  "all_imports_passed": true,
+  "assets": [
+    {
+      "id": "AL01_switchgate",
+      "meshes": 6,
+      "triangles": 4116,
+      "materials": 6,
+      "pivot_y": 0,
+      "size_xyz": [
+        2.7600001096725464,
+        2.950000047683716,
+        0.6255000233650208
+      ]
+    },
+    {
+      "id": "AL02_open_bay",
+      "meshes": 7,
+      "triangles": 3716,
+      "materials": 7,
+      "pivot_y": 0,
+      "size_xyz": [
+        3.3399999141693115,
+        3.299999952316284,
+        0.7649999856948853
+      ]
+    },
+    {
+      "id": "AL03_louver_screen",
+      "meshes": 5,
+      "triangles": 2564,
+      "materials": 5,
+      "pivot_y": 0,
+      "size_xyz": [
+        2.1399998664855957,
+        2.436999797821045,
+        0.699999988079071
+      ]
+    },
+    {
+      "id": "AL04_rain_canopy",
+      "meshes": 8,
+      "triangles": 5282,
+      "materials": 8,
+      "pivot_y": 0,
+      "size_xyz": [
+        3.169999837875366,
+        2.9250001907348633,
+        1.7634999752044678
+      ]
+    },
+    {
+      "id": "AL05_crescent_sofa",
+      "meshes": 5,
+      "triangles": 8328,
+      "materials": 5,
+      "pivot_y": 0,
+      "size_xyz": [
+        3.188450336456299,
+        1.1399999856948853,
+        1.5066229701042175
+      ]
+    },
+    {
+      "id": "AL06_tub_chair",
+      "meshes": 5,
+      "triangles": 2904,
+      "materials": 5,
+      "pivot_y": 0,
+      "size_xyz": [
+        1.0921560525894165,
+        1.0168207883834839,
+        1.0180000066757202
+      ]
+    },
+    {
+      "id": "AL07_orbit_table",
+      "meshes": 4,
+      "triangles": 2680,
+      "materials": 4,
+      "pivot_y": 0,
+      "size_xyz": [
+        0.9800000190734863,
+        0.6171962022781372,
+        0.9800000190734863
+      ]
+    },
+    {
+      "id": "AL08_two_moons_lamp",
+      "meshes": 4,
+      "triangles": 2588,
+      "materials": 4,
+      "pivot_y": 0,
+      "size_xyz": [
+        1.492799997329712,
+        1.75,
+        0.6200000047683716
+      ]
+    },
+    {
+      "id": "AL09_market_display",
+      "meshes": 12,
+      "triangles": 7992,
+      "materials": 12,
+      "pivot_y": 0,
+      "size_xyz": [
+        2.0999999046325684,
+        2.259999990463257,
+        1.274999976158142
+      ]
+    },
+    {
+      "id": "AL10_found_crate",
+      "meshes": 7,
+      "triangles": 3156,
+      "materials": 7,
+      "pivot_y": 0,
+      "size_xyz": [
+        0.9400000274181366,
+        0.3381596803665161,
+        0.7300000190734863
+      ]
+    },
+    {
+      "id": "AL11_tea_counter",
+      "meshes": 8,
+      "triangles": 4714,
+      "materials": 8,
+      "pivot_y": 0,
+      "size_xyz": [
+        2.0999999046325684,
+        1.625,
+        1.0644999742507935
+      ]
+    },
+    {
+      "id": "AL12_fan_planter",
+      "meshes": 6,
+      "triangles": 2260,
+      "materials": 6,
+      "pivot_y": 0,
+      "size_xyz": [
+        1.047562599182129,
+        1.5091934204101562,
+        1.1878390312194824
+      ]
+    },
+    {
+      "id": "AL13_dial_phone",
+      "meshes": 6,
+      "triangles": 4164,
+      "materials": 6,
+      "pivot_y": 0,
+      "size_xyz": [
+        0.9216819405555725,
+        1.937999963760376,
+        0.7020000219345093
+      ]
+    },
+    {
+      "id": "AL14_index_terminal",
+      "meshes": 7,
+      "triangles": 3158,
+      "materials": 7,
+      "pivot_y": 0,
+      "size_xyz": [
+        0.9763395190238953,
+        1.8200000524520874,
+        0.7100000083446503
+      ]
+    },
+    {
+      "id": "AL15_line_validator",
+      "meshes": 6,
+      "triangles": 1600,
+      "materials": 6,
+      "pivot_y": 0,
+      "size_xyz": [
+        0.46000000834465027,
+        1.3899999856948853,
+        0.46000000834465027
+      ]
+    },
+    {
+      "id": "AL16_wayfinder",
+      "meshes": 6,
+      "triangles": 2684,
+      "materials": 6,
+      "pivot_y": 0,
+      "size_xyz": [
+        1.8595788478851318,
+        2.555000066757202,
+        0.5600000023841858
+      ]
+    },
+    {
+      "id": "AL17_shop_blade",
+      "meshes": 5,
+      "triangles": 1886,
+      "materials": 5,
+      "pivot_y": 0,
+      "size_xyz": [
+        1.25,
+        2.6832871437072754,
+        0.29250001907348633
+      ]
+    },
+    {
+      "id": "AL18_signal_column",
+      "meshes": 7,
+      "triangles": 4776,
+      "materials": 7,
+      "pivot_y": 0,
+      "size_xyz": [
+        0.9339550733566284,
+        2.120000123977661,
+        0.8999999761581421
+      ]
+    },
+    {
+      "id": "AL19_relay_lantern",
+      "meshes": 4,
+      "triangles": 1956,
+      "materials": 4,
+      "pivot_y": 0,
+      "size_xyz": [
+        0.46000000834465027,
+        0.796999990940094,
+        0.46000000834465027
+      ]
+    },
+    {
+      "id": "AL20_continuum",
+      "meshes": 3,
+      "triangles": 4144,
+      "materials": 3,
+      "pivot_y": 0,
+      "size_xyz": [
+        1.6559150218963623,
+        1.6551432609558105,
+        0.8399999737739563
+      ]
+    },
+    {
+      "id": "AL21_memory_basin",
+      "meshes": 6,
+      "triangles": 4272,
+      "materials": 6,
+      "pivot_y": 0,
+      "size_xyz": [
+        1.1799999475479126,
+        0.41999998688697815,
+        1.1799999475479126
+      ]
+    },
+    {
+      "id": "AL22_bridge_rail",
+      "meshes": 5,
+      "triangles": 2240,
+      "materials": 5,
+      "pivot_y": 0,
+      "size_xyz": [
+        2.3000000715255737,
+        1.0499999523162842,
+        0.23999999463558197
+      ]
+    },
+    {
+      "id": "AL23_signal_arcade",
+      "meshes": 11,
+      "triangles": 5054,
+      "materials": 11,
+      "pivot_y": 0,
+      "size_xyz": [
+        0.9800000190734863,
+        1.9700000286102295,
+        0.8499999940395355
+      ]
+    },
+    {
+      "id": "AL24_walk_light",
+      "meshes": 5,
+      "triangles": 1732,
+      "materials": 5,
+      "pivot_y": 0,
+      "size_xyz": [
+        0.41999998688697815,
+        0.7800000309944153,
+        0.41999998688697815
+      ]
+    },
+    {
+      "id": "AL25_postcard_display",
+      "meshes": 7,
+      "triangles": 840,
+      "materials": 7,
+      "pivot_y": 0,
+      "size_xyz": [
+        0.6204641461372375,
+        0.6633484363555908,
+        0.5
+      ]
+    }
+  ]
+}
