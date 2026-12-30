@@ -69,6 +69,7 @@ export function createRoom(o = {}) {
     if (id?.startsWith?.('echo:')) { const e = world.echoes.find(q => 'echo:' + q.id === id); return e && all({ k: 'say', id, npc: true, text: e.text || '(nothing recorded)' }, p.sector); }
     if (own(PEOPLE, id)) { const n = people.find(q => q.id === id); if (n.sector !== p.sector || !near(p, [n.x, n.z], 4.2)) return; n.line = (n.line + 1) % n.d.lines.length; n.hush = 4; if (n.on.path.length > 1) n.yaw = Math.atan2(p.x - n.x, p.z - n.z); return all({ k: 'say', id, npc: true, text: news(n) || n.d.lines[n.line] }, p.sector); }
     if (!own(s.things, id)) return; const t = s.things[id]; if (!near(p, t.at, t.reach || LIMITS.reach)) return say(p, 'Move closer.');
+    if (Number.isFinite(t.floorY) && Math.abs(p.y-t.floorY)>1.6) return say(p, 'Reach the upper platform first.');
     if (t.needs === 'repaired' && !whole()) return say(p, 'It is in three pieces. Turn them until the walls meet.');
     if (t.act) return act(p, t);
     if (t.item) { if (p.items.includes(t.item) || world.cabinet.some(c => c.key === p.key && c.item === t.item)) return say(p, 'You already have ' + ITEMS[t.item].name.toLowerCase() + '.'); give(p, t.item); return all({ k: 'took', id: p.id, item: t.item }, p.sector); }

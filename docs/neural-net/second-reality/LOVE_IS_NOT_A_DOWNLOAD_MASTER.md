@@ -2,6 +2,9 @@
 ## Neural-Net / third-generation implementation directive
 Owner direction, 30 December 2026. Read alongside the [visual audit](VISUAL-AUDIT.md), [creative direction](README.md), asset library, and technical reference fieldbook. This is an implementation mandate, not a list of level concepts.
 
+### The continuously evolving mission
+Read the [Magnum Opus mandate](../visual-atlas/MAGNUM-OPUS.md) and [reality-channel design](../visual-atlas/REALITY-CHANNELS.md) before implementation. The owner grants creative latitude to proactively rebuild anything that fails this direction, rather than waiting for line-item feedback. These clarify and extend this original master brief; they do not authorize unsafe or destructive changes.
+
 ### Objective
 Build an alternative internet people physically inhabit. The technology can be impossible while ordinary life inside it feels ordinary. The player is an inhabitant, not necessarily a protagonist. The simulation must be equally useful as serious social software, an artistic/meditative environment, a creative platform, and a game. Characters, friendships, owned creations, homes and discoveries follow a person across compatible realities. MZANZI retains its separate AAA objective; do not regress it or rebuild its technology in parallel.
 

@@ -1,6 +1,7 @@
 // NEURAL-NET, shared by the page and the server: places, links, things, people and tuning as plain data. No DOM and no three in here.
 // Units are metres, y up, yaw 0 faces +z. Every sector has its own origin. `solid` is what a body cannot walk through: ['b', x, z, half x, half z, yaw?] or ['c', x, z, radius].
 import { BODIES } from './bodies.js';
+import { CHARLIES_NEW_THINGS, CHARLIES_NEW_SOLID } from './charlies-layout.js';
 import { attachStreetInteriors, streetEastAllowed } from './street-interiors.js';
 export const PROTOCOL = 2;
 export const LIMITS = { players: 64, name: 18, say: 120, speed: 10.5, slack: 6, reach: 3.4, bytes: 6144, rate: 60, here: 24, look: 5200, home: 80 };
@@ -73,11 +74,13 @@ export const SECTORS = {
       counter: { at: [0, -3.3], label: 'Order a drink', reach: 3.2 }, juke: { at: [-9.6, -3.6], label: 'Change the record' }, cabinet: { at: [-9.9, 3.9], label: 'The cabinet of found things' },
       s0: { at: [-4.55, -4.15], seat: [0.78, 0.75 + Math.PI], label: 'Sit' }, s1: { at: [-2.4, -2.85], seat: [0.78, 0.35 + Math.PI], label: 'Sit' }, s2: { at: [2.4, -2.85], seat: [0.78, -0.35 + Math.PI], label: 'Sit' }, s3: { at: [4.55, -4.15], seat: [0.78, -0.75 + Math.PI], label: 'Sit' },
       b0: { at: [-6.6, 6.2], seat: [0.5, Math.PI], label: 'Sit' }, b1: { at: [-5.3, 6.2], seat: [0.5, Math.PI], label: 'Sit' }, b2: { at: [-1.9, 6.2], seat: [0.5, Math.PI], label: 'Sit' }, b3: { at: [-0.6, 6.2], seat: [0.5, Math.PI], label: 'Sit' },
+      ...CHARLIES_NEW_THINGS,
     },
     solid: [
       ['b', -10.95, -4.5, 0.3, 3.5], ['b', -10.95, 4.5, 0.3, 3.5], ['b', 0, -7.95, 11, 0.3], ['b', 0, 7.95, 11, 0.3], ['b', 10.8, 0, 0.75, 8], ['c', -10.1, -3.6, 0.75], ['b', -10.5, 3.9, 0.35, 1.3],
       ['c', -5.0, -5.0, 0.42], ['c', -3.9, -4.55, 0.55], ['c', -2.9, -4.0, 0.55], ['c', -1.9, -3.68, 0.55], ['c', -0.9, -3.5, 0.55], ['c', 0.1, -3.45, 0.55], ['c', 1.1, -3.5, 0.55], ['c', 2.1, -3.72, 0.55], ['c', 3.1, -4.05, 0.55], ['c', 4.1, -4.6, 0.55], ['c', 5.0, -5.0, 0.42], ['b', 0, -6.4, 5.2, 1.3],
       ['c', -5.95, 4.75, 0.55], ['c', -1.25, 4.75, 0.55], ['b', -5.95, 7.2, 1.7, 0.55], ['b', -1.25, 7.2, 1.7, 0.55],
+      ...CHARLIES_NEW_SOLID,
     ],
     floors: [[3.9, 8.1, 3.4, 7.6, 0.35]],
   },
