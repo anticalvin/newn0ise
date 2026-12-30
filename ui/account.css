@@ -22,3 +22,5 @@
 
 [data-n0-account]{min-height:44px;padding:0 10px}
 [data-n0-account]:focus-visible{outline:2px solid currentColor;outline-offset:2px}
+
+.n0-account-username{border-top:1px solid #ffffff20;margin:14px 0;padding:10px 0}.n0-account-username-help,.n0-account-username [data-username-status]{font-size:12px;color:#c0c9c8;margin:6px 0;line-height:1.45;overflow-wrap:anywhere}.n0-account-username [data-username-status]{color:#a6ded1;min-height:1.4em}.n0-account-username [data-username-save]{width:100%;text-align:center}

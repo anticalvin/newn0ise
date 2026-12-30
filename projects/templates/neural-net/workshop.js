@@ -86,7 +86,8 @@ export function checkedRecord(record) {
     if (Math.hypot(m.at[0],m.at[2]) > scene.size - .5) fail('Place the model inside the world boundary.');
     return { id:m.id, name:clean(m.name,60) || 'Model', bytes:m.bytes, at:[...m.at], turn:m.turn, scale:m.scale, info };
   });
-  return { format:NOTEBOOK, capabilities:['staticScene','staticGLB','gravity'], id:record.id, rev:record.rev, name, scene:{ ...scene, name }, models };
+  const source=record.source?.kind==='creator-copy'&&uuid(record.source.id)&&uuid(record.source.authorId)&&clean(record.source.author,32)?{kind:'creator-copy',id:record.source.id,authorId:record.source.authorId,author:clean(record.source.author,32)}:null;
+  return { format:NOTEBOOK, capabilities:['staticScene','staticGLB','gravity'], id:record.id, rev:record.rev, name, scene:{ ...scene, name }, models, ...(source?{source}:{}) };
 }
 export function makeModel(bytes,name,at=[0,0,0]) { return { id:crypto.randomUUID(), name:clean(name,60), bytes, at, scale:1, turn:0, info:inspectGLB(bytes) }; }
 

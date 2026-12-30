@@ -28,7 +28,7 @@ function captureCard(id,arrive,{hero=false,current=false}={}){
  const card=el('article',hero?'nn-atlas-feature':'nn-atlas-destination');card.dataset.destination=id;
  const visual=el('div','nn-atlas-visual');visual.append(picture(id));card.append(visual);
  const content=el('div','nn-atlas-meta');const family=ATLAS.find(f=>f.places.includes(id))?.name||'Destination';
- content.append(el('small','nn-atlas-code',family+'  /  '+(w.address||id)),el(hero?'h2':'h3','',w.name),el('p','',SHOTS[id]));
+ content.append(el('small','nn-atlas-code',family+'  /  '+(w.address||id)+' · by '+(w.by||'anticalvin')),el(hero?'h2':'h3','',w.name),el('p','',SHOTS[id]));
  const b=button(current?'You are here':hero?'Enter '+w.name:'Enter',()=>arrive(id),hero?'go':'nn-atlas-enter');b.disabled=current;b.setAttribute('aria-label',current?w.name+', current reality':'Enter '+w.name);content.append(b);card.append(content);return card;
 }
 export function mountAtlas(hud,host,addressForm){

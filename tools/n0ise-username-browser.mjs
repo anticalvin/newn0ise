@@ -1,0 +1,32 @@
+// Actual shared account dialog + Neural-Net identity control in two browser
+// contexts, using the exact profile SQL in disposable PostgreSQL. Supabase
+// authentication is represented by fixed fixture accounts, not real login.
+import {network} from './neural-net-network-test.mjs';import fs from 'node:fs/promises';import http from 'node:http';import {randomUUID} from 'node:crypto';import {pathToFileURL} from 'node:url';import assert from 'node:assert/strict';
+const {chromium}=process.env.PLAYWRIGHT_MODULE?await import(pathToFileURL(process.env.PLAYWRIGHT_MODULE)):await import('playwright');
+if(!process.env.PGLITE)throw Error('PGLITE required');
+const {db}=await network();let server,browser;
+try{
+ await db.exec("create schema auth;create table auth.users(id uuid primary key);create function auth.uid() returns uuid language sql stable as $$select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid$$;create function auth.jwt() returns jsonb language sql stable as $$select '{}'::jsonb$$;grant usage on schema auth to anon,authenticated;");
+ for(const f of ['20261226184135_mzanzi_private_sessions.sql','20261226184616_mzanzi_lobby_minimize_character_data.sql','20261230213000_neural_net_contacts.sql','20261230214000_neural_net_closed_alpha.sql','20261230215000_neural_net_activities.sql','20261230220000_neural_net_party_messages.sql','20261230221000_neural_net_account_identity.sql','20261230224000_n0ise_shared_usernames.sql'])await db.exec(await fs.readFile(new URL('../supabase/migrations/'+f,import.meta.url),'utf8'));
+ const ids={owner:randomUUID(),other:randomUUID()};await db.query('insert into auth.users values($1),($2)',Object.values(ids));let writes=0,queue=Promise.resolve();
+ const html=who=>`<!doctype html><meta name="viewport" content="width=device-width"><main id="entry"><input data-visitor-name aria-label="Visitor name" value="LocalGuest"><section id="controls"></section></main><script type="module">
+ const who=${JSON.stringify(who)},id=${JSON.stringify(ids[who])};let session={user:{id,email:'fixture@example.invalid'},access_token:'fixture-token'},listener=()=>{};
+ globalThis.supabase={createClient:()=>({auth:{getSession:async()=>({data:{session}}),onAuthStateChange:fn=>{listener=fn;return{data:{subscription:{unsubscribe(){}}}}},signOut:async()=>{session=null;listener('SIGNED_OUT',null);return{};}},rpc:async(method,args)=>{const r=await fetch('/fixture-rpc',{method:'POST',headers:{'content-type':'application/json','x-fixture':who},body:JSON.stringify({method,args})});return r.json();}})};
+ const {mountIdentity}=await import('/projects/templates/neural-net/identity.js');const a=await import('/ui/account.js');window.hud={g:{account:null},titleEl:document.querySelector('#entry')};mountIdentity(hud,document.querySelector('#controls'));window.a=a;window.ready=true;
+ </script>`;
+ server=http.createServer((r,w)=>{if(r.method==='POST'&&r.url==='/fixture-rpc'){
+  let body='';r.on('data',d=>body+=d);r.on('end',()=>{queue=queue.then(async()=>{try{const who=r.headers['x-fixture'];if(!ids[who])throw Error('fixture');await db.exec('reset role');await db.query("select set_config('request.jwt.claim.sub',$1,false)",[ids[who]]);await db.exec('set role authenticated');const p=JSON.parse(body);let q;if(p.method==='n0ise_profile_get')q=await db.query('select public.n0ise_profile_get($1) data',[p.args.p_expected_account]);else if(p.method==='n0ise_profile_set'){q=await db.query('select public.n0ise_profile_set($1,$2) data',[p.args.p_username,p.args.p_expected_account]);writes++;}else throw Error('unsupported fixture RPC');w.setHeader('content-type','application/json').end(JSON.stringify(q.rows[0]));}catch(e){w.setHeader('content-type','application/json').end(JSON.stringify({error:{code:e.code||'fixture'}}));}});});return}
+  if(r.method!=='GET'){w.writeHead(405).end();return}
+  const u=new URL(r.url,'http://localhost');if(u.pathname==='/'){w.setHeader('content-type','text/html').end(html(u.searchParams.get('who')==='other'?'other':'owner'));return}
+  if(!/^\/(ui\/account\.(js|css)|projects\/templates\/neural-net\/identity\.js)$/.test(u.pathname)){w.writeHead(404).end();return}
+  fs.readFile('.'+u.pathname).then(x=>w.setHeader('content-type',u.pathname.endsWith('.css')?'text/css':'text/javascript').end(x)).catch(()=>w.writeHead(404).end());
+ });
+ await new Promise(r=>server.listen(0,'127.0.0.1',r));const origin='http://127.0.0.1:'+server.address().port;browser=await chromium.launch({headless:true,executablePath:process.env.CHROME_BIN||undefined,args:['--no-sandbox']});
+ const pages=[];for(const [who,w] of [['owner',1280],['owner',390],['other',390]]){const p=await browser.newPage({viewport:{width:w,height:760}});await p.route('**/*',r=>r.request().url().startsWith(origin)?r.continue():r.abort());await p.goto(origin+'/?who='+who);await p.waitForFunction(()=>window.ready);pages.push(p);}
+ const [A,B,C]=pages;
+ await A.getByRole('button',{name:'Manage n0ise account'}).click();await A.getByText('Choose your shared username.').waitFor();await A.getByLabel('Shared username',{exact:true}).fill('Stellar_7');await A.getByRole('button',{name:'Save username'}).click();await A.getByText('Saved @Stellar_7 for your n0ise account.').waitFor();await A.getByRole('button',{name:'Done',exact:true}).click();
+ await A.getByRole('checkbox').check();assert.equal(await A.getByLabel('Visitor name').inputValue(),'@Stellar_7');assert.equal(await A.getByLabel('Visitor name').getAttribute('readonly'),'');await A.getByRole('checkbox').uncheck();assert.equal(await A.getByLabel('Visitor name').inputValue(),'LocalGuest');
+ await B.reload();await B.getByText('Signed in as @Stellar_7.',{exact:false}).waitFor();await B.getByRole('checkbox').check();assert.equal(await B.getByLabel('Visitor name').inputValue(),'@Stellar_7');
+ await C.getByRole('button',{name:'Manage n0ise account'}).click();await C.getByText('Choose your shared username.').waitFor();await C.getByLabel('Shared username',{exact:true}).fill('stellar_7');await C.getByRole('button',{name:'Save username'}).click();await C.getByText('That username belongs to another account.',{exact:false}).waitFor();
+ assert.equal(writes,2);console.log('actual desktop/mobile account dialog: server-confirmed handle, second-device rejoin, guest restoration, other account collision rejected');
+}finally{await browser?.close();server?.closeAllConnections?.();if(server)await new Promise(r=>server.close(r));await db.close();}

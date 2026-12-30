@@ -56,9 +56,32 @@ export const HUD_STYLE = `
 .nn-pick .nn-row{justify-content:center;flex-wrap:nowrap}
 .nn-pick .arrow{font-size:21px;text-align:center;padding:6px;width:44px;height:44px;background:#111720da}
 .nn-pick .nn-row:not(:first-child) button{background:#151b25cf;font-size:13px}
-.nn-all{position:absolute;right:var(--safe);top:var(--safe);bottom:var(--safe);width:min(540px,calc(100% - 2 * var(--safe)));pointer-events:auto;overflow:auto;padding:20px;display:flex;flex-direction:column;gap:12px}
-.nn-all>div:first-of-type{flex:1;min-height:0}
-.nn-all .nn-bodies{max-height:none}
+.nn-title.nn-ward-open>.nn-gate,.nn-title.nn-ward-open>.nn-pick{display:none}
+.nn-all{position:absolute;left:var(--safe);top:var(--safe);bottom:var(--safe);width:min(420px,42vw);pointer-events:auto;overflow:hidden;padding:0;display:flex;flex-direction:column;gap:0}
+.nn-title.nn-ward-open{background:none}
+.nn-ward-head{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:12px 16px;border-bottom:1px solid var(--rule);flex:none}
+.nn-ward-head h2{margin:0;font-size:19px;color:var(--cream);font-weight:650;letter-spacing:-.03em}
+.nn-ward-head small{display:block;font-size:11px;line-height:1.3;color:var(--signal)}
+.nn-all .nn-ward-forms{display:flex!important;flex-direction:column;flex:1;min-height:0;padding:12px 16px;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;scrollbar-width:thin;gap:8px!important}
+.nn-all .nn-ward-forms>*{flex:none}
+.nn-all .nn-chips{display:flex;flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden;gap:5px;margin:0;padding:2px 0 4px;scrollbar-width:thin}
+.nn-all .nn-chips button{white-space:nowrap;flex:none;font-size:12px;padding:6px 10px}
+.nn-all .nn-bodies{max-height:none;overflow:visible;grid-template-columns:repeat(auto-fill,minmax(min(100%,130px),1fr));padding:2px}
+.nn-ward-colours{border:1px solid var(--rule);border-radius:9px;padding:0 10px}
+.nn-ward-colours summary{min-height:44px;display:flex;align-items:center;cursor:pointer;font-weight:550;font-size:13px}
+.nn-ward-colours summary::after{content:'+';margin-left:auto;color:var(--muted);font-size:18px}
+.nn-ward-colours[open] summary::after{content:'−'}
+.nn-ward-colours summary:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+.nn-ward-colours .nn-tints{padding:3px 0 10px}
+.nn-ward-colours>button{margin-bottom:10px}
+@media(max-width:760px) and (max-aspect-ratio:23/20){
+ .nn-all{top:auto;left:max(8px,env(safe-area-inset-left));right:max(8px,env(safe-area-inset-right));bottom:max(8px,env(safe-area-inset-bottom));width:auto;height:53dvh;max-height:calc(100dvh - 82px)}
+ .nn-ward-head{padding:5px 12px}.nn-all .nn-ward-forms{padding:8px 12px}
+}
+@media(max-height:520px) and (min-aspect-ratio:23/20){
+ .nn-all{left:max(8px,env(safe-area-inset-left));top:max(8px,env(safe-area-inset-top));bottom:max(8px,env(safe-area-inset-bottom));width:min(370px,46vw)}
+ .nn-ward-head{padding:5px 12px}.nn-all .nn-ward-forms{padding:8px 12px}
+}
 
 /* Persistent field instrumentation. Location first, not a competing overlay. */
 .nn-where{position:absolute;left:var(--safe);top:max(var(--safe),env(safe-area-inset-top));display:grid;grid-template-columns:auto 1fr;align-items:center;gap:2px 10px;max-width:min(370px,64vw);background:rgba(12,16,22,.76);border:1px solid #dce6e720;border-radius:12px;padding:10px 14px;box-shadow:0 8px 24px #0004;backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}

@@ -108,6 +108,26 @@ export function identityStage(){
  }
  function frame(camera,model,w,h,t=0,calm=false,available=null){
    const f=measure(model),aspect=w/Math.max(1,h),portrait=w<=760&&aspect<1.15,compact=h<520&&aspect>=1.15,half=Math.tan(camera.fov*Math.PI/360);
+   if(available&&typeof available==='object'){
+     const {left,right,top,bottom}=available,cy=(top+bottom)/2,cx=(left+right)/2;
+     // A complete measured model, including the current animated silhouette.
+     // Fit the actual display region using a physical camera offset; no view offset
+     // or projection trick, so Paint's depth reconstruction remains unchanged.
+     model?.root.updateMatrixWorld(true);
+     const b=model?new THREE.Box3().setFromObject(model.root):new THREE.Box3(new V(-f.width/2,stage.y,-f.width/2),new V(f.width/2,stage.y+f.height,f.width/2));
+     if(b.isEmpty())b.set(new V(-f.width/2,stage.y,-f.width/2),new V(f.width/2,stage.y+f.height,f.width/2));
+     const center=b.getCenter(new V()),s=b.getSize(new V()),margin=.90,usableX=Math.max(.08,(right-left)*margin),usableY=Math.max(.08,(bottom-top)*margin);
+     let d=Math.max(2.8,s.y/(2*half*usableY)+s.z*.5,s.x/(2*half*aspect*usableX)+s.z*.5);
+     // Exact conservative world-box projection check after the lens is positioned.
+     for(let i=0;i<14;i++){
+       const x=center.x+(2*cx-1)*d*half*aspect,y=center.y+(2*cy-1)*d*half;
+       camera.position.set(x,Math.max(.92,center.y+.24),center.z-d);camera.lookAt(x,y,center.z);camera.updateMatrixWorld(true);
+       let good=true;const q=new V();
+       for(const X of [b.min.x,b.max.x])for(const Y of [b.min.y,b.max.y])for(const Z of [b.min.z,b.max.z]){q.set(X,Y,Z).project(camera);const px=q.x*.5+.5,py=.5-q.y*.5;if(px<left||px>right||py<top||py>bottom)good=false;}
+       if(good)break;d*=1.12;
+     }
+     return {distance:d,height:f.height,width:f.width,scale:f.scale,portrait};
+   }
    const bottom=portrait?clamp(available ?? .465,.14,.465):.805,top=.018;
    const vertical=portrait?(bottom-top)*.78:compact?.57:.61,horizontal=portrait?.73:.42;
    let distance=clamp(Math.max(portrait?4.35:3.45,f.height/(2*half*vertical),f.width/(2*half*aspect*horizontal)),3.35,18);

@@ -33,3 +33,29 @@ test('camera fits the entire library-size profile envelope across portrait, desk
  }
  assert.equal(checked.length,Object.keys(AVATARS).length*sizes.length);stage.dispose();
 });
+test('open wardrobe camera fits each library size envelope outside the measured panel region',()=>{
+ const stage=identityStage(),sizes=[
+  [1280,800,{left:.37,right:.975,top:.025,bottom:.96}],
+  [390,844,{left:.035,right:.965,top:.025,bottom:.445}],
+  [844,390,{left:.48,right:.975,top:.025,bottom:.96}],
+  [320,480,{left:.035,right:.965,top:.025,bottom:.42}]
+ ]; let count=0;
+ for(const [id,a] of Object.entries(AVATARS)){
+  const d=catalog.bodies.find(b=>b.id===a.lib),h=a.tall||a.cam[0]*1.65||2;
+  const shape=d?.size?d.size.map(v=>v*h/d.size[1]):[Math.max(.3,a.r*2),h,Math.max(.3,a.r*2)];
+  const root=new THREE.Group(),geometry=new THREE.BoxGeometry(...shape),material=new THREE.MeshBasicMaterial(),body=new THREE.Mesh(geometry,material);
+  body.position.y=shape[1]/2+(a.move==='free'?.32:0);root.add(body);root.rotation.y=Math.PI+.18;
+  const model={root,height:h};stage.scene.add(root);stage.setModel(model,a);
+  for(const [w,H,rect] of sizes){
+   const camera=new THREE.PerspectiveCamera(58,w/H,.08,420),frame=stage.frame(camera,model,w,H,1,true,rect);assert.ok(frame.scale>0&&frame.scale<=1);
+   root.updateMatrixWorld(true);const b=new THREE.Box3().setFromObject(root);
+   for(const x of [b.min.x,b.max.x])for(const y of [b.min.y,b.max.y])for(const z of [b.min.z,b.max.z]){
+    const p=new V(x,y,z).project(camera),X=p.x*.5+.5,Y=.5-p.y*.5;
+    assert.ok(X>=rect.left-1e-5&&X<=rect.right+1e-5&&Y>=rect.top-1e-5&&Y<=rect.bottom+1e-5,id+' '+w+'x'+H+' '+[X,Y]);
+   }
+   count++;
+  }
+  root.removeFromParent();geometry.dispose();material.dispose();
+ }
+ assert.equal(count,Object.keys(AVATARS).length*sizes.length);stage.dispose();
+});

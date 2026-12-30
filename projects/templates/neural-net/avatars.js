@@ -23,6 +23,18 @@ export function shapeOf(id) {
   return shapes.get(id);
 }
 function plain(o, m) { const src = o.geometry, n = src.attributes.position.count, g = new THREE.BufferGeometry(), pos = new Float32Array(n * 3), nor = new Float32Array(n * 3), col = new Float32Array(n * 3), v = new V3(), N = new THREE.Matrix3().getNormalMatrix(m), c = src.attributes.color, base = o.material?.color || C('#ffffff'); for (let i = 0; i < n; i++) { v.fromBufferAttribute(src.attributes.position, i).applyMatrix4(m).toArray(pos, i * 3); if (src.attributes.normal) v.fromBufferAttribute(src.attributes.normal, i).applyMatrix3(N).normalize().toArray(nor, i * 3); col[i * 3] = (c ? c.getX(i) : 1) * base.r; col[i * 3 + 1] = (c ? c.getY(i) : 1) * base.g; col[i * 3 + 2] = (c ? c.getZ(i) : 1) * base.b; } g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(nor, 3)); g.setAttribute('color', new THREE.BufferAttribute(col, 3)); g.setIndex(src.index ? [...src.index.array] : [...Array(n).keys()]); return g; }
+// These three already licensed fish bodies contain real skin/colour data. The
+// prop loader's flat rest vertices are NOT a fish body until skin is applied.
+const ambientShapes=new Map();
+export function ambientFishShape(id){
+ if(!['koi','clownfish','bluetang'].includes(id))return Promise.reject(Error('Unknown ambient fish'));
+ if(!ambientShapes.has(id))ambientShapes.set(id,load('bodies/'+id+'.glb').then(g=>{
+   const root=skClone(g.scene),list=[],v=new V3();root.updateMatrixWorld(true);
+   root.traverse(o=>{if(!o.isMesh)return;o.skeleton?.update();const q=plain(o,o.matrixWorld),p=q.attributes.position;for(let i=0;i<p.count;i++){o.getVertexPosition(i,v).applyMatrix4(o.matrixWorld);p.setXYZ(i,v.x,v.y,v.z);}q.computeVertexNormals();list.push(q);});
+   const geo=mergeGeometries(list,false);for(const q of list)q.dispose();if(!geo)throw Error('Fish has no mesh');geo.computeBoundingBox();const B=geo.boundingBox,mid=B.getCenter(new V3()),sz=B.getSize(new V3());if(!(sz.z>.3&&sz.z>sz.y*.9))throw Error('Fish is not upright +Z');const k=1/sz.z;geo.translate(-mid.x,-mid.y,-mid.z);geo.scale(k,k,k);geo.computeBoundingSphere();geo.userData.kept=true;return geo;
+ }).catch(e=>{ambientShapes.delete(id);throw e;}));
+ return ambientShapes.get(id);
+}
 const coat = new WeakMap(); export const propMat = (sky, fig = false) => { const k = fig ? 'f' : 'b', m = coat.get(sky) || {}; coat.set(sky, m); return (m[k] ||= cel({ vertex: true, figure: fig, brush: 0.08 }, sky)); };
 /** A mesh that appears when its shape arrives. */
 export function prop(id, sky, o = {}) { const m = new THREE.Mesh(new THREE.BufferGeometry(), propMat(sky, o.figure)); m.castShadow = m.receiveShadow = true; m.visible = false; m.ready = shapeOf(id).then(g => { m.geometry = g; m.visible = o.visible !== false; if (o.fit) m.scale.setScalar(o.fit / Math.max(...g.userData.info.size)); return m; }); m.ready.catch(e => console.warn('neural-net:', e.message)); return m; }

@@ -1,0 +1,27 @@
+import test from 'node:test';import assert from 'node:assert/strict';import fs from 'node:fs';import {randomUUID} from 'node:crypto';import {pathToFileURL} from 'node:url';import {creatorDraft,validateCreatorManifest,publishedNotebook,creatorAddress} from '../projects/templates/neural-net/creator-worlds.js';
+const draft=()=>creatorDraft({format:'n0ise-world',instances:[{type:'cube',pos:[0,0,-3],dims:[2,2,2]}],scene:{name:'Garden'}});
+test('native Core scene becomes an immutable static submission; unsupported inputs refused',()=>{const d=draft();assert.equal(d.scene.name,'Garden');assert.ok(d.scene.scene.things.length);for(const m of [x=>x.scene.things[0].script='x',x=>x.scene.lamps.push({at:[0,0,0],power:99999,color:'#ffffff'}),x=>x.scene.things[0].material={url:'https://evil.test'},x=>x.scene.things[0].size=[1,1,1e9]]){const c=structuredClone(d.scene);m(c);assert.throws(()=>validateCreatorManifest(c));}assert.throws(()=>publishedNotebook({status:'pending',manifest:d.scene}));assert.deepEqual(publishedNotebook({status:'approved',manifest:d.scene}).scene,d.scene);});
+test('actual PostgreSQL: signed-in submission, owner privacy, immutable replay, moderation and approved version', {skip:!process.env.PGLITE},async()=>{
+ const {PGlite}=await import(pathToFileURL(process.env.PGLITE+'/node_modules/@electric-sql/pglite/dist/index.js').href),db=new PGlite();
+ try{
+ await db.exec("create role anon;create role authenticated;create schema auth;create table auth.users(id uuid primary key,is_anonymous bool default false);create function auth.uid() returns uuid language sql stable as $$select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid$$;create schema neural_private;");
+ await db.exec(fs.readFileSync(new URL('../supabase/migrations/20261230223000_neural_creator_worlds.sql',import.meta.url),'utf8'));
+ const A=randomUUID(),B=randomUUID(),C=randomUUID();await db.query('insert into auth.users values($1,false),($2,false),($3,true)',[A,B,C]);
+ let acting=null; const as=async u=>{acting=u;await db.exec('reset role');await db.query("select set_config('request.jwt.claim.sub',$1,false)",[u||'']);if(u)await db.exec('set role authenticated');else await db.exec('set role anon');};
+ const rpc=async p=>(await db.query('select public.neural_creator_worlds($1::jsonb) r',[JSON.stringify({format:'n0.neural-creator/1',expectedAccount:acting,...p})])).rows[0].r;
+ const d=draft(),request={op:'submit',confirm:true,alias:'Aster',project:d.id,revision:d.rev,manifest:d.scene,authorId:B,owner:B};
+ await as(null);await assert.rejects(rpc(request),/permission denied/);
+ await as(C);assert.equal((await rpc(request)).ok,false);
+ await as(A);assert.equal((await rpc({...request,expectedAccount:B})).ok,false);assert.equal((await rpc({...request,alias:'anticalvin'})).ok,false);assert.equal((await rpc({...request,confirm:false})).ok,false);
+ const fake=structuredClone(request);fake.manifest.scene.things[0].script='secret';assert.equal((await rpc(fake)).ok,false);
+ const r=await rpc(request);assert.equal(r.ok,true);assert.equal(r.world.status,'pending');assert.equal(r.world.author,'Aster');assert.ok(creatorAddress(r.world.id));assert.notEqual(r.world.authorId,A);assert.notEqual(r.world.authorId,B);assert.equal(JSON.stringify(r).includes(A),false);assert.equal(JSON.stringify(r).includes(B),false);
+ assert.equal((await rpc(request)).world.id,r.world.id);assert.equal((await rpc({...request,manifest:{...d.scene,name:'Changed'}})).ok,false);assert.equal((await rpc({op:'get',id:r.world.id})).world.manifest.name,'Garden');
+ for(const q of ['select * from neural_private.creator_profiles','select * from neural_private.creator_versions',"select neural_private.creator_review('"+r.world.id+"','approved')"])await assert.rejects(db.exec(q),/permission denied/);
+ await as(B);assert.deepEqual((await rpc({op:'list'})).worlds,[]);assert.equal((await rpc({op:'get',id:r.world.id})).ok,false);assert.equal((await rpc({op:'withdraw',id:r.world.id})).ok,false);
+ await db.exec('reset role');assert.equal((await db.query("select neural_private.creator_review($1,'approved') r",[r.world.id])).rows[0].r,true);
+ await as(B);const ls=await rpc({op:'list',authorId:r.world.authorId});assert.equal(ls.worlds.length,1);assert.equal(ls.worlds[0].author,'Aster');assert.ok(!ls.worlds[0].manifest);assert.deepEqual(publishedNotebook((await rpc({op:'get',id:r.world.id})).world).scene,d.scene);assert.deepEqual((await rpc({op:'list',authorId:randomUUID()})).worlds,[]);
+ await db.exec('reset role');await db.exec("create schema n0ise_private; create table n0ise_private.profiles(account uuid primary key,username text);create function n0ise_private.username_for(account uuid) returns text language sql stable security definer set search_path='' as $$select p.username from n0ise_private.profiles p where p.account=$1$$;");
+ await as(B);assert.equal((await rpc({...request,project:randomUUID(),revision:randomUUID()})).ok,false);await db.exec('reset role');await db.query('insert into n0ise_private.profiles values($1,$2)',[A,'AsterAgain']);await as(B);const renamed=(await rpc({op:'get',id:r.world.id})).world;assert.equal(renamed.author,'@AsterAgain');assert.equal(renamed.authorId,r.world.authorId);
+ await as(A);assert.equal((await rpc({op:'withdraw',id:r.world.id})).world.status,'withdrawn');await as(B);assert.equal((await rpc({op:'get',id:r.world.id})).ok,false);assert.equal((await rpc({op:'list'})).worlds.length,0);
+ }finally{await db.close();}
+});
