@@ -63,7 +63,7 @@ const M = {
   picket(k) { for (let i = 0; i < 15; i++) { k.box(-1.4 + i * .2, .52, 0, .1, 1, .025, 0xf1eee4); } for (const y of [.3, .78]) k.box(0, y, -.03, 3, .07, .04, 0xe2ded2); k.box(-1.5, .58, 0, .1, 1.16, .1, 0xf1eee4); },
   wirefence(k) { k.cyl(-1.5, .75, 0, .035, 1.5, 0x7d6a55, 0, 6); for (let i = 0; i < 5; i++) k.box(0, .25 + i * .28, 0, 3, .012, .012, 0x7f878a); for (let i = 0; i < 14; i++) k.box(-1.4 + i * .21, .8, 0, .008, 1.14, .008, 0x8f979b); },
   clearfence(k) { k.box(-1.5, 1.05, 0, .07, 2.1, .07, 0x2f3a36); for (let i = 0; i < 5; i++) k.box(0, .2 + i * .44, 0, 3, .03, .03, 0x3d4a45); for (let i = 0; i < 24; i++) k.box(-1.42 + i * .124, 1.05, 0, .012, 2, .012, 0x56645e); },
-  zinc(k) { for (let i = 0; i < 16; i++) { const h = 1.95 + h1(Math.floor(i / 4), 11) * .14, c = i % 2 ? 0xd2d6d6 : 0x9da4a5; k.box(-1.125 + i * .15, h / 2 + .04, i % 2 ? .025 : -.02, .152, h, .05, c); if (h1(i, 13) > .5) k.box(-1.125 + i * .15, .1 + h1(i, 14) * .16, i % 2 ? .053 : .008, .15, .2 + h1(i, 15) * .34, .006, 0xa5694a); } for (const y of [.5, 1.55]) k.box(0, y, -.09, 2.4, .08, .06, 0x755639); for (const x of [-1.15, 0]) k.box(x, 1, -.1, .08, 2, .08, 0x6a4d30); k.box(.5, 1.25, .06, .7, .5, .01, 0xb7a58c, 0, 0); },
+  zinc(k) { for (let i = 0; i < 16; i++) { const h = 1.95 + h1(Math.floor(i / 4), 11) * .14, c = i % 2 ? 0xd2d6d6 : 0x9da4a5; k.box(-1.125 + i * .15, h / 2 + .04, i % 2 ? .025 : -.02, .152, h, .05, c); k.parts.at(-1).userData.fixture=4; if (h1(i, 13) > .5) k.box(-1.125 + i * .15, .1 + h1(i, 14) * .16, i % 2 ? .053 : .008, .15, .2 + h1(i, 15) * .34, .006, 0xa5694a); } for (const y of [.5, 1.55]) k.box(0, y, -.09, 2.4, .08, .06, 0x755639); for (const x of [-1.15, 0]) k.box(x, 1, -.1, .08, 2, .08, 0x6a4d30); k.box(.5, 1.25, .06, .7, .5, .01, 0xb7a58c, 0, 0); },
   poles(k) { for (let i = 0; i < 17; i++) k.cyl(-1.42 + i * .178, .85 + h1(i, 6) * .14, (h1(i, 7) - .5) * .05, .05, 1.7 + h1(i, 6) * .28, [0x8a6a48, 0x755639, 0x9b7a55][i % 3], 0, 6); k.box(0, 1.2, -.07, 3, .06, .04, 0x6a4d30); },
   /* what is in people's yards and in the alleys behind the shops */
   /* against the back wall of a house */
@@ -92,7 +92,7 @@ export const MORE = Object.keys(M);
 export function make(name) { const k = kit(); M[name](k); return packed(k); }
 function packed(k) {
   const g = k.done(), p = g.attributes.position.array, n = g.attributes.normal.array, q = g.attributes.color.array, N = p.length / 3, c = new Uint16Array(N * 3), i = new Uint16Array(N), b = [1e9, 1e9, 1e9, -1e9, -1e9, -1e9];
-  for (let j = 0; j < N; j++) { i[j] = j; for (let a = 0; a < 3; a++) { c[j * 3 + a] = Math.round(q[j * 3 + a] * 65535); b[a] = Math.min(b[a], p[j * 3 + a]); b[a + 3] = Math.max(b[a + 3], p[j * 3 + a]); } } return { p, n, c, i, b };
+  for (let j = 0; j < N; j++) { i[j] = j; for (let a = 0; a < 3; a++) { c[j * 3 + a] = Math.round(q[j * 3 + a] * 65535); b[a] = Math.min(b[a], p[j * 3 + a]); b[a + 3] = Math.max(b[a + 3], p[j * 3 + a]); } } const finish=k.parts.some(q=>q.userData.fixture)?new Uint8Array(N):null;if(finish){let at=0;for(const q of k.parts){const count=q.attributes.position.count;finish.fill(q.userData.fixture||0,at,at+count);at+=count;}}return { p, n, c, i, b,...(finish?{finish}:{}) };
 }
 /* the same without its small parts, for far away: a part counts by its longest side */
 export function coarse(g, least = .3) {

@@ -2,6 +2,7 @@
 // clouds drift across the sun and lay their shadows over streets and hills, and the light is warm for longer than a minute at each end of the day.
 // eye(), cover() and shadeAt() are pure (tools/daylight-test.mjs); shadeAt() is the same sum as the shader's, so the eye knows when a cloud is over you.
 import { GROUND } from './ground.js';
+import {photoEye} from '../../../src/core/photographic.js';
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), sm = (a, b, v) => { const t = clamp((v - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
 export const PATCH = 430, DEEP = .58;   // metres across, and how much of the sun a cloud takes
@@ -19,7 +20,7 @@ export class Daylight {
   update(dt) {
     const w = this.w, a = w.a, E = a.env, p = E.p, v = 3 + p.wind * 11, day = E.day; this.x = (this.x + Math.cos(p.windAng + .6) * v * dt) % 220160; this.z = (this.z + Math.sin(p.windAng + .6) * v * dt) % 220160;
     const k = cover(p.cloud) * sm(.25, .8, day), f = w.focus(); GROUND.uDrift.value.set(this.x, this.z, k, DEEP); this.over += (shadeAt(f.x, f.z, this.x, this.z, k) - this.over) * Math.min(1, dt * 1.5);
-    const s = E.shared.uSun.value, y = w.a.cam.yaw, c = Math.cos(w.a.cam.pitch || 0), toward = (-Math.sin(y) * s.x - Math.cos(y) * s.z) * c, want = eye({ day, cloud: p.cloud, over: this.over, toward, up: Math.max(0, s.y), room: !!w.home });
+    const s = E.shared.uSun.value, y = w.a.cam.yaw, c = Math.cos(w.a.cam.pitch || 0), toward = (-Math.sin(y) * s.x - Math.cos(y) * s.z) * c, want = (a.renderProfile==='legacy'?eye:photoEye)({ day, cloud: p.cloud, over: this.over, toward, up: Math.max(0, s.y), room: !!w.home });
     /* eyes close quickly and open slowly */
     this.now += (want - this.now) * Math.min(1, dt * (want < this.now ? 2.4 : .9)); if (Math.abs(a.renderer.toneMappingExposure - this.now) > .002) a.renderer.toneMappingExposure = this.now;
   }

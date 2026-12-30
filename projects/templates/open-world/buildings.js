@@ -1,3 +1,6 @@
+import { FIXTURE, FIXTURE_GLSL } from './fixture-surface.js';
+import { ArchitectureDetail } from './architecture-detail.js';
+import { PHOTO_SURFACE } from '../../../src/core/photographic.js';
 // Building pipeline: OSM footprint -> extruded mesh with a roof form, merged per tile. The facade (windows, doors, lit windows at night) is a shader on the wall normals,
 // so near detail costs no extra geometry. Heights come from tags where mapped; the rest are inferred by the importer and flagged hs:"inferred" (never shown as verified).
 import { grain, groundFinish, facadeFinish } from './finish.js';
@@ -71,7 +74,7 @@ export function openShops(ax, az, bx, bz, nx, nz, bays, h, door, style, sd) {
 /* May this wall have shops in it? Only one that looks out on a street, and never the wall of a house. street(x, z): is that a road, a pavement or a square? */
 const HOUSE = /^(house|detached|bungalow|terrace|semidetached_house|villa|residential|cabin|farm)$/;
 export function trades(b, street, ax, az, bx, bz, nx, nz) { if (HOUSE.test(b.k || '') && b.h < 12) return false; for (const u of [.2, .5, .8]) for (const d of [1, 2.5, 4.5, 7]) if (street(ax + (bx - ax) * u + nx * d, az + (bz - az) * u + nz * d)) return true; return false; }
-function pushWalls(S, xs, zs, bottom, top, wc, gmin, sign, height = null, front, shop = null, sells = null) {
+function pushWalls(S, xs, zs, bottom, top, wc, gmin, sign, height = null, front, shop = null, sells = null, detail = null) {
   const n = xs.length;
   let longest=0, entrance=-1;
   for(let i=0;i<n;i++){
@@ -91,6 +94,7 @@ function pushWalls(S, xs, zs, bottom, top, wc, gmin, sign, height = null, front,
     S.pos.push(xs[i], bottom, zs[i], xs[j], bottom, zs[j], xs[j], top, zs[j], xs[i], top, zs[i]);
     for (let k = 0; k < 4; k++) { S.nor.push(nx, 0, nz); S.col.push(wc.r, wc.g, wc.b); S.base.push(gb); }
     S.idx.push(q0, q0 + 1, q0 + 2, q0, q0 + 2, q0 + 3);
+    if(detail){const street=!!detail.street?.(xs[i]+dx*.5+nx*1.4,zs[i]+dz*.5+nz*1.4);detail.builder.queue({id:detail.id,style:detail.style,sd:detail.sd,wc,ax:xs[i],az:zs[i],tx:dx/L,tz:dz/L,nx,nz,L,bays,gb,gmin,h,bottom,door:i===entrance,quiet,street:Number(street)});}
   }
 }
 /* what makes a door a way in, seen from across the street: a frame that stands proud of the wall, a step, and a canopy with its own edge */
@@ -220,11 +224,12 @@ export function gear(S, from, gmin, seed) {
   return made;
 }
 /* Lift houses, tanks and air plant on the roof, kept inside the outline. */
-function plant(S, xs, zs, top, gmin, sd, area, h, style) {
-  if (area < 90 || h < 7 || style === 7) return []; const occupied=[], n = xs.length, inside = (x, z) => { let q = false; for (let a = 0, b = n - 1; a < n; b = a++) if ((zs[a] > z) !== (zs[b] > z) && x < (xs[b] - xs[a]) * (z - zs[a]) / (zs[b] - zs[a]) + xs[a]) q = !q; return q; };
+function plant(S, xs, zs, top, gmin, sd, area, h, style, detail=null) {
+  if (area < 90 || h < 7 || style === 7) return []; const occupied=[], requested=[], n = xs.length, inside = (x, z) => { let q = false; for (let a = 0, b = n - 1; a < n; b = a++) if ((zs[a] > z) !== (zs[b] > z) && x < (xs[b] - xs[a]) * (z - zs[a]) / (zs[b] - zs[a]) + xs[a]) q = !q; return q; };
   let i0 = 0, best = 0; for (let i = 0; i < n; i++) { const j = (i + 1) % n, L = Math.hypot(xs[j] - xs[i], zs[j] - zs[i]); if (L > best) { best = L; i0 = i; } } const j0 = (i0 + 1) % n, tx = (xs[j0] - xs[i0]) / best, tz = (zs[j0] - zs[i0]) / best, x0 = Math.min(...xs), x1 = Math.max(...xs), z0 = Math.min(...zs), z1 = Math.max(...zs), rnd = (k => () => (k = k * 16807 % 2147483647) / 2147483647)(1 + Math.floor(sd * 2e9)); rnd();
   const want = Math.min(6, 1 + Math.floor(area / 160)); for (let k = 0, t = 0; k < want && t < 24; t++) { const big = k === 0 && h > 10, w = big ? 3.4 + rnd() * 2 : .9 + rnd() * 1.3, d = big ? 3 + rnd() * 1.6 : .8 + rnd(), y = big ? 2.4 + rnd() : .8 + rnd() * .7, x = x0 + (x1 - x0) * (.1 + .8 * rnd()), z = z0 + (z1 - z0) * (.1 + .8 * rnd()), P = [[-w, -d], [w, -d], [w, d], [-w, d]].map(([u, v]) => [x + (tx * u - tz * v) * .5, z + (tz * u + tx * v) * .5]); if (!P.every(q => inside(q[0], q[1]))) continue; k++;
-    const c = new THREE.Color(big ? 0xb9b2a4 : rnd() > .5 ? 0x9aa0a2 : 0x6f7476), nx = tz, nz = -tx; ledge(S, P[3][0], P[3][1], P[2][0], P[2][1], P[0][0] - P[3][0] > 0 ? nx : nx, nz, d, top, top + y, c, gmin, 1, true); occupied.push([x,z,Math.hypot(w,d)/2+.12]); }
+    const c = new THREE.Color(big ? 0xb9b2a4 : rnd() > .5 ? 0x9aa0a2 : 0x6f7476), nx = tz, nz = -tx; ledge(S, P[3][0], P[3][1], P[2][0], P[2][1], P[0][0] - P[3][0] > 0 ? nx : nx, nz, d, top, top + y, c, gmin, FIXTURE.PAINT, true); occupied.push([x,z,Math.hypot(w,d)/2+.12]); if(detail&&style!==8)requested.push({x,z,tx,tz,width:w,depth:d,top,height:y,big,gmin,sd}); }
+  for(const q of requested)detail.roofPlant({...q,occupied,inside});
   return occupied;
 }
 /* Up on a flat roof: rows of panels tipped to the north, green water tanks for when the taps are dry, and the washing. inside(x, z): is it on the roof? taken: what is there already, as [x, z, radius] */
@@ -275,7 +280,7 @@ export function buildGeometry(tile, height, filter, opt = {}) {
   /* the wall this ring has its door in: the one that looks on the street (yards.js ways), and none when the door is in another part */
   const door = (b, p, style, sd, isPart) => { const W = tile.ways?.get(b.id); if (!W) return undefined; if (W.part !== p) return isPart ? { i: -1 } : undefined; return { i: W.i, grand: !opt.mid && style < 6 ? { sd } : null }; };
   const back = tile.stepsBack ||= stepsBack(tile.buildings);
-  const land = tile.land ||= working(tile.areas); const S = { pos: [], nor: [], col: [], base: [], facade: [], style: [], idx: [], shops: [] }; let count = 0, parts = 0;
+  const land = tile.land ||= working(tile.areas); const S = { pos: [], nor: [], col: [], base: [], facade: [], style: [], idx: [], shops: [] }; let count = 0, parts = 0; const detail=opt.architecture&&!opt.mid?new ArchitectureDetail(opt.architecture.maxTriangles??20000):null;
   const emit = (b, p, owner, isPart) => {
     const n = p.length / 2; if (n < 3 || OWN_SHAPE.has(owner.id)) return;
     let xs = [], zs = []; for (let i = 0; i < n; i++) { xs.push(p[i * 2] / 10); zs.push(p[i * 2 + 1] / 10); }
@@ -303,7 +308,7 @@ export function buildGeometry(tile, height, filter, opt = {}) {
     if(lot?.paint && !owner.col)wc.setHex(lot.paint);
     if(lot?.beach && !owner.rc)rc.setHex([0x505a61,0x767573,0x945746][owner.id%3]);
     const style = facadeStyle(owner, b.h, Math.abs(A), tile), sd = hash(owner.id * 31 + 7); if (!owner.col && !lot?.paint) styleColour(wc, style, sd, tile.region);
-    const sells = opt.street && !mh ? (...w) => trades(owner, opt.street, ...w) : null; S.quiet = null; pushWalls(S, xs, zs, bottom, top, wc, gmin, sign, height,lot?.front || door(owner, p, style, sd, isPart), !isPart && !opt.mid ? { style, sd } : null, sells);
+    const sells = opt.street && !mh ? (...w) => trades(owner, opt.street, ...w) : null; S.quiet = null; pushWalls(S, xs, zs, bottom, top, wc, gmin, sign, height,lot?.front || door(owner, p, style, sd, isPart), !isPart && !opt.mid ? { style, sd } : null, sells, detail&&!isPart&&!mh?{builder:detail,id:owner.id,style,sd,street:opt.street}:null);
     const from = S.idx.length, form = opt.mid ? { shape: 'flat' } : roofForm(b, Math.abs(A), n, top, xs, zs, cx, cz, b.h);
     if (b.box && form.shape !== 'flat') {   // an L or T shaped house under one roof: the roof covers its whole box, so the notch becomes a covered stoep; too open a shape stays flat
       const bx = [], bz = []; for (let i = 0; i < 8; i += 2) { bx.push(b.box[i] / 10); bz.push(b.box[i + 1] / 10); } const BA = ringArea(bx, bz);
@@ -312,7 +317,7 @@ export function buildGeometry(tile, height, filter, opt = {}) {
     if (mh > 0) under(S, xs, zs, bottom, wc, gmin);
     while (S.facade.length < S.base.length*4) S.facade.push(0,0,0,0);
     if (!opt.mid && !isPart && !mh && style === 6 && form.shape !== 'flat' && b.h < 9) gear(S, from, gmin, owner.id % 100003);
-    if (!opt.mid) { if (!isPart && form.shape === 'flat') { crown(S, xs, zs, top, wc, gmin, sign, style, sd, b.h, bottom); const occupied=plant(S, xs, zs, top, gmin, sd, Math.abs(A), b.h, style); if (!mh && b.h > 2.8 && b.h < 70 && xs.length < 60) rooftop(S, xs, zs, top, gmin, owner.id % 100003, Math.abs(A), style === 6 ? 'home' : /^(apartments|residential|dormitory)$/.test(owner.k) || style === 5 ? 'flats' : 'work',occupied); } if (style === 5 && b.h < 60) balconies(S, xs, zs, gmin, top, wc, sign, sd, bottom); if (!isPart && !mh && opt.pave && style < 6 && b.h > 6.4 && sd < .78 && !/^(hospital|clinic|police)$/.test(b.am || '')) veranda(S, xs, zs, gmin, sign, sd, opt.pave, height, b.h > 17 || style < 2 || style > 3, sells); }
+    if (!opt.mid) { if (!isPart && form.shape === 'flat') { crown(S, xs, zs, top, wc, gmin, sign, style, sd, b.h, bottom); const occupied=plant(S, xs, zs, top, gmin, sd, Math.abs(A), b.h, style,detail); if (!mh && b.h > 2.8 && b.h < 70 && xs.length < 60) rooftop(S, xs, zs, top, gmin, owner.id % 100003, Math.abs(A), style === 6 ? 'home' : /^(apartments|residential|dormitory)$/.test(owner.k) || style === 5 ? 'flats' : 'work',occupied); } if (style === 5 && b.h < 60) balconies(S, xs, zs, gmin, top, wc, sign, sd, bottom); if (!isPart && !mh && opt.pave && style < 6 && b.h > 6.4 && sd < .78 && !/^(hospital|clinic|police)$/.test(b.am || '')) veranda(S, xs, zs, gmin, sign, sd, opt.pave, height, b.h > 17 || style < 2 || style > 3, sells); }
     { const kept = pack(style, wearOf(owner, style, owner.h, landOf(land, cx * 10, cz * 10))); while (S.style.length < S.base.length*2) S.style.push(kept, sd); for (const q of S.quiet || []) for (let k = 0; k < 4; k++) S.style[(q + k) * 2 + 1] = sd - 2; }   /* a number below zero: no shops in this wall (finish.js) */
     if (isPart) parts++;
   };
@@ -327,7 +332,7 @@ export function buildGeometry(tile, height, filter, opt = {}) {
   g.setAttribute('aStyle', new THREE.Float32BufferAttribute(S.style, 2));
   g.setAttribute('aFacade',new THREE.Float32BufferAttribute(S.facade,4));
   g.setAttribute('color', new THREE.Float32BufferAttribute(S.col, 3)); g.setAttribute('aBase', new THREE.Float32BufferAttribute(S.base, 1)); g.setIndex(S.idx);
-  return { geometry: g, shops: S.shops, count, parts, triangles: S.idx.length / 3 };
+  const detailGeometry=detail?.geometry()||null; return { geometry: g, shops: S.shops, count, parts, triangles: S.idx.length / 3, detailGeometry, detailStats:detail?.stats||null };
 }
 
 /* Pavement, seen from above: u is metres along the street and across it, so joints run with the kerb. Poured concrete, square flags or clay brick by district, with trenches filled in tar, sunk slabs and dirt in the joints. */
@@ -358,18 +363,18 @@ export function tileMaterial({ windows = false, side = THREE.FrontSide, rough = 
   if (polygonOffset) { m.polygonOffset = true; m.polygonOffsetFactor = -polygonOffset; m.polygonOffsetUnits = -polygonOffset; }
   const road = !!polygonOffset;
   if (road) m.defines = { CAPE_ROAD: 1 };
-  const u = { uGrain:{ value:grain() }, uGround: { value: noLamps() }, uFade: { value: 0 }, uDetail: { value: 0 }, uNight: { value: 0 }, uLamp: { value: noLamps() }, uSoil, ...GROUND, ...WET, ...(windows ? CRACKS : {}) }; m.userData.u = u;
+  const u = { uGrain:{ value:grain() }, uGround: { value: noLamps() }, uFade: { value: 0 }, uDetail: { value: 0 }, uNight: { value: 0 }, uPhoto: PHOTO_SURFACE, uLamp: { value: noLamps() }, uSoil, ...GROUND, ...WET, ...(windows ? CRACKS : {}) }; m.userData.u = u;
   if (pit) Object.assign(u, pit); if (hole) Object.assign(u, hole);
   if (org) Object.assign(u, org);   // terrain only: shared uOrg (floating origin) so the world-space grain stays put when the world rebases
-  m.customProgramCacheKey = () => (windows ? 'geo-tile-windows-10' : road ? 'geo-road-6' : 'geo-tile-7') + (pit ? '-pit' : '') + (hole ? '-hole' : '') + (org ? '-grain' : '');   // the closure differs but its source text does not, so say so explicitly
+  m.customProgramCacheKey = () => (windows ? 'geo-tile-windows-11' : road ? 'geo-road-6' : 'geo-tile-7') + (pit ? '-pit' : '') + (hole ? '-hole' : '') + (org ? '-grain' : '');   // the closure differs but its source text does not, so say so explicitly
   m.onBeforeCompile = sh => {
     Object.assign(sh.uniforms, u);
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute float aBase;\nvarying vec3 vWP;\nvarying vec3 vWN;\nvarying float vBase;')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\nvWP=(modelMatrix*vec4(position,1.0)).xyz; vWN=normalize(mat3(modelMatrix)*normal); vBase=aBase;');
     const pitCode = pit ? 'vec2 pd=vWP.xz-uPit.xy; float pc=cos(uPitYaw), ps=sin(uPitYaw); vec2 pl=vec2(pd.x*pc-pd.y*ps, pd.x*ps+pd.y*pc); if(abs(pl.x)<uPit.z && abs(pl.y)<uPit.w) discard;\n' : hole ? 'vec2 hd=vWP.xz-uHole.xy; float hc=cos(uHoleYaw), hs=sin(uHoleYaw); if(uHole.z>0. && vWP.y>uHoleY.x && vWP.y<uHoleY.y && abs(hd.x*hc-hd.y*hs)<uHole.z && abs(hd.x*hs+hd.y*hc)<uHole.w) discard;\n' : '';
     sh.fragmentShader = sh.fragmentShader
-      .replace('#include <common>', '#include <common>\nuniform float uWet; uniform float uRain; uniform float uClock; uniform float uFade; uniform float uDetail; uniform float uNight; uniform sampler2D uLamp; uniform sampler2D uGround; uniform vec3 uSoil;' + (pit ? '\nuniform vec4 uPit; uniform float uPitYaw;' : '') + (hole ? '\nuniform vec4 uHole; uniform float uHoleYaw; uniform vec2 uHoleY;' : '') + FIELD_GLSL + (windows ? CRACK_GLSL : '') + CITY_GLSL + (org ? GRAIN_GLSL + SURFACE_GLSL : road ? GRAIN_GLSL + ROAD_GLSL : GRAIN_GLSL) + '\nvarying vec3 vWP; varying vec3 vWN; varying float vBase;')
-      .replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\n' + pitCode + 'if(uFade<0.999){ float d=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(0.06711056,0.00583715)))); if(d>uFade) discard; }\nfloat wetPool=0., wetFilm=0., rockUp=0.;\nfloat winLit=0.0, glz=0., glzMetal=0., wetSand=0.; vec3 winTint=vec3(1.,.78,.45);')
+      .replace('#include <common>', '#include <common>\nuniform float uWet; uniform float uRain; uniform float uClock; uniform float uFade; uniform float uDetail; uniform float uNight; uniform float uPhoto; uniform sampler2D uLamp; uniform sampler2D uGround; uniform vec3 uSoil;' + (pit ? '\nuniform vec4 uPit; uniform float uPitYaw;' : '') + (hole ? '\nuniform vec4 uHole; uniform float uHoleYaw; uniform vec2 uHoleY;' : '') + FIELD_GLSL + (windows ? CRACK_GLSL : '') + CITY_GLSL + (windows ? FIXTURE_GLSL : '') + (org ? GRAIN_GLSL + SURFACE_GLSL : road ? GRAIN_GLSL + ROAD_GLSL : GRAIN_GLSL) + '\nvarying vec3 vWP; varying vec3 vWN; varying float vBase;')
+      .replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\n' + pitCode + 'if(uFade<0.999){ float d=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(0.06711056,0.00583715)))); if(d>uFade) discard; }\nfloat wetPool=0., wetFilm=0., rockUp=0.;\nfloat winLit=0.0, glz=0., glzMetal=0., wetSand=0.; float fixR=.8,fixM=0.,fixK=0.; vec3 winTint=vec3(1.,.78,.45);')
       .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += winLit*winTint*.95;\n{ vec3 lampLight = uNight > .01 ? texture2D(uLamp, vLocal.xz / 1000.).rgb : vec3(0.); lampLight.rg *= mix(vec2(.22), vec2(1.), smoothstep(.12, .62, lampLight.rg)); totalEmissiveRadiance += (diffuseColor.rgb + .012) * (vec3(1., .63, .3) * lampLight.r + vec3(.86, .93, 1.) * lampLight.g' + (windows ? '' : ' + vec3(1., .76, .48) * lampLight.b * .8') + ') * 1.0 * uNight * ' + (windows ? 'exp(-max(0., vWP.y - vBase) * .2)' : '(.6 - .3 * wetFilm - .15 * wetPool)') + '; }');
     const extra = windows ? 'varying vec4 vFacade; varying vec2 vStyle;' : road ? 'varying vec3 vRoad;' : '';
     const attr = windows ? 'attribute vec4 aFacade; attribute vec2 aStyle;' : road ? 'attribute vec3 aRoad;' : '';
@@ -378,7 +383,7 @@ export function tileMaterial({ windows = false, side = THREE.FrontSide, rough = 
     sh.vertexShader = attr+vary+sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvLocal=position;'+assign);
     sh.fragmentShader = 'uniform sampler2D uGrain;'+vary+sh.fragmentShader.replace('#include <color_fragment>',
       '#include <color_fragment>\n'+(org ? '' : windows ? facadeFinish : groundFinish));
-    if (windows) sh.fragmentShader = sh.fragmentShader.replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor=mix(roughnessFactor,.07,glz);').replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\nmetalnessFactor=max(metalnessFactor,glzMetal);');
+    if (windows) sh.fragmentShader = sh.fragmentShader.replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor=mix(mix(roughnessFactor,mix(.07,.18,uPhoto),glz),fixR,fixK);').replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\nmetalnessFactor=mix(max(metalnessFactor,glzMetal*(1.-uPhoto)),fixM,fixK);');
     if (org) sh.fragmentShader = sh.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
       { vec2 gp = vWP.xz + uOrg; vec3 raw = diffuseColor.rgb; float low = 1. - smoothstep(1.6, 2.8, vWP.y), sandy = smoothstep(mix(.45, .24, low), mix(.6, .36, low), raw.r) * smoothstep(mix(.12, .06, low), mix(.24, .14, low), raw.r - raw.b), n = gn(gp * 1.7) * 0.45 + gn(gp * 0.43) * 0.35 + gn(gp * 0.11) * 0.45; diffuseColor.rgb *= 0.84 + 0.3 * n;
         // Bare earth breaks through the grass in patches, with pebbles and dead stalks up close.

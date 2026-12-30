@@ -100,13 +100,15 @@ export const groundFinish = `
 export const facadeFinish = `
   vec2 uv = vFacade.xy;
   float grain = texture2D(uGrain,uv*.25).r-.5;
-  diffuseColor.rgb *= 1.0+.22*grain;
+  if(vFacade.w<3.5)diffuseColor.rgb *= 1.0+.22*grain;
   if(vFacade.z>0.0) {
     int st=int(vStyle.x+.5); bool quiet=vStyle.y<-.5; float sd=quiet?vStyle.y+2.:vStyle.y, BW=2.95;
     float height = vWP.y-vBase, top = vFacade.z-height;
     float rows = st==8?1.:max(1.,floor(vFacade.z/3.25+.5)), H=max(.4,vFacade.z/rows);
     vec2 cell = vec2(uv.x,height/H), f = fract(cell), id = floor(cell), p=vec2((f.x-.5)*BW,f.y*H);
     float seed = fract(sin(dot(id+floor(sd*611.),vec2(12.9898,78.233)))*43758.5453), seed2=fract(seed*57.31+sd);
+    // Stable aperture coordinates match the native near-mesh frames. Non-opening colour/lighting decoration retains its original random source.
+    float sk=floor(sd*611.+.001), ai=mod((id.x+1.)*131.+(id.y+1.)*57.+sk*137.,1021.), oh=mod(ai*ai*13.+ai*71.+19.,1021.);float openingSeed=oh/1021., openingSeed2=mod(oh*263.+sk*41.+37.,1021.)/1021.;
     float px=max(1e-4,max(fwidth(uv.x)*BW,fwidth(height))); vec3 N=normalize(vWN), V=normalize(vWP-cameraPosition);
     vec3 sunW=vec3(0.,1.,0.);
     #if NUM_DIR_LIGHTS > 0
@@ -137,7 +139,7 @@ ${WEAR_GLSL}
     if(windowed && (uDetail<=.5 || settle>0.)){
       /* a few hundred metres off: plain windows, which run together into bands and bays as they shrink to a pixel, so a tower never turns into a bare box */
       float hw=st<2?.52:st==4||st==5?.36:st==6?.2:st==7?.12:st==8?.16:.24, lo=st==1?.12:.27, hi=st==1?.9:.74; vec2 fp=vec2(px/BW,px/H)*.6, off=abs(fract(vec2(cell.x/3.+sd*3.,cell.y/2.))-.5), big=floor(vec2(cell.x/3.+sd*3.,cell.y/2.));
-      float w=(hw>.5?1.:1.-smoothstep(hw-fp.x,hw+fp.x,abs(f.x-.5)))*smoothstep(lo-fp.y,lo+fp.y,f.y)*(1.-smoothstep(hi-fp.y,hi+fp.y,f.y))*step(.5,top)*(st==6?step(.25,seed):1.);
+      float w=(hw>.5?1.:1.-smoothstep(hw-fp.x,hw+fp.x,abs(f.x-.5)))*smoothstep(lo-fp.y,lo+fp.y,f.y)*(1.-smoothstep(hi-fp.y,hi+fp.y,f.y))*step(.5,top)*(st==6?step(.18,openingSeed):st==5?step(.12,openingSeed):1.);
       float pick=fract(sin(dot(big+floor(sd*611.),vec2(39.346,11.135)))*24634.6345), away=smoothstep(1.1,2.4,px), lost=smoothstep(2.4,5.,px), tall=smoothstep(2.5,5.,rows), share=min(1.,hw*2.)*(hi-lo);
       float band=(1.-smoothstep(.27,.27+px/H*.5,off.y))*mix(1.,1.-smoothstep(.36,.36+px/BW*.35,off.x),st<2?.25:.85)*(.55+.6*pick)*tall, cover=mix(w,mix(mix(share*.7,band,tall),share*.8,lost),away);
       vec3 pane=mix(vec3(.055,.075,.095),vec3(.20,.28,.35),st==1?.8:.4)*(1.-.75*uNight); farC=mix(wall,pane,clamp(cover,0.,1.)*.82); farC*=1.-.22*smoothstep(1.5,.7,top)*(1.-lost); farG=vec2(cover*.5,cover*(st==1?.35:.12));
@@ -153,8 +155,8 @@ ${WEAR_GLSL}
       else if(st==2){ hw=.50+.12*sd; lo=.72; hi=min(H-.42,2.62); deep=.20; bars=1.; }
       else if(st==3){ hw=.74+.22*sd; lo=.90; hi=2.42; deep=.14; bars=sd>.5?2.:3.; }
       else if(st==4){ hw=1.06; lo=.42; hi=H-.40; deep=.42; bars=2.; }
-      else if(st==5){ hw=1.12; lo=.06; hi=2.38; deep=.12; bars=2.; open=seed>.12; }
-      else if(st==6){ hw=seed>.6?1.02:.62; lo=seed2>.8?1.35:.92; hi=2.18; open=seed>.18; bars=seed>.6?3.:2.; }
+      else if(st==5){ hw=1.12; lo=.06; hi=2.38; deep=.12; bars=2.; open=openingSeed>.12; }
+      else if(st==6){ hw=openingSeed>.6?1.02:.62; lo=openingSeed2>.8?1.35:.92; hi=2.18; open=openingSeed>.18; bars=openingSeed>.6?3.:2.; }
       else if(st==8){ hw=.46+.10*sd; lo=1.55; hi=max(3.,min(H-.7,2.4+H*.42)); deep=.26; bars=2.; open=H>3.9; }
       else { hw=.95; lo=H-1.35; hi=H-.55; open=mod(id.x,3.)<.5; bars=3.; deep=.08; }
       if(shop){ hw=1.36; lo=.34; hi=H-.98; deep=.34; open=true; bars=1.; }
@@ -205,6 +207,10 @@ ${BOARD_GLSL} if(side&&st!=1){ diffuseColor.rgb=wall*(g.y>hi?.46:g.y<lo?1.02:.68
       if(st==5&&!shop&&!door&&id.y>.5&&p.y<.02) diffuseColor.rgb*=.6;
       diffuseColor.rgb*=1.-.5*uNight; diffuseColor.rgb=mix(diffuseColor.rgb,farC,settle); glz=mix(glz,farG.x,settle); glzMetal=mix(glzMetal,farG.y,settle); winTint=mix(winTint,farT,settle); winLit=mix(winLit,farL,settle);   // the same windows as further off, never a bare wall
     }
+  } else if(vFacade.w>3.5) {
+    float distanceFade=1.-smoothstep(55.,115.,length(cameraPosition-vWP));
+    fixtureSurface(vFacade.w,vLocal,vWN,uDetail*distanceFade,vec2(vStyle.y*13.1,vStyle.y*7.3),diffuseColor.rgb,bumpW,fixR,fixM,fixK);
+    diffuseColor.rgb*=mix((1.+.22*grain)*(.94+.2*grain),1.,fixK);
   } else if(vFacade.w>2.5) {   // solar: dark cells in a pale grid, x and y in metres
     vec2 c=abs(fract(vFacade.xy/.158)-.5), w=max(fwidth(vFacade.xy/.158),vec2(.0001)); float far=1.-clamp(max(w.x,w.y)*2.2,0.,1.); diffuseColor.rgb=mix(vec3(.010,.018,.052),vec3(.20,.24,.30),far*.55*max(smoothstep(.5-.03-w.x,.5-.03+w.x,c.x),smoothstep(.5-.03-w.y,.5-.03+w.y,c.y))); glz=.75; glzMetal=.12;
   } else if(vFacade.w>1.5) {

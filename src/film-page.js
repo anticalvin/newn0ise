@@ -45,7 +45,7 @@ export function openWorlds(opts = {}) {
     if (making) { queued = true; return; } making = true; busy.hidden = false; await new Promise(r => setTimeout(r, 40)); if (closed) return;
     try {
       const wa = await engine(), t0 = performance.now(), next = compile(spec); live?.dispose(); air?.dispose(); film = next; E.film = film;
-      live = buildWorld({THREE, film, bake: bakeOnce(wa.bake), colors: wa.colors, size: phone ? 256 : 512, maxCopies: phone ? 9000 : 60000, detail: phone ? 1.7 : 1, lights: phone ? 5 : 12, anisotropy: phone ? 2 : 8}); scene.add(live.group);
+      live = buildWorld({THREE, film, bake: bakeOnce(wa.bake), colors: wa.colors, size: phone ? 256 : 512, maxCopies: phone ? 9000 : 60000, detail: phone ? 1.7 : 1, lights: phone ? 5 : 12, anisotropy: phone ? 2 : 8, practicalShadows: !phone}); scene.add(live.group);
       air = buildSky({THREE, renderer, scene, film, skyMap: wa.sky, mapSize: phone ? 1024 : 2048, width: phone ? 512 : 1024, shadow: phone ? 40 : 60}); want = air.exposure; lastMeter = 0;
       if (first) { look(Math.max(0, shot)); ev = want; } mark(); say(`${film.counts.triangles.toLocaleString()} triangles · ${((performance.now() - t0) / 1000).toFixed(1)} s`); if (film.warnings.length) toast(film.warnings[0], 4000);
     } catch (e) { say('This world has a mistake'); toast(e.message || String(e), 7000); console.warn(e); }

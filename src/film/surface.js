@@ -8,3 +8,13 @@ export function faces(q, M) { const by = new Map(), P = q.pos; for (let t = 0; t
 export function lay(q, a, tile = 1, own = false) { const P = q.pos, n = a.t.length, pos = new Float32Array(n * 9), nrm = new Float32Array(n * 9), uv = new Float32Array(n * 6); a.t.forEach((t, i) => { pos.set(P.subarray(t * 9, t * 9 + 9), i * 9); nrm.set(q.nrm.subarray(t * 9, t * 9 + 9), i * 9); if (own && q.uv.length) { uv.set(q.uv.subarray(t * 6, t * 6 + 6), i * 6); return; } const gx = a.n[i * 3], gy = a.n[i * 3 + 1], gz = a.n[i * 3 + 2], h = Math.hypot(gx, gz) || 1, up = Math.sqrt(Math.max(.05, 1 - gy * gy)); const ax = P[t * 9], az = P[t * 9 + 2]; if (a.bark && Math.hypot(ax, az) < 1.1) { /* once around the trunk, like the renderer reads it */ const a0 = Math.atan2((az + P[t * 9 + 5] + P[t * 9 + 8]) / 3, (ax + P[t * 9 + 3] + P[t * 9 + 6]) / 3) / (2 * Math.PI); for (let c = 0; c < 3; c++) { let u = Math.atan2(P[t * 9 + c * 3 + 2], P[t * 9 + c * 3]) / (2 * Math.PI); u -= Math.round(u - a0); uv[i * 6 + c * 2] = u; uv[i * 6 + c * 2 + 1] = P[t * 9 + c * 3 + 1] / tile; } return; } for (let c = 0; c < 3; c++) { const x = P[t * 9 + c * 3], y = P[t * 9 + c * 3 + 1], z = P[t * 9 + c * 3 + 2]; uv[i * 6 + c * 2] = (a.floor ? x : (-gz * x + gx * z) / h) / tile; uv[i * 6 + c * 2 + 1] = (a.floor ? z : y / up) / tile; } }); return {pos, nrm, uv}; }
 /* the hue of land comes from its height (vertex colours); its picture only adds grain */
 export function grain(c) { const q = c.length, mean = [0, 0, 0]; for (let j = 0; j < q; j += 4) for (let a = 0; a < 3; a++) mean[a] += c[j + a]; for (let a = 0; a < 3; a++) mean[a] /= q / 4; for (let j = 0; j < q; j += 4) for (let a = 0; a < 3; a++) c[j + a] = Math.min(255, 224 * (.45 + .55 * c[j + a] / Math.max(1, mean[a]))); return c; }
+
+/* Explicit maps all sample the same authored UV coordinates in the path tracer.
+ * Geometry-local scaling avoids changing a shared texture's repeat/transform.
+ * The fourth slot is emission; ORM-only materials are equally UV-mapped. */
+export const authoredUV = m => [18,19,20,21].some(i => m[i]>=0);
+export function materialUV(q,a,m,tile=1,own=authoredUV(m)){
+  const g=lay(q,a,tile,own), scale=m[22]>0?m[22]:1;
+  if(authoredUV(m)&&q.uv.length&&scale!==1) for(let i=0;i<g.uv.length;i++)g.uv[i]*=scale;
+  return g;
+}

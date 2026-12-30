@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {Bake, cel, C, rand} from './paint.js';
+import {staticSurfaceMesh} from '../../../src/film/static-surface.js';
 import {loadAfterLine} from './afterline-film.js';
 import {windowPersonGeometry,shapeOf} from './avatars.js';
 const PI=Math.PI, TAU=PI*2, cream='#d5c8a7', ink='#242b32';
@@ -129,12 +130,13 @@ export const STREET_REPLACEMENTS=Object.freeze([
 ]);
 export function streetAssetArt(P,fallbacks,load=loadAfterLine){
  let cancelled=false;const root=new THREE.Group(),stats={loaded:0,triangles:0,failed:0};P.scene.add(root);
- const dispose=g=>g.traverse(o=>{o.geometry?.dispose?.();o.material?.dispose?.();});
+ const dispose=g=>g.traverse(o=>{o.geometry?.dispose?.();for(const m of [].concat(o.material||[]))m.dispose?.();});
  // Keep the old complete object visible until a single bounded asset is decoded.
  const ready=Promise.all(STREET_REPLACEMENTS.map(async q=>{try{
-    const art=await load(q.id);if(cancelled)return;const b=new Bake(),writer={mat:null,pos:[],nrm:[],use(mat){this.flush();this.mat=mat;},tri(a,c,d,an,cn,dn){this.pos.push(...a,...c,...d);this.nrm.push(...an,...cn,...dn);},flush(){if(!this.pos.length)return;const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(this.pos,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(this.nrm,3));const c=new THREE.Color().setRGB(...this.mat.color,THREE.SRGBColorSpace);b.add(g,c,{flat:false,low:c.clone().multiplyScalar(.78)});g.dispose();this.pos=[];this.nrm=[];}};
-    art.draw(writer);writer.flush();if(b.tris!==art.tris)throw Error('authored triangle mismatch');
-    const m=b.mesh(cel({vertex:true,brush:.045},P.sky));m.position.set(...q.at);m.rotation.y=q.turn;m.scale.setScalar(q.scale);m.updateMatrixWorld(true);
+    const art=await load(q.id);if(cancelled)return;
+    const parts=[],materials=new Map(),writer={mat:null,pos:[],nrm:[],use(mat){this.flush();const key=JSON.stringify(mat);if(!materials.has(key)){const c=new THREE.Color().setRGB(...mat.color,THREE.SRGBColorSpace),m={color:c,roughness:mat.rough,metalness:mat.metal};if(mat.glow){m.emissive=new THREE.Color().setRGB(...mat.glow,THREE.SRGBColorSpace);m.emissiveIntensity=mat.power;}materials.set(key,m);}this.mat=materials.get(key);},tri(a,c,d,an,cn,dn){this.pos.push(...a,...c,...d);this.nrm.push(...an,...cn,...dn);},flush(){if(!this.pos.length)return;parts.push({pos:Float32Array.from(this.pos),nrm:Float32Array.from(this.nrm),material:this.mat});this.pos=[];this.nrm=[];}};
+    art.draw(writer);writer.flush();if(parts.reduce((n,p)=>n+p.pos.length/9,0)!==art.tris)throw Error('authored triangle mismatch');
+    const m=staticSurfaceMesh(THREE,parts);m.position.set(...q.at);m.rotation.y=q.turn;m.scale.setScalar(q.scale);m.updateMatrixWorld(true);
     // Whole plant leaf overhang is deliberately non-solid; its actual pot fits the old bin proxy.
     const bounds=new THREE.Box3().setFromObject(m);if(q.name==='news-kiosk'&&(bounds.min.x<q.at[0]-q.foot[0]-.01||bounds.max.x>q.at[0]+q.foot[0]+.01||bounds.min.z<q.at[2]-q.foot[1]-.01||bounds.max.z>q.at[2]+q.foot[1]+.01)){dispose(m);throw Error('kiosk outside existing collision');}
     m.name=q.name;root.add(m);fallbacks[q.name].visible=false;stats.loaded++;stats.triangles+=art.tris;
