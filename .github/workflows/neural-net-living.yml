@@ -1,0 +1,31 @@
+name: Neural-Net living reality
+on:
+  pull_request:
+    paths:
+      - 'projects/templates/neural-net/**'
+      - 'tools/neural-net*'
+      - 'supabase/migrations/*neural_net*'
+      - '.github/workflows/neural-net-living.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'projects/templates/neural-net/**'
+      - 'tools/neural-net*'
+      - 'supabase/migrations/*neural_net*'
+jobs:
+  reality:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4.2.2
+      - uses: actions/setup-node@v4.4.0
+        with: { node-version: 22 }
+      - run: npm ci
+      - run: npm install --prefix /tmp/neural-test @electric-sql/pglite@0.6.3
+      - name: Reality, geometry, private notebooks, transport and admission
+        env:
+          PGLITE: /tmp/neural-test
+        run: |
+          for f in test atlas-test liminal-test afterline-test visual-test workshop-test network-test contacts-test alpha-test; do
+            node --test "tools/neural-net-${f}.mjs" || exit 1
+          done
+          node --test tools/neural-reality-capabilities.test.mjs

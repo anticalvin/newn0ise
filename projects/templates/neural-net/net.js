@@ -21,7 +21,14 @@ export async function findServer(asked) {
 /** Everything there is to join: {url} for a server, {net} for the shared network, or null. */
 export async function findNetwork(asked, network) { const url = network && !asked ? null : await findServer(asked); if (url) return { url }; const net = networkAt(network); return net ? { net } : null; }
 /** connect({url, net, hello, on(message), status(text|null, kind)}) -> {send, close, step(dt), online, room} */
-export function connect({ url, net, hello, on, status }) {
+export function connect({ url, net, hello, on, status, privateStart }) {
+  // No server discovery, visitor key, shared identity or progress writes for a private preview.
+  if (privateStart) { const room = createRoom({privateStart, every:1/60}), q=[]; let id=null, closed=false; return {
+    online:false, room, open(){id=room.join(m=>q.push(m),{k:'hello',v:PROTOCOL,...hello()});},
+    send(m){if(!closed&&['move','emote','be','stand'].includes(m.k))room.message(id,m);},
+    step(dt){if(closed)return;room.step(dt);while(q.length&&!closed)on(q.shift());},
+    close(){closed=true;room.leave(id);q.length=0;}
+  }; }
   if (!url && net) return new Line({ net, me: whoami(), hello: () => ({ k: 'hello', v: PROTOCOL, ...hello(), ...whoami() }), on, status, store: { get: k => memory.get('solo:' + k), set: (k, v) => memory.set('solo:' + k, v) } });
   const hi = () => ({ k: 'hello', v: PROTOCOL, ...hello(), ...whoami() });
   if (!url) { const room = createRoom({ store: { get: k => memory.get('solo:' + k), set: (k, v) => memory.set('solo:' + k, v) }, every: 1 / 60 }); let id = null; const q = []; return { online: false, room, open() { id = room.join(m => q.push(m), hi()); }, send: m => room.message(id, m), step(dt) { room.step(dt); while (q.length) on(q.shift()); }, close() { room.leave(id); } }; }

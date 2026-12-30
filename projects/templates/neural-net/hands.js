@@ -11,9 +11,30 @@ export class Hands {
     // the rest of the screen turns the camera, and a tap on the prompt uses it
     let look = null; const cv = g.r.domElement; pad.style.pointerEvents = 'none'; this.offs = []; const on = (n, f) => { cv.addEventListener(n, f); this.offs.push(() => cv.removeEventListener(n, f)); }; on('touchstart', e => { const t = e.changedTouches[0]; look = [t.identifier, t.clientX, t.clientY]; }); on('touchmove', e => { for (const t of e.changedTouches) if (look && t.identifier === look[0]) { g.yaw -= (t.clientX - look[1]) * 0.006; g.pitch = Math.max(-0.5, Math.min(1.1, g.pitch + (t.clientY - look[2]) * 0.005)); look = [t.identifier, t.clientX, t.clientY]; } }); g.hud.prompt.addEventListener('click', () => g.phase === 'in' && g.use()); g.isTouch = true;
   }
+  // A dial is a real menu on a controller, not an overlay on the walk controls.
+  // Release gameplay buttons when entering it; holding the opener must not
+  // immediately close the dial on the following frame.
+  dialPad(p) {
+    const g = this.g, dial = g.hud.dialEl; this.x = this.y = 0;
+    const down = new Set(p.buttons.map((b, i) => b.pressed ? i : -1).filter(i => i >= 0));
+    if (!this.menuOpen) { this.menuOpen = true; for (const k of this.was.values()) g.keys.delete(k); this.was.clear(); this.menuWas = down; return; }
+    const fresh = i => down.has(i) && !this.menuWas.has(i);
+    const visible = b => !b.disabled && b.getClientRects().length > 0 && !b.closest('[hidden]');
+    const controls = () => [...dial.querySelectorAll('button:not(:disabled),input:not(:disabled)')].filter(visible);
+    if (fresh(1) || fresh(8) || fresh(9)) g.hud.dial(false);
+    else if (fresh(4) || fresh(5)) {
+      const tabs = [...dial.querySelectorAll('[role=tab]')].filter(visible), i = tabs.findIndex(b => b.getAttribute('aria-selected') === 'true');
+      const b = tabs[(Math.max(i, 0) + (fresh(4) ? -1 : 1) + tabs.length) % tabs.length]; if (b) { b.click(); b.focus({ preventScroll: true }); }
+    } else {
+      const f = controls(), i = f.indexOf(document.activeElement), delta = fresh(12) || fresh(14) ? -1 : fresh(13) || fresh(15) ? 1 : 0;
+      if (delta && f.length) { const b = f[i < 0 ? (delta < 0 ? f.length-1 : 0) : (i + delta + f.length) % f.length]; b.focus(); }
+      else if (fresh(0)) { const b = i < 0 ? f[0] : f[i]; if (b) { b.focus({ preventScroll: true }); if (b.tagName === 'BUTTON') b.click(); } }
+    }
+    this.menuWas = down;
+  }
   step(dt) {
     const g = this.g; if (this.pad) { const show = g.phase === 'in' && !g.hud.dialEl && (!g.hud.sideEl || !!g.arr); if (show !== this.shown) { this.shown = show; this.pad.style.visibility = show ? '' : 'hidden'; } } if (this.buttons) { const f = g.hud.cab ? 2 : g.arr ? 3 : g.corner() >= 0 || !!g.duel ? 1 : 0; g.hud.root.classList.toggle('placing', f === 3); if (f !== this.fighting) { this.fighting = f; this.buttons.forEach(([b, t, n], i) => { b.textContent = f === 3 ? ['Turn', 'Done', 'Place', 'Jump'][i] : f === 2 ? ['B', '', 'A', 'A'][i] : f ? n : t; b.hidden = f === 2 && i % 2 === 1; }); } }
-    const p = [...(navigator.getGamepads?.() || [])].find(q => q?.connected && q.mapping === 'standard'); if (!p) { if (this.on) { this.on = false; this.x = this.y = 0; } return; } this.on = true; const dead = v => (Math.abs(v) < 0.16 ? 0 : v); this.x = dead(p.axes[0]); this.y = -dead(p.axes[1]); g.yaw -= dead(p.axes[2]) * dt * 2.8; g.pitch = Math.max(-0.5, Math.min(1.1, g.pitch + dead(p.axes[3]) * dt * 2)); const map = g.corner() >= 0 || g.duel ? BOUT : PAD;
+    const p = [...(navigator.getGamepads?.() || [])].find(q => q?.connected && q.mapping === 'standard'); if (!p) { if (this.on) { this.on = false; this.x = this.y = 0; } return; } this.on = true; if (g.hud.dialEl) return this.dialPad(p); if (this.menuOpen) { this.menuOpen = false; this.menuWas = null; for (const [i, b] of p.buttons.entries()) if (b.pressed) this.was.set(i, 'menu-held'); } const dead = v => (Math.abs(v) < 0.16 ? 0 : v); this.x = dead(p.axes[0]); this.y = -dead(p.axes[1]); g.yaw -= dead(p.axes[2]) * dt * 2.8; g.pitch = Math.max(-0.5, Math.min(1.1, g.pitch + dead(p.axes[3]) * dt * 2)); const map = g.corner() >= 0 || g.duel ? BOUT : PAD;
     p.buttons.forEach((b, i) => { const was = this.was.get(i); if (b.pressed && !was) { const k = map[i]; if (!k) return; if (g.phase === 'title') { if (i === 0) g.hud.goBtn.click(); return; } this.was.set(i, k); if (g.hud.dialEl && (k === 'tab' || k === 'm' || k === 'q')) return g.hud.dial(false); this.press(k, true); } else if (!b.pressed && was) { this.was.delete(i); this.press(was, false); } });
   }
   dispose() { for (const f of this.offs || []) f(); this.pad?.remove(); }
