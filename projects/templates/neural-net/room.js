@@ -5,6 +5,7 @@ import { world as at, roundOf, AVATARS, TINTS, ITEMS, DRINKS, TRACKS, EMOTES, PE
 import { createBout, DT } from './boxing.js';
 import { resolve, dial, hatchOpen, DEFRAG, HOME } from './worlds.js';
 import { hash } from './symbols.js';
+import { Sim } from './sim.js';
 
 const num = (v, d = 0) => (typeof v === 'number' && Number.isFinite(v) ? v : d), r2 = v => Math.round(v * 100) / 100, own = (o, k) => typeof k === 'string' && Object.hasOwn(o, k);
 export const cleanText = (s, n) => Array.from(String(s ?? '').normalize('NFC').replace(/[\p{C}\p{Zl}\p{Zp}]/gu, ' ').replace(/\s+/g, ' ').trim()).slice(0, n).join('');
@@ -24,12 +25,13 @@ export function createRoom(o = {}) {
   const world = { juke: 0, jukeAt: 0, cabinet: [], eclipse: false, echoes: [], pieces: [1, 3, 2], t: 0, ...(store.get('world') || {}) }; world.t = 0; world.jukeAt = 0; world.gravity = 0; world.nodes = [0, 0, 0, 0, 0];
   let gravT = 0, shift = 0, warned = false, calm = 0; const east = () => { const s = clock() / 1000 + shift; return { epoch: Math.floor(s / DEFRAG.every), left: DEFRAG.every - s % DEFRAG.every }; }; let epoch = east().epoch; const whole = () => world.pieces.every(v => v === 0);
   const people = Object.entries(PEOPLE).map(([id, d], i) => ({ id, d, x: d.path[0][0], z: d.path[0][1], yaw: d.face || 0, i: 0, wait: d.wait * (0.4 + i * 0.13 % 0.6), line: i, v: 0, on: d, sector: d.sector }));
-  let seq = 0, acc = 0, snapT = 0, bout = null, wait = null, boutIn = [null, null], boutQ = [];
-  const saveWorld = () => store.set('world', { juke: world.juke, cabinet: world.cabinet, eclipse: world.eclipse, echoes: world.echoes, pieces: world.pieces });
-  const profile = p => ({ name: p.name, avatar: p.avatar, tint: p.tint, items: p.items, wins: p.wins, losses: p.losses, seen: p.seen, look: p.look, echo: p.echo });
+  let sim = null, seq = 0, acc = 0, snapT = 0, bout = null, wait = null, boutIn = [null, null], boutQ = [];
+  const saveWorld = () => store.set('world', { juke: world.juke, cabinet: world.cabinet, eclipse: world.eclipse, echoes: world.echoes, pieces: world.pieces, traces: sim?.traces || [], kept: sim?.kept || [] });
+  const profile = p => ({ name: p.name, avatar: p.avatar, tint: p.tint, items: p.items, wins: p.wins, losses: p.losses, seen: p.seen, look: p.look, echo: p.echo, sim: p.sim });
   const save = p => { if (p.key) store.set('p:' + p.key, profile(p)); };
   const tell = (p, m) => { try { p.send(m); } catch { /* the socket is closing; leave() follows */ } };
   const all = (m, sector) => { for (const p of players.values()) if (!sector || p.sector === sector) tell(p, m); };
+  sim = new Sim({ clock, tell, all, keep: p => { save(p); saveWorld(); }, traces: world.traces || [], kept: world.kept || [] }); const simView = p => tell(p, sim.view(p));
   // where somebody is, is theirs to tell: in rooms and in places made of typed words, only the people who are there or travelling with them are told
   const pub = (p, q) => ({ id: p.id, name: p.name, avatar: p.avatar, tint: p.tint, sector: p === q || p.sector === q.sector || (p.party && p.party === q.party) || !(at(p.sector).private || at(p.sector).made) ? p.sector : null, party: p.party, wins: p.wins });
   const roster = () => { for (const q of players.values()) tell(q, { k: 'roster', players: [...players.values()].map(p => pub(p, q)) }); };
@@ -58,7 +60,7 @@ export function createRoom(o = {}) {
     const from = p.sector; if (wait && wait.id === p.id) wait = null;
     // a party in the same place goes together, unless a member has said they would rather stay
     const crew = [p, ...(p.party ? [...players.values()].filter(q => q !== p && q.party === p.party && q.sector === from && !q.stay && !fighting(q) && (!from2 || near(q, from2, 16))) : [])];
-    crew.forEach((q, i) => { if (wait && wait.id === q.id) wait = null; put(q, sector, anchor, i); q.away = 0.6; tell(q, { k: 'travel', from, link, lead: p.id, sector: q.sector, anchor, x: r2(q.x), z: r2(q.z), yaw: r2(q.yaw), epoch: q.epoch }); rooms(q); });
+    crew.forEach((q, i) => { if (wait && wait.id === q.id) wait = null; put(q, sector, anchor, i); q.away = 0.6; tell(q, { k: 'travel', from, link, lead: p.id, sector: q.sector, anchor, x: r2(q.x), z: r2(q.z), yaw: r2(q.yaw), epoch: q.epoch }); rooms(q); simView(q); });
     all({ k: 'gone', ids: crew.map(q => q.id), link }, from); roster();
   }
   function give(p, item) { if (p.items.includes(item)) return false; p.items.push(item); save(p); you(p); return true; }
@@ -144,7 +146,7 @@ export function createRoom(o = {}) {
     box(p, m) { if (!bout) return; const i = bout.corners.findIndex(c => c.id === p.id); if (i < 0) return; const btn = num(m.btn) & 127, was = boutIn[i]; boutIn[i] = { f: Math.max(-1, Math.min(1, num(m.f))), s: Math.max(-1, Math.min(1, num(m.s))), btn, tap: (was ? was.tap : 0) | (btn & ~(was ? was.btn : 0)) }; },
     unbox(p) { if (wait && wait.id === p.id) { wait = null; all({ k: 'ring', type: 'open' }, 'ring'); } else if (bout && !bout.over) { const i = bout.corners.findIndex(c => c.id === p.id); if (i >= 0) { bout.forfeit(i); for (const e of bout.events) boutQ.push(e); bout.events.length = 0; settle(); } } },
     // any words are an address; so is the name of a place, and somebody's rooms if they let you in
-    dial(p, m) { const to = typeof m.to === 'string' && resolve(m.to) ? m.to : dial(cleanText(m.to, 40)), w = to && resolve(to); if (!w) return say(p, 'Nothing answers at that address.'); if (to === p.sector) return say(p, 'You are already here.'); go(p, to, 'start', null, null); },
+    dial(p, m) { const to = typeof m.to === 'string' && resolve(m.to) ? m.to : dial(cleanText(m.to, 40)), w = to && resolve(to); if (!w) return say(p, 'Nothing answers at that address.'); if (to === p.sector) return say(p, 'You are already here.'); if (p.sim.job?.got && !to.startsWith('home:')) return say(p, 'Not with a parcel. The lines only carry people: walk it there, or give it up.'); go(p, to, 'start', null, null); },
     look(p, m) { const v = m.look === null ? null : cleanLook(m.look); if (m.look !== null && !v) return say(p, 'That character is too complicated to send. Save it again in the Character Builder with fewer extras.'); p.look = v; if (!v && p.avatar === 'mine') p.avatar = 'human'; else if (v && m.wear) p.avatar = 'mine'; save(p); all({ k: 'look', id: p.id, look: v }); roster(); },
     rooms(p, m) {
       if (!p.key) return say(p, 'A guest has no rooms. Close the other tab first.'); const h = homeOf(p.pid); h.name = p.name;
@@ -156,9 +158,12 @@ export function createRoom(o = {}) {
     echo(p, m) { world.echoes = world.echoes.filter(e => e.id !== p.pid); p.echo = null; if (m.on && p.key) { p.echo = safeText(cleanText(m.text, LIMITS.say)); world.echoes.push({ id: p.pid, name: p.name, avatar: p.avatar === 'mine' ? 'human' : p.avatar, tint: p.tint, text: p.echo }); if (world.echoes.length > 200) world.echoes.shift(); } saveWorld(); save(p); you(p); all(worldView()); },
     report(p, m) { const q = players.get(m.id); if (!q || q === p) return; const list = store.get('reports') || []; list.push({ at: clock(), by: p.pid, about: q.pid, name: q.name, why: cleanText(m.why, 80), said: q.lately || [] }); store.set('reports', list.slice(-200)); say(p, 'Reported, with the last things ' + q.name + ' said. You will not see their words any more.'); },
     forget(p) { if (p.key) { store.set('p:' + p.key, null); store.set('h:' + p.pid, null); } world.echoes = world.echoes.filter(e => e.id !== p.pid); world.cabinet = world.cabinet.filter(c => c.key !== p.key); world.eclipse = new Set(world.cabinet.map(c => c.item)).size >= 3; saveWorld(); p.key = null; tell(p, { k: 'forgotten' }); all(worldView()); room.leave(p.id); },
-    home(p) { if (fighting(p)) return; const from = p.sector; put(p, 'street', 'start'); tell(p, { k: 'travel', from, link: null, sector: 'street', x: r2(p.x), z: r2(p.z), yaw: r2(p.yaw), epoch: p.epoch }); all({ k: 'gone', ids: [p.id] }, from); roster(); },
+    home(p) { if (fighting(p)) return; const from = p.sector; put(p, 'street', 'start'); tell(p, { k: 'travel', from, link: null, sector: 'street', x: r2(p.x), z: r2(p.z), yaw: r2(p.yaw), epoch: p.epoch }); simView(p); all({ k: 'gone', ids: [p.id] }, from); roster(); },
     // a place high up catches whoever falls off it and puts them back where they came in
     fell(p) { if (!at(p.sector).fall || fighting(p)) return; put(p, p.sector, 'start'); tell(p, { k: 'place', top: 1, x: r2(p.x), z: r2(p.z), yaw: r2(p.yaw), epoch: p.epoch }); },
+    hold(p, m) { if (Number.isInteger(m.i)) sim.hold(p, m.i, [...players.values()]); },
+    job(p, m) { sim.job(p, m); },
+    trace(p, m) { sim.trace(p, m, [...players.values()]); },
     ping(p, m) { tell(p, { k: 'pong', t: num(m.t) }); },
   };
   const worldView = () => ({ k: 'world', juke: world.juke, jukeAt: r2(world.t - world.jukeAt), eclipse: world.eclipse, cabinet: world.cabinet.map(c => ({ item: c.item, by: c.by })), gravity: GRAVITY[world.gravity], pieces: world.pieces, whole: whole(), east: { epoch, left: Math.round(east().left), hatch: hatchOpen(epoch) }, echoes: standing() });
@@ -174,9 +179,9 @@ export function createRoom(o = {}) {
       const twin = key && [...players.values()].find(p => p.key === key); let back = null; if (twin) { if (twin.tab === tab) { back = twin; room.leave(twin.id, true); } else key = null; }
       const was = (key && store.get('p:' + key)) || {}, id = 'v' + ++seq, items = Array.isArray(was.items) ? was.items.filter(i => own(ITEMS, i)) : [];
       const p = { id, key, tab, send, name: cleanText(hello.name, LIMITS.name) || was.name || 'Visitor ' + seq, avatar: own(AVATARS, hello.avatar) ? hello.avatar : own(AVATARS, was.avatar) ? was.avatar : 'human', look: cleanLook(hello.look) || cleanLook(was.look), echo: typeof was.echo === 'string' ? was.echo : null, pid: key ? o.pid || publicId(key) : 'guest' + String(seq).padStart(4, '0'), tint: TINTS.includes(hello.tint) ? hello.tint : was.tint || TINTS[seq % TINTS.length],
-        items, wins: num(was.wins), losses: num(was.losses), seen: Array.isArray(was.seen) ? was.seen.filter(s => resolve(s)) : [], x: 0, y: 0, z: 0, yaw: 0, v: 0, seat: null, hold: null, party: back ? back.party : null, stay: false, asks: new Map(), budget: LIMITS.slack, talk: 4, epoch: 1, away: 0, msgs: 0 };
+        items, wins: num(was.wins), losses: num(was.losses), seen: Array.isArray(was.seen) ? was.seen.filter(s => resolve(s)) : [], x: 0, y: 0, z: 0, yaw: 0, v: 0, seat: null, hold: null, party: back ? back.party : null, stay: false, sim: { coins: Math.max(0, num(was.sim?.coins)), rep: Math.max(0, num(was.sim?.rep)), job: was.sim?.job && Number.isInteger(was.sim.job.to) ? was.sim.job : null }, asks: new Map(), budget: LIMITS.slack, talk: 4, epoch: 1, away: 0, msgs: 0 };
       if (p.avatar === 'mine' && !p.look) p.avatar = 'human'; players.set(id, p); if (back) { put(p, back.sector, null); p.x = back.x; p.z = back.z; p.yaw = back.yaw; } else put(p, 'street', 'start', players.size - 1);
-      tell(p, { k: 'welcome', id, name: p.name, sector: p.sector, x: r2(p.x), z: r2(p.z), yaw: r2(p.yaw), epoch: p.epoch, guest: !key && !!hello.key }); you(p); tell(p, worldView()); for (const q of players.values()) if (q.look && q !== p) tell(p, { k: 'look', id: q.id, look: q.look }); if (p.look) all({ k: 'look', id, look: p.look }); rooms(p); roster(); save(p); return id;
+      tell(p, { k: 'welcome', id, name: p.name, sector: p.sector, x: r2(p.x), z: r2(p.z), yaw: r2(p.yaw), epoch: p.epoch, guest: !key && !!hello.key }); you(p); tell(p, worldView()); for (const q of players.values()) if (q.look && q !== p) tell(p, { k: 'look', id: q.id, look: q.look }); if (p.look) all({ k: 'look', id, look: p.look }); rooms(p); simView(p); roster(); save(p); return id;
     },
     /** Somebody's rooms changed elsewhere: tell whoever is standing in them. */
     refresh(id) { for (const q of players.values()) if (q.sector === 'home:' + id) rooms(q); },
@@ -185,7 +190,7 @@ export function createRoom(o = {}) {
     step(dt) {
       dt = Math.min(0.25, Math.max(0, dt)); world.t += dt;
       for (const p of players.values()) { p.budget = Math.min(LIMITS.slack, p.budget + LIMITS.speed * dt); p.talk = Math.min(4, p.talk + dt * 0.5); p.msgs = Math.max(0, p.msgs - LIMITS.rate * dt); p.away = Math.max(0, p.away - dt); }
-      calm = Math.max(0, calm - dt); if (gravT > 0 && (gravT -= dt) <= 0 && world.gravity) { world.gravity = 0; all(worldView()); all({ k: 'note', text: 'Gravity is back to normal.' }); }
+      sim.tick(players.values()); calm = Math.max(0, calm - dt); if (gravT > 0 && (gravT -= dt) <= 0 && world.gravity) { world.gravity = 0; all(worldView()); all({ k: 'note', text: 'Gravity is back to normal.' }); }
       const e = east(); if (e.epoch !== epoch) { const from = epoch; epoch = e.epoch; warned = false; all({ k: 'defrag', from, epoch }); all(worldView()); } else if (!warned && e.left < DEFRAG.warn) { warned = true; all({ k: 'defrag', soon: Math.round(e.left), epoch }); }
       for (const n of people) {
         n.v = 0; n.hush = Math.max(0, (n.hush || 0) - dt); const now = roundOf(n.d, clock()); if (now !== n.on && !(n.hush > 0)) { n.on = now; n.sector = now.sector || n.d.sector; n.i = 0; [n.x, n.z] = now.path[0]; } const path = n.on.path; if (path.length < 2 || n.hush > 0) continue; if (n.wait > 0) { n.wait -= dt; if (n.d.face != null) n.yaw = n.d.face; continue; }
@@ -201,7 +206,7 @@ export function createRoom(o = {}) {
   function snapshot() {
     const by = {}; for (const p of players.values()) (by[p.sector] ||= []).push(p); const now = Math.round(world.t * 1000);
     for (const [sector, list] of Object.entries(by)) {
-      const m = { k: 'snap', t: now, s: sector, p: list.map(p => [p.id, r2(p.x), r2(p.y), r2(p.z), r2(p.yaw), r2(p.v), p.seat || 0, p.air || 0, p.hold ? 1 : 0, p.u || 0]), n: people.filter(n => n.sector === sector).map(n => [n.id, r2(n.x), r2(n.z), r2(n.yaw), r2(n.v)]) };
+      const m = { k: 'snap', t: now, s: sector, p: list.map(p => [p.id, r2(p.x), r2(p.y), r2(p.z), r2(p.yaw), r2(p.v), p.seat || 0, p.air || 0, p.hold ? 1 : 0, p.u || 0, 0, p.sim.job?.got ? 1 : 0]), n: people.filter(n => n.sector === sector).map(n => [n.id, r2(n.x), r2(n.z), r2(n.yaw), r2(n.v)]) };
       if (sector === 'ring') { m.bout = bout ? bout.view() : null; m.wait = wait ? { id: wait.id, name: players.get(wait.id)?.name } : null; if (boutQ.length) { m.ev = boutQ; } }
       for (const p of list) tell(p, m);
     }
