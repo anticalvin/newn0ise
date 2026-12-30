@@ -27,10 +27,11 @@ const select=async(name,value)=>{
   assert.equal(await selected(name),value);
 };
 const fieldName=async value=>b.eval(`(()=>{const n=document.querySelector('#name');n.value=${JSON.stringify(value)};n.dispatchEvent(new Event('input',{bubbles:true}));n.dispatchEvent(new Event('change',{bubbles:true}));return n.value})()`);
-const gamepad=async index=>{
+const gamepad=async (index,observed)=>{
   await b.eval(`window.fixtureGamepad.buttons[${index}].pressed=true`);
-  await b.sleep(100);
-  await b.eval(`window.fixtureGamepad.buttons[${index}].pressed=false`);
+  // Hold a single real input until the requested transition is observed. A
+  // fixed 100 ms pulse can fall between software-rendered frames in CI.
+  try{if(observed)await wait(observed);else await b.sleep(100);}finally{await b.eval(`window.fixtureGamepad.buttons[${index}].pressed=false`);}
   await b.sleep(100);
 };
 const click=async selector=>{
@@ -60,7 +61,8 @@ try{
       signOut:async()=>{session=null;notify('SIGNED_OUT',null);return {}},
       signUp:async()=>({data:{session:null}})
     },rpc:async(method,p)=>{window.fixtureRPC.push(method);
-      if(method==='mzanzi_host'){hostCity=p.p_city;window.fixtureHost=p;member={user_id:id,display_name:p.p_name,character:p.p_character};return {data:{id:room,city:p.p_city,host_id:id,invite_code:'a'.repeat(32)}}}
+      if(method==='n0ise_profile_get')return {data:{username:'Fixture_Player'}};
+      if(method==='mzanzi_host'){hostCity=p.p_city;window.fixtureHost=p;member={user_id:id,display_name:'@Fixture_Player',character:p.p_character};return {data:{id:room,city:p.p_city,host_id:id,invite_code:'a'.repeat(32)}}}
       if(method==='mzanzi_presence')return {data:{server_time:new Date().toISOString(),peers:[]}};
       if(method==='mzanzi_lobby')return {data:{id:room,city:hostCity,host_id:id,invite_code:'a'.repeat(32),members:[member]}};
       return {data:null}
@@ -161,7 +163,7 @@ try{
   await click('#play');await wait('Boolean(document.querySelector(".n0-account-dialog[open]"))');
   await checkBrand();
   // B cancels the modal instead of navigating away from the launcher.
-  await gamepad(1);await wait('!document.querySelector(".n0-account-dialog[open]")');
+  await gamepad(1,'!document.querySelector(".n0-account-dialog[open]")');
   assert.equal(await b.eval('location.pathname'),'/mzanzi.html');
   assert.equal(await selected('mode'),'online');
   await wait('!document.querySelector("#play").disabled');
@@ -173,6 +175,7 @@ try{
   await checkBrand();
   await b.eval(`(()=>{const f=document.querySelector('.n0-account-dialog form');f.elements.email.value='fixture@example.invalid';f.elements.password.value='fixturepass';return true})()`);
   await click('.n0-account-dialog [type=submit]');await wait('Boolean(document.querySelector("dialog[aria-label][open]:not(.n0-account-dialog)"))');
+  assert.equal(await b.eval(`document.querySelector('dialog[aria-label="Mzanzi Online private lobby"]').textContent.includes('Playing online as @Fixture_Player')`),true);
   await click('dialog[aria-label="Mzanzi Online private lobby"] section button');
   await wait('document.body.textContent.includes("1 joined")');
   assert.deepEqual(await b.eval('window.fixtureHost'),{p_name:'Jules',p_city:'cape-town',p_character:{kind:'male'}});
