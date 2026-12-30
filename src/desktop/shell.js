@@ -1,7 +1,7 @@
 // The desktop shell: menu bar, desktop icons, dock, launcher/search, menus, dialogs, toasts, keyboard routing, the host protocol with the room, and persistence of the layout.
 import { el, btn, clamp, typing, flags, reducedMotion } from './util.js';
 import { icon, wallpaper, WALLS } from './icons.js';
-import { APPS, byId, isMobile } from './apps.js';
+import { APPS, byId, isMobile, neuralDesktop } from './apps.js';
 import { createStore } from './store.js';
 import {WALLPAPER_MESSAGE,DESKTOP_STORAGE_KEY,savedWallpaper} from './wallpaper-bridge.js';
 import { createWM } from './wm.js';
@@ -13,6 +13,13 @@ const $ = s => document.querySelector(s);
 
 export function start({ storage = localStorage } = {}) {
   const desk = $('#desk'), layer = $('#wins'), dock = $('#dock'), dockwrap = $('.dockwrap'), menubar = $('#menubar'), embedded = parent !== window;
+  const neural=neuralDesktop();
+  // Scoped desktop state must never sanitize/write the existing Room desktop's
+  // window layout or notes, which may include apps absent from this variant.
+  const rawStorage=storage;
+  if(neural)storage={getItem:k=>rawStorage.getItem(k+'.neural'),setItem:(k,v)=>rawStorage.setItem(k+'.neural',v)};
+  const layoutKey=neural?'orchard.layout.neural':'orchard.layout',layoutStore=neural?rawStorage:localStorage;
+  if(neural){const apps=menubar.querySelector('a[href="hub.html"]');apps?.addEventListener('click',e=>{e.preventDefault();openLauncher();});}
   const known = new Set(APPS.map(a => a.id).concat(['note']));
   let noticeTimer = 0, menu = null, overlay = null, hostActive = true, audio = null;
   const toast = s => { const n = $('#notice'); n.textContent = s; n.classList.add('show'); clearTimeout(noticeTimer); noticeTimer = setTimeout(() => n.classList.remove('show'), 2600); };
@@ -68,6 +75,7 @@ export function start({ storage = localStorage } = {}) {
   function pageUrl(a, arg) { let url = a.url; if (arg && arg.start) url += (url.includes('?') ? '&' : '?') + 'start=' + encodeURIComponent(arg.start); return url; }
   function openApp(id, arg, name, state) {
     const app = byId(id === 'note' ? 'notes' : id); if (!app) { toast('Unknown app'); return null; }
+    if(app.kind==='neural'){if(neural&&embedded)parent.postMessage({type:'n0.desktop.neural-open',app:app.id,request:crypto.randomUUID()},location.origin);return null;}
     if(app.id==='core'&&!betaOpen)return state?null:unlock(()=>openApp(id,arg,name));
     tone(540);
     const argStr = typeof arg === 'string' ? arg : null;
@@ -115,7 +123,7 @@ export function start({ storage = localStorage } = {}) {
   // A separately opened Orchard tab can change the same wallpaper record.
   // Reflect that preference without re-saving an unrelated stale window layout.
   addEventListener('storage',e=>{
-    if(e.key!==DESKTOP_STORAGE_KEY&&e.key!==null)return;
+    if(e.key!==DESKTOP_STORAGE_KEY+(neural?'.neural':'')&&e.key!==null)return;
     const wall=savedWallpaper(storage);if(wall===store.state.wall)return;
     store.state.wall=wall;paintWallpaper();
   });
@@ -212,8 +220,8 @@ export function start({ storage = localStorage } = {}) {
 
   // Keep desktop shortcuts in normalized coordinates as the CRT expands.
   let layout={};
-  try{layout=JSON.parse(localStorage.getItem('orchard.layout'))||{}}catch{}
-  const saveLayout=()=>{try{localStorage.setItem('orchard.layout',JSON.stringify(layout))}catch{}};
+  try{layout=JSON.parse(layoutStore.getItem(layoutKey))||{}}catch{}
+  const saveLayout=()=>{try{layoutStore.setItem(layoutKey,JSON.stringify(layout))}catch{}};
   const shortcuts=[...icons.children];
   const bounds=b=>[Math.max(1,desk.clientWidth-b.offsetWidth),Math.max(1,desk.clientHeight-b.offsetHeight-118)];
   function arrange(){
@@ -308,7 +316,7 @@ export function start({ storage = localStorage } = {}) {
   addEventListener('message', e => { // an app window asks for another app (the Board button in a tool's header): a known app id only, same origin only
     const d = e.data; if (e.origin !== location.origin || e.source === window || !d || typeof d !== 'object' || d.type !== 'n0.app.open') return;
     const own = [...document.querySelectorAll('iframe[data-app]')].some(f => f.contentWindow === e.source);
-    if (own && typeof d.app === 'string' && byId(d.app)) { openApp(d.app, null); try { e.source.postMessage({ type: 'n0.app.opened' }, location.origin); } catch (x) { /* window closed */ } }
+    if (own && typeof d.app === 'string' && byId(d.app) && byId(d.app).kind!=='neural') { openApp(d.app, null); try { e.source.postMessage({ type: 'n0.app.opened' }, location.origin); } catch (x) { /* window closed */ } }
   });
   addEventListener('message', e => {
     if (!embedded || e.source !== parent || e.origin !== location.origin) return; const d = e.data; if (!d || typeof d !== 'object') return;

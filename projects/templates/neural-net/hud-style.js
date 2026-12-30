@@ -62,6 +62,12 @@ export const HUD_STYLE = `
 .nn-ward-head{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:12px 16px;border-bottom:1px solid var(--rule);flex:none}
 .nn-ward-head h2{margin:0;font-size:19px;color:var(--cream);font-weight:650;letter-spacing:-.03em}
 .nn-ward-head small{display:block;font-size:11px;line-height:1.3;color:var(--signal)}
+.nn-builder-link{display:inline-flex;align-items:center;justify-content:center;min-height:44px;pointer-events:auto;line-height:1.3;padding:7px 12px;border:1px solid var(--rule);border-radius:10px;background:#111720da;font-size:12px;text-decoration:none;color:var(--signal)}
+.nn-builder-link:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+.nn-human-tools{display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding:8px 0;border-top:1px solid var(--rule)}
+.nn-human-tools>small{display:block;flex-basis:100%}
+.nn-human-tools>button{font-size:12px}
+
 .nn-all .nn-ward-forms{display:flex!important;flex-direction:column;flex:1;min-height:0;padding:12px 16px;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;scrollbar-width:thin;gap:8px!important}
 .nn-all .nn-ward-forms>*{flex:none}
 .nn-all .nn-chips{display:flex;flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden;gap:5px;margin:0;padding:2px 0 4px;scrollbar-width:thin}
