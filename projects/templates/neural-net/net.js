@@ -1,9 +1,10 @@
 // How the page reaches a room. The same messages either cross a WebSocket to tools/neural-net/server.mjs or are handed to a room running here, for playing alone.
 import { PROTOCOL } from './data.js';
 import { createRoom } from './room.js';
+import { Line, networkAt } from './line.js';
 import { gameStorage } from '../../../src/core/game-storage.js';
 
-// The public server, once one is hosted (wss://...). Empty means: ask the site the page came from, and otherwise play alone.
+// A full-rate server, once one is hosted (wss://...): tools/neural-net/server.mjs. Empty means: ask the site the page came from, then the shared network in line.js, and otherwise play alone.
 export const SERVER = '';
 const KEY = 'n0.neural-net.v1', read = () => { try { return JSON.parse(gameStorage.getItem(KEY)) || {}; } catch { return {}; } }, write = v => { try { gameStorage.setItem(KEY, JSON.stringify(v)); } catch { /* storage is full or off: this visit is not remembered */ } };
 export const memory = { get: k => read()[k] ?? null, set: (k, v) => { const m = read(); if (v === null) delete m[k]; else m[k] = v; write(m); }, wipe: () => { try { gameStorage.removeItem(KEY); sessionStorage.removeItem('n0.nn.tab'); } catch { /* nothing kept */ } } };
@@ -17,8 +18,11 @@ export async function findServer(asked) {
   try { const c = new AbortController(), t = setTimeout(() => c.abort(), 1500), r = await fetch(new URL('/neural-net/health', location.origin), { signal: c.signal, cache: 'no-store' }); clearTimeout(t); if (r.ok && (await r.json()).ok) return location.origin.replace(/^http/, 'ws') + '/neural-net/ws'; } catch { /* a plain web host: no room here */ }
   return null;
 }
-/** connect({url, hello, on(message), status(text|null, kind)}) -> {send, close, step(dt), online, room} */
-export function connect({ url, hello, on, status }) {
+/** Everything there is to join: {url} for a server, {net} for the shared network, or null. */
+export async function findNetwork(asked, network) { const url = network && !asked ? null : await findServer(asked); if (url) return { url }; const net = networkAt(network); return net ? { net } : null; }
+/** connect({url, net, hello, on(message), status(text|null, kind)}) -> {send, close, step(dt), online, room} */
+export function connect({ url, net, hello, on, status }) {
+  if (!url && net) return new Line({ net, me: whoami(), hello: () => ({ k: 'hello', v: PROTOCOL, ...hello(), ...whoami() }), on, status, store: { get: k => memory.get('solo:' + k), set: (k, v) => memory.set('solo:' + k, v) } });
   const hi = () => ({ k: 'hello', v: PROTOCOL, ...hello(), ...whoami() });
   if (!url) { const room = createRoom({ store: { get: k => memory.get('solo:' + k), set: (k, v) => memory.set('solo:' + k, v) }, every: 1 / 60 }); let id = null; const q = []; return { online: false, room, open() { id = room.join(m => q.push(m), hi()); }, send: m => room.message(id, m), step(dt) { room.step(dt); while (q.length) on(q.shift()); }, close() { room.leave(id); } }; }
   let ws = null, dead = false, tries = 0, timer = 0, up = false;

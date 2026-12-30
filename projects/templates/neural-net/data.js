@@ -40,12 +40,14 @@ export const EMOTES = ['wave', 'dance', 'nod', 'point'];
 export const SECTORS = {
   street: {
     name: 'Sulphur Street', address: 'CH 01', bounds: [-16.4, 8.7, -35.6, 36.4],
-    anchors: { start: [-1.2, 27, Math.PI], bar: [6.4, 3, -Math.PI / 2], home: [-6.6, 22.5, Math.PI / 2], stairs: [6.6, 19.7, -Math.PI / 2], ring: [0, -31, 0], phone: [-5.4, 15, Math.PI / 2] },
+    anchors: { start: [-1.2, 27, Math.PI], bar: [6.4, 3, -Math.PI / 2], home: [-6.6, 22.5, Math.PI / 2], alley: [-6.6, -22.5, Math.PI / 2], arcade: [6.6, -23.2, -Math.PI / 2], stairs: [6.6, 19.7, -Math.PI / 2], ring: [0, -31, 0], phone: [-5.4, 15, Math.PI / 2] },
     links: {
       bar: { kind: 'door', at: [8.95, 3], y: 0.16, w: 1.9, h: 2.7, yaw: -Math.PI / 2, to: ['bar', 'street'], label: "Charlie's", how: 'portal' },
       ring: { kind: 'door', at: [0, -35.4], y: 0.9, w: 3.4, h: 3.2, yaw: 0, to: ['ring', 'street'], label: 'The Glass Jaw', how: 'portal' },
       phone: { kind: 'phone', at: [-7.3, 15], to: ['garden', 'phone'], label: 'Pick up', how: 'melt' },
       home: { kind: 'door', at: [-8.95, 22.5], y: 0.16, w: 1.3, h: 2.6, yaw: Math.PI / 2, to: ['home', 'start'], label: 'Your door', how: 'portal' },
+      alley: { kind: 'door', at: [-8.95, -22.5], y: 0.16, w: 2, h: 2.8, yaw: Math.PI / 2, to: ['market', 'start'], label: 'Night Market', how: 'portal' },
+      arcade: { kind: 'door', at: [8.95, -23.2], y: 0.16, w: 1.7, h: 2.7, yaw: -Math.PI / 2, to: ['arcade', 'start'], label: 'Dead Pixel Arcade', how: 'portal' },
       stairs: { kind: 'door', at: [8.95, 19.7], y: 0.16, w: 1.5, h: 2.6, yaw: -Math.PI / 2, to: ['railway', 'street'], label: 'Bay Line, trains', how: 'portal' },
     },
     things: { valve: { at: [-14.2, 6.2], item: 'valve', label: 'Take the glowing valve' }, bench: { at: [-10.6, -1.6], seat: [0.46, 0], label: 'Sit' }, bench2: { at: [-10.6, 9.6], seat: [0.46, Math.PI], label: 'Sit' } },

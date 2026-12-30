@@ -574,7 +574,7 @@ function frame(now) {
     else if (fps < 44 && pr > floorPr && now > (app.prKeep || 0)) { app.prTry = { fps, pr }; pr = Math.max(floorPr, pr - 0.25); renderer.setPixelRatio(pr); resize(); }
     else if (fps < 24 && (pr <= floorPr + 1e-6 || now < (app.prKeep || 0)) && (app.perfLevel || 0) < 3) {   // already at the lowest resolution and still slow: redraw distant shadows less often, draw less of the city. Shadows stay on
       app.perfLevel = (app.perfLevel || 0) + 1; app.env.shadow.level(app.perfLevel);
-      const cu = app.lv && app.lv.rt && app.lv.rt.cull; if (cu) cu.far = Math.max(55, cu.far - 15); app.ui && app.ui.toast && app.ui.toast('Running slow: lowering draw distance', 3500); }
+      const cu = app.lv && app.lv.rt && app.lv.rt.cull; if (cu) cu.far = Math.max(55, cu.far - 15); if (!app.neural?.active) app.ui && app.ui.toast && app.ui.toast('Running slow: lowering draw distance', 3500); }
     else if (fps > 58 && pr < maxPr()) { pr = Math.min(maxPr(), pr + 0.125); renderer.setPixelRatio(pr); resize(); }
     else if (fps > 56 && pr >= maxPr() - 1e-6 && (app.perfLevel || 0) > 0) { app.perfLevel--; app.env.shadow.level(app.perfLevel); const cu = app.lv && app.lv.rt && app.lv.rt.cull; if (cu) cu.far = Math.min(85, cu.far + 15); }
     else if (!app.fine && fps > 57 && pr >= maxPr() - 1e-6 && FINE() && now > (app.fineAt || 0) && (app.fineOff || 0) < 3) app.fine = true;

@@ -8,6 +8,8 @@ import { serve } from './neural-net/server.mjs';
 import { createRoom } from '../projects/templates/neural-net/room.js';
 import { createBout, SLIP, BTN } from '../projects/templates/neural-net/boxing.js';
 import { resolve, dial, publish, eastOrder, AUTHORED, suggest } from '../projects/templates/neural-net/worlds.js';
+import { STOPS, RELAYS, ORDER, PERIOD, offers, blackout } from '../projects/templates/neural-net/sim.js';
+import { route } from '../projects/templates/neural-net/night.js';
 import { fromCore } from '../projects/templates/neural-net/fromcore.js';
 import { BODIES } from '../projects/templates/neural-net/bodies.js';
 import { SECTORS, PEOPLE, AVATARS, PROTOCOL, collide, floorAt, destination, LIMITS } from '../projects/templates/neural-net/data.js';
@@ -130,3 +132,10 @@ test('the server refuses strangers: other sites, other files, junk and oversized
   const closed = (o, first) => new Promise(ok => { const w = new WebSocket(s.url, o); w.onopen = () => first && w.send(first); w.onclose = () => ok(true); w.onerror = () => ok(true); setTimeout(() => ok(false), 1500); });
   assert.ok(await closed({ headers: { origin: 'https://example.com' } })); assert.ok(await closed({}, '{nope')); assert.ok(await closed({}, JSON.stringify({ ...HELLO, name: 'x'.repeat(LIMITS.bytes + 500) }))); assert.equal(s.room.players.size, 0);
 });
+
+test('a room on its own keeps the same night: a blackout is mended, a parcel is walked, a candle is paid for', () => {
+  let now = PERIOD * 1000 * 12 * 200 + 61000; const room = createRoom({ now: () => now, store: shelf() }), v = visitor(room, { name: 'Ines', key: KEY('n'), tab: '1' }), { id, p, box: got } = v, last = () => got.filter(m => m.k === 'sim').at(-1), at = (s, x, z) => Object.assign(p, { sector: s, x, z });
+  const b = blackout(now / 1000); assert.ok(b.on); room.step(0.1); at(b.place, 0, 99); room.message(id, { k: 'hold', i: 0 }); assert.equal(last().done[0], 0, 'from far away'); RELAYS[b.place].forEach((r, i) => { at(b.place, r[0], r[2]); for (let n = 0; n < 30; n++) { now += 500; room.step(0.5); room.message(id, { k: 'hold', i }); } }); assert.equal(last().over, true); const pay = p.sim.coins; assert.ok(pay >= 15 && pay <= 40); assert.equal(got.filter(m => m.k === 'lit').length, 1);
+  const o = offers(now / 1000)[1]; room.message(id, { k: 'job', op: 'take', n: 1 }); const go = i => at(STOPS[i][0], STOPS[i][2], STOPS[i][3]), touch = () => room.message(id, { k: 'job', op: 'touch' }); go(o.to); touch(); assert.equal(p.sim.job.got, 0); go(o.from); touch(); assert.ok(p.sim.job.got); room.message(id, { k: 'dial', to: 'elm' }); assert.equal(p.sector, STOPS[o.from][0]); go(o.to); touch(); assert.equal(p.sim.coins, pay, 'too soon'); now += 11000; touch(); touch(); assert.equal(p.sim.coins, pay + o.pay);
+  room.message(id, { k: 'trace', kind: 'candle' }); assert.equal(p.sim.coins, pay + o.pay - 4); assert.equal(last().traces.length, 1); room.message(id, { k: 'trace', kind: 'constructor' }); room.message(id, { k: 'hold', i: '0' }); room.message(id, { k: 'job', op: 'take', n: 99 }); });
+test('every parcel can be walked to where it is going', () => { for (const a of new Set(STOPS.map(s => s[0]))) for (const b of [...ORDER, ...STOPS.map(s => s[0])]) if (a !== b) assert.ok(route(a, b)?.doors <= 5, a + ' to ' + b); });
