@@ -88,13 +88,23 @@ async function openLobby(selection,deps) {
   const user = (await auth.getAccountSession())?.user;
   if (!user) return;
   const selected = lobbyCharacter(selection); // validate before displaying or mutating anything.
+  // This is an account label only. Character identity and Story saves keep the
+  // player's independent selection. The database canonicalizes roster labels.
+  let profile=await auth.getAccountProfile?.(user.id);
+  if((await auth.getAccountSession())?.user?.id!==user.id)return;
+  if(profile?.available&&!profile.username){
+    await auth.openAccountDialog?.({showProfile:true});
+    if((await auth.getAccountSession())?.user?.id!==user.id)return;
+    profile=await auth.getAccountProfile?.(user.id);
+  }
+
   const dlg = element(doc,'dialog');
   activeDialog = dlg;
   dlg.setAttribute('aria-label','Mzanzi Online private lobby');
   dlg.style.cssText='box-sizing:border-box;width:min(480px,calc(100vw - 24px));max-height:calc(100dvh - 24px);overflow:auto;color:#f5f1e9;background:#181818;border:1px solid #4b4743;border-radius:15px;padding:24px;box-shadow:0 18px 80px #000b;font:16px/1.5 system-ui,sans-serif;';
   const heading = element(doc,'h2','MZANZI / ONLINE'); heading.style.margin='0';
   const intro = element(doc,'p','Private Online beta. Host launches first; friends then join the same city. Shared outdoor movement and Market Run missions. Combat, money and Story saves remain local.');
-  intro.style.color=palette.muted;
+  intro.style.color=palette.muted; if(profile?.username)intro.textContent='Playing online as @'+profile.username+'. '+intro.textContent;else if(profile)intro.textContent+=' Your character name is a temporary lobby label until a shared username is saved.';
   const status = element(doc,'p','',{role:'status'}); status.setAttribute('aria-live','polite');
   const content = element(doc,'section'); content.style.cssText='display:grid;gap:10px;';
   const footer = makeButton(doc,'Back to the launcher',() => void close());

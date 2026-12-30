@@ -3,6 +3,7 @@
 // It owns no engine state: it reads and drives the app through ui.on('before:/after:') hooks, app.projects, app.files, app.save and n0.workspace.
 // Input: keyboard, gamepad and touch all become the same actions (up down left right ok back options pause next prev) in act(). The session's input ownership comes from ui.modalOpen() (see ui.js).
 import { GAMES } from '../kits.js';
+import { sendCoreDraft } from '../neural-export.js';
 import { xi } from './icons.js';
 import { createWave, paletteFor, THEMES } from './wave.js';
 
@@ -290,6 +291,7 @@ export function mountXmb(n0) {
         ...a.film.places.map(([id, n, d]) => ({ id: 'pl:' + id, pic: pic('place-' + id), label: n, icon: 'island', desc: d + '. A finished place to walk in and build on.', open: launch('place:' + id) })),
         ...BIOMES.map(([id, n, ic, d]) => ({ id: 'b:' + id, pic: pic(id), label: n, icon: ic, desc: d, open: launch('biome:' + id) })),
         ...(scene ? [{ id: 'edit', label: 'Edit this scene', icon: 'edit', desc: 'Sculpt, place and build in ' + esc(a.name || 'the scene') + '.', open: () => { close(true); if (a.mode !== 'edit') a.setMode('edit'); } }] : []),
+        ...(scene && editing ? [{ id: 'neural-draft', label: 'Send to Neural-Net', icon: 'world', desc: 'Prepare a compatible static world draft from this Core level. Nothing is published until you review it.', open: () => sendCoreDraft(a) }] : []),
         { id: 'import', label: 'Import a world', icon: 'upload', desc: 'Open a .n0world or .n0scene file.', open: () => a.files.openFile() }] });
       cats.push({ id: 'projects', label: 'Projects', icon: 'projects', items: projectItems() });
       cats.push({ id: 'library', label: 'Library', icon: 'library', items: [

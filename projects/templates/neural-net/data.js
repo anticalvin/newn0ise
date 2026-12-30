@@ -19,6 +19,7 @@ export const TINTS = ['#e2872c', '#c8342c', '#3f7f86', '#e6c34a', '#8a4a9c', '#e
 
 // ---------- things that can be carried ----------
 export const ITEMS = {
+  receiver: { name: 'Spare receiver', note: 'A radio from Channel 90. It catches a whisper between stations.', lib: 'radio' },
   moonfish: { name: 'Moonfish', note: 'A fish from the garden. It is warm.' },
   softhour: { name: 'Soft hour', note: 'A watch that melted at ten to six.' },
   key: { name: 'Drawer key', note: 'Opens the smallest drawer in the garden.' },

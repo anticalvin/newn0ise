@@ -10,16 +10,16 @@ function node(tag='button'){
     setAttribute(k,v){this.attrs[k]=v;},addEventListener(k,f){this.events[k]=f;},
     click(){return this.onclick?.() ?? this.events.click?.();},append(){},remove(){}};
 }
-function fixture({signupVerified=false,stored=null}={}){
+function fixture({signupVerified=false,stored=null,profileService=false}={}){
   const button=node(), storage=new Map(), calls=[];
-  let current=stored, listener=()=>{}, dialog;
+  let current=stored, listener=()=>{}, dialog, username=null;
   const form=node('form'), password=node('input'), email=node('input'), submit=node();
   form.email=email; form.password=password; form.reportValidity=()=>true; form.querySelector=()=>submit;
   const modeNodes=['signup','signin'].map(mode=>Object.assign(node(),{dataset:{mode}}));
   const selectors=new Map([
     ['form',form],['#n0-account-title',node('h2')],['.n0-account-intro',node('p')],['.n0-account-status',node('p')],['.n0-account-profile',node('div')],
     ['.n0-account-modes',node('div')],['[data-email]',node('p')],['[data-close]',node()],
-    ['[data-guest]',node()],['[data-signout]',node()],['.n0-account-profile-status',node('p')]
+    ['[data-guest]',node()],['[data-signout]',node()],['.n0-account-profile-status',node('p')],['[data-username]',node('input')],['[data-username-save]',node()],['[data-username-status]',node('p')]
   ]);
   const d=Object.assign(node('dialog'),{open:false,showModal(){this.open=true;},close(){this.open=false;queueMicrotask(()=>this.events.close?.());},querySelector(s){assert.ok(selectors.has(s),s);return selectors.get(s);},querySelectorAll(){return modeNodes;}});
   globalThis.document={head:node('head'),body:node('body'),querySelector:()=>button,createElement(tag){if(tag==='dialog'){dialog=d;return d;} return node(tag);}};
@@ -27,7 +27,7 @@ function fixture({signupVerified=false,stored=null}={}){
   globalThis.localStorage={getItem:k=>storage.get(k)??null,setItem:(k,v)=>storage.set(k,v)};
   globalThis.location={origin:'https://n0ise.art'};
   const signed=email=>({user:{id:'fake-account-id',email},access_token:'fixture-only'});
-  const client={auth:{
+  const client={rpc:async(method,args)=>{calls.push([method,args]);if(!profileService)return {error:{code:'PGRST202'}};if(!current)return{error:{code:'42501'}};if(method==='n0ise_profile_get')return{data:{username}};if(method==='n0ise_profile_set'){if(args.p_expected_account!==current.user.id)return{error:{code:'42501'}};if(args.p_username.toLowerCase()==='taken')return{data:{error:'taken'}};username=args.p_username;return{data:{username}};}return{error:{code:'PGRST202'}};},auth:{
       getSession:async()=>({data:{session:current}}),
       onAuthStateChange:cb=>{listener=cb;return {data:{subscription:{unsubscribe(){}}}};},
       signUp:async payload=>{calls.push(['signup',payload]);if(signupVerified){current=signed(payload.email);listener('SIGNED_IN',current);}return {data:{session:current}};},
@@ -35,7 +35,7 @@ function fixture({signupVerified=false,stored=null}={}){
       signOut:async options=>{calls.push(['signout',options]);current=null;listener('SIGNED_OUT',null);return {error:null};}
   }};
   globalThis.supabase={createClient:(_url,key,options)=>{assert.match(key,/^sb_publishable_/);assert.equal(options.auth.flowType,'pkce');return client;}};
-  return {button,storage,calls,form,submit,modeNodes,selectors,get dialog(){return dialog;}, async enter(email,password){form.email.value=email;form.password.value=password;await form.onsubmit({preventDefault(){}});await flush();}};
+  return {button,storage,calls,form,submit,modeNodes,selectors,changeAccount(s){current=s;listener('SIGNED_IN',current);},get dialog(){return dialog;}, async enter(email,password){form.email.value=email;form.password.value=password;await form.onsubmit({preventDefault(){}});await flush();}};
 }
 let counter=0;
 const install=()=>import(source.href+'?fixture='+counter++);
@@ -85,4 +85,19 @@ test('existing session suppresses first-run prompt; session listeners are remova
   const f=fixture({stored}),a=await install();a.installAccountEntry();await flush();
   assert.equal(f.dialog,undefined);assert.equal(f.button.textContent,'Account ✓');
   let n=0;const off=a.onAccountChange(()=>n++);await flush();assert.equal(n,1);off();await a.signOutAccount();assert.equal(n,1);
+});
+
+test('shared username profile is server authoritative, own-account scoped and fails closed',async()=>{
+ const stored={user:{id:'fixture-owner',email:'private@example.invalid'}},f=fixture({stored,profileService:true}),a=await install();
+ assert.deepEqual(await a.getAccountProfile(),{available:true,username:null});
+ const p=a.openAccountDialog({showProfile:true});await flush();await flush();
+ const input=f.selectors.get('[data-username]'),save=f.selectors.get('[data-username-save]'),status=f.selectors.get('[data-username-status]');
+ assert.equal(save.disabled,false);input.value='Aster_1';await save.onclick();assert.match(status.textContent,/Saved @Aster_1/);
+ assert.deepEqual(await a.getAccountProfile(),{available:true,username:'Aster_1'});
+ assert.equal(a.validAccountUsername('private@example.invalid'),false);assert.equal(a.validAccountUsername('ab'),false);
+ await assert.rejects(a.saveAccountUsername('taken'),/another account/);
+ f.changeAccount({user:{id:'fixture-different',email:'another@example.invalid'}});assert.equal(input.value,'');assert.equal(save.disabled,true);
+ await assert.rejects(a.saveAccountUsername('Other','fixture-owner'),/same account/);
+ f.selectors.get('[data-guest]').click();await p;
+ assert.ok(![...f.storage.values()].includes('Aster_1'),'no local username authority');
 });

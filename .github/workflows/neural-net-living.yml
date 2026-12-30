@@ -5,6 +5,11 @@ on:
       - 'projects/templates/neural-net/**'
       - 'tools/neural-net*'
       - 'supabase/migrations/*neural_net*'
+      - 'supabase/migrations/*neural_creator*'
+      - 'supabase/migrations/*n0ise_*username*'
+      - 'tools/n0ise-*username*'
+      - 'src/neural-handoff.js'
+      - 'src/core/neural-export.js'
       - '.github/workflows/neural-net-living.yml'
   push:
     branches: [main]
@@ -12,6 +17,11 @@ on:
       - 'projects/templates/neural-net/**'
       - 'tools/neural-net*'
       - 'supabase/migrations/*neural_net*'
+      - 'supabase/migrations/*neural_creator*'
+      - 'supabase/migrations/*n0ise_*username*'
+      - 'tools/n0ise-*username*'
+      - 'src/neural-handoff.js'
+      - 'src/core/neural-export.js'
 jobs:
   reality:
     runs-on: ubuntu-24.04
@@ -25,7 +35,7 @@ jobs:
         env:
           PGLITE: /tmp/neural-test
         run: |
-          for f in test atlas-test liminal-test afterline-test visual-test workshop-test network-test contacts-test alpha-test activities-test residences-test street-interiors-test frontier-test identity-test timber-threshold-test gravity-test flagship-art-test identity-bay-test charlies-venue-test libration-test; do
+          for f in test atlas-test liminal-test afterline-test visual-test workshop-test network-test contacts-test alpha-test activities-test residences-test street-interiors-test frontier-test identity-test timber-threshold-test gravity-test flagship-art-test identity-bay-test charlies-venue-test libration-test creator-publish-test orchid-test core-export-test forest-test broadcast-fish-test; do
             node --test "tools/neural-net-${f}.mjs" || exit 1
           done
-          node --test tools/neural-reality-capabilities.test.mjs
+          node --test tools/neural-reality-capabilities.test.mjs tools/n0ise-shared-username-test.mjs tools/n0ise-official-username-test.mjs

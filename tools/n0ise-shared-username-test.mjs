@@ -1,0 +1,43 @@
+import test from 'node:test';import assert from 'node:assert/strict';import fs from 'node:fs';import {randomBytes,randomUUID,createHash} from 'node:crypto';import {network} from './neural-net-network-test.mjs';import {creatorDraft} from '../projects/templates/neural-net/creator-worlds.js';
+test('one verified account username across both games; guest keys, membership and character remain independent',{skip:!process.env.PGLITE},async()=>{
+ const {db,beat}=await network();
+ try{
+ await db.exec("create schema auth;create table auth.users(id uuid primary key);create function auth.uid() returns uuid language sql stable as $$select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid$$;create function auth.jwt() returns jsonb language sql stable as $$select coalesce(nullif(current_setting('request.jwt.claims',true),''),'{}')::jsonb$$;grant usage on schema auth to anon,authenticated;");
+ for(const f of ['20261226184135_mzanzi_private_sessions.sql','20261226184616_mzanzi_lobby_minimize_character_data.sql','20261226185208_mzanzi_private_presence_preview.sql','20261227223115_mzanzi_private_missions.sql','20261230213000_neural_net_contacts.sql','20261230214000_neural_net_closed_alpha.sql','20261230215000_neural_net_activities.sql','20261230220000_neural_net_party_messages.sql','20261230221000_neural_net_account_identity.sql','20261230222000_neural_net_nearby_contacts.sql','20261230223000_neural_creator_worlds.sql','20261230224000_n0ise_shared_usernames.sql','20261230224100_n0ise_official_username_reservations.sql'])await db.exec(fs.readFileSync(new URL('../supabase/migrations/'+f,import.meta.url),'utf8'));
+ const A=randomUUID(),B=randomUUID(),C=randomUUID();await db.query('insert into auth.users values($1),($2),($3)',[A,B,C]);
+ const code=()=>randomBytes(32).toString('base64url');const issue=async()=>{const c=code();await db.query('select neural_private.alpha_issue($1,24)',[createHash('sha256').update(c).digest('hex')]);return c;};
+ const ca=await issue(),cb=await issue(),cg=await issue();
+ const as=async(u,anon=false)=>{await db.exec('reset role');await db.query("select set_config('request.jwt.claim.sub',$1,false),set_config('request.jwt.claims',$2,false)",[u||'',JSON.stringify({is_anonymous:anon})]);await db.exec('set role '+(u?'authenticated':'anon'));};
+ const get=async()=> (await db.query('select public.n0ise_profile_get() r')).rows[0].r;
+ const set=async(n,u)=> (await db.query('select public.n0ise_profile_set($1,$2) r',[n,u||null])).rows[0].r;
+ const contact=async p=>(await db.query('select public.neural_contacts($1::jsonb) r',[JSON.stringify(p)])).rows[0].r;
+ const a={account:true,tab:'a',name:'Temporary A',s:'street',x:0,z:27},b={account:true,tab:'b',name:'Temporary B',s:'street',x:0,z:27},g={key:code(),tab:'g',name:'@Aster',s:'street',x:0,z:27};
+ await as(null);await assert.rejects(get(),/permission denied/);await assert.rejects(set('Aster',null),/permission denied/);
+ await as(C,true);await assert.rejects(get(),/Sign in/);await assert.rejects(set('Visitor1',C),/Sign in/);assert.deepEqual(await beat({...a,invite:ca}),{admission:'invite'});
+ await as(A);assert.deepEqual(await get(),{username:null});assert.deepEqual(await set('a@private.invalid',A),{error:'invalid'});assert.deepEqual(await set('admin',A),{error:'invalid'});assert.deepEqual(await set('Aster',A),{username:'Aster'});
+ const creator=async p=>(await db.query('select public.neural_creator_worlds($1::jsonb) r',[JSON.stringify({format:'n0.neural-creator/1',...p})])).rows[0].r;
+ const draft=creatorDraft({format:'n0ise-world',instances:[{type:'cube',pos:[0,0,-3],dims:[2,2,2]}],scene:{name:'Cross-platform creator'}});
+ const pub=await creator({op:'submit',confirm:true,expectedAccount:A,alias:'Spoofed',project:draft.id,revision:draft.rev,manifest:draft.scene});assert.equal(pub.world.author,'@Aster');assert.equal(pub.world.status,'pending');
+ await db.exec('reset role');await db.query("select neural_private.creator_review($1,'approved')",[pub.world.id]);await as(A);
+ await assert.rejects(set('Wrong',B),/Account changed/);await assert.rejects(db.query('select public.n0ise_profile_get($1)',[B]),/Account changed/);
+ for(const q of ['select * from n0ise_private.profiles','select * from n0ise_private.username_claims',"select n0ise_private.username_for('00000000-0000-0000-0000-000000000000')"])await assert.rejects(db.query(q),/permission denied/);
+ assert.deepEqual(await beat({...a,invite:ca}),{admission:'accepted'});const ar=await beat({...a,name:'@Impostor'});assert.equal(ar.name,'@Aster');
+ await as(B);assert.deepEqual(await set('aster',B),{error:'taken'});assert.deepEqual(await set('Birch',B),{username:'Birch'});assert.deepEqual(await beat({...b,invite:cb}),{admission:'accepted'});const br=await beat(b);assert.equal(br.name,'@Birch');assert.notEqual(ar.id,br.id);
+ await as(null);assert.deepEqual(await beat({key:g.key,invite:cg}),{admission:'accepted'});const gr=await beat(g);assert.equal(gr.name,'Aster');assert.notEqual(gr.id,ar.id);
+ await as(A);assert.equal((await beat({...a,mark:null})).roster.find(p=>p.id===br.id).name,'@Birch');await contact({...a,op:'request',id:br.id});await as(B);assert.equal((await contact({...b,op:'accept',id:ar.id})).contacts[0].state,'friend');
+ await as(A);await beat({...a,out:[{k:'ask',id:br.id}]});await as(B);const party=(await beat({...b,out:[{k:'yes',id:ar.id}]})).party;assert.ok(party);
+ await as(A);assert.equal((await beat(a)).party,party);
+ const host=(await db.query("select public.mzanzi_host('Roleplay Sienna','joburg','{\"kind\":\"sienna\"}') r")).rows[0].r;
+ await as(B);await db.query("select public.mzanzi_join($1,'Roleplay Jules','{\"kind\":\"custom\"}')",[host.invite_code]);
+ let lobby=(await db.query('select public.mzanzi_lobby($1) r',[host.id])).rows[0].r;
+ assert.equal(lobby.members.find(m=>m.user_id===A).display_name,'@Aster');assert.equal(lobby.members.find(m=>m.user_id===B).display_name,'@Birch');assert.deepEqual(lobby.members.find(m=>m.user_id===A).character,{kind:'sienna'});
+ await as(A);assert.deepEqual(await set('Aster2',A),{username:'Aster2'});const an=await beat({...a,name:'untrusted'});assert.equal(an.id,ar.id);assert.equal(an.party,party);assert.equal(an.name,'@Aster2');
+ await as(B);const approved=(await creator({op:'get',id:pub.world.id})).world;assert.equal(approved.author,'@Aster2');assert.equal(approved.authorId,pub.world.authorId);assert.deepEqual(await set('anticalvin',B),{error:'reserved'});assert.deepEqual(await set('ASTER',B),{error:'taken'},'previous handle remains reserved to original account');assert.equal((await contact({...b,op:'list'})).contacts[0].name,'@Aster2');
+ lobby=(await db.query('select public.mzanzi_lobby($1) r',[host.id])).rows[0].r;assert.equal(lobby.members.find(m=>m.user_id===A).display_name,'@Aster2');assert.deepEqual(lobby.members.find(m=>m.user_id===B).character,{kind:'custom'});
+ await as(A);await beat({...a,bye:1});a.tab='second-browser';const reconnect=await beat(a);assert.equal(reconnect.id,ar.id);assert.equal(reconnect.name,'@Aster2');assert.equal((await get()).username,'Aster2');assert.equal((await contact({...a,op:'list'})).contacts[0].id,br.id);
+ const resumed=(await db.query("select public.mzanzi_host('Different Character','joburg','{\"kind\":\"sienna\"}') r")).rows[0].r;assert.equal(resumed.id,host.id);
+ await as(null);assert.equal((await beat(g)).name,'Aster');assert.equal((await beat(g)).id,gr.id);
+ await as(C);assert.deepEqual(await get(),{username:null});assert.deepEqual(await set('Aster2',C),{error:'taken'});
+ console.log('verified two games, two accounts, guest independent, rename/rejoin/party/friend continuity and old handle reservation');
+ }finally{await db.close();}
+});

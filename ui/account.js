@@ -5,7 +5,7 @@ const DISMISSED = 'n0ise.account-prompt.v1';
 let clientPromise, dialog, pending, settle, stylesheet;
 let seenSession = null;
 const listeners = new Set();
-const notify = session => { seenSession = session; for (const fn of listeners) try { fn(session); } catch {} };
+const notify = session => { seenSession = session; dialog?.accountChanged?.(session); for (const fn of listeners) try { fn(session); } catch {} };
 function localGet(key) { try { return localStorage.getItem(key); } catch { return null; } }
 function localSet(key, value) { try { localStorage.setItem(key, value); } catch {} }
 function ensureSDK() {
@@ -31,6 +31,39 @@ export async function getAccountSession() {
   if (!client) return null;
   try { const {data,error} = await client.auth.getSession(); if(error) return null; seenSession=data.session; return data.session; } catch { return null; }
 }
+// Account handles are retrieved from the authenticated profile RPC. Never use
+// email, Auth metadata, or a local cache as an authoritative public username.
+export function validAccountUsername(value) {
+  const n=String(value??'').trim();
+  return /^[A-Za-z0-9][A-Za-z0-9_.-]{1,15}[A-Za-z0-9]$/.test(n)&&!/[._-]{2}/.test(n)&&!['admin','administrator','moderator','system','support','n0ise','neural-net','mzanzi'].includes(n.toLowerCase());
+}
+const unavailableProfile=()=>({available:false,username:null});
+export async function getAccountProfile(expectedUid) {
+  const session=await getAccountSession(),client=await getSupabaseClient();
+  if(!session?.user?.id||seenSession?.user?.id!==session.user.id||(expectedUid&&expectedUid!==session.user.id)||typeof client?.rpc!=='function')return unavailableProfile();
+  try{
+    const r=await client.rpc('n0ise_profile_get',{p_expected_account:session.user.id});
+    if((await getAccountSession())?.user?.id!==session.user.id||r?.error||!r?.data||typeof r.data!=='object')return unavailableProfile();
+    const n=r.data.username;
+    if(n!==null&&!validAccountUsername(n))return unavailableProfile();
+    return {available:true,username:n};
+  }catch{return unavailableProfile();}
+}
+export async function saveAccountUsername(value,expectedUid) {
+  const n=String(value??'').trim();
+  if(!validAccountUsername(n))throw Error('Use 3–17 letters, numbers, dots, underscores or hyphens; begin and end with a letter or number.');
+  const session=await getAccountSession(),client=await getSupabaseClient();
+  if(!session?.user?.id||seenSession?.user?.id!==session.user.id||(expectedUid&&expectedUid!==session.user.id)||typeof client?.rpc!=='function')throw Error('Sign in with the same account to change your shared username.');
+  let r;try{r=await client.rpc('n0ise_profile_set',{p_username:n,p_expected_account:session.user.id});}catch{throw Error('The username service did not answer. Check again before retrying.');}
+  if((await getAccountSession())?.user?.id!==session.user.id)throw Error('Your account changed. Sign in again.');
+  if(r?.error||!r?.data)throw Error('The username service is unavailable. No local username was saved.');
+  if(r.data.error==='taken')throw Error('That username belongs to another account. Choose another.');
+  if(r.data.error==='reserved')throw Error('That username is reserved for an official account. Choose another.');
+  if(r.data.error==='invalid')throw Error('Choose an available username that follows the naming rules.');
+  if(r.data.error==='limit')throw Error('This account has reached its username change limit.');
+  if(r.data.username!==n)throw Error('The username change was not confirmed. Check again.');
+  return {available:true,username:n};
+}
 export function onAccountChange(callback) {
   listeners.add(callback);
   getAccountSession().then(s => { if(listeners.has(callback)) callback(s); });
@@ -51,11 +84,11 @@ function mountDialog() {
   if(dialog) return;
   ensureStyles();
   dialog=document.createElement('dialog'); dialog.id='n-account-dialog'; dialog.className='n0-account-dialog'; dialog.setAttribute('aria-labelledby','n0-account-title');
-  dialog.innerHTML='<div class="n0-account-top"><span>n0ise / account</span><button type="button" data-close aria-label="Close account dialog">×</button></div><h2 id="n0-account-title">Create your n0ise account.</h2><p class="n0-account-intro">One account for all of n0ise. Access online features as they arrive, or keep creating and playing locally as a guest.</p><div class="n0-account-modes" role="group" aria-label="Account action"><button data-mode="signup" type="button">Create account</button><button data-mode="signin" type="button">Sign in</button></div><form><label>Email<input name="email" type="email" autocomplete="email" required maxlength="254"></label><label>Password<input name="password" type="password" required minlength="8" maxlength="128"></label><p class="n0-account-status" role="status" aria-live="polite"></p><button type="submit" class="n0-account-primary"></button></form><div class="n0-account-profile" hidden><p data-email></p><p class="n0-account-profile-status" role="status"></p><button type="button" data-signout>Sign out</button></div><button class="n0-account-guest" type="button" data-guest>Continue as guest</button>';
+  dialog.innerHTML='<div class="n0-account-top"><span>n0ise / account</span><button type="button" data-close aria-label="Close account dialog">×</button></div><h2 id="n0-account-title">Create your n0ise account.</h2><p class="n0-account-intro">One account for all of n0ise. Access online features as they arrive, or keep creating and playing locally as a guest.</p><div class="n0-account-modes" role="group" aria-label="Account action"><button data-mode="signup" type="button">Create account</button><button data-mode="signin" type="button">Sign in</button></div><form><label>Email<input name="email" type="email" autocomplete="email" required maxlength="254"></label><label>Password<input name="password" type="password" required minlength="8" maxlength="128"></label><p class="n0-account-status" role="status" aria-live="polite"></p><button type="submit" class="n0-account-primary"></button></form><div class="n0-account-profile" hidden><p data-email></p><div class="n0-account-username"><label>Shared username<input data-username type="text" minlength="3" maxlength="17" spellcheck="false" autocomplete="off" placeholder="Choose a username"></label><p class="n0-account-username-help">Your @username appears in n0ise online games. It is separate from your character name and email.</p><button type="button" data-username-save>Save username</button><p data-username-status role="status" aria-live="polite"></p></div><p class="n0-account-profile-status" role="status"></p><button type="button" data-signout>Sign out</button></div><button class="n0-account-guest" type="button" data-guest>Continue as guest</button>';
   document.body.append(dialog);
   const form = dialog.querySelector('form'), status = dialog.querySelector('.n0-account-status');
   const title=dialog.querySelector('#n0-account-title'), intro=dialog.querySelector('.n0-account-intro');
-  let mode='signup', busy=false, generation=0, profile=false;
+  let mode='signup', busy=false, generation=0, profile=false, profileVersion=0, profileUser=null;const username=dialog.querySelector('[data-username]'),usernameSave=dialog.querySelector('[data-username-save]'),usernameStatus=dialog.querySelector('[data-username-status]');
   const syncCopy=()=>{
     title.textContent=profile?'Your n0ise account':mode==='signup'?'Create your n0ise account.':'Welcome back.';
     intro.textContent=profile?'You’re signed in to n0ise on this device.':mode==='signup'?'One account for all of n0ise. Access online features as they arrive, or keep creating and playing locally as a guest.':'Sign in to your n0ise account, or continue as a guest.';
@@ -70,7 +103,8 @@ function mountDialog() {
   };
   dialog.setMode=setMode;
   dialog.setProfile=session=>{
-    profile=!!session; syncCopy();
+    profile=!!session; syncCopy(); const version=++profileVersion;profileUser=session?.user?.id||null;username.value='';username.disabled=true;usernameSave.disabled=true;usernameStatus.textContent='';
+    if(profileUser){usernameStatus.textContent='Checking shared profile…';void getAccountProfile(session.user.id).then(p=>{if(profileVersion!==version||profileUser!==session.user.id)return;username.value=p.username||'';username.disabled=!p.available;usernameSave.disabled=!p.available;usernameStatus.textContent=p.available?(p.username?'Saved @'+p.username:'Choose your shared username.'):'Shared username service unavailable. Your game name is not a saved account username.';});}
     dialog.querySelector('.n0-account-profile-status').textContent='';
     dialog.querySelector('form').hidden=!!session; dialog.querySelector('.n0-account-modes').hidden=!!session;
     dialog.querySelector('.n0-account-profile').hidden=!session;
@@ -78,7 +112,10 @@ function mountDialog() {
     dialog.querySelector('[data-guest]').textContent=session?'Done':'Continue as guest';
   };
   dialog.querySelectorAll('[data-mode]').forEach(b=>b.addEventListener('click',()=>{ if(!busy)setMode(b.dataset.mode); }));
+  dialog.accountChanged=s=>{if(profileUser&&s?.user?.id!==profileUser){profileVersion++;profileUser=null;username.value='';username.disabled=true;usernameSave.disabled=true;usernameStatus.textContent='Your account changed. Reopen the account dialog.';}};
+  usernameSave.onclick=async()=>{if(!profileUser||usernameSave.disabled)return;const version=profileVersion;usernameSave.disabled=true;usernameStatus.textContent='Saving…';try{const p=await saveAccountUsername(username.value,profileUser);if(profileVersion!==version)return;username.value=p.username;usernameStatus.textContent='Saved @'+p.username+' for your n0ise account.';}catch(e){if(profileVersion===version)usernameStatus.textContent=e.message;}finally{if(profileVersion===version)usernameSave.disabled=false;}};
   const finish=result=>{
+    profileVersion++;profileUser=null;username.value='';username.disabled=true;usernameSave.disabled=true;
     localSet(DISMISSED,'1'); generation++; busy=false; form.password.value=''; form.querySelector('[type=submit]').disabled=false;
     if(dialog.open)dialog.close(); const resolve=settle; settle=null; pending=null; resolve?.(result);
   };
@@ -130,5 +167,5 @@ export function installAccountEntry({prompt=true,selector='[data-n0-account]'}={
   // is treated as guest, but the explicit sign-in request remains retryable.
   if(prompt && window.self===window.top && !localGet(DISMISSED)) getAccountSession().then(show);
 }
-const api={getAccountSession,onAccountChange,openAccountDialog,signOutAccount,getSupabaseClient,installAccountEntry};
+const api={getAccountSession,onAccountChange,openAccountDialog,signOutAccount,getSupabaseClient,installAccountEntry,getAccountProfile,saveAccountUsername,validAccountUsername};
 if(typeof window!=='undefined')window.n0iseAccount=api;

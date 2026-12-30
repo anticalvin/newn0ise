@@ -10,9 +10,11 @@ import { resolve, eastOrder, eastSlot } from './worlds.js';
 import { weather, glowing } from './surface.js';
 import { lampsOf } from './light.js';
 import { Screens } from './screens.js';
+import { decorateBroadcast } from './broadcast-art.js';
 import { authoredFilm } from './afterline-film.js';
 import { SYMBOLS, hash, dice } from './symbols.js';
-import { prop, shapeOf, propMat, library } from './avatars.js';
+import { AMBIENT_SPECIES, instanceFish } from './fish-art.js';
+import { prop, ambientFishShape, library } from './avatars.js';
 import { localModel, disposeModel } from './workshop-model.js';
 const V3 = THREE.Vector3, PI = Math.PI, KEEP = 3, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), rest = () => new Promise(r => setTimeout(r, 0));
 const FACE = '700 64px Futura, "Avenir Next", "Century Gothic", "Gill Sans", "Trebuchet MS", sans-serif';
@@ -75,7 +77,7 @@ class Place {
     for (const [k, [item, at]] of Object.entries(this.w.pick || {})) { const up = at[1] > 40; this.pickups[k] = [item, new V3(at[0], up ? at[1] - 0.6 : Math.max(at[1] + 0.35, this.floor(at[0], at[2], at[1] + 1) + 0.7), at[2])]; }
   }
   async things() {
-    const w = this.w, S = this.scene, r = dice(hash('things', w.id)); if (w.glass || w.floorlife) { this.glass = new Screens(S, this.sky, this.own); for (const g of w.glass || []) this.glass.hang(g); if (w.floorlife) this.glass.carpet(w.floorlife, this.floor(w.floorlife[1], w.floorlife[2], 1.4)); } if (w.id === 'still') this.rain();
+    const w = this.w, S = this.scene, r = dice(hash('things', w.id)); if (w.glass || w.floorlife) { this.glass = new Screens(S, this.sky, this.own); for (const g of w.glass || []) this.glass.hang(g); if (w.floorlife) this.glass.carpet(w.floorlife, this.floor(w.floorlife[1], w.floorlife[2], 1.4)); } if(w.broadcast) decorateBroadcast(this);if (w.id === 'still') this.rain();
     if (w.fish) await this.school(w.fish, r);
     if (w.made) { // the smaller things that go with what the place is about, from the shared library, half buried in it
       const L = await library().catch(() => null), list = [...new Set(w.syms.flatMap(s => SYMBOLS[s].lib || []))].filter(id => L?.prop.has(id)); if (list.length) for (let i = 0; i < 16; i++) { const id = list[i % list.length], a = r() * PI * 2, q = r.range(8, 34), x = Math.cos(a) * q, z = Math.sin(a) * q; if (Object.values(w.links).some(l => Math.hypot(l.at[0] - x, l.at[1] - z) < 4) || Math.hypot(x, z - 36) < 5) continue; const m = prop(id, this.sky, {}), big = Math.max(...L.prop.get(id).size), k = big < 0.7 ? r.range(2, 5) : big < 2 ? r.range(0.9, 1.9) : 1; m.scale.setScalar(k); m.position.set(x, this.film.groundY(x, z) - 0.02, z); m.rotation.set(r() < 0.3 ? r.range(-0.3, 0.3) : 0, r() * 6.3, 0); S.add(m); } }
@@ -84,7 +86,19 @@ class Place {
   /** Pictures of places somebody has been, newest first: [{id, name, url}]. */
   hang(list) { if (!this.hung) return; this.local = []; this.hung.forEach((h, i) => { const p = list[i]; h.pic?.dispose(); h.pic = null; h.q.material = h.blank; if (!p) return; const t = h.tex = new THREE.TextureLoader().load(p.url); t.colorSpace = THREE.SRGBColorSpace; const m = cel({ map: t, clean: true, glow: 0.75, brush: 0 }, this.sky); h.pic = { dispose() { t.dispose(); m.dispose(); } }; h.q.material = m; this.local.push({ at: h.at, reach: 2, label: 'Step into ' + p.name, go: p.id }); }); }
   rain() { const n = 5200, r = rand(171717), g = new THREE.CylinderGeometry(0.0075, 0.012, 0.3, 5), m = new THREE.MeshBasicMaterial({ color: C('#dfe9f2').multiplyScalar(0.7 / this.expo), transparent: true, opacity: 0.62, depthWrite: false }), q = new THREE.InstancedMesh(g, m, n), M = new THREE.Matrix4(), at = new Float32Array(n * 3); for (let i = 0; i < n; i++) at.set([(r() - 0.5) * 26, r() * 13, (r() - 0.5) * 112], i * 3); const lay = t => { for (let i = 0; i < n; i++) { const y = ((at[i * 3 + 1] - t * 8.5) % 13 + 13) % 13; q.setMatrixAt(i, M.makeTranslation(at[i * 3], y, at[i * 3 + 2])); } q.instanceMatrix.needsUpdate = true; }; lay(0); q.frustumCulled = false; this.scene.add(q); this.own.push(g, m, q); let was = 0; this.ticks.push(() => { if (this.now !== was) lay(was = this.now); }); }
-  async school(n, r) { const T = await shapeOf('fishbone').catch(() => null); if (!T) return; const g = T, m = propMat(this.sky), q = new THREE.InstancedMesh(g, m, n), M = new THREE.Object3D(), f = [...Array(n)].map(() => ({ a: r() * 6.3, r: r.range(9, 30), y: r.range(2, 11), v: r.range(0.05, 0.12), s: r.range(0.8, 2) })); q.frustumCulled = false; this.scene.add(q); this.own.push(q); this.ticks.push((dt, t) => { f.forEach((o, i) => { if (this.w.lanes) { const s = i % 2 ? 1 : -1, z = ((o.a * 24 + t * (1 + o.v * 14)) % 150) - 75; M.position.set(s * (12 + o.r * 0.9), 0.6 + o.y, s * z); M.rotation.set(0, (s > 0 ? 0 : Math.PI) + Math.sin(t * 3 + i) * 0.16, 0); M.scale.setScalar(o.s * 1.4); M.updateMatrix(); q.setMatrixAt(i, M.matrix); return; } const a = o.a + t * o.v; M.position.set(Math.cos(a) * o.r, o.y + Math.sin(t * 0.5 + i) * 0.5, Math.sin(a) * o.r); M.rotation.set(0, -a + Math.sin(t * 3 + i) * 0.14, 0); M.scale.setScalar(o.s); M.updateMatrix(); q.setMatrixAt(i, M.matrix); }); q.instanceMatrix.needsUpdate = true; }); }
+  async school(n,r){
+    // Existing three licensed fish body models, bounded to three instance draws.
+    const count=Math.min(60,n),species=await Promise.allSettled(AMBIENT_SPECIES.map(ambientFishShape));
+    for(const [i,asset] of species.entries()){
+      if(asset.status!=='fulfilled')continue;const defs=[];
+      for(let j=i;j<count;j+=species.length){
+        const phase=r()*6.3,rad=r.range(9,30),size=r.range(.8,1.75),isFlood=this.id==='flood',lanes=!!this.w.lanes;
+        defs.push({phase,r:rad,y:isFlood?-.8+r.range(-.32,.15):r.range(2,11),speed:lanes?r.range(1.6,2.7):r.range(.07,.15),scale:isFlood?size*.50:lanes?size*1.4:size,bob:isFlood?.08:.35,dir:j%2?1:-1});
+      }
+      const F=instanceFish(this.scene,this.sky,asset.value,defs,this.w.lanes?'lanes':'orbit');
+      this.ticks.push((dt,t)=>F.update(t));this.own.push(F);
+    }
+  }
   // ---------- places made of parts that move ----------
   async pieces() {
     const { K, wasm, R } = this.kit, eye = new THREE.PerspectiveCamera(60, 1, 0.1, 500); eye.position.set(0, 9, 40); eye.lookAt(0, 6, 0); eye.updateMatrixWorld(true); const defs = this.w.parts();
