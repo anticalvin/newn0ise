@@ -1,6 +1,6 @@
 # Neural-Net
 
-A shared place inside the internet, on n0ise Core. You choose a body, walk into a strange town, and travel through doors, televisions and telephones that show you where they go. Page: `neural-net.html`. Route: `core.html?start=neural-net`. Desktop only, like Core.
+A shared place inside the internet, on n0ise Core. You choose a body, walk into a strange town, and travel through doors, televisions and telephones that show you where they go. Page: `neural-net.html`. Route: `core.html?start=neural-net`. Keyboard and mouse, controller or touch.
 
 ![The Held Moon](neural-net/held-moon.jpg)
 
@@ -8,7 +8,9 @@ A shared place inside the internet, on n0ise Core. You choose a body, walk into 
 
 Alone: open `neural-net.html` anywhere. The page says you are alone, and you are: the residents are labelled as residents and nobody pretends to be a player.
 
-Together, on one network:
+Together: the live page joins one shared network, a single validated database call (`supabase/migrations/20261230200000_neural_net_shared_network.sql`). Everybody who opens the page is in the same world and sees who is near. The corner always says the truth: how many are here, or that you are alone. If the network does not answer, you play on alone and are told.
+
+The network is polled about three times a second when somebody is near you, which is right for walking, talking, parties, visits and street fights. Boxing person against person in the ring needs the faster server below:
 
 ```bash
 npm run neural-net -- --lan --data ~/neural-net.json
@@ -25,6 +27,8 @@ It prints the address to open. `--port`, `--origin https://site` (allow another 
 | 1 to 4 | wave, dance, nod, point |
 | Enter, Tab | talk to this place, open the dial |
 | J K L I, Space, Shift | in the ring: jab, cross, hook, uppercut, guard, slip |
+| J, K | in a fight both people agreed to: hit, guard |
+| Touch, controller | a stick, four buttons and drag to look; the same on a pad |
 
 ## Where you can go
 
@@ -46,7 +50,15 @@ Four places are always loaded: Sulphur Street, Charlie's, The Held Moon and The 
 | The Exchange | the wheel that sets gravity for everybody, and the switch for the Eastern District |
 | Eastern District | sixteen blocks that are lifted, carried and set down in a new order every fifteen minutes |
 | Elm Close | an ordinary street, except for two shadows |
-| Home | your own rooms: furnish them from the library, choose where the other door goes, lock or open them |
+| Night Market | a wet street of lit shops behind Sulphur Street: noodles, a fortune machine, doors to most of the town |
+| Dead Pixel Arcade | seven cabinets that play themselves until you do: Street Trash, Wrong Number, Redline, Signal Break, Falling Up, Ghost Circuit, and a pool table |
+| Afterimage Cinema, Spin Cycle, B Side Records, The Undertow | a cinema, a laundrette, a record shop and a club with a floor that is alive |
+| The Endless Hotel | a lobby, and a corridor that keeps its promise |
+| Television District | towers of sets, every one of them on |
+| The Flooded City | the water carries you. Climb out onto the piers |
+| Memory Garden, The Long Road, Rooftops | a garden in one ink, a road with one diner, and a race over the roofs that puts you back if you fall |
+| The Mainframe | five nodes to mend. When all five run, everybody weighs less for three minutes |
+| Home | a top floor over the city: living room, kitchen, bedroom through a round gate, bath and terrace. Furnish it from the library, invite people, choose where the other door goes, lock or open it |
 | Any words | type anything in the dial. The words are read for forty-two symbols and moods, and the same words build the same place for everybody |
 
 ![A place made by dialling "the kitchen at night"](neural-net/kitchen-at-night.jpg)
@@ -80,6 +92,10 @@ It checks the file, writes `worlds/neural/<id>.json` and adds it to the index. T
 | `avatars.js`, `bodies.js` | bodies and things from `assets/neural`, and people from the Character Builder |
 | `fromcore.js`, `tools/neural-net/publish.mjs` | turn a Core world into a place |
 | `places.js`, `figures.js` | the four first places, the first four bodies and the boxers |
+| `districts.js` | thirteen more places and the people who live in them |
+| `arcade.js`, `screens.js` | the cabinet games, and every screen in the world: a game playing itself, a channel, or one of n0ise's living rules (`src/living`) worked out as you watch |
+| `line.js` | the shared network, merged into the room that runs in the page |
+| `hands.js` | touch and controller |
 | `game.js`, `hud.js`, `sound.js`, `module.js` | camera and hands, the dial, the band, the Core module |
 
 Reused from Core as it was: the Module API and session, renderer, `Character` rig and clips (walks, sits, punches), storage adapter, build and page shell. Extended: `mma/sim.js` takes an optional `hurtR` on a fighter so a slip can make a punch miss; without it nothing changes. New: everything in the table.
@@ -100,10 +116,11 @@ A recording is a still copy of your body that says one line you wrote. It is alw
 | **Tested in a real browser, alone** | every place in the table and about a dozen dialled ones, weight on the Moon, falling to the other city, swimming, the Navigator, furnishing a home and finding it again after a reload, a character actually made in the Character Builder, three published worlds, a place that fails to build, deleting everything, twelve journeys in a row without memory piling up. 60 frames a second at 1200 x 750 on the owner's Mac |
 | **Tested by rules only** | locked and open homes, recordings, shared gravity, cleaning of character files, refusing bad worlds |
 | **Approximated** | sound is synthesised and has not been judged by ear; a fighter's own punches wait for the server; people do not collide with each other; residents in the new places follow the floor but do not avoid furniture; suggestions in the dial are a plain rule over your own list of places |
-| **Not tested** | the internet, more than two browsers at once, Safari and Firefox, slower machines, a full three-round match between two people |
-| **Not built** | public hosting, moderation beyond mute and a report written to the server's file, a filter on what people type, publishing from inside Core by a visitor, the Tracker and Compiler, trains that move, a phone version |
+| **Tested, shared network** | the database rules (`neural-net-network-test.mjs`) and two browsers against the same SQL running locally (`neural-net-together.mjs`): seeing each other, talking, travelling together, a fight by consent, a locked home and an invitation, the line dropping and coming back, and a database that does not have the network |
+| **Not tested** | the live database, two devices on different connections, a real phone or a real controller, the internet, more than two browsers at once, Safari and Firefox, slower machines, a full three-round match between two people |
+| **Not built** | somebody who reads reports, a filled word list (`neural_private.words` is empty until the owner fills it), publishing from inside Core by a visitor, the Tracker and Compiler, trains that move, The Animal District |
 
-Settle moderation before the server is opened to strangers.
+Moderation on the shared network: anybody can block or report, a report keeps the last five things said, three separate reports in a day silence somebody for a day, links and phone numbers are removed from speech, and nobody can enter a locked home. Nobody reads the reports yet: `select * from neural_private.reports where not settled` in the SQL editor shows them. Settle who does that before the network is opened to strangers.
 
 ## Where the look comes from
 
@@ -118,5 +135,13 @@ npm run test:neural-net
 Twenty-one rule and socket tests, then a two-browser playthrough of about a minute (`node tools/neural-net-play.mjs --shots some-folder` keeps pictures). The places built on demand have their own browser checks, in groups that can be run alone:
 
 ```bash
-node tools/neural-net-worlds.mjs laws,home,look,east,loop
+node tools/neural-net-worlds.mjs laws,home,look,east,play,loop
+```
+
+The shared network is tested against its own migration. PGlite is not a dependency of the site, so it is installed somewhere else:
+
+```bash
+npm i --prefix ~/pglite @electric-sql/pglite
+PGLITE=~/pglite node --test tools/neural-net-network-test.mjs
+PGLITE=~/pglite node tools/neural-net-together.mjs some-folder
 ```
