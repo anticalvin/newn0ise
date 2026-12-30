@@ -1,7 +1,8 @@
 import {useEphemeralGameStorage} from './game-storage.js';
 import {createOnlinePeers} from './online-peers.js';
 import {createOnlineMissionMarker} from './online-mission-marker.js';
-import { installFilm } from './filmtone.js';
+import { installFilm,FILM } from './filmtone.js';
+import {displayRenderMode,renderPolicy,blankLook,streamedLook,legacyBlankLook} from './render-profile.js';
 import './stillmatrix.js';
 import { MATERIALS } from './physmaterials.js';
 import { take as takeHandoff } from '../handoff.js';
@@ -499,15 +500,16 @@ let pr = Math.min(1.5,maxPr()), frames = 0, acc = 0; renderer.shadowMap.type = Q
 function setQuality(q) { if (!QUAL[q] || q === qual) return; qual = q; app.quality = q; renderer.shadowMap.type = QUAL[q].shadow; scene.traverse(o => { if (o.material) [].concat(o.material).forEach(m => { m.needsUpdate = true; }); }); pr = Math.min(Math.max(pr, 0.7), maxPr()); renderer.setPixelRatio(pr); resize(); }
 app.quality = qual; app.setQuality = setQuality;
 // contact shading, a soft glow around bright things and a clean film finish for every level that has no look of its own. Computers on High and Ultra, while there is frame time to spare
-const FINE = () => (qual === 'high' || qual === 'ultra') && !matchMedia('(pointer: coarse)').matches, LOOK = { ao: .75, strength: .1, threshold: 1.25, radius: .6, vignette: .1, grain: 0, lens: null, sun: null, bounce: 0, crisp: 0, grade: { gain: [1.03, 1, .97], shade: [.98, .99, 1.02], sat: 1.06, contrast: 1.06 }, air: null, scene: null, camera: null, overlay: null };
-app.graphicsFine = FINE; app.fine = FINE(); app.look = LOOK;
-/* a world that draws itself (the streamed one) gets the same finishing passes as a level. A machine that falls behind keeps the colour, haze and glow and loses the two dear ones: soft contact shade and mirrored streets */
-const LEAN = { ao: 0, mirror: 0, lens: null, sun:null, bounce:0, crisp: 0, clouds: null }, drawWorld = () => {
-  const post = app.post.on && FINE(), vol = app.env.sky.material.uniforms.uVol;
-  // A raw render still needs the original painted sky clouds. The quality
-  // selector can change between world update and draw, so check actual path.
-  if(vol)vol.value = post && app.fine && app.post.clouds ? 1 : 0;
-  if(!post)renderer.render(scene,camera);else if(app.fine)app.post.render();else app.post.renderWith(LEAN);
+const coarseMedia=matchMedia('(pointer: coarse)'),reducedMedia=matchMedia('(prefers-reduced-motion: reduce)');
+const FINE = () => (qual === 'high' || qual === 'ultra') && !coarseMedia.matches, LOOK=legacyBlankLook();
+app.graphicsFine = FINE; app.fine = FINE(); app.look=LOOK;app.renderProfile=displayRenderMode();
+const renderPolicyFor=route=>renderPolicy({route,mode:app.renderProfile,quality:qual,fine:app.fine,mobile:coarseMedia.matches,reduced:reducedMedia.matches,perf:app.perfLevel||0});
+let appliedShadowLevel=null;const applyShadowBudget=p=>{if(appliedShadowLevel!==p.shadowLevel){app.env.shadow.level(p.shadowLevel);appliedShadowLevel=p.shadowLevel;}};
+/* Streamed scenery retains its own weather and grade; the shared finish is a per-frame budget, not a persistent look edit. */
+const drawWorld=()=>{
+ const p=renderPolicyFor('streamed');applyShadowBudget(p);const post=app.post.on&&p.compose,vol=app.env.sky.material.uniforms.uVol;
+ if(vol)vol.value=post&&p.full&&app.post.clouds?1:0;
+ if(!post)renderer.render(scene,camera);else {const settings=streamedLook(app.post,p);if(p.legacy&&p.full)app.post.render();else app.post.renderWith(settings);}
 };
 setTimeout(() => { if (qual !== 'low') propModels(app); }, 0);   // street props start loading at boot (a few hundred KB), the city picks them up when it builds
 new MutationObserver(() => setQuality(document.documentElement.dataset.quality)).observe(document.documentElement, { attributes: true, attributeFilter: ['data-quality'] });
@@ -573,10 +575,10 @@ function frame(now) {
     else if (fps < 46 && app.fine) { app.fine = false; app.fineAt = now + 2e4 * (app.fineOff = (app.fineOff || 0) + 1); }   // the extra picture passes go first, before resolution
     else if (fps < 44 && pr > floorPr && now > (app.prKeep || 0)) { app.prTry = { fps, pr }; pr = Math.max(floorPr, pr - 0.25); renderer.setPixelRatio(pr); resize(); }
     else if (fps < 24 && (pr <= floorPr + 1e-6 || now < (app.prKeep || 0)) && (app.perfLevel || 0) < 3) {   // already at the lowest resolution and still slow: redraw distant shadows less often, draw less of the city. Shadows stay on
-      app.perfLevel = (app.perfLevel || 0) + 1; app.env.shadow.level(app.perfLevel);
+      app.perfLevel = (app.perfLevel || 0) + 1; appliedShadowLevel=null;applyShadowBudget(renderPolicyFor(app.geo?.active?'streamed':'blank'));
       const cu = app.lv && app.lv.rt && app.lv.rt.cull; if (cu) cu.far = Math.max(55, cu.far - 15); if (!app.neural?.active) app.ui && app.ui.toast && app.ui.toast('Running slow: lowering draw distance', 3500); }
     else if (fps > 58 && pr < maxPr()) { pr = Math.min(maxPr(), pr + 0.125); renderer.setPixelRatio(pr); resize(); }
-    else if (fps > 56 && pr >= maxPr() - 1e-6 && (app.perfLevel || 0) > 0) { app.perfLevel--; app.env.shadow.level(app.perfLevel); const cu = app.lv && app.lv.rt && app.lv.rt.cull; if (cu) cu.far = Math.min(85, cu.far + 15); }
+    else if (fps > 56 && pr >= maxPr() - 1e-6 && (app.perfLevel || 0) > 0) { app.perfLevel--; appliedShadowLevel=null;applyShadowBudget(renderPolicyFor(app.geo?.active?'streamed':'blank')); const cu = app.lv && app.lv.rt && app.lv.rt.cull; if (cu) cu.far = Math.min(85, cu.far + 15); }
     else if (!app.fine && fps > 57 && pr >= maxPr() - 1e-6 && FINE() && now > (app.fineAt || 0) && (app.fineOff || 0) < 3) app.fine = true;
     app.pr = pr; acc = 0; frames = 0; }
   if (app.engine.frame('pre', dt) || app.engine.present('pre', dt, { still: app.phone.open && app.phone.foreign() })) { app.hud.gameplay.hide(); app.phone.update(dt); app.phone.render(); tele.tick(now); return; }   // a game with its own scene stands still while you read the phone over it
@@ -636,7 +638,7 @@ function frame(now) {
   if (sand.mesh.visible) sand.update(dt, camera, explore ? player.pos : c.target, env, water.level);
   if (app.geo?.switching && app.geo.driving) { app.phone.render(); tele.tick(now); return; }   // the ground is being swapped under a moving car: keep the last picture up instead of an empty world
   app.film.frame(dt, camera);
-  if (!app.shooter.render()) { if (app.post.on) app.post.render(); else if (app.fine && FINE()) app.post.renderWith(LOOK); else renderer.render(scene, camera); app.phone.afterRender(); app.capture.afterRender(); } app.phone.render(); if (rust.view) rust.drawView(camera, terrain, grass, water.level, shared.uTime.value); tele.tick(now);
+  if (!app.shooter.render()) { applyShadowBudget(renderPolicyFor('blank'));if (app.post.on) app.post.render(); else if (app.fine && FINE()) {const p=renderPolicyFor('blank');app.post.renderWith(p.legacy?LOOK:blankLook(p,app.env),p.legacy?{}:{toneMapping:FILM});} else renderer.render(scene, camera); app.phone.afterRender(); app.capture.afterRender(); } app.phone.render(); if (rust.view) rust.drawView(camera, terrain, grass, water.level, shared.uTime.value); tele.tick(now);
 }
 requestAnimationFrame(frame);
 { const bq = new URLSearchParams(location.search).get('bench'); if (bq) import('./bench.js').then(m => { app.bench = new m.Bench(app, rust, { seconds: +bq > 1 ? +bq : 20 }); }); }

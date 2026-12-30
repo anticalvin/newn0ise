@@ -1,7 +1,9 @@
+import { WheelWake, streamedWheelWake } from '../../../src/core/wheelwake.js';
 // Renderer adapter for the original streamed-world Car. All logical positions
 // remain in the signed forest coordinates; visual geometry is rebased by chunk.
 import * as THREE from 'three';
 import {Car} from '../open-world/vehicle.js';
+import {ForestKit} from './forest-kit.js';
 import {ForestJourney,CHUNK,WINDOW,WIDTH,ROAD_HALF,forestCentre,forestHeading,forestGround,chunkAt} from './forest-region.js';
 const T=Math.PI*2,V3=THREE.Vector3,clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const mat=(color,extra={})=>new THREE.MeshStandardMaterial({color,roughness:.88,...extra});
@@ -73,7 +75,7 @@ function strip(start,lo,hi,steps,offset,colors){
 function groundGeometry(start){
  const nx=40,nz=22,p=[],c=[],ix=[];
  for(let j=0;j<=nz;j++)for(let i=0;i<=nx;i++){
-  const x=-WIDTH+i*WIDTH*2/nx,z=start+j*CHUNK/nz,y=forestGround(x,z),q=new THREE.Color().setHSL(.24+.025*Math.sin(x*.27+z*.16),.21,.19+.045*Math.sin(x*.46)*Math.cos(z*.36));
+  const x=-WIDTH+i*WIDTH*2/nx,z=start+j*CHUNK/nz,y=forestGround(x,z),q=new THREE.Color().setHSL(.22+.037*Math.sin(x*.27+z*.16)+.022*Math.cos(z*.031),.30+.12*Math.sin(x*.18-z*.043),.25+.065*Math.sin(x*.46)*Math.cos(z*.36)+.018*Math.sin(z*.98+x*.41));
   p.push(x,y,z-start);c.push(q.r,q.g,q.b);
   if(i<nx&&j<nz){const o=j*(nx+1)+i;ix.push(o,o+nx+1,o+nx+2,o,o+nx+2,o+1);}
  }
@@ -81,40 +83,45 @@ function groundGeometry(start){
 }
 class ForestArt {
  constructor(scene){
-  this.scene=scene;this.root=new THREE.Group();scene.add(this.root);this.chunks=new Map();this.origin=0;
+  this.scene=scene;this.root=new THREE.Group();scene.add(this.root);this.chunks=new Map();this.origin=0;this.kit=new ForestKit();this.kit.ready.then(()=>{if(!this.dead)this.refresh=true;});
   this.geos={pine:coniferGeo(0),spruce:coniferGeo(1),broad:new THREE.IcosahedronGeometry(1,1),trunk:trunkGeo(),branches:branchesGeo(),fern:fernGeo(),stone:new THREE.IcosahedronGeometry(1,0),line:new THREE.BoxGeometry(.115,.014,3.1)};
   this.mats={ground:mat('white',{vertexColors:true}),road:mat('white',{vertexColors:true,roughness:.87}),shoulder:mat('white',{vertexColors:true}),pine:mat('white',{vertexColors:true,side:THREE.DoubleSide}),broad:mat('#62785c'),trunk:mat('white',{vertexColors:true}),branch:mat('#665344',{side:THREE.DoubleSide}),fern:mat('#748861',{side:THREE.DoubleSide}),stone:mat('#696d62'),line:mat('#e1cf9b',{roughness:.95})};
  }
- build(data){
+ build(data,detail){
   let g=new THREE.Group(),start=data.start;g.userData.owned=[];
   const add=(geo,material)=>{g.userData.owned.push(geo);g.add(mesh(geo,material));};
   add(groundGeometry(start),this.mats.ground);
-  const grey=(j,z)=>new THREE.Color().setHSL(.12,.05,.24+.012*Math.sin(z*.6+j*.7));
-  const verge=(j,z)=>new THREE.Color().setHSL(.09,.16,.29+.035*Math.sin(z*.43+j*2.4));
+  const grey=(j,z)=>new THREE.Color().setHSL(.12,.075,.26+.016*Math.sin(z*.6+j*.7)+.009*Math.cos(z*1.8));
+  const verge=(j,z)=>new THREE.Color().setHSL(.09+.035*Math.sin(z*.031),.31,.29+.055*Math.sin(z*.43+j*2.4));
   add(strip(start,-ROAD_HALF,ROAD_HALF,36,.045,grey),this.mats.road);
   for(const s of [-1,1])add(strip(start,s<0?-7.55:ROAD_HALF,s<0?-ROAD_HALF:7.55,36,.024,verge),this.mats.shoulder);
   for(const s of [-1,1])add(strip(start,s<0?-ROAD_HALF+.16:ROAD_HALF-.27,s<0?-ROAD_HALF+.27:ROAD_HALF-.16,36,.056,()=>new THREE.Color('#d6c7ac')),this.mats.line);
+  for(const s of [-1,1])add(strip(start,s*2.05-.40,s*2.05+.40,36,.049,(j,z)=>new THREE.Color().setHSL(.09,.055,.244+.013*Math.sin(z*.47+j))),this.mats.road);
   const lines=[];for(let n=Math.ceil(start/9);n*9<start+CHUNK;n++)lines.push({z:n*9});
   g.add(instance(this.geos.line,this.mats.line,lines,(o,t)=>{o.position.set(forestCentre(t.z),forestGround(forestCentre(t.z),t.z)+.059,t.z-start);o.rotation.y=forestHeading(t.z);}));
-  g.add(instance(this.geos.trunk,this.mats.trunk,data.trees,(o,t)=>{o.scale.set(t.rad*2,t.h*.86,t.rad*2);o.position.set(t.x,t.y+t.h*.43,t.z-start);o.rotation.y=t.yaw;return new THREE.Color().setHSL(.085,.20,.27+.15*t.tint);}));
-  g.add(instance(this.geos.branches,this.mats.branch,data.trees,(o,t)=>{o.position.set(t.x,t.y,t.z-start);o.scale.set(t.crown,t.h,t.crown);o.rotation.y=t.yaw;}));
+  const trees=detail?data.trees.filter(t=>!this.kit.tree(t)):data.trees;
+  g.add(instance(this.geos.trunk,this.mats.trunk,trees,(o,t)=>{o.scale.set(t.rad*2,t.h*.86,t.rad*2);o.position.set(t.x,t.y+t.h*.43,t.z-start);o.rotation.y=t.yaw;return new THREE.Color().setHSL(.085,.20,.27+.15*t.tint);}));
+  g.add(instance(this.geos.branches,this.mats.branch,trees,(o,t)=>{o.position.set(t.x,t.y,t.z-start);o.scale.set(t.crown,t.h,t.crown);o.rotation.y=t.yaw;}));
   for(const [sp,key] of [[0,'pine'],[1,'spruce'],[2,'broad']]){
-   const list=data.trees.filter(t=>t.species===sp);
+   const list=trees.filter(t=>t.species===sp);
    if(sp<2)g.add(instance(this.geos[key],this.mats.pine,list,(o,t)=>{o.scale.set(t.crown,t.h*.79,t.crown);o.position.set(t.x,t.y+t.h*.23,t.z-start);o.rotation.y=t.yaw;return new THREE.Color().setHSL(.31+.08*t.tint,.18,.63+.26*t.tint);}));
    else g.add(instance(this.geos.broad,this.mats.broad,list.flatMap(t=>[0,1,2].map(k=>({...t,k}))),(o,t)=>{const a=t.yaw+t.k*T/3;o.position.set(t.x+Math.cos(a)*t.crown*.65,t.y+t.h*(.69+.045*t.k),t.z-start+Math.sin(a)*t.crown*.65);o.scale.set(t.crown*1.02,t.h*.28,t.crown*.97);o.rotation.y=a;return new THREE.Color().setHSL(.24+.07*t.tint,.29,.38+.15*t.tint);}));
   }
-  g.add(instance(this.geos.fern,this.mats.fern,data.plants,(o,t)=>{o.position.set(t.x,t.y+.04,t.z-start);o.scale.setScalar(t.scale);o.rotation.y=t.yaw;return new THREE.Color().setHSL(.23+.075*t.tint,.34,.48+.2*t.tint);}));
-  g.add(instance(this.geos.stone,this.mats.stone,data.stones,(o,t)=>{o.position.set(t.x,t.y+t.r*.34,t.z-start);o.scale.set(t.r,t.r*.64,t.r);o.rotation.y=t.yaw;}));
+  g.add(instance(this.geos.fern,this.mats.fern,detail?data.plants.filter(t=>!this.kit.shapes.has(this.kit.plant(t))):data.plants,(o,t)=>{o.position.set(t.x,t.y+.04,t.z-start);o.scale.setScalar(t.scale);o.rotation.y=t.yaw;return new THREE.Color().setHSL(.23+.075*t.tint,.34,.48+.2*t.tint);}));
+  g.add(instance(this.geos.stone,this.mats.stone,detail?data.stones.filter(t=>!this.kit.shapes.has(this.kit.stone(t))):data.stones,(o,t)=>{o.position.set(t.x,t.y+t.r*.34,t.z-start);o.scale.set(t.r,t.r*.64,t.r);o.rotation.y=t.yaw;}));
+  if(detail){this.kit.trees(g,data);this.kit.plants(g,data);this.kit.stones(g,data);}this.kit.props(g,data);
+  const missing=(data.props||[]).filter(t=>!this.kit.shapes.has(t.id));if(missing.length)g.add(instance(this.geos.stone,this.mats.stone,missing,(o,t)=>{o.position.set(t.x,t.y+t.r*.34,t.z-start);o.scale.set(t.r,t.r*.64,t.r);o.rotation.y=t.yaw;}));g.userData.detail=detail;
   this.root.add(g);return g;
  }
  sync(region,z){
   const centre=chunkAt(z),origin=centre*CHUNK,rebased=origin!==this.origin;this.origin=origin;
-  for(const [i,g] of this.chunks)if(Math.abs(i-centre)>WINDOW){g.removeFromParent();for(const o of g.userData.owned)o.dispose();for(const o of g.children)if(o.isInstancedMesh)o.dispose?.();this.chunks.delete(i);}
-  for(let i=centre-WINDOW;i<=centre+WINDOW;i++){let q=this.chunks.get(i);if(!q){q=this.build(region.chunk(i));this.chunks.set(i,q);}q.position.z=i*CHUNK-origin;q.visible=Math.abs(i-centre)<WINDOW; // the two outer chunks are retained, but beyond the visible fog
+  for(const [i,g] of this.chunks)if(Math.abs(i-centre)>WINDOW||this.refresh||g.userData.detail!==(Math.abs(i-centre)<=1)){g.removeFromParent();for(const o of g.userData.owned)o.dispose();for(const o of g.children)if(o.isInstancedMesh)o.dispose?.();this.chunks.delete(i);}
+  this.refresh=false;
+  for(let i=centre-WINDOW;i<=centre+WINDOW;i++){let q=this.chunks.get(i);if(!q){q=this.build(region.chunk(i),Math.abs(i-centre)<=1);this.chunks.set(i,q);}q.position.z=i*CHUNK-origin;q.visible=Math.abs(i-centre)<WINDOW; // the two outer chunks are retained, but beyond the visible fog
   }
   return rebased;
  }
- dispose(){for(const g of this.chunks.values()){for(const q of g.userData.owned)q.dispose();for(const o of g.children)if(o.isInstancedMesh)o.dispose?.();}this.chunks.clear();for(const g of Object.values(this.geos))g.dispose();for(const m of Object.values(this.mats))m.dispose();this.root.removeFromParent();}
+ dispose(){this.dead=true;this.kit.dispose();for(const g of this.chunks.values()){for(const q of g.userData.owned)q.dispose();for(const o of g.children)if(o.isInstancedMesh)o.dispose?.();}this.chunks.clear();for(const g of Object.values(this.geos))g.dispose();for(const m of Object.values(this.mats))m.dispose();this.root.removeFromParent();}
 }
 function dreamDoor(){
  const g=new THREE.Group(),brass=mat('#c3a16e',{roughness:.41,metalness:.36}),dark=mat('#252d38',{metalness:.5}),light=mat('#afc9cd',{emissive:'#83c3c9',emissiveIntensity:.24,roughness:.45});
@@ -130,18 +137,18 @@ export class ForestDrive {
  constructor(place,snapshot){
   this.place=place;this.scene=place.scene;this.art=new ForestArt(this.scene);this.journey=new ForestJourney({car:new Car(),snapshot});this.car=this.journey.car;this.car.root.visible=true;this.scene.add(this.car.root);
   for(const s of [-1,1]){const l=new THREE.SpotLight('#f2e1be',19,31,.29,.65,1.7);l.position.set(s*.65,.82,2.1);l.target.position.set(s*.7,-.1,18);this.car.root.add(l,l.target);}
-  this.door=dreamDoor();this.scene.add(this.door);this.cameraReady=false;this.doorT=0;this.art.sync(this.journey.region,this.car.z);
+  this.wake=new WheelWake(this.scene,{particles:300,marks:800,seed:51});this.door=dreamDoor();this.scene.add(this.door);this.cameraReady=false;this.doorT=0;this.art.sync(this.journey.region,this.car.z);
  }
  enterUI(g){this.help0={text:g.hud.help.textContent,hidden:g.hud.help.hidden};g.hud.note('The Green Distance · local drive. W/S throttle/reverse, A/D steer, Space brake. Stop near the road; look for a door.');if(g.hands?.buttons?.[3]){this.button0=g.hands.buttons[3][1];g.hands.buttons[3][1]='Brake';g.hands.buttons[3][0].textContent='Brake';}}
  frame(g,dt,P){
   const j=this.journey,c=this.car,paused=g.busy()||g.hud.typing||g.hud.dialEl||g.hud.sideEl||g.hud.cab,s=paused?{x:0,y:0}:g.stick();
   if(!paused&&g.keys.has('r')){if(!this.recovered){j.recover();this.recovered=true;g.hud.note('Car returned to the road.');}}else this.recovered=false;
   j.tick(dt,s.y,-s.x,paused||g.keys.has(' '));
-  const rebased=this.art.sync(j.region,c.z);c.apply(0,this.art.origin);
+  const rebased=this.art.sync(j.region,c.z);c.apply(0,this.art.origin);streamedWheelWake(this.wake,c,j.region,.12,dt,{brake:paused||g.keys.has(' ')});
   this.door.visible=!!j.door;
   if(j.door){const d=j.door;this.door.position.set(d.x,d.y,d.z-this.art.origin);this.door.rotation.y=d.yaw;this.door.userData.ring.rotation.z+=dt*.28;}
   const x=c.x,z=c.z-this.art.origin,y=c.y,hx=Math.sin(c.yaw),hz=Math.cos(c.yaw),target=new V3(x-hx*8.5,y+3.9,z-hz*8.5),look=new V3(x+hx*10,y+1.6,z+hz*10);
-  if(!this.cameraReady||rebased){g.camera.position.copy(target);this.cameraReady=true;}else g.camera.position.lerp(target,1-Math.exp(-7*dt));g.camera.lookAt(look);
+  if(!this.cameraReady||rebased){g.camera.position.copy(target);this.cameraReady=true;}else g.camera.position.lerp(target,1-Math.exp(-7*dt));g.camera.lookAt(look);this.wake.tick(dt,{originZ:this.art.origin,camera:g.camera,wind:.16,light:[.65,.77,.86]});
   P.update(dt,g.time,{camera:g.camera,tall:g.vh,p:{x,y,z}});
   const speed=Math.round(Math.abs(c.speed)*3.6),dist=(j.distance/1000).toFixed(2),help='LOCAL DRIVE · '+speed+' km/h · '+dist+' km · W/S drive · A/D steer · Space brake · R recover · Tab dial';
   if(g.hud.help.textContent!==help)g.hud.help.textContent=help;g.hud.help.hidden=false;
@@ -153,5 +160,5 @@ export class ForestDrive {
  use(g){if(g.busy())return;if(!this.journey.canEnter()){g.hud.note('Bring the car to a complete stop near the road.');return;}g.depart({k:'dial',to:'reservoir'});}
  leaveUI(g){if(this.help0){g.hud.help.textContent=this.help0.text;g.hud.help.hidden=this.help0.hidden;}if(g.hands?.buttons?.[3]&&this.button0){g.hands.buttons[3][1]=this.button0;g.hands.buttons[3][0].textContent=this.button0;}g.hud.ask(null);}
  snapshot(){return this.journey.snapshot();}
- dispose(){this.art.dispose();this.car.root.removeFromParent();if(this.car.mesh.userData.model?.dispose)this.car.mesh.userData.model.dispose();else disposeTree(this.car.root);this.door.removeFromParent();disposeTree(this.door);}
+ dispose(){this.wake.dispose();this.art.dispose();this.car.root.removeFromParent();if(this.car.mesh.userData.model?.dispose)this.car.mesh.userData.model.dispose();else disposeTree(this.car.root);this.door.removeFromParent();disposeTree(this.door);}
 }

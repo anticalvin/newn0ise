@@ -84,3 +84,6 @@ export async function authoredFilm(w, compile, load = model) {
     return { film: compile(w.spec()), art: { kind: 'fallback', reason: String(e?.message || e).slice(0, 120) } };
   }
 }
+
+// Native authored street reuses the exact same finite static asset pipeline.
+export {model as loadAfterLine};

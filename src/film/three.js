@@ -2,9 +2,10 @@
    to seamless textures by the same Rust code the path tracer uses. Used by the 3D page and by Core.
      const world = buildWorld({THREE, film, bake, colors}); scene.add(world.group); world.at(seconds); world.dispose(); */
 import {seen as visibleCopy} from './odd.js';
+import {applySurfaceDetail} from '../core/surface-detail.js';
 import {side, LAND, faces, lay, grain} from './surface.js';
 const S = 32;
-export function buildWorld({THREE, film, bake, colors, size = 512, shadows = true, maxCopies = 60000, far = 0, lights = 12, anisotropy = 4, cell = 48, detail = 1} = {}) {
+export function buildWorld({THREE, film, bake, colors, size = 512, shadows = true, maxCopies = 60000, far = 0, lights = 12, anisotropy = 4, cell = 48, detail = 1, surfaceDetail = false} = {}) {
   const group = new THREE.Group(), M = film.mats, own = [], keep = x => { own.push(x); return x; }, nm = M.length / S, pics = new Map(); group.name = film.name;
   const image = (rgba, w, h, srgb) => { const t = keep(new THREE.DataTexture(rgba, w, h, THREE.RGBAFormat)); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = anisotropy; if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.needsUpdate = true; return t; };
   const pic = i => { if (!pics.has(i)) { const t = film.textures[i]; pics.set(i, image(t.rgba, t.w, t.h, t.srgb)); } return pics.get(i); };
@@ -20,7 +21,7 @@ export function buildWorld({THREE, film, bake, colors, size = 512, shadows = tru
       const c = B.tex.map ? null : b.slice(0, q); if (c && land && colors) grain(c);
       o.map = once('map', () => image(c, n, n, true)); o.normalMap = once('normal', () => image(b.slice(q, q * 2), n, n, false)); const orm = once('orm', () => image(b.slice(q * 2, q * 3), n, n, false)); o.roughnessMap = o.metalnessMap = orm; if (peak > 0) { o.emissiveMap = once('glow', () => image(b.slice(q * 3, q * 4), n, n, true)); o.emissive = new THREE.Color(1, 1, 1); o.emissiveIntensity = Math.min(peak, 4); } if (m[9] > .2) Object.assign(o, {clearcoat: m[9], clearcoatRoughness: .08}); if (land) o.vertexColors = true; if (water) Object.assign(o, {transparent: true, opacity: .93, roughnessMap: null, metalnessMap: null, roughness: .07, metalness: 0, map: null, color: new THREE.Color(m[0], m[1], m[2])}); }
     if (m[18] >= 0) { o.map = pic(m[18]); if (m[29] > 0) o.alphaTest = m[29]; } if (m[19] >= 0) { o.normalMap = pic(m[19]); o.normalScale = new THREE.Vector2(m[23], m[23]); } if (m[20] >= 0) { o.roughnessMap = o.metalnessMap = pic(m[20]); } if (m[21] >= 0) o.emissiveMap = pic(m[21]);
-    const x = keep(o.clearcoat ? new THREE.MeshPhysicalMaterial(o) : new THREE.MeshStandardMaterial(o)); x.name = `film ${i}`; x.userData.film = {tile, land: LAND.has(kind) && floor && !!colors, uv: m[18] >= 0 || m[19] >= 0 || m[21] >= 0, mat: m, tint: m[31]}; mats.set(key, x); return x;
+    const x = keep(o.clearcoat ? new THREE.MeshPhysicalMaterial(o) : new THREE.MeshStandardMaterial(o)); x.name = `film ${i}`; x.userData.film = {tile, land: LAND.has(kind) && floor && !!colors, uv: m[18] >= 0 || m[19] >= 0 || m[21] >= 0, mat: m, tint: m[31]}; if (surfaceDetail && !glass && !glow && m[18] < 0 && m[19] < 0 && kind === 24) applySurfaceDetail(x, 'brushed'); mats.set(key, x); return x;
   };
   /* one geometry per mesh and material; walls and floors get their own texture direction */
   const counts = film.meshes.map(() => 0); for (const c of film.copies) counts[c.mesh] += c.m.length / 12;

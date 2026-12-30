@@ -3,6 +3,7 @@
 // named anchors (seats, doors, exit points, lamps) so physics, entry/exit, lights and the camera all read the SAME model; nothing is guessed from a bounding box.
 // Frame: +z is forward, +x is the driver's right, y up, origin at the chassis centre; the ground is GROUND metres below at rest.
 import * as THREE from 'three';
+import { applySurfaceDetail } from './surface-detail.js';
 import { mergeGeometries, toCreasedNormals } from 'three/addons/utils/BufferGeometryUtils.js';
 
 import { drawPlate, plateText, plates } from './plates.js';
@@ -89,7 +90,7 @@ function faceParts(p) {
 }
 
 const mat = (c, r = 0.7, m = 0) => new THREE.MeshStandardMaterial({ color: c, roughness: r, metalness: m });
-export function carPaint(color) { return new THREE.MeshPhysicalMaterial({ color, roughness: 0.28, metalness: 0.62, clearcoat: 1, clearcoatRoughness: 0.1, envMapIntensity: 1.1 }); }
+export function carPaint(color) { return applySurfaceDetail(new THREE.MeshPhysicalMaterial({ color, roughness: 0.28, metalness: 0.62, clearcoat: 1, clearcoatRoughness: 0.1, envMapIntensity: 1.1 }), 'lacquer'); }
 const box = (w, h, d, m, x, y, z, parent) => { const o = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); o.position.set(x, y, z); o.castShadow = true; parent && parent.add(o); return o; };
 
 // side profile of the lower body (x = along the car, y = up), arches cut for both axles, then extruded across the width and turned so the length runs along z

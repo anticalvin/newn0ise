@@ -1,27 +1,17 @@
 // Drive effects for any Car, driven by `app.driving` (or every car in view for the audio-less parts): tyre squeal, road roar and wind through Core's audio bus (the engine voice is fx.engine),
 // skid marks that are baked into one fading ribbon mesh, wet-road spray, headlight beams you can see in rain, and the driver HUD (real speed, gear, time).
 // Everything reads the Car's own numbers (speed, rpm, gear, slip, wheel contact); nothing here changes the physics. No audio files.
-import * as THREE from 'three';
+import { WheelWake, rapierWheelWake } from './wheelwake.js';
 import { fmtMoney } from './economy.js';
 import { clamp } from './util.js';
 import { stream } from './rng.js';
 const RND = stream('core/drivefx');
 
-const MARKS = 900, SPRAY = 260, KMH = 3.6;
+const KMH = 3.6;
 
 export class DriveFx {
   constructor(app) {
-    this.a = app; this.last = new Map(); this.n = 0; this.t = 0; this.audio = null; this.hud = null; this.sprayI = 0; this.frame = 0;
-    // skid ribbon: MARKS quads, alpha fades with age, drawn just above the road
-    const g = new THREE.BufferGeometry(); this.pos = new Float32Array(MARKS * 12); this.col = new Float32Array(MARKS * 16); this.born = new Float32Array(MARKS).fill(-1e9); this.str = new Float32Array(MARKS);
-    const idx = []; for (let i = 0; i < MARKS; i++) idx.push(i * 4, i * 4 + 1, i * 4 + 2, i * 4, i * 4 + 2, i * 4 + 3);
-    g.setAttribute('position', new THREE.BufferAttribute(this.pos, 3)); g.setAttribute('color', new THREE.BufferAttribute(this.col, 4)); g.setIndex(idx);
-    this.marks = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4, fog: true })); this.marks.frustumCulled = false; this.marks.renderOrder = 3; app.scene.add(this.marks);
-    // spray: a pool of soft points that rise and fall
-    const sg = new THREE.BufferGeometry(); this.sp = new Float32Array(SPRAY * 3); this.sv = new Float32Array(SPRAY * 3); this.sl = new Float32Array(SPRAY); this.sa = new Float32Array(SPRAY);
-    sg.setAttribute('position', new THREE.BufferAttribute(this.sp, 3)); sg.setAttribute('alpha', new THREE.BufferAttribute(this.sa, 1));
-    const sm = new THREE.PointsMaterial({ color: 0xb7c6d4, size: 0.55, transparent: true, opacity: 0.32, depthWrite: false, sizeAttenuation: true, fog: true }); this.spray = new THREE.Points(sg, sm); this.spray.frustumCulled = false; app.scene.add(this.spray);
-    for (let i = 0; i < SPRAY; i++) this.sp[i * 3 + 1] = -999;
+    this.a = app; this.t = 0; this.audio = null; this.hud = null; this.wake = new WheelWake(app.scene);
     this.mountHud();
   }
   mountHud() {
@@ -62,33 +52,13 @@ export class DriveFx {
     const p = car.p, wet = this.a.weather ? this.a.weather.wet : 0, sp = car.speed; let skid = 0;
     const slide = sp > 3 ? Math.min(1, Math.max(0, car.slip - 0.1) * 3.2) : 0, locked = car.braking && sp > 9 ? 0.55 : 0, hb = car.input.hb > 0.3 && sp > 4 ? 0.9 : 0, burn = car.input.thr > 0.9 && sp < 7 && car.rpm > 3000 && !car.ai ? 0.35 : 0;
     skid = Math.max(slide, locked * (wet > 0.4 ? 0.7 : 1), hb, burn); car.skid = skid;
-    car.model.wheels.forEach((w, i) => {
-      const o = car.wp[i], rear = !car.wheelDef[i].front; if (!o.c) { this.last.delete(car.id + ':' + i); return; }
-      const q = new THREE.Vector3(); w.pivot.getWorldPosition(q); q.y -= p.wr - 0.02;
-      if (skid > 0.2 && (rear || slide > 0.3 || locked)) this.mark(car.id + ':' + i, q, car, skid, wet);
-      else this.last.delete(car.id + ':' + i);
-      if (wet > 0.25 && sp > 5) this.puff(q, car, wet);
-    });
-  }
-  mark(key, q, car, strength, wet) {
-    const prev = this.last.get(key); this.last.set(key, q.clone()); if (!prev || prev.distanceToSquared(q) < 0.04 || prev.distanceToSquared(q) > 9) return;
-    const dx = q.x - prev.x, dz = q.z - prev.z, L = Math.hypot(dx, dz) || 1, nx = -dz / L * 0.11, nz = dx / L * 0.11, i = this.n++ % MARKS, o = i * 12;
-    const P = this.pos; P[o] = prev.x - nx; P[o + 1] = prev.y; P[o + 2] = prev.z - nz; P[o + 3] = prev.x + nx; P[o + 4] = prev.y; P[o + 5] = prev.z + nz; P[o + 6] = q.x + nx; P[o + 7] = q.y; P[o + 8] = q.z + nz; P[o + 9] = q.x - nx; P[o + 10] = q.y; P[o + 11] = q.z - nz;
-    this.born[i] = this.t; this.str[i] = clamp(strength, 0.3, 1) * (1 - wet * 0.45); this.marks.geometry.attributes.position.needsUpdate = true;
-  }
-  puff(q, car, wet) {
-    const sp = car.speed, k = this.sprayI++ % SPRAY, i = k * 3, v = car.vel, side = (RND() - 0.5) * 2;
-    this.sp[i] = q.x + side * 0.25; this.sp[i + 1] = q.y + 0.1; this.sp[i + 2] = q.z; this.sv[i] = -v.x * 0.12 + side * 1.4; this.sv[i + 1] = 1.2 + RND() * 1.6 * clamp(sp / 25, 0.3, 1.5); this.sv[i + 2] = -v.z * 0.12 + (RND() - 0.5);
-    this.sl[k] = 0.7 + RND() * 0.5;
+    rapierWheelWake(this.wake, car, this.a, dt, skid);
   }
   update(dt, camera) {
-    const A = this.a; this.t += dt; this.frame++; const car = A.driving, cars = A.lv && A.lv.rt ? A.lv.rt.cars : [];
-    for (const c of cars) if (c.driven || c.ai || c === car) this.car(c, dt, this.t);
+    const A = this.a; this.t += dt; if(this.wakeScene!==A.lv?.rt){this.wakeScene=A.lv?.rt;this.wake.clear();} const car = A.driving, cars = new Set(A.lv && A.lv.rt ? A.lv.rt.cars : []); if(car?.wheelDef)cars.add(car);
+    for (const c of cars) if (c?.wheelDef && (c.driven || c.ai || c === car)) this.car(c, dt, this.t);
     if (car && car.driven && A.save) { this.odo = (this.odo || 0) + (car.odometer - (this.lastOdo ?? car.odometer)); this.lastOdo = car.odometer; if (this.t - (this.odoT || 0) > 1 && this.odo > 1) { A.save.add('vehicles.odo.' + car.profile, Math.round(this.odo)); this.odo = 0; this.odoT = this.t; } } else this.lastOdo = null;
-    // fade marks and move spray
-    if (this.frame % 3 === 0) { const C = this.col; let dirty = false; for (let i = 0; i < MARKS; i++) { const age = this.t - this.born[i], a = age < 0 || age > 40 ? 0 : this.str[i] * 0.62 * (1 - age / 40), o = i * 16; if (C[o + 3] !== a) { dirty = true; for (let v = 0; v < 4; v++) { C[o + v * 4] = 0.02; C[o + v * 4 + 1] = 0.02; C[o + v * 4 + 2] = 0.025; C[o + v * 4 + 3] = a; } } } if (dirty) this.marks.geometry.attributes.color.needsUpdate = true; }
-    let live = false; for (let k = 0; k < SPRAY; k++) { if (this.sl[k] > 0) { this.sl[k] -= dt; const i = k * 3; this.sv[i + 1] -= 3.2 * dt; this.sp[i] += this.sv[i] * dt; this.sp[i + 1] += this.sv[i + 1] * dt; this.sp[i + 2] += this.sv[i + 2] * dt; live = true; if (this.sl[k] <= 0) this.sp[i + 1] = -999; } }
-    if (live || this.sprayWas) this.spray.geometry.attributes.position.needsUpdate = true; this.sprayWas = live;
+    const day=A.env?.day??1, wind=A.env?.p?.wind||0; this.wake.tick(dt,{camera,wind:wind*1.2,light:[.18+.82*day,.20+.80*day,.24+.76*day]});
     this.sound(car && car.driven ? car : null, dt);
     // HUD
     const H = this.els; if (H) {
@@ -99,5 +69,5 @@ export class DriveFx {
       const tm = A.env ? A.env.p.time : 0, hh = Math.floor(tm) % 24, mm = Math.floor((tm % 1) * 60), s = String(hh).padStart(2, '0') + ':' + String(mm).padStart(2, '0'); if (this.hud.clock.textContent !== s) this.hud.clock.textContent = s; this.hud.clock.style.visibility = A.lv?.rt?.job ? 'hidden' : '';
     }
   }
-  dispose() { this.a.scene.remove(this.marks, this.spray); this.marks.geometry.dispose(); this.marks.material.dispose(); this.spray.geometry.dispose(); this.spray.material.dispose(); if (this.hud) { this.hud.speed.remove(); this.hud.clock.remove(); } if (this.audio) { try { this.audio.out.disconnect(); } catch (e) { /* closed */ } } }
+  dispose() { this.wake.dispose(); if (this.hud) { this.hud.speed.remove(); this.hud.clock.remove(); } if (this.audio) { try { this.audio.out.disconnect(); } catch (e) { /* closed */ } } }
 }
