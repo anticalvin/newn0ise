@@ -46,8 +46,8 @@ export class Contacts {
     this.change(this.status,this.records,op==='list'?this.note:'',op!=='list');
     this.next=this.clock()+(this.watching?4000:14000);
     try{
-      const r=await this.fetch(this.url,{method:'POST',headers:{'content-type':'application/json',apikey:this.line.net.key},
-        body:JSON.stringify({p:{key:this.line.me.key,tab:this.line.me.tab,op,...(id?{id}:{})}}),signal:c.signal});
+      const r=await this.fetch(this.url,{method:'POST',headers:await this.line.requestHeaders(),
+        body:JSON.stringify({p:{...this.line.principal(),tab:this.line.me.tab,op,...(id?{id}:{})}}),signal:c.signal});
       if(!current())return false;
       if(r.status===404){this.next=this.clock()+60000; this.change('unavailable',[],'This network has not enabled friends yet.',false);return false;}
       if(!r.ok)throw Error('network');
@@ -74,11 +74,16 @@ export class Contacts {
 const make=(tag,text='',cls='')=>{const e=document.createElement(tag);if(text)e.textContent=text;if(cls)e.className=cls;return e;};
 const btn=(text,fn,disabled=false)=>{const b=make('button',text);b.type='button';b.disabled=!!disabled;b.addEventListener('click',e=>{e.stopPropagation();fn();});return b;};
 const labels={friend:'Friend',incoming:'Request received',outgoing:'Awaiting reply'};
+export function nearbyContact(line, id){
+  const own=line?.here,peer=line?.people?.get(id),last=peer?.buf?.at(-1);
+  return !!(own&&last&&peer.sector===own.sector&&Math.hypot(last.x-own.x,last.z-own.z)<=12&&Math.abs(last.y-own.y)<=4);
+}
 export function friendAction(hud, person){
   const C=hud.g.net.contacts;
   if(!C?.ready||person.sector!==hud.g.sector||person.id===hud.g.id||!ID.test(person.id))return null;
   const rel=C.records.find(x=>x.id===person.id);
   if(rel)return make('small',labels[rel.state]);
+  if(!nearbyContact(C.line,person.id))return null;
   const b=btn('Add friend',()=>C.call('request',person.id),C.busy);
   b.setAttribute('aria-label','Add '+person.name+' as a friend');
   b.dataset.contact='add:'+person.id;

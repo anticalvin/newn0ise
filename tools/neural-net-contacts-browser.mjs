@@ -17,6 +17,9 @@ await db.exec(await fs.readFile(ROOT+'/supabase/migrations/20261230213000_neural
 const gated=process.env.NEURAL_ALPHA==='1', codes=[];
 if(gated){
  await db.exec(await fs.readFile(ROOT+'/supabase/migrations/20261230214000_neural_net_closed_alpha.sql','utf8'));
+ await db.exec(await fs.readFile(ROOT+'/supabase/migrations/20261230215000_neural_net_activities.sql','utf8'));
+ if(process.env.NEURAL_PARTY==='1') await db.exec(await fs.readFile(ROOT+'/supabase/migrations/20261230220000_neural_net_party_messages.sql','utf8'));
+ await db.exec(await fs.readFile(ROOT+'/supabase/migrations/20261230222000_neural_net_nearby_contacts.sql','utf8'));
  for(let i=0;i<2;i++){const c=randomBytes(32).toString('base64url');codes.push(c);await db.query('select neural_private.alpha_issue($1,24)',[createHash('sha256').update(c).digest('hex')]);}
 }
 
@@ -56,11 +59,11 @@ await open();
 </script>`;
 let q=Promise.resolve(), publicWrites=0, calls=0, unavailable=false;
 const server=http.createServer((r,w)=>{
- if(r.method==='POST'&&/^\/rpc\/neural_(beat|contacts)$/.test(r.url)){
+ if(r.method==='POST'&&/^\/rpc\/neural_(beat|contacts|party_messages|activity)$/.test(r.url)){
    let buf='';r.on('data',d=>buf+=d);r.on('end',()=>{q=q.then(async()=>{try{
-     const p=JSON.parse(buf).p, social=r.url.endsWith('contacts');
+     const p=JSON.parse(buf).p, social=r.url.endsWith('contacts'), party=r.url.endsWith('party_messages');
      if(social&&unavailable){w.writeHead(404,{'content-type':'application/json'});return w.end('{}');}
-     const result=social?(await db.query('select public.neural_contacts($1::jsonb) r',[JSON.stringify(p)])).rows[0].r:await beat(p);
+     const result=r.url.endsWith('activity')?(await db.query('select public.neural_activity($1::jsonb) r',[JSON.stringify(p)])).rows[0].r:party?(await db.query('select public.neural_party_messages($1::jsonb) r',[JSON.stringify(p)])).rows[0].r:social?(await db.query('select public.neural_contacts($1::jsonb) r',[JSON.stringify(p)])).rows[0].r:await beat(p);
      calls++;w.writeHead(200,{'content-type':'application/json'});w.end(JSON.stringify(result));
    }catch(e){w.writeHead(400,{'content-type':'application/json'});w.end(JSON.stringify({error:e.message}));}});});return;
  }
@@ -104,6 +107,14 @@ try{
  await wait(B,()=>fixture.g.sector==='garden'); await wait(A,()=>fixture.g.sector==='garden');
  await wait(B,()=>fixture.received.some(m=>m.k==='snap'&&m.s==='garden'&&m.p.length>=2));
  await A.evaluate(()=>fixture.send({k:'say',text:'Hello from the garden'}));
+ if(process.env.NEURAL_PARTY==='1'){
+  await Promise.all([wait(A,()=>fixture.line.partyChat.ready),wait(B,()=>fixture.line.partyChat.ready)]);
+  await A.evaluate(()=>fixture.send({k:'party-say',text:'Private garden gathering'}));
+  await wait(B,()=>fixture.line.partyChat.rows.some(m=>m.text==='Private garden gathering'));
+  assert.equal(await B.evaluate(()=>fixture.received.some(m=>m.k==='say'&&m.text==='Private garden gathering')),false);
+  console.log('ok party text delivered independently of public room speech');
+ }
+
  await B.getByText('Hello from the garden').waitFor();
  console.log('ok accepted party physically moves both into garden; shared peer snapshots and actual chat');
  await B.evaluate(()=>fixture.stop()); await wait(A,()=>fixture.line.contacts.records[0]?.online===false,18000);

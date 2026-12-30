@@ -25,7 +25,7 @@ jobs:
         env:
           PGLITE: /tmp/neural-test
         run: |
-          for f in test atlas-test liminal-test afterline-test visual-test workshop-test network-test contacts-test alpha-test; do
+          for f in test atlas-test liminal-test afterline-test visual-test workshop-test network-test contacts-test alpha-test activities-test residences-test street-interiors-test frontier-test identity-test; do
             node --test "tools/neural-net-${f}.mjs" || exit 1
           done
           node --test tools/neural-reality-capabilities.test.mjs

@@ -1,0 +1,24 @@
+# Frontier — ASTER BASIN
+A 2100-era field visit into an original, walkable eroded salt landscape. Unlike the numbered Dream rooms, ASTER is open-air geography: a shallow winding sediment wash, rounded uplift, fractured basalt, moisture-dependent silver rosettes, and a quiet engineered shelter. It is a prototype of authored regions, not a claim that a universal planet generator or streaming simulation exists.
+
+## The land
+Two adjacent authored cells (Salt Basin FR 01 and Split Ridge FR 02) each comprise a 126×132m real triangulated height field, 120×118m visitor bounds, and a marked continuous central walking wash. Terrain derives from a reproducible analytical field; the shallow wash is graded separately from the rounded shoulders, with broad elevation variation above 3m. A lighter sediment ribbon follows the same actual terrain rather than drawing a straight road. The worn stone arch passes overhead and is a recognizable landmark, while ridge geometry defines side horizons instead of using box boundaries as scenery. The stone palette combines dark basalt, pale shale, and iron-oxide seams.
+
+The silver crowns are original modeled leaf rosettes, grouped primarily along the margins of the shallow channel, where water retention would support them. Their distribution is authored, restrained and deterministic. They suggest a coherent local ecology rather than simulating a living ecosystem. The portable shelter's curved cloth shade, metallic supports, benches and small drink table use actual mesh forms; they are available to any avatar with the same consent and seating mechanics already used elsewhere.
+
+## What people can do
+- Reach Aster from Bay Line through the new threshold near x4.6,z26.8, or dial FR 01 / FR 02 by name/address.
+- Walk the gently graded wash to the natural stone rib, look through the landscape and follow cairns toward the next partition.
+- Stop at the shade, sit with friends, share an existing Second Moon drink or use its nearby safe return threshold.
+- At each cell's brass survey marker, explicitly read a local field observation. The existing room message path validates physical reach and sends the selected authored note privately to the reader; no points, telemetry or global undisclosed location are added. The two observations are different and grounded in the modeled terrain.
+- Walk through the north gateway: Salt Basin → Split Ridge. Reverse through its south gateway to return to the Salt Basin. Both the southern entry and the far terminal have safe routes to Bay Line. No dial menu required for forward/reverse travel.
+
+## Implementation and limits
+Dedicated `frontier.js` computes terrain and original procedural meshes; the existing world registry mounts the two authored destinations. The shared room's reach-checked action dispatch supports only the authored survey note. Atlas lists both under Frontier. Two bounded per-realm Film scenes use existing cache/portal mechanics, not continuous large-world streaming. No vehicle system, new dependencies, unverified geo data, arbitrary source import, proprietary art, or gated CLI.
+
+Compiled Salt Basin: 137,084 tris, 22,113 unique, 274 copies, 20 reusable meshes, 25 materials. Split Ridge: 142,996 tris, 22,113 unique, 295 copies, 20 meshes, 25 materials. Zero Film warnings in both. Stable binary geometry hashes repeated on compile. Two local parties traveled with actual progressive movement messages, discovered the reach-checked survey, sat/shared a drink and returned. At three lateral offsets over each 112m wash, compiled mesh floors were tested for graded continuity and actual body/head-height segment clearance. Every gate/return tested for a nearby floor. These checks are source/protocol evidence, not physical-device, public multiplayer or live GPU certification.
+
+The independent first geometry proof exposed over-regular banded rock columns and visually detached arch feet. Revision two uses uneven taper, faceted eroded strata, clustered lower talus, broad ridge relief and physically overlapping arch roots. Both protocol and compiled checks were repeated after this revision.
+
+## Third art-direction pass
+Large irregular tilted escarpments now give the basin a dominant warm mineral silhouette, with the graphite cap and ochre strata continuing into the far skyline. The arch uses an original faceted cross-section with polygons clipped at actual horizontal mineral layer boundaries, avoiding checkerboard tinting. Rooted reeds diversify moisture-margin ecology. The shade gained visible seams and fasteners, a folded survey map and detailed table, and each cell gained a separate quiet mineral-viewpoint seat aligned to its rendered heading. No new world or systems were added. Repeated compiled/protocol tests include the raised viewpoint seat geometry and working use. The independent matched-camera render is an approximation of actual Film geometry, not a screenshot of deployed game shaders.

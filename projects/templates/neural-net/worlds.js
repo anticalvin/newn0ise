@@ -6,7 +6,9 @@
 //   home:<id>                   somebody's rooms
 //   pub:<id>                    a world somebody made in Core and published (worlds/neural)
 import { SECTORS, PEOPLE, finder } from './data.js';
+import { residenceAddress, residenceManifest } from './residences.js';
 import { DISTRICTS, LOCALS, lit } from './districts.js';
+import { attachFrontier } from './frontier.js';
 import { attachLiminal, liminalAddress, liminalRecipe } from './liminal.js';
 import { SYMBOLS, SHAPES as S, hash, dice, leads } from './symbols.js';
 const PI = Math.PI, { sin, cos, floor, max, min } = Math, TAU = PI * 2;
@@ -110,7 +112,7 @@ export const AUTHORED = {
     parts: () => { const styles = ['brick', 'brownstone', 'european', 'mediterranean', 'neon', 'office', 'brick', 'european'], out = []; for (let k = 0; k < 8; k++) { const r = dice(100 + k), t = [box(21, 0.18, 21, 'paving', 0, 0, 0, { bevel: 0.05 })]; if (k === 3) t.push(kit('oak', 0, 0, { height: 10 }), { kit: 'bench', at: [0, 0.18, 0], ring: { count: 4, radius: 5 } }, kit('cherry', -7, 6, { height: 7 }), kit('statue', 6, -6, { height: 4 })); else if (k === 6) t.push(at(S.spiral(60, 2.6), 0, 0, 0.18), kit('watertank', 6, 6, {}, 0.18), { kit: 'crate', at: [-6, -5], scatter: { count: 9, radius: 4 } }, kit('neonsign', 0, 9, { shape: 'arrow', size: 3 }, 3)); else { t.push(kit('building', 1.4, 0, { style: styles[k], floors: r.int(3, 8), width: 18, depth: 10, turn: 90, seed: k + 1 }, 0.18)); if (r() < 0.6) t.push(kit('building', 4, -4, { style: r.pick(styles), floors: r.int(2, 4), width: 11, depth: 7, turn: -90, seed: k + 20 }, 0.18)); t.push(kit(r.pick(['bin', 'hydrant', 'phonebooth', 'vending']), 8.6, 8, { turn: 180 }, 0.18), kit('planetree', 7.4, 6.4, { height: 7, seed: k }, 0.18), kit('streetlamp', 9.6, 9.6, {}, 0.18)); } out.push({ id: 'block' + k, spec: { ground: false, things: t }, copies: 2 }); } return out; } }),
 };
 
-Object.assign(AUTHORED, DISTRICTS(make)); Object.assign(PEOPLE, LOCALS); attachLiminal(AUTHORED, make, door, sym);
+Object.assign(AUTHORED, DISTRICTS(make)); Object.assign(PEOPLE, LOCALS); attachLiminal(AUTHORED, make, door, sym); attachFrontier(AUTHORED, make, door, sym);
 // how far the camera is opened in each place: a room lit by its own lamps wants far less than a real night outside
 for (const [k, v] of Object.entries({ market: 0.085, arcade: 0.2, hotel: 0.2, cinema: 0.3, laundry: 0.16, records: 0.2, club: 0.32, tvs: 0.3, flood: 0.5, memory: 0.8, main: 0.35, road: 0.5, roofs: 0.45, still: 0.55, over: 0.85 })) AUTHORED[k].look = { ...AUTHORED[k].look, light: v };
 // how much water lies on the ground, how thick the air is around a lamp, and how much sun or moon hangs in it
@@ -207,6 +209,7 @@ export function registerWorkshop(id, r, STYLES) {
   workshops.set(id, make(id, { name: r.name, address: 'PRIVATE', layer: 'Workshop', private: true, workshop: true, about: 'A world on this device', bounds: [-R,R,-R,R], round: R, high:120, low:-20, anchors:{start}, links:{}, laws: m.laws, look:{style:STYLES[m.style] ? m.style : 'photo'}, sound:'field', spec:()=>structuredClone(m.scene), models:r.models }));
 }
 export const dropWorkshop = id => workshops.delete(id);
+export function registerResidence(property) { const id=residenceAddress(property);if(!id)throw Error('Unknown private residence.');workshops.set(id,make(id,residenceManifest(property)));return id; }
 /** Put a published manifest in the network. Everything in it is data: a film scene, a look by name, laws by number. Returns an array of problems, empty when it was accepted. */
 // how much a world may ask a visitor's machine to build: things counted with their copies
 function heavy(s) { let n = 0, deep = 0; const each = (o, d) => { deep = max(deep, d); if (d > 14 || !o || typeof o !== 'object') return; if (Array.isArray(o)) { for (const q of o) each(q, d + 1); return; } for (const [k, v] of Object.entries(o)) { if (k === 'count') n += Array.isArray(v) ? v.reduce((a, b) => a * (Number(b) || 1), 1) : Number(v) || 0; else each(v, d + 1); } }; each(s, 0); n += Array.isArray(s.things) ? s.things.length : 0; return n <= 12000 && deep <= 14 && (s.things === undefined || (Array.isArray(s.things) && s.things.length <= 4000)); }
