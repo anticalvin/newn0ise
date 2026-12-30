@@ -43,6 +43,29 @@ const StudioGraph = (() => {
     g.edges.push({from,out,to,in:input});
     return null;
   }
+  /* Build the whole cable edit on a trial graph. Moving a simple stage out of
+     its old cable reconnects that old path; a branched or partly wired node is
+     never silently disconnected. All other edges remain unchanged. */
+  function splice(g,edge,id,apply = true) {
+    const target = g.edges.find(e => e.from === edge?.from && e.to === edge?.to && e.in === edge?.in && e.out === edge?.out);
+    const n = g.nodes.find(n => n.id === id);
+    if (!target || !n || n.type !== 'effect' || n.version !== 1 || [target.from,target.to].includes(id)) return 'Choose an effect and a different cable.';
+    const a = g.nodes.find(n => n.id === target.from), b = g.nodes.find(n => n.id === target.to);
+    if (a?.version !== 1 || b?.version !== 1 || schema[a?.type]?.outputs[target.out] !== 'texture' || schema[b?.type]?.inputs[target.in] !== 'texture') return 'That cable does not carry a compatible texture.';
+    const incoming = g.edges.filter(e => e.to === id), outgoing = g.edges.filter(e => e.from === id);
+    if (incoming.length > 1 || outgoing.length > 1 || incoming.length !== outgoing.length) return 'Disconnect this stage first; its other cable would be lost.';
+    const trial = {...g,edges:g.edges.filter(e => e !== target && e.to !== id && e.from !== id)};
+    if (incoming.length) {
+      const i = incoming[0], o = outgoing[0];
+      const error = connect(trial,i.from,o.to,i.out,o.in);
+      if (error) return error;
+    }
+    const error = connect(trial,target.from,id,target.out) || connect(trial,id,target.to,'frame',target.in);
+    if (error) return error;
+    if (trial.edges.length > 256) return 'This graph has reached its cable limit.';
+    if (apply) g.edges = trial.edges;
+    return null;
+  }
   function normalize(g,layerType) {
     if (!g) return create(layerType);
     if (g.version !== 1 || !Array.isArray(g.nodes) || !Array.isArray(g.edges) ||
@@ -112,22 +135,22 @@ const StudioGraph = (() => {
     visit(output);
     return [...ordered.values()];
   }
-  function insertEffect(g, id, effect, params) {
+  function insertEffect(g, id, effect, params, edge = null) {
     if (g.nodes.length >= 64) throw Error('This layer graph has reached its 64-node limit.');
     const output = g.nodes.find(n => n.id === 'output');
-    const predecessor = g.edges.find(e => e.to === output.id);
+    const predecessor = edge || g.edges.find(e => e.to === output.id);
+    const destination = g.nodes.find(n => n.id === (predecessor?.to ?? output.id));
+    if (!destination) throw Error('That cable is no longer available.');
     const left = g.nodes.find(n => n.id === predecessor?.from)?.x;
-    const roomy = Number.isFinite(left) && output.x-left >= 350;
-    const x = roomy ? (left+output.x)/2 : output.x;
-    const n = node(id,'effect',x,output.y,{effect,values:params});
-    g.nodes.push(n);
-    if (!roomy) output.x += 180;
-    if (predecessor) {
-      const error = connect(g,predecessor.from,n.id,predecessor.out);
-      if (error) g.edges = g.edges.filter(e => e.to !== output.id);
-    }
-    connect(g,n.id,output.id);
+    const roomy = Number.isFinite(left) && destination.x-left >= 350;
+    const x = roomy ? (left+destination.x)/2 : destination.x;
+    const n = node(id,'effect',x,destination.y,{effect,values:params});
+    const trial = {...g,nodes:[...g.nodes,n],edges:[...g.edges]};
+    const error = predecessor ? splice(trial,predecessor,n.id) : connect(trial,n.id,output.id);
+    if (error) throw Error(error);
+    g.nodes.push(n); g.edges = trial.edges;
+    if (!roomy) destination.x += 180;
     return n;
   }
-  return {portTypes,schema,create,connection,connect,normalize,plan,insertEffect};
+  return {portTypes,schema,create,connection,connect,splice,normalize,plan,insertEffect};
 })();

@@ -13,19 +13,23 @@ function studioContextMenu(element) {
     /* '-' draws a divider between groups (never first, last or doubled); destructive commands read red */
     for (const entry of actions) {
       if (entry === '-') { if (element.lastElementChild?.tagName === 'BUTTON') element.append(Object.assign(document.createElement('hr'),{role:'separator'})); continue; }
-      const [label,run] = entry;
+      const [label,run,disabled = false] = entry;
       const button = document.createElement('button');
       button.textContent = label;
       button.setAttribute('role','menuitem');
+      button.disabled = !!disabled;
       if (/^(Delete|Remove|Clear)\b/.test(label)) button.className = 'danger';
-      button.onclick = () => { close(); run(); };
+      button.onclick = () => { if (!button.disabled) { close(); run(); } };
       element.append(button);
     }
     if (element.lastElementChild?.tagName === 'HR') element.lastElementChild.remove();
+    if (!element.querySelector('button')) { close(); return; }
     element.hidden = false;
     element.style.left = Math.max(6,Math.min(x,innerWidth-element.offsetWidth-6))+'px';
     element.style.top = Math.max(6,Math.min(y,innerHeight-element.offsetHeight-6))+'px';
-    element.firstElementChild?.focus({preventScroll:true});
+    const first = element.querySelector('button:not(:disabled)');
+    if (first) first.focus({preventScroll:true});
+    else { element.tabIndex = -1; element.focus({preventScroll:true}); }
   }
   element.addEventListener('keydown',e => {
     if (e.key === 'Tab') { close(true); return; }
@@ -33,7 +37,8 @@ function studioContextMenu(element) {
     e.preventDefault();
     e.stopPropagation();
     if (e.key === 'Escape') { close(true); return; }
-    const items = [...element.querySelectorAll('button')], index = items.indexOf(document.activeElement);
+    const items = [...element.querySelectorAll('button:not(:disabled)')], index = items.indexOf(document.activeElement);
+    if (!items.length) return;
     const next = e.key === 'Home' ? 0 : e.key === 'End' ? items.length-1 :
       (index+(e.key === 'ArrowUp' ? -1 : 1)+items.length)%items.length;
     items[next]?.focus({preventScroll:true});

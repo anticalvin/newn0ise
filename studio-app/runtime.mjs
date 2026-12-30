@@ -70,8 +70,11 @@ export function createRuntime(canvas,onChange,onError,onUpdate = () => {}) {
   const cache = new Map(), errors = new Map();
   const graph = StudioGraph;
 
-  function init() {
-    if (hardware) return hardware;
+  function init(verify = true) {
+    if (hardware) {
+      if (verify && !hardware.verified) { hardware.service.verify(); hardware.verified=true; }
+      return hardware;
+    }
     if (disposed) throw Error('The Studio renderer has been released.');
     const renderer = new T.WebGLRenderer({
       canvas,alpha:true,premultipliedAlpha:false,antialias:true,preserveDrawingBuffer:true
@@ -128,7 +131,8 @@ export function createRuntime(canvas,onChange,onError,onUpdate = () => {}) {
       renderer,gl,scene,camera,mesh,material,environment,controls,helper,vao,upload,program,
       service:effectService(gl),target:null,targets:[],size:'',meshKey:'',sceneKey:'',sceneTexture:null
     };
-    hardware.service.verify();
+    hardware.verified=verify;
+    if (verify) hardware.service.verify();
     return hardware;
   }
 
@@ -297,19 +301,20 @@ export function createRuntime(canvas,onChange,onError,onUpdate = () => {}) {
     return h.upload;
   }
 
-  function renderLayer(layer,doc,w,height,raster,resourceKey = raster) {
-    visible.add(layer.id);
+  function renderLayer(layer,doc,w,height,raster,resourceKey = raster,previewTo = null) {
+    if (!previewTo) visible.add(layer.id);
     const context = {
       width:w,height,time:doc.time,fps:doc.fps,frame:Math.round(doc.time*doc.fps),
       seed:doc.seed,quality:'full',signal:lifetime.signal
     };
     let plan, warning = '';
     try {
-      plan = graph.plan(layer.chain);
+      plan = graph.plan(layer.chain,previewTo || 'output');
       if (plan.some(({node}) => node.type === 'effect' && !effects.has(node.params.effect))) {
         throw Error('A saved effect is unavailable. Its settings are preserved.');
       }
     } catch (e) {
+      if (previewTo) return null; // never mistake the fallback picture for a node result
       warning = e.message;
       plan = graph.plan(graph.create(layer.type));
     }
@@ -317,7 +322,7 @@ export function createRuntime(canvas,onChange,onError,onUpdate = () => {}) {
       context.width,context.height,context.time,context.fps,context.seed,assetKey(layer.asset),warning,
       plan.map(({node,inputs}) => [node.id,node.type,node.params,inputs])
     ]);
-    const previous = cache.get(layer.id);
+    const previous = !previewTo && cache.get(layer.id);
     if (previous?.signature === signature && previous.source === resourceKey) {
       cache.delete(layer.id);
       cache.set(layer.id,previous);
@@ -327,7 +332,7 @@ export function createRuntime(canvas,onChange,onError,onUpdate = () => {}) {
     let result = null;
     try {
       if (context.signal.aborted) return null;
-      const h = init();
+      const h = init(!previewTo);
       resize(h,w,height);
       const source = layer.type === 'scene' ? sceneTexture(h,layer.asset,w,height) : null;
       beginRaw(h);
@@ -346,6 +351,11 @@ export function createRuntime(canvas,onChange,onError,onUpdate = () => {}) {
               h.service.apply(node.params.effect,node.params.values,input,targets[i++%2],context));
           } else if (node.type === 'output') copyTexture(h,outputs.get(inputs.input),null);
         }
+        if (previewTo && previewTo !== 'output') {
+          const texture = outputs.get(previewTo);
+          if (!texture) return null;
+          copyTexture(h,texture,null);
+        }
         result = previous?.canvas ?? canvas2d(w,height);
         if (result.width !== w) result.width = w;
         if (result.height !== height) result.height = height;
@@ -356,6 +366,7 @@ export function createRuntime(canvas,onChange,onError,onUpdate = () => {}) {
     } catch (e) {
       warning = e.message;
     }
+    if (previewTo) return warning ? null : result;
     errors.set(layer.id,warning);
     if (result) {
       cache.set(layer.id,{signature,canvas:result,source:resourceKey});
@@ -455,6 +466,7 @@ export function createRuntime(canvas,onChange,onError,onUpdate = () => {}) {
 
   return {
     enter,exit,setRotation,setCamera,resetCamera,supportedAsset,isMesh,renderLayer,dispose,
+    previewLayer(layer,doc,w,h,raster,nodeId) { return renderLayer(layer,doc,w,h,raster,raster,nodeId); },
     prepare() { try { init(); } catch {} },
     begin() { visible = new Set(); },
     end() {

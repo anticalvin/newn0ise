@@ -1062,7 +1062,7 @@ body.adjusting .app .stage.canvas-docked>.xhud{display:none}
  dialog.modal:has(.add-composition){width:min(640px,calc(100% - 28px))}
  .add-composition{grid-template-columns:repeat(3,minmax(0,1fr))}
 }
-#inspScroll>#n0bodySlot{margin-top:8px;border-bottom:0;border-top:1px solid var(--hair)}
+#inspScroll>#n0bodySlot{margin-top:0;border-top:0;border-bottom:1px solid var(--hair)}
 
 /* menu bar drop-downs (wide screens) */
 .popover.menu-pop .pop-body{padding:6px;gap:0}
@@ -1243,7 +1243,8 @@ body.procgraph-open .xhud{display:none!important}
 .context-menu:not([hidden]){animation:menu-in .26s cubic-bezier(.2,.9,.25,1.1) backwards}
 @keyframes menu-in{from{opacity:0;transform:scale(.92)}}
 .context-menu button{border-radius:11px;padding:8px 12px;font-size:13px}
-.context-menu button:hover,.context-menu button:focus-visible{background:#ffffff1f}
+.context-menu button:not(:disabled):hover,.context-menu button:not(:disabled):focus-visible{background:#ffffff1f}
+.context-menu button:disabled{opacity:.38;cursor:default}
 .context-menu hr{height:1px;border:0;margin:5px 10px;background:#ffffff1f;grid-column:1/-1}
 .context-menu .danger{color:#ff6961}
 #studioContext button.hot{background:var(--n-sel);color:var(--n-on-sel)}
@@ -1351,3 +1352,26 @@ dialog.modal h2{font-size:20px;letter-spacing:-.015em}
 .exportmenu h3{margin:10px 2px 0;font-size:12px;font-weight:600;color:var(--muted)}
 .exportmenu>button:first-of-type{background:var(--n-ink,#f1f1f1);color:#111;border-color:transparent;font-weight:650}
 @media(pointer:coarse){.modalmenu button{min-height:44px}}
+
+/* Photoshop-style clipping seam: indented child and arrow, touch-accessible control. */
+.layer.picture-clipped.in-group{margin-left:28px}
+.picture-clip-arrow{font-size:14px;color:var(--accent,#f4e9d6);flex:none}
+.picture-clip-boundary{color:var(--accent,#f4e9d6);font-size:10px;text-align:center;line-height:1.2;
+  height:16px;min-height:16px;flex:none;border-radius:6px;border:1px dashed #ffffff24;background:#ffffff06;
+  margin:-3px 4px;padding:1px 5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;cursor:pointer}
+.picture-clip-boundary:hover,.picture-clip-boundary:focus-visible,.picture-clip-boundary[aria-pressed=true]{background:#ffffff12;border-color:#ffffff58}
+@media(pointer:coarse){.picture-clip-boundary{height:40px;min-height:40px;font-size:12px}}
+
+/* Graph previews are drawn by the same node runtimes; a neutral well keeps
+   image/mask alpha visible without changing the artwork. */
+.wire.hot{stroke:#ebd6a9;stroke-width:5;stroke-dasharray:7 3}
+.node rect.fx-node-preview{fill:#171719;stroke:#48484b;stroke-width:.75}
+.node .fx-node-status{font-size:9px}
+.fx-card-preview{position:relative;width:100%;aspect-ratio:16/9;border-radius:7px;overflow:hidden;background:repeating-conic-gradient(#29292b 0% 25%,#212123 0% 50%) 0 0/12px 12px;display:grid;place-items:center;color:var(--muted);font-size:11px;line-height:1.2}
+.fx-card-preview>img{width:100%;height:100%;object-fit:contain;display:block}
+.fx-card-preview>img[hidden]{display:none}
+.fx-card-preview>span{padding:5px;text-align:center;font-size:11px}
+.fx-card-preview>span[hidden]{display:none}
+.procitem .proc-sample{flex:0 0 76px;height:44px;max-width:32%;background:#1c1c1f;border-radius:5px;overflow:hidden;display:grid;place-items:center;color:#b6b4b8;font-size:10px;text-align:center;padding:2px}
+.procitem .proc-sample img{width:100%;height:100%;object-fit:contain}
+.procitem .proc-item-name{flex:1}

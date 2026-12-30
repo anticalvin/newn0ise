@@ -193,3 +193,33 @@ test('Selective grades match across Graph and Layers',()=>{
     for(let i=3;i<data.length;i+=4) assert.equal(data[i],original[i]);
   }
 });
+
+test('Picture clipping: stable separate links, stack base, closed missing links, groups, undo and round trip',() => {
+  const {webcrypto} = require('node:crypto');
+  const D = runInNewContext(['graph-model','curves','adjust','looks','lutlib','procgraph','anim','document'].map(n => src(n+'.js')).join('\n')+'\n({D:StudioDocument})',{crypto:webcrypto,structuredClone}).D;
+  const p = D.create('square');
+  const a = D.layer('shape',{id:'a',shape:'rectangle',width:100,height:100});
+  const b = D.layer('shape',{id:'b',shape:'ellipse',width:100,height:100});
+  const c = D.layer('shape',{id:'c',shape:'rectangle',width:100,height:100});
+  p.layers = [a,b,c];
+  assert.equal(D.pictureClipBelow(p.layers,b).id,'c');
+  b.pictureClip = 'c';
+  assert.equal(D.pictureClipBelow(p.layers,a).id,'c','stack shares the underlying base');
+  a.pictureClip = 'c';
+  assert.equal(D.pictureClipState(p.layers,a),'ok');
+  assert.match(D.pictureClipRefusal(p.layers,c,'a'),/below/);
+  assert.match(D.pictureClipRefusal(p.layers,a,'a'),/itself/);
+  c.visible = false; assert.equal(D.pictureClipState(p.layers,a),'hidden'); c.visible = true;
+  c.opacity = 0; assert.equal(D.pictureClipState(p.layers,a),'hidden'); c.opacity = 100;
+  c.start=3;c.dur=2; assert.equal(D.pictureClipState(p.layers,a,2),'hidden'); assert.equal(D.pictureClipState(p.layers,a,3),'ok'); delete c.start;delete c.dur;
+  assert.equal(D.pictureClipState([a,b],a),'missing','deleting a base does not reveal the child');
+  assert.equal(D.pictureClipState([c,a,b],a),'missing','moving base above disables link, not retargets');
+  assert.equal(D.pictureClipState(p.layers,a),'ok','restoring order reactivates original base');
+  const back = D.normalize(JSON.parse(JSON.stringify(p))); assert.equal(back.layers[0].pictureClip,'c');
+  const copies = D.copyLayers(p.layers,l => 'copy-'+l.id); assert.equal(copies[0].pictureClip,'copy-c'); assert.equal(copies[1].pictureClip,'copy-c');
+  assert.equal(D.copyLayers([a],l => 'copy-'+l.id)[0].pictureClip,'c','single duplicate shares original base');
+  const rendered = D.pictureClipRenderList(p.layers,[a]); assert.deepEqual(Array.from(rendered,l=>l.id),['a','c']); assert.equal(rendered[1].__clipOnly,true);
+  const h = D.layer('group',{id:'h'}); c.group='h'; assert.match(D.pictureClipRefusal([a,b,h,c],a,'c'),/same group/);
+  a.group='h';b.group='h';h.visible=false; assert.equal(D.pictureClipState([h,a,b,c],a),'hidden');
+  const stack=D.history(); stack.push({doc:D.copy(p)}); delete a.pictureClip; assert.equal(stack.step('undo',{doc:D.copy(p)}).doc.layers[0].pictureClip,'c');
+});

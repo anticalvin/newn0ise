@@ -159,3 +159,28 @@ test('colour selection matches solid fills and respects hidden, locked and group
   assert.equal(D.solidFill(shape('upper','#ABCDEF')),'#abcdef');
   assert.equal(D.solidFill(D.layer('path',{closed:true,fill:null})),null);
 });
+
+test('drop an existing texture effect onto a new cable, reconnect the old path atomically',() => {
+  const g=G.create('layer');
+  for (const id of ['a','b','c','d']) G.insertEffect(g,id,'invert',{});
+  const cable=g.edges.find(e=>e.from==='d' && e.to==='output'), initial=plain(g.edges);
+  assert.equal(G.splice(g,cable,'b',false),null); assert.deepEqual(plain(g.edges),initial);
+  assert.equal(G.splice(g,cable,'b'),null);
+  assert.deepEqual(plain(G.plan(g).map(x=>x.node.id)),['source','upload','a','c','d','b','output']);
+  assert.deepEqual(plain(G.normalize(plain(g),'layer').edges),plain(g.edges));
+  const imageCable=g.edges.find(e=>e.from==='source'), now=plain(g.edges);
+  assert.match(G.splice(g,imageCable,'b'),/compatible/);assert.deepEqual(plain(g.edges),now);
+  assert.equal(G.connect(g,'a','b'),null);
+  G.insertEffect(g,'side','invert',{});
+  assert.equal(G.connect(g,'a','side'),null);
+  const branched=plain(g.edges);
+  assert.match(G.splice(g,g.edges.find(e=>e.to==='output'),'a'),/other cable/);
+  assert.deepEqual(plain(g.edges),branched);
+});
+test('insert a new effect into the selected cable with no input loss and reject image wire',()=>{
+  const g=G.create('layer');G.insertEffect(g,'a','threshold',{});G.insertEffect(g,'b','invert',{});
+  const between=g.edges.find(e=>e.to==='b');G.insertEffect(g,'c','grain',{},between);
+  assert.deepEqual(plain(G.plan(g).map(x=>x.node.id)),['source','upload','a','c','b','output']);
+  const before=plain(g);assert.throws(()=>G.insertEffect(g,'x','grain',{},g.edges.find(e=>e.from==='source')),/compatible/);
+  assert.deepEqual(plain(g),before);
+});

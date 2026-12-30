@@ -152,7 +152,31 @@
   q('[data-still]').onclick = () => { draw(); program.toBlob(blob=>save(blob,'png')); };
   q('[data-reset]').onclick = () => sliders.forEach(el=>el.value=100);
   q('[data-close]').onclick = () => desk.close();
-  desk.onclose = () => { generation++; clearInterval(timer); stop(); };
+  // A context menu inside this top-layer dialog stays interactive above the monitor.
+  const liveMenuEl = Object.assign(document.createElement('div'),{className:'context-menu broadcast-context',hidden:true});
+  liveMenuEl.setAttribute('role','menu'); liveMenuEl.setAttribute('aria-label','Live mixer actions');
+  desk.append(liveMenuEl); const liveMenu = studioContextMenu(liveMenuEl);
+  function mixerContext(e) {
+    const target=e.target;
+    if (target.closest('.broadcast-context') || !desk.open) return;
+    const on = (label,selector) => [label,() => q(selector)?.click(),!!q(selector)?.disabled];
+    const actions=[];
+    const input = target.closest('.inputs button'), cue=target.closest('.cues button');
+    if (input) actions.push([input.getAttribute('aria-pressed')==='true'?'Cut layer out':'Cut layer in',() => input.click()]);
+    if (cue) actions.push([cue.textContent,() => cue.click()]);
+    if (target.closest('details')) actions.push(on('Reset program grade','[data-reset]'),on('Save program PNG','[data-still]'));
+    if (target.closest('.monitor')) actions.push(on('Save program PNG','[data-still]'));
+    actions.push('-',
+      on('Add live camera','[data-camera]'),on('Share screen','[data-screen]'),
+      on(recorder?.state==='recording'?'Stop and save recording':'Record locally','[data-rec]'),
+      on('Stop feeds','[data-off]'),on('Done','[data-close]'));
+    e.preventDefault(); e.stopPropagation();
+    const rect=target.getBoundingClientRect();
+    liveMenu.show(e.clientX || rect.left,e.clientY || rect.bottom,actions);
+  }
+  desk.addEventListener('contextmenu',mixerContext);
+  desk.addEventListener('keydown',e=>{if (!e.defaultPrevented && (e.key==='ContextMenu'||(e.shiftKey&&e.key==='F10'))) mixerContext(e);});
+  desk.onclose = () => { generation++; clearInterval(timer); stop(); liveMenu.close(); };
   desk.addEventListener('keydown',e=>e.stopPropagation());
   window.addEventListener('pagehide',()=>{ if(desk.open) desk.close(); stop(); off(); });
   window.addEventListener('studio-project-release',()=>{ if(desk.open) desk.close(); shots.clear(); off(); });

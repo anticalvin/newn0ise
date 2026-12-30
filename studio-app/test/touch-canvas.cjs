@@ -44,7 +44,7 @@ async function run(browser,label,width,height,touch) {
     }
 
     await p.goto(url); await loc('#launcher').waitFor();
-    await press(loc('[data-format=square]')); await press(loc('#launchCreate')); await loc('#launcher').waitFor({state:'hidden'}); await frame();
+    await press(loc('[data-format=square]')); await press(loc('[data-paper=clear]')); await press(loc('#launchCreate')); await loc('#launcher').waitFor({state:'hidden'}); await frame();
     assert.equal((await state()).project.layers.length,0);
     await hit(loc('#firstLayer'),touch ? 44 : 1);
     if (touch) await hit(named('Add to composition'),44);
@@ -63,9 +63,10 @@ async function run(browser,label,width,height,touch) {
       await press(loc('[data-mobile=right]'));
       await hit(named('Close Inspector'),44);
     }
+    await loc('#sAppearance .sect-head').scrollIntoViewIfNeeded();
     await hit(loc('#sAppearance .sect-head'));
-    const beforeCompanion = await loc('#sAppearance').evaluate(el => Boolean(el.compareDocumentPosition(document.querySelector('#n0bodySlot')) & Node.DOCUMENT_POSITION_FOLLOWING));
-    assert.ok(beforeCompanion,'Appearance precedes the optional companion in the inspector');
+    const companionFirst = await loc('#n0bodySlot').evaluate(el => Boolean(el.compareDocumentPosition(document.querySelector('#sAppearance')) & Node.DOCUMENT_POSITION_FOLLOWING));
+    assert.ok(companionFirst,'the companion precedes Appearance in the inspector');
     assert.equal(await p.getByLabel('Fill hex',{exact:true}).inputValue(),tint,'canvas and Inspector show the same committed fill');
     if (label === 'portrait') {
       await press(named('Close Inspector')); await frame();
