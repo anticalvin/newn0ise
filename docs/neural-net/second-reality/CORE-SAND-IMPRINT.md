@@ -1,0 +1,9 @@
+# Core sand response: wheel-contact impressions and individual grains
+
+The native `SandWorld` remains the actual deformable physical sand simulator. On ordinary rigid sand and streamed terrain, shared `WheelWake` now uses `SandImprint` and `SandGrains`: a signed, accumulated height-and-coverage sample field with shaded recessed tracks and raised displaced berms plus individually simulated near-wheel grains. It inhibits the flat mark on that terrain and avoids double deformation where the actual SandWorld owns the ground. Physics and car handling are unchanged for rigid terrain; this is visually reactive terrain, not an arbitrary replacement physical simulation.
+
+A session uses at most 96 sparse 2m tiles of 48×48 samples (221,184 cells, ~4.17cm spacing), with LRU eviction, camera culling, origin rebase, invalid/airborne/teleport rejection, cleanup, and bounded 4,096 grain slots. Impressions accumulate while tiles stay resident and differ with wheel movement. Water does not stamp this field. Visual relief does not affect rigid collision height and is not saved across reloads or synchronized over a network.
+
+Actual native Core/Rapier drive test: 96.87m dry course, 5,168 stamps, 6,040 individual grain emissions with 519 live; actual streamed Car on sand: 2,936 stamps and 2,920 grain emissions. Zero field/grains on wet surface. Streamed car motion matches exactly with and without the effect. Three focused tests plus four wheelwake regressions.
+
+[Matched Core and streamed renderer captures](../visual-atlas/shared-rendering-evidence/sand-imprint/). Before/after isolate ground response by suppressing dust equally; all-effects captures show the plume and grains enabled. These are measured native visual fixtures, not a claim that all Mzansi surfaces are sand or a physical iPhone performance certification.

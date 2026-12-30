@@ -19,10 +19,10 @@ const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),wrap=a=>Math.atan2(Math.sin(a),Ma
 window.init=async()=>{
  P=await realms.open(FOREST_ID);drive=new ForestDrive(P);const help=document.createElement('div');
  g=Object.assign(Object.create(Game.prototype),{sector:FOREST_ID,switching:false,forestDrive:drive,keys:new Set(),time:0,vh:480,camera:new THREE.PerspectiveCamera(58,800/480,.08,420),pos:new THREE.Vector3(),vel:new THREE.Vector3(),hud:{help,note(){},ask(key,text){this.prompt=key?text:null;}},busy:()=>false,stick:()=>({x:st,y:th}),P:()=>P,say(){this.anchorStayed=this.pos.lengthSq()===0;},depart(m){departed.push(m);}});
- drive.enterUI(g);g.live(1/60);return stats();
+ drive.enterUI(g);await drive.art.kit.ready;g.live(1/60);return stats();
 };
 function frame(){g.time+=1/60;g.live(1/60);}
-function stats(){const j=drive.journey,c=j.car;return{snapshot:j.snapshot(),speed:c.speed,door:!!j.door,canEnter:j.canEnter(),visible:drive.art.chunks.size,cache:j.region.cache.size,generated:j.region.generated,origin:drive.art.origin,carLocalZ:c.root.position.z,anchor:g.anchorStayed,prompt:g.hud.prompt,departed:departed.slice(),trees:[...drive.art.chunks.values()].reduce((n,k)=>n+k.children.filter(q=>q.isInstancedMesh).reduce((s,t)=>s+t.count,0),0)};}
+function stats(){const j=drive.journey,c=j.car,art=drive.art,rows=[...art.chunks.values()].filter(g=>g.visible).flatMap(g=>g.children.filter(q=>q.isInstancedMesh)),authored=rows.filter(q=>q.userData.forestAsset),ids=[...new Set(authored.map(q=>q.userData.forestAsset))];return{loaded:art.kit.shapes.size,assetIds:ids,authoredCount:authored.reduce((n,q)=>n+q.count,0),triangleInstances:rows.reduce((n,q)=>n+q.count*(q.geometry.index?.count||q.geometry.attributes.position.count)/3,0),instanceDraws:rows.length,snapshot:j.snapshot(),speed:c.speed,door:!!j.door,canEnter:j.canEnter(),visible:drive.art.chunks.size,cache:j.region.cache.size,generated:j.region.generated,origin:drive.art.origin,carLocalZ:c.root.position.z,anchor:g.anchorStayed,prompt:g.hud.prompt,departed:departed.slice(),trees:[...drive.art.chunks.values()].reduce((n,k)=>n+k.children.filter(q=>q.isInstancedMesh).reduce((s,t)=>s+t.count,0),0)};}
 window.drive=async(seconds)=>{
  th=.56;g.keys.clear();let seen=new Set();
  for(let i=0;i<seconds*60;i++){
@@ -32,7 +32,7 @@ window.drive=async(seconds)=>{
 };
 window.stop=async()=>{th=st=0;g.keys.add(' ');for(let i=0;i<360;i++)frame();return stats();};
 window.use=async()=>{g.use();return stats();};
-window.restore=async()=>{const s=drive.snapshot();drive.leaveUI(g);drive.dispose();drive=new ForestDrive(P,s);g.forestDrive=drive;drive.enterUI(g);g.keys.clear();th=st=0;frame();return stats();};
+window.restore=async()=>{const s=drive.snapshot();drive.leaveUI(g);drive.dispose();drive=new ForestDrive(P,s);g.forestDrive=drive;drive.enterUI(g);await drive.art.kit.ready;g.keys.clear();th=st=0;frame();return stats();};
 window.draw=()=>{paint.size(800,480);paint.set(P.grade.style);paint.grade(P.grade);paint.lit={...P.lit,dt:.016};paint.render(P.scene,g.camera);return true;};
 `;
 const {outputFiles}=await build({stdin:{contents:entry,resolveDir:process.cwd()},bundle:true,format:'esm',write:false});
@@ -40,9 +40,9 @@ const s=createServer(async(q,r)=>{const f=q.url;try{if(f==='/')return r.setHeade
 await new Promise(r=>s.listen(0,'127.0.0.1',r));const b=await browser({software:true,w:800,h:480});
 try{
  const p=await b.page('http://127.0.0.1:'+s.address().port,'typeof init==="function"');
- const first=await p.eval('return init()');console.log('initial',first);assert.equal(first.visible,7);assert.equal(first.door,false);
+ const first=await p.eval('return init()');console.log('initial',first);assert.equal(first.visible,7);assert.equal(first.door,false);assert.ok(first.loaded>=28&&first.assetIds.length>=20&&first.authoredCount>450&&first.triangleInstances<1.4e6);
  await mkdir('previews',{recursive:true});await p.eval('return draw()');await p.shot('previews/forest-entry.jpg');
- const d=await p.eval('return drive(32)');console.log('drive',d);assert.ok(d.crossed>8&&d.snapshot.distance>650&&d.speed>10);assert.equal(d.visible,7);assert.ok(d.cache<=11&&Math.abs(d.carLocalZ)<72&&d.anchor&&!d.door);
+ const d=await p.eval('return drive(32)');console.log('drive',d);assert.ok(d.crossed>8&&d.snapshot.distance>650&&d.speed>10);assert.equal(d.visible,7);assert.ok(d.assetIds.length>=20&&d.triangleInstances<1.4e6);assert.ok(d.cache<=11&&Math.abs(d.carLocalZ)<72&&d.anchor&&!d.door);
  await p.eval('return draw()');await p.shot('previews/forest-deep.jpg');
  const denied=await p.eval('return use()');assert.equal(denied.departed.length,0);
  const parked=await p.eval('return stop()');console.log('parked',parked);assert.ok(parked.canEnter&&parked.prompt.includes('dream door')&&Math.abs(parked.speed)<.25);

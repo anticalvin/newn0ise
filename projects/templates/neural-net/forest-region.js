@@ -13,7 +13,7 @@ export function forestGround(x,z){const d=Math.abs(x-forestCentre(z)),out=clamp(
 export const chunkAt=z=>Math.floor(z/CHUNK);
 export function forestChunk(index){
  if(!Number.isSafeInteger(index)||Math.abs(index)>MAX_Z/CHUNK+WINDOW+2)throw Error('Forest coordinate out of bounds');
- const start=index*CHUNK,trees=[],plants=[],stones=[];
+ const start=index*CHUNK,trees=[],plants=[],stones=[],props=[];
  // Jittered cells prevent repeating rows; only the actual clear strip is reserved.
  // Species and height variation are functions of absolute coordinates, not approach order.
  for(let ix=-15;ix<=15;ix++)for(let iz=0;iz<17;iz++){
@@ -32,8 +32,26 @@ export function forestChunk(index){
   const z=start+rand(index,j,17)*CHUNK,s=rand(index,j,18)<.5?-1:1,x=forestCentre(z)+s*(11.5+rand(index,j,19)*38),r=.35+rand(index,j,20)*.63;
   stones.push({x,z,y:forestGround(x,z),r,yaw:rand(index,j,21)*Math.PI*2});
  }
- const bins=new Map();for(const t of [...trees,...stones]){const k=Math.floor(t.x/6)+','+Math.floor((t.z-start)/6);if(!bins.has(k))bins.set(k,[]);bins.get(k).push(t);}
- return {index,start,trees,plants,stones,bins};
+ // Mixed fern/grass colonies and occasional discarded logs, signs and rest
+ // benches. Sparse longitudinal beats break up the plantation rhythm. Solid
+ // roadside props use the very same bounded collision bin as the trees.
+ for(let j=0;j<64;j++){
+  const z=start+rand(index,j,31)*CHUNK,s=rand(index,j,32)<.5?-1:1,x=forestCentre(z)+s*(9.5+rand(index,j,33)*23);
+  plants.push({x,z,y:forestGround(x,z),scale:.42+rand(index,j,34)*.95,yaw:rand(index,j,35)*Math.PI*2,tint:rand(index,j,36)});
+ }
+ for(let j=0;j<130;j++){
+  const z=start+rand(index,j,51)*CHUNK,s=rand(index,j,52)<.5?-1:1,x=forestCentre(z)+s*(8.2+rand(index,j,53)*2.2);
+  plants.push({x,z,y:forestGround(x,z),scale:.55+rand(index,j,54)*.72,yaw:rand(index,j,55)*Math.PI*2,tint:rand(index,j,56),verge:true});
+ }
+ const kinds=['treestump','woodlog','tree_dead_medium','tree_dead_large','bench','sign_1'];
+ for(let j=0;j<9;j++){
+  const z=start+5+rand(index,j,41)*(CHUNK-10),s=rand(index,j,42)<.5?-1:1,x=forestCentre(z)+s*(10.2+rand(index,j,43)*9),id=kinds[Math.floor(rand(index,j,44)*kinds.length)];
+  const r=id==='woodlog'?1.4:id==='bench'?.85:id==='sign_1'?.38:id.startsWith('tree_dead')?.65:.55;
+  if([...trees,...stones,...props].some(t=>Math.hypot(t.x-x,t.z-z)<(t.rad||t.r)+r+1.1))continue;
+  props.push({id,x,z,y:forestGround(x,z),r,yaw:forestHeading(z)+s*Math.PI/2,tint:rand(index,j,45)});
+ }
+ const bins=new Map();for(const t of [...trees,...stones,...props]){const k=Math.floor(t.x/6)+','+Math.floor((t.z-start)/6);if(!bins.has(k))bins.set(k,[]);bins.get(k).push(t);}
+ return {index,start,trees,plants,stones,props,bins};
 }
 export class ForestRegion {
  constructor(){this.cache=new Map();this.generated=0;this.impacts=0;this.boost=.72;this.gripMul=.96;this.surface={nameAt:()=> 'forest'};this.roadEdge={cls:{w:ROAD_HALF*2},c:'road',r:{surface:'asphalt'}};}

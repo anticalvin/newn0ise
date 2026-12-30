@@ -35,7 +35,7 @@ export class AmbientPass extends Pass {
       }` });
     this.quad = new FullScreenQuad(this.ao); this.camera = null;
   }
-  setSize(w, h) { this.rt.setSize(w >> 1, h >> 1); this.ao.uniforms.px.value.set(2 / w, 2 / h); this.mix.uniforms.px.value.set(2 / w, 2 / h); }
+  setSize(w, h) { this.rt.setSize(Math.max(1,w >> 1), Math.max(1,h >> 1)); this.ao.uniforms.px.value.set(2 / w, 2 / h); this.mix.uniforms.px.value.set(2 / w, 2 / h); }
   render(renderer, write, read) {
     const c = this.camera, A = this.ao.uniforms, M = this.mix.uniforms, t = Math.tan(c.fov * Math.PI / 360) / c.zoom;
     A.tDepth.value = M.tDepth.value = this.depth || read.depthTexture; A.near.value = M.near.value = c.near; A.far.value = M.far.value = c.far; A.view.value.set(t * c.aspect, t); A.radius.value = this.radius; A.tDiffuse.value = read.texture; A.bounce.value = this.bounce; { const s = this.sun; if (s && s.k > 0) { (this.v ||= new THREE.Vector3()).copy(s.dir).transformDirection(c.matrixWorldInverse); A.sun.value.set(this.v.x, this.v.y, this.v.z, s.k); } else A.sun.value.w = 0; } M.tDiffuse.value = read.texture; M.amount.value = this.amount;

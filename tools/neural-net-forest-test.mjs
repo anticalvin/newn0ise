@@ -45,3 +45,16 @@ test('normal Neural-Net room links enter local forest and return to it from rese
  const mask=b.inbox.findLast(m=>m.k==='roster')?.players.find(p=>p.name==='Driver');assert.equal(mask?.sector,null);
  settle();a.send({k:'dial',to:'reservoir'});assert.equal(a.p.sector,'reservoir');settle();const back=resolve('reservoir').links.forest;a.p.x=back.at[0];a.p.z=back.at[1];a.send({k:'go',link:'forest'});assert.equal(a.p.sector,FOREST_ID);
 });
+
+test('roadside details are deterministic, have collision bins, and keep the shoulder passage unobstructed',()=>{
+ for(let i=-30;i<=30;i++){
+  const a=forestChunk(i),b=forestChunk(i);assert.deepEqual(a.props,b.props);assert.ok(a.props.length<=9);
+  for(const p of a.props){
+   assert.ok(Math.abs(p.x-forestCentre(p.z))-p.r>8.45);
+   assert.ok(p.z>=a.start&&p.z<a.start+CHUNK);
+   assert.ok(a.bins.get(Math.floor(p.x/6)+','+Math.floor((p.z-a.start)/6)).includes(p));
+   assert.ok(new ForestRegion().resolve(p.x,p.z,.95).moved);
+  }
+  for(const p of a.plants.filter(p=>p.verge))assert.ok(Math.abs(p.x-forestCentre(p.z))>=8.2);
+ }
+});

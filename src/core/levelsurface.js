@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { applySurfaceDetail } from './surface-detail.js';
 
 // One reflected ray per wet pixel against a bounded set of static level shapes.
 // The editor grid remains a separate material, with no shader cost.
@@ -61,7 +62,7 @@ function pavement(app, wet) {
       ` : ''}
       #include <opaque_fragment>`);
   };
-  return mat;
+  return applySurfaceDetail(mat, 'asphalt');
 }
 
 // Plain ground of one kind: a colour, two scales of patchiness and a fine grain, all from the world position. It fades into the sky at the horizon like the grid does.

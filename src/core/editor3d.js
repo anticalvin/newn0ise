@@ -16,6 +16,7 @@ const KIT = [
   { id: 'window', name: 'Wall with window', prefab: 'build.wall', params: { length: 4, height: 2.8, opening: 'window' } },
   { id: 'gate', name: 'Wide opening', prefab: 'build.wall', params: { length: 5, height: 3, opening: 'gate' } },
   { id: 'floor', name: 'Floor', prefab: 'build.floor', params: { width: 6, depth: 6 } },
+  { id: 'planar', name: 'Planar reflection', prefab: 'surface.planar', params: { width: 4, depth: 3, tint: '#8b98a4' } },
   { id: 'gable', name: 'Gable roof', prefab: 'build.roof', params: { width: 8, depth: 6, style: 'gable' } },
   { id: 'flat', name: 'Flat roof', prefab: 'build.roof', params: { width: 8, depth: 6, style: 'flat' } },
   { id: 'stairs', name: 'Stairs', prefab: 'build.stairs', params: { width: 1.4, length: 3, height: 2.8, steps: 14 } },

@@ -1,0 +1,6 @@
+# Core planar reflected-camera surface
+The existing wet road MirrorPass is screen-space; this separate opt-in authoring prefab uses the existing Three WebGL Reflector with oblique clipping and an actual reflected camera. Available through Core Build → Planar reflection or `entity.create` with prefab `surface.planar`; width, depth and tint are editable data. Place it over a real authored floor: it is not a collider or water physics. It is not a global default, and the current implementation does not claim a full MZANZI or Neural-Net planar-water integration.
+
+One active mirror per renderer, 512px maximum target dimension, no multisampling and guarded nested rendering. Matte standard-material fallback on mobile/unsupported renderer or when the single slot is occupied. Disabled mirrors release renderer resources. Preserve renderer target, scissor, viewport, XR and shadow update state. Future worlds can choose an explicit hero mirror rather than applying it to every road.
+
+Actual Chromium before/after in a held-camera car-and-light fixture, same geometry and no additional style filtering; bounded target 512×341, no GL errors, exact slot release and reacquisition. See shared-rendering-evidence/core-planar-off.jpg and core-planar-on.jpg. Source unit tests check resource disposal, fallback and data registration. Real device performance remains unverified.
