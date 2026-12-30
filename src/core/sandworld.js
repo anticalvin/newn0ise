@@ -13,7 +13,7 @@ const DEPTH = 1.25;   // metres of loose sand over bedrock where the terrain is 
 
 export class SandWorld {
   constructor(app) {
-    this.a = app; this.sim = new SandSim({ seed: 7 }); this.G = this.sim.G; this.on = true; this.ready = false; this.rev = -1; this.stale = true; this.extAt = 0; this.sources = []; this.lastBump = 0;
+    this.a = app; this.sim = new SandSim({ seed: 7 }); this.G = this.sim.G; this.on = true; this.ready = false; this.rev = -1; this.pendingTerrainRev = -1; this.stale = true; this.extAt = 0; this.sources = []; this.lastBump = 0;
     this.budgetMs = 4; this.iters = 8; this.t = 0; this.ms = 0; this.frames = 0;
     const T = SAND.tile;
     this.tex = new THREE.DataTexture(this.sim.F, this.G, this.G, THREE.RedFormat, THREE.FloatType);
@@ -25,16 +25,16 @@ export class SandWorld {
 
   /** Rebuild the sim from the terrain (after a new scene, load, undo or sculpt). Loose sand lives where the terrain is sand: painted sand, or low gently sloped beach. */
   rebuild() {
-    const a = this.a, T = a.terrain, P = T.paint, wl = a.water.level, biome = ['city', 'desert', 'highlands'].includes(T.preset), S = TS;
+    const a = this.a, T = a.terrain, P = T.paint, wl = a.water.level, biome = ['city', 'desert', 'highlands'].includes(T.preset), S = TS, reactive=a.level&&a.levelSurface==='reactive-sand',road=reactive?a.surface?.():null;this.roadRev=a.entities?.rev;
     this.sim.load((x, z) => T.hAt(x, z), (x, z) => {
-      const h = T.hAt(x, z); if (h < wl + 0.04) return 0;
+      const h = T.hAt(x, z); if (!reactive&&h < wl + 0.04 || road?.driveRoadAt(x,z,h)) return 0;
       { const sc = T.hasSurf ? T.surfAt(x, z) : 0; if (sc > 0 && sc < 15) return 0; }   // developed ground (roads, pavements, plots, planters) is never loose sand: the granular system stays out of city worlds
       const pi = clamp(((x / S + 0.5) * PN) | 0, 0, PN - 1), pj = clamp(((z / S + 0.5) * PN) | 0, 0, PN - 1), o = (pj * PN + pi) * 4;
-      let w = P[o + 2] / 255; if (!biome) w = Math.max(w, smooth(2.6, 2.1, h)); w -= P[o] / 255 + P[o + 1] / 255; if (w <= 0.25) return 0;
+      let w = reactive?1:P[o + 2] / 255; if (!biome&&!reactive) w = Math.max(w, smooth(2.6, 2.1, h)); w -= P[o] / 255 + P[o + 1] / 255; if (w <= 0.25) return 0;
       const e = 1.0, ny = 2 * e / Math.hypot(T.hAt(x - e, z) - T.hAt(x + e, z), 2 * e, T.hAt(x, z - e) - T.hAt(x, z + e)); if (ny < 0.87) return 0;   // steeper than ~29 deg is rock or hard-pack, not loose sand
       return DEPTH * smooth(0.25, 0.6, w);
     });
-    this.rev = T.rev; this.stale = false; this.ready = true; this.sources.length = 0; this.sim.dirty.fill(0);
+    this.rev = T.rev; this.pendingTerrainRev = T.rev; this.stale = false; this.ready = true; this.sources.length = 0; this.sim.dirty.fill(0);
     this.syncAll(false);
   }
   /** Poured dune field for the desert biome (replaces the noise ripples): seeded heaps, relaxed to their angle of repose, written into the terrain. */
@@ -79,7 +79,8 @@ export class SandWorld {
   update(dt) {
     if (!this.on) { this.uniforms.uSandOn.value = 0; return; }
     const a = this.a, T = a.terrain, t0 = performance.now(); this.t += dt;
-    if (T.rev !== this.rev) { this.stale = true; this.extAt = t0; this.uniforms.uSandOn.value = 0; }
+    if(a.level&&a.levelSurface==='reactive-sand'&&this.roadRev!==a.entities?.rev&&!this.stale){this.stale=true;this.extAt=t0;}
+    if (T.rev !== this.rev && T.rev !== this.pendingTerrainRev) { this.pendingTerrainRev = T.rev; this.stale = true; this.extAt = t0; this.uniforms.uSandOn.value = 0; }
     if (this.stale) { if (a.stroking || t0 - this.extAt < 200) return; this.rebuild(); }
     for (let i = this.sources.length - 1; i >= 0; i--) {
       const s = this.sources[i], v = Math.min(s.rate * dt, s.left); s.left -= v; this.sim.deposit(s.x, s.z, v, s.r);

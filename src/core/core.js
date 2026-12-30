@@ -1,3 +1,4 @@
+import { FOG_DEFAULTS, fogSettings } from './atmosphere-profile.js';
 import {isEphemeralGame} from './game-storage.js';
 import { SURFACES } from './levelsurface.js';
 import { setBoard } from './soma/board.js';
@@ -61,7 +62,7 @@ export const COMMANDS = {
   'sand.state': '{} → loose sand volume, active tiles, passes and per-frame milliseconds of the granular sim.',
   'terrain.erode': '{iterations?:1..400, talus?:0.05..3, engine?:"auto"|"cpu"|"gpu"} → thermal erosion: material slides off slopes steeper than talus (metres per cell). cpu = Rust/WASM kernel, gpu = WGSL compute when WebGPU is available (auto picks gpu from 200 iterations). Undoable.',
   'renderer.preview': '{on?:boolean} → show or hide the Rust WebGPU view (terrain, sea, grass drawn by the Rust engine, 3 draw calls) in a corner canvas. Approximated look; needs WebGPU. Returns adapter, draw calls and GPU time.',
-  'environment.set': '{time:0..24, cloud:0..1, wind:0..1, windAng:-3.2..3.2, sea:0..1.2, tide:-0.8..0.9} → any subset. water.set is the same command.',
+  'environment.set': '{time:0..24, cloud:0..1, wind:0..1, windAng:-3.2..3.2, sea:0..1.2, tide:-0.8..0.9, fogAmount:0..8, fogHeight:0.2..4, fogShafts:0..2} → any subset. water.set is the same command.',
   'scatter.add': `{type?:"palm", center:[x,z], radius:2..60, count:1..60} → palms on dry land (max ${LIMITS.palms}). Generic prefab scatter is planned.`,
   'scatter.erase': '{center:[x,z], radius:1..60} → remove palms in range.',
   'boulder.drop': `{x, z, kind?:"boulder"|"crate"|"barrel", radius?:0.3..3, height?:1..60} → drop a physics prop (max ${LIMITS.boulders}). Crates and barrels are lighter and can be grabbed, thrown and punched.`,
@@ -89,10 +90,10 @@ export const COMMANDS = {
   'level.play': 'Start Play: a runtime is built from the placed entities (static pieces, dynamic props, fighters, pickups, cars, the player at spawn.player). Stop restores the editor untouched.',
   'level.stop': 'Stop Play and return to the editor. Runtime state never reaches the saved entities.',
   'level.new': '{} → an empty Blank level (grid floor, sky, nothing else).',
-  'level.ground': '{kind:"grid"|"grass"|"dirt"|"sand"|"snow"|"concrete"|"asphalt"|"wet"} → what the level stands on.',
+  'level.ground': '{kind:"grid"|"grass"|"dirt"|"sand"|"reactive-sand"|"snow"|"concrete"|"asphalt"|"wet"} → what the level stands on.',
   'level.kits': '{} → the set pieces and game starts you can place: ids, names and what they are.',
   'level.kit': '{id, at?:[x,z], yawDeg?, seed?} → place a whole set (street, castle, skatepark, maze, bank ...) as ordinary objects, one undo step.',
-  'level.start': '{id} → replace the blank level with a playable start (shooter, brawler, platformer, racer, adventure, horror, stunts, skate, open). One undo brings the old level back.',
+  'level.start': '{id} → replace the blank level with a playable start (shooter, brawler, platformer, racer, scenic-drive, sand-drive, adventure, horror, stunts, skate, open). One undo brings the old level back.',
   'level.scatter': '{names:["nature.tree.oak"], at?:[x,z], radius?:1..120, count?:1..200, seed?} → many copies, turned and sized a little differently, never overlapping. One undo step.',
   'level.sample': '{} → place a small sample level (stairs, ramp, crates, pickups, fighters, a car) as one undo step.',
   'project.list': '{} → Promise: the shipped seed projects and your saved projects.',
@@ -277,8 +278,8 @@ export class Core {
           return cpu();
         }
         case 'environment.set': case 'water.set': {
-          const keys = ['time', 'cloud', 'wind', 'windAng', 'sea', 'tide'], before = { ...a.env.p }, ch = {};
-          const rng = { time: [0, 24], cloud: [0, 1], wind: [0, 1], windAng: [-3.2, 3.2], sea: [0, 1.2], tide: [-0.8, 0.9] };
+          const keys = ['time', 'cloud', 'wind', 'windAng', 'sea', 'tide','fogAmount','fogHeight','fogShafts'], before = { ...FOG_DEFAULTS, ...a.env.p }, ch = {};
+          const rng = { time: [0, 24], cloud: [0, 1], wind: [0, 1], windAng: [-3.2, 3.2], sea: [0, 1.2], tide: [-0.8, 0.9], fogAmount:[0,8], fogHeight:[.2,4], fogShafts:[0,2] };
           for (const k of keys) if (c[k] != null) ch[k] = num(c[k], before[k], rng[k][0], rng[k][1]);
           if (!Object.keys(ch).length) return { ok: false, msg: 'no valid fields' };
           a.env.set(ch); const after = { ...a.env.p };
@@ -453,7 +454,7 @@ export class Core {
           } else if (a.voxelGround?.active) this.exec({cmd:'ground.disable'});
           if (typeof doc.name === 'string' && doc.name.trim()) a.name = doc.name.trim().slice(0,90);
           if (doc.env) {
-            const env = {};
+            const env = fogSettings(doc.env);
             for (const k of ['time','cloud','wind','windAng','sea','tide']) if (Number.isFinite(doc.env[k])) env[k] = doc.env[k];
             if (a.level) env.tide = -60;
             a.env.set(env);
@@ -627,7 +628,7 @@ export class Core {
   dirty() { if (this.muted) return; clearTimeout(this.saveT); this.saveT = setTimeout(() => this.autosave(), 1500); }
   async serialize() {
     const a = this.a, r = n => +n.toFixed(2);
-    return { format: FORMAT, version: VERSION, name: a.name, preset: a.terrain.preset, env: { ...a.env.p }, terrain: await a.terrain.pack(), spawn: a.spawn.map(r),
+    return { format: FORMAT, version: VERSION, name: a.name, preset: a.terrain.preset, env: { ...a.env.p }, terrain: await a.terrain.pack(a.play?.snap?.reactiveTerrain), spawn: a.spawn.map(r),
       palms: a.palms.items.map(p => [r(p.x), r(p.z), r(p.s), r(p.yaw)]),
       level: !!a.level, ...(a.film?.spec ? { film: structuredClone(a.film.spec) } : {}), levelSurface: a.levelSurface, session: structuredClone(a.lv.plan), soma: a.lv.profile, hud: a.hud.gameplay.config, ...(a.worldGen ? { worldGen: a.worldGen } : {}), boulders: a.boulders.items.filter(b => b.kind !== 'model' && !b.fromEntity).map(b => [r(b.p.x), r(b.p.y), r(b.p.z), r(b.r), b.seed, b.kind]),
       actors: a.combat.enemies().filter(e => !e.fromEntity).map(e => [e.kind, r(e.home[0]), r(e.home[1]), r(e.home[2])]),
@@ -641,11 +642,11 @@ export class Core {
     for (const w of d.weapons || []) { try { WDEF.put(w); } catch (e) { console.warn('weapon def skipped', e.message); } }
     a.exitArena && a.exitArena(); const before = a.snapshot(); this.muted = true;   // a failed load puts the current scene back
     try {
-      await a.terrain.unpack(d.terrain); a.env.set(d.env || {}); a.worldGen = d.worldGen && Number.isFinite(+d.worldGen.seed) ? { kind: String(d.worldGen.kind || ''), seed: +d.worldGen.seed, size: (d.worldGen.size | 0) || 3 } : null; a.name = d.name || (a.terrain.preset === 'blank' ? 'Blank island' : 'COAST_001');
+      await a.terrain.unpack(d.terrain); a.env.set({...FOG_DEFAULTS,...d.env}); a.worldGen = d.worldGen && Number.isFinite(+d.worldGen.seed) ? { kind: String(d.worldGen.kind || ''), seed: +d.worldGen.seed, size: (d.worldGen.size | 0) || 3 } : null; a.name = d.name || (a.terrain.preset === 'blank' ? 'Blank island' : 'COAST_001');
       a.palms.items = (d.palms || []).map(([x, z, s, yaw]) => ({ x: +x, z: +z, s: +s, yaw: +yaw })); a.palms.rebuild();
       [...a.boulders.items].forEach(b => a.boulders.remove(b)); (d.boulders || []).forEach(([x, y, z, r, seed, kind]) => a.boulders.add(+x, +y, +z, +r, seed | 0, ['crate', 'barrel'].includes(kind) ? kind : 'boulder'));
       a.combat.clearEnemies(); (d.actors || []).slice(0, LIMITS.fighters).forEach(([k, x, z, yw]) => { if (['brawler', 'heavy', 'dummy'].includes(k) && Number.isFinite(+x) && Number.isFinite(+z)) a.combat.add(k, +x, +z, +yw || 0); });
-      a.lv.end(); a.entities.clear(); a.clearWorlds(); a.setPreset(a.terrain.preset); if (d.level && !a.level) a.enterLevel(); else if (!d.level) a.exitArena();
+      a.lv.end(); a.entities.clear(); a.clearWorlds(); a.setPreset(a.terrain.preset); if (d.level && !a.level) a.enterLevel({preserveTerrain:d.levelSurface==='reactive-sand'}); else if (!d.level) a.exitArena();
       for (const w of (d.worlds || []).slice(0, LIMITS.worlds)) { const r = a.readWorld(w.doc); if (r.ok) a.placeWorld(r.doc, w.at, w.name); }
       a.geoSets && a.geoSets.load(d.geo || []); a.prefabs && a.prefabs.load(d.prefabs || []);   // definitions first: instances are plain records, but Apply and Place need the library
       this.loadProblems = a.entities.load(d.entities || []); if (this.loadProblems.length) a.ui && a.ui.toast(this.loadProblems.length + ' saved object(s) could not be restored: ' + this.loadProblems[0].msg);

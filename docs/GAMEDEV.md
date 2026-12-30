@@ -150,7 +150,7 @@ Status today, honestly. Not built: rebindable controls, pause menu, settings scr
 | sand.state | {} → loose sand volume, active tiles, passes and per-frame milliseconds of the granular sim. |
 | terrain.erode | {iterations?:1..400, talus?:0.05..3, engine?:"auto"\|"cpu"\|"gpu"} → thermal erosion: material slides off slopes steeper than talus (metres per cell). cpu = Rust/WASM kernel, gpu = WGSL compute when WebGPU is available (auto picks gpu from 200 iterations). Undoable. |
 | renderer.preview | {on?:boolean} → show or hide the Rust WebGPU view (terrain, sea, grass drawn by the Rust engine, 3 draw calls) in a corner canvas. Approximated look; needs WebGPU. Returns adapter, draw calls and GPU time. |
-| environment.set | {time:0..24, cloud:0..1, wind:0..1, windAng:-3.2..3.2, sea:0..1.2, tide:-0.8..0.9} → any subset. water.set is the same command. |
+| environment.set | {time:0..24, cloud:0..1, wind:0..1, windAng:-3.2..3.2, sea:0..1.2, tide:-0.8..0.9, fogAmount:0..8, fogHeight:0.2..4, fogShafts:0..2} → any subset. water.set is the same command. |
 | scatter.add | {type?:"palm", center:[x,z], radius:2..60, count:1..60} → palms on dry land (max ${LIMITS.palms}). Generic prefab scatter is planned. |
 | scatter.erase | {center:[x,z], radius:1..60} → remove palms in range. |
 | boulder.drop | {x, z, kind?:"boulder"\|"crate"\|"barrel", radius?:0.3..3, height?:1..60} → drop a physics prop (max ${LIMITS.boulders}). Crates and barrels are lighter and can be grabbed, thrown and punched. |
@@ -178,10 +178,10 @@ Status today, honestly. Not built: rebindable controls, pause menu, settings scr
 | level.play | Start Play: a runtime is built from the placed entities (static pieces, dynamic props, fighters, pickups, cars, the player at spawn.player). Stop restores the editor untouched. |
 | level.stop | Stop Play and return to the editor. Runtime state never reaches the saved entities. |
 | level.new | {} → an empty Blank level (grid floor, sky, nothing else). |
-| level.ground | {kind:"grid"\|"grass"\|"dirt"\|"sand"\|"snow"\|"concrete"\|"asphalt"\|"wet"} → what the level stands on. |
+| level.ground | {kind:"grid"\|"grass"\|"dirt"\|"sand"\|"reactive-sand"\|"snow"\|"concrete"\|"asphalt"\|"wet"} → what the level stands on. |
 | level.kits | {} → the set pieces and game starts you can place: ids, names and what they are. |
 | level.kit | {id, at?:[x,z], yawDeg?, seed?} → place a whole set (street, castle, skatepark, maze, bank ...) as ordinary objects, one undo step. |
-| level.start | {id} → replace the blank level with a playable start (shooter, brawler, platformer, racer, adventure, horror, stunts, skate, open). One undo brings the old level back. |
+| level.start | {id} → replace the blank level with a playable start (shooter, brawler, platformer, racer, scenic-drive, sand-drive, adventure, horror, stunts, skate, open). One undo brings the old level back. |
 | level.scatter | {names:["nature.tree.oak"], at?:[x,z], radius?:1..120, count?:1..200, seed?} → many copies, turned and sized a little differently, never overlapping. One undo step. |
 | level.sample | {} → place a small sample level (stairs, ramp, crates, pickups, fighters, a car) as one undo step. |
 | project.list | {} → Promise: the shipped seed projects and your saved projects. |
@@ -275,7 +275,7 @@ Status today, honestly. Not built: rebindable controls, pause menu, settings scr
 | npc.insult | {} → the player insults the nearest NPC in front. They turn hostile at once. Key V. |
 | npc.state | {} → every NPC: mood, current goal, needs, what it is carrying or sitting on (Play only). |
 
-### Prefabs (60)
+### Prefabs (61)
 | prefab | palette category |
 |---|---|
 | actor.brawler | - |
@@ -296,6 +296,7 @@ Status today, honestly. Not built: rebindable controls, pause menu, settings scr
 | district.slab | District |
 | district.streetline | District |
 | district.tower | District |
+| drive.road | - |
 | home.bed | Home |
 | home.console | Home |
 | home.lamp | Home |

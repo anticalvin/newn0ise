@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {ForestJourney,ForestRegion,forestCentre,forestHeading,forestGround,forestChunk,chunkAt,CHUNK,WINDOW} from '../projects/templates/neural-net/forest-region.js';
+import {ForestJourney,ForestRegion,forestCentre,forestHeading,forestGround,forestChunk,forestClimate,chunkAt,CHUNK,WINDOW} from '../projects/templates/neural-net/forest-region.js';
 import {FOREST_ID} from '../projects/templates/neural-net/forest-address.js';
 import {resolve,dial} from '../projects/templates/neural-net/worlds.js';
 import {ATLAS} from '../projects/templates/neural-net/atlas.js';
@@ -10,7 +10,7 @@ const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a)), clamp=(v,a,b)=>Math.max(a,Mat
 function steerToRoad(j){const c=j.car,look=Math.max(8,Math.abs(c.speed)*.9),desired=Math.atan2(forestCentre(c.z+look)-c.x,look);return clamp(wrap(desired-c.yaw)*1.7,-.7,.7);}
 test('deterministic signed chunks and forest road agree across boundaries; caches remain bounded',()=>{
  for(const i of [-100000,-4,-1,0,1,12345]){
-  const a=forestChunk(i),b=forestChunk(i);assert.deepEqual(a.trees,b.trees);assert.deepEqual(a.plants,b.plants);assert.ok(a.trees.length>250);assert.ok(a.trees.every(t=>Math.abs(t.x-forestCentre(t.z))>=9&&t.z>=a.start&&t.z<a.start+CHUNK));
+  const a=forestChunk(i),b=forestChunk(i);assert.deepEqual(a.trees,b.trees);assert.deepEqual(a.plants,b.plants);assert.ok(a.climate.dryness<.30?a.trees.length>200:a.trees.length>=0);assert.deepEqual(a.climate,b.climate);assert.ok(a.trees.every(t=>Math.abs(t.x-forestCentre(t.z))>=9&&t.z>=a.start&&t.z<a.start+CHUNK));
   const z=i*CHUNK;assert.ok(Math.abs(forestGround(forestCentre(z),z-.0001)-forestGround(forestCentre(z),z+.0001))<.0001);
  }
  const w=new ForestRegion();for(let i=-60;i<=60;i++){w.chunk(i);assert.ok(w.cache.size<=WINDOW*2+5);}

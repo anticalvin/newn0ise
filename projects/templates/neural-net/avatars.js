@@ -70,6 +70,29 @@ function dress(geo, tint, seed) {
 }
 const people = new Map();
 const template = id => { if (!people.has(id)) people.set(id, load('bodies/' + id + '.glb').then(g => prepareTemplate({ root: g.scene, gltf: g, name: id, warnings: [] }, { height: AVATARS[id].tall })).catch(e => { people.delete(id); throw e; })); return people.get(id); };
+// Decorative seated silhouettes: bake the actual existing CC0 avatar through
+// Core's seated pose/rig, not the procedural stand-in or bind-pose triangles.
+// Fixed tiny allowlist; nobody is added to network players, actors or prompts.
+const WINDOW_PEOPLE = new Set(['casual','suit']);
+const windowPeople=new Map();
+export function windowPersonGeometry(id){
+ if(!WINDOW_PEOPLE.has(id))return Promise.reject(Error('Unknown window person'));
+ if(!windowPeople.has(id))windowPeople.set(id,template(id).then(T=>{
+   if(!T.rigged)throw Error('Window person requires a real rig');
+   const ch=new Character({}, {motion:false}),drv=instantiate(T,ch),list=[],v=new V3();
+   try{
+     ch.useModel(drv);const pose={speed:0,vf:0,vs:0,onGround:true,vy:0,depth:0,leanF:0,leanR:0,stance:0,act:'sit',actT:1,actHold:true,blocking:false,landT:0};
+     for(let i=0;i<20;i++)ch.update(.08,pose);
+     // One arm rests on the near thigh, the other relaxed by the table;
+     // preserve the actual solved seated pelvis/knee/feet pose.
+     ch.armR.up.rotation.x=-.21;ch.armR.lo.rotation.x=-.48;ch.armL.up.rotation.x=-.34;ch.armL.lo.rotation.x=-.65;ch.root.updateMatrixWorld(true);drv.sync();
+     ch.root.updateMatrixWorld(true);drv.group.traverse(o=>{if(!o.isMesh)return;o.skeleton?.update();const g=new THREE.BufferGeometry(),n=o.geometry.attributes.position.count,a=new Float32Array(n*3);for(let i=0;i<n;i++){o.getVertexPosition(i,v).applyMatrix4(o.matrixWorld).toArray(a,i*3);}g.setAttribute('position',new THREE.BufferAttribute(a,3));g.setIndex(new THREE.BufferAttribute(o.geometry.index?o.geometry.index.array.slice():new Uint32Array(n).map((_,i)=>i),1));const q=g.toNonIndexed();g.dispose();list.push(q);});
+     const g=mergeGeometries(list,false);if(!g)throw Error('Empty seated model');g.computeVertexNormals();g.computeBoundingBox();const b=g.boundingBox,h=b.max.y-b.min.y;if(!(h>.75&&h<1.65)||!g.attributes.position.array.every(Number.isFinite)){g.dispose();throw Error('Seated silhouette bounds '+h);}
+     g.userData={windowAvatar:id,rigged:true,pose:'sit'};g.computeBoundingSphere();return g;
+   }finally{for(const g of list)g.dispose();drv.dispose();const geometry=new Set();ch.root.traverse(o=>{if(o.isMesh)geometry.add(o.geometry);});for(const g of geometry)g.dispose();for(const m of ch.mats)m.dispose();}
+ }).catch(e=>{windowPeople.delete(id);throw e;}));
+ return windowPeople.get(id);
+}
 /** The character somebody made. The Character Builder dresses one body at a time, so these queue; the last six are kept. */
 const made = new Map();
 export function builderTemplate(app, look, local=false) {

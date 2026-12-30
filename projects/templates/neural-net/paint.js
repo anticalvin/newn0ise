@@ -13,7 +13,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 export const C = h => new THREE.Color(h);
 const noise = `float nnH(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);} float nnN(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(nnH(i),nnH(i+vec2(1,0)),f.x),mix(nnH(i+vec2(0,1)),nnH(i+vec2(1,1)),f.x),f.y);}`;
 // atmosphere every surface shares: distance fades toward `far` near the ground and toward `high` further up, so depth is stacked paper, not grey fog
-export const air = () => ({ nnFar: { value: C('#6b5a1e') }, nnHigh: { value: C('#b99a2c') }, nnAir: { value: new THREE.Vector3(18, 90, 0.9) }, nnShade: { value: C('#3a1c4e') }, nnTime: { value: 0 }, nnWave: { value: 0 }, nnExp: { value: 1 }, nnFill: { value: C('#000000') }, nnSnap: { value: 0 }, nnWall: { value: 0 } });
+export const air = () => ({ nnFar: { value: C('#6b5a1e') }, nnHigh: { value: C('#b99a2c') }, nnAir: { value: new THREE.Vector3(18, 90, 0.9) }, nnMist: { value: new THREE.Vector3(0,1,0) }, nnShade: { value: C('#3a1c4e') }, nnTime: { value: 0 }, nnWave: { value: 0 }, nnExp: { value: 1 }, nnFill: { value: C('#000000') }, nnSnap: { value: 0 }, nnWall: { value: 0 } });
 // Early consoles kept corners on whole pixels. Any material can be made to do the same; nnSnap is how many steps there are down the screen, 0 for off.
 export const SNAP = 'if(nnSnap>0.&&gl_Position.w>0.){ vec2 nng=nnSnap*vec2(1.6,1.); gl_Position.xy=floor(gl_Position.xy/gl_Position.w*nng+.5)/nng*gl_Position.w; }';
 export function snappy(m, sky) { if (m.userData.nnSnap) return m; m.userData.nnSnap = true; const was = m.onBeforeCompile, key = m.customProgramCacheKey; m.onBeforeCompile = (s, r) => { was?.call(m, s, r); s.uniforms.nnSnap = sky.nnSnap; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nuniform float nnSnap;').replace('#include <project_vertex>', '#include <project_vertex>\n' + SNAP); }; m.customProgramCacheKey = () => key.call(m) + '|snap'; return m; }
@@ -24,7 +24,7 @@ export function cel(o = {}, sky = air()) {
   m.onBeforeCompile = s => {
     Object.assign(s.uniforms, sky, { nnFig: { value: o.figure ? 0 : o.clean ? 0.25 : 1 }, nnBrush: { value: o.brush ?? (o.figure ? 0 : 0.16) }, nnGlow: { value: o.glow ?? 0 }, nnRim: { value: o.rim ?? 0 }, nnGloss: { value: o.gloss ?? 0 } });
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nuniform float nnSnap; varying vec3 nnP; varying vec3 nnW;').replace('#include <project_vertex>', '#include <project_vertex>\nvec4 nnq=vec4(transformed,1.);\n#ifdef USE_INSTANCING\nnnq=instanceMatrix*nnq;\n#endif\nnnP=(modelMatrix*nnq).xyz; nnW=normalize(mat3(modelMatrix)*objectNormal);\n' + SNAP);
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 nnP; varying vec3 nnW; uniform vec3 nnFar,nnHigh,nnAir,nnShade,nnFill; uniform float nnExp;uniform float nnWall,nnGloss,nnFig,nnBrush,nnGlow,nnRim,nnTime; ${noise}`)
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 nnP; varying vec3 nnW; uniform vec3 nnFar,nnHigh,nnAir,nnMist,nnShade,nnFill; uniform float nnExp;uniform float nnWall,nnGloss,nnFig,nnBrush,nnGlow,nnRim,nnTime; ${noise}`)
       .replace('#include <opaque_fragment>', `
         float nnRel=0.; if(nnWall>0.&&nnFig>.9){ // plaster over brick: the courses show where it has come away, stains run down, and dirt climbs up
           float nnV=1.-abs(nnW.y); vec2 q=abs(nnW.y)>.7?nnP.xz:abs(nnW.x)>abs(nnW.z)?nnP.zy:nnP.xy; float big=nnN(q*.5+4.)*.6+nnN(q*1.7)*.4, small=nnN(q*vec2(6.,9.));
@@ -38,7 +38,7 @@ export function cel(o = {}, sky = air()) {
         vec3 nnDark=nnAlb*(nnAmb*.55+nnShade*.75)*(nnFig<.5?1.9:1.)+(nnFig<.5?nnAlb*.07+nnShade*.035:vec3(0.)), nnLit=nnAlb*(nnHue*1.12+nnAmb*.18);
         outgoingLight=mix(nnDark,nnLit,nnS)*(1.+nnB*nnBrush)+totalEmissiveRadiance+nnAlb*nnGlow;
         outgoingLight+=nnHue*nnRim*nnS*pow(1.-abs(dot(normalize(vNormal),normalize(vViewPosition))),3.);
-        float nnD=length(vViewPosition), nnF=smoothstep(nnAir.x,nnAir.y,nnD)*nnAir.z; outgoingLight=mix(outgoingLight,mix(nnFar,nnHigh,smoothstep(0.,34.,nnP.y)),nnF*(1.-nnGlow*.45)); outgoingLight/=nnExp;
+        float nnD=length(vViewPosition), nnF=smoothstep(nnAir.x,nnAir.y,nnD)*nnAir.z; if(nnMist.x>0.){float nnLayer=1.-exp(-max(0.,nnD-5.)*nnMist.x*exp(-max(0.,nnP.y-nnMist.z)/max(.1,nnMist.y))); nnF=1.-(1.-nnF)*(1.-nnLayer);} outgoingLight=mix(outgoingLight,mix(nnFar,nnHigh,smoothstep(0.,34.,nnP.y)),nnF*(1.-nnGlow*.45)); outgoingLight/=nnExp;
         #include <opaque_fragment>
         ${o.transparent ? '' : 'gl_FragColor.a=nnFig>.9?1.-.2*nnGloss:nnFig;'}`);
   };

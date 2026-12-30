@@ -17,7 +17,7 @@ export const publicId = key => hash('a', key).toString(36).padStart(7, '0').slic
 // A character from the Character Builder, cut down to what drawing it needs: numbers, short words, small lists. Anything else is refused.
 export function cleanLook(v) { let n = 0; const ok = (x, d) => { if (++n > 700 || d > 5) return false; if (x === null || typeof x === 'boolean') return true; if (typeof x === 'number') return Number.isFinite(x); if (typeof x === 'string') return x.length <= 80 && !/[<>]|:\/\/|\.\.|^data:/i.test(x); if (Array.isArray(x)) return x.length <= 64 && x.every(y => ok(y, d + 1)); return typeof x === 'object' && Object.keys(x).every(k => /^[\w.:|/ -]{1,60}$/.test(k) && k !== '__proto__' && k !== 'constructor' && ok(x[k], d + 1)); }; return v && typeof v === 'object' && !Array.isArray(v) && ok(v, 0) && JSON.stringify(v).length <= LIMITS.look ? structuredClone(v) : null; }
 export const GRAVITY = [1, 0.45, 0.15, 1.7];
-const ACTS = new Set(['chest', 'arrange', 'orchid', 'echo', 'notice', 'play', 'fortune', 'home', 'residenceExit', 'race', 'finish', 'grow', 'channel']);   // these open something on the visitor's own screen; the room has no part in it
+const ACTS = new Set(['chest', 'arrange', 'orchid', 'echo', 'notice', 'play', 'fortune', 'home', 'residenceExit', 'race', 'finish', 'grow', 'channel', 'galleryDesk']);   // these open something on the visitor's own screen; the room has no part in it
 
 export function createRoom(o = {}) {
   const clock = o.now || Date.now;

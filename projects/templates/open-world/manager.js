@@ -1,3 +1,4 @@
+import { scaleFog } from '../../../src/core/atmosphere-profile.js';
 import { FILM } from '../../../src/core/filmtone.js';
 import { mappedBusinessFields, sourceBusinessName, displayBuildingName } from './business-display.js';
 import { meltIntoSky } from '../../../src/core/glsl.js';
@@ -375,7 +376,7 @@ export class GeoWorld {
     if (this.look) this.applyGrade();
     this.prevName = a.name; a.name = 'MZANZI'; a.ui.brand();
     if (a.mode !== 'explore') a.setMode('explore');
-    a.env.sky.material.uniforms.uCape.value=1; a.env.glow = 0.9;
+    a.env.sky.material.uniforms.uCape.value=1; a.env.glow = 0.10; a.env.nightInterior = false;
     a.camera.far = 140000; a.camera.near = 0.4; a.camera.updateProjectionMatrix();
     const sc = a.env.sun.shadow.camera; sc.left = -76; sc.right = 76; sc.top = 76; sc.bottom = -76; sc.updateProjectionMatrix();
     a.env.fogHeld = true; a.env.set({ time: 16.25, cloud: 0.42, wind: 0.4 }); a.character.root.visible = true; a.cam.dist = 5.4; a.cam.pitch = 0.105;
@@ -384,6 +385,7 @@ export class GeoWorld {
   /* the region's film grade and air (identity.js), through the shared post pipeline */
   /* the air pass (src/core/airpass.js): thin haze by day, thick and low round sunrise and sunset, thicker still in rain. The floor follows the ground you are on. */
   breathe(dt) {
+    const interior = !!(this.home || this.indoors?.H || this.storeActive); const env = this.a.env; if (env.nightInterior !== interior) { env.nightInterior = interior; env.glow = interior ? .9 : .10; env.set({}); }
     (this.daylight ||= new Daylight(this)).update(dt); if (this.a.post) (this.skies ||= new Skies(this)).update(dt);
     this.town ??= 0; { const q = this.tileAt(this.x, this.z)?.data, k = 1 - Math.exp(-dt * .5), S = this.a.env.shared; this.town += ((q && (!q.country || q.town) ? 1 : 0) - this.town) * k; (S.uTown ||= { value: 0 }).value = this.town; if (this.look && this.film) gradeAt(this.look, this.a.env.day, this.film, k); GROUND.uFlood.value = this.regionKey === 'capetown' ? 1 : 0; if (this.dark > .1) { const f = this.focus(); (this.lampWin ||= new LampWindow()).update(this, f.x, f.z); } }
     { const P = this.a.post, E = this.a.env, up = E.lightDir.y; if (P) { const S = this.sunRay ||= { dir: E.lightDir, k: 0 }; S.k = this.home || this.indoors?.H ? 0 : .62 * E.day * smooth01((up - .02) / .1) * (1 - smooth01((E.p.cloud - .5) / .4)); P.sun = S;
@@ -393,10 +395,10 @@ export class GeoWorld {
     const A = this.air ||= { sun: new THREE.Vector3(), light: [0, 0, 0], haze: [0, 0, 0], density: 0, floor: 0, height: 120, shafts: 0 }, e = this.a.env, up = e.shared.uSun.value.y, day = e.day, f = this.focus(), t = e.p.time, wet = this.climate.fog(), tint = this.look?.air?.color || [1, 1, 1];
     A.sun.copy(e.shared.uSun.value).normalize(); const gold = Math.exp(-((up / .24) ** 2)) * smooth01((up + .1) / .12), dawn = t > 4.5 && t < 9.5 ? Math.sin((t - 4.5) / 5 * Math.PI) : 0, clear = clamp(1.6 - wet * .6, 0, 1);
     const g = this.groundAt(f.x, f.z); if (Number.isFinite(g)) { const want = Math.max(0, g - 12); A.floor += Math.abs(want - A.floor) > 400 ? want - A.floor : (want - A.floor) * Math.min(1, dt * .25); }
-    A.density = (.000105 + .00024 * gold + .00034 * dawn) * (.55 + .45 * wet) * (this.look?.air?.density ?? 1); A.height = 170 - 70 * gold - 60 * dawn;
+    A.density = (.000145 + .00031 * gold + .00041 * dawn) * (.55 + .45 * wet) * (this.look?.air?.density ?? 1); A.height = 170 - 70 * gold - 60 * dawn;
     const k = day * (1 - gold * .55), L = [1.3 * gold + .34 * k, .56 * gold + .33 * k, .15 * gold + .3 * k], H = [.02 + .25 * k + .25 * gold, .028 + .38 * k + .16 * gold, .05 + .56 * k + .12 * gold]; for (let i = 0; i < 3; i++) { A.light[i] = L[i] * tint[i] * clear; A.haze[i] = H[i] * tint[i] * (1 - .42 * (e.gloom || 0) * day); }
     { const t2 = 1.05 + .75 * day * (1 - gold); if (Math.abs(t2 - P.threshold) > .02) P.set({ threshold: t2 }); }   // at noon a white wall is white, not a lamp
-    A.shafts = clear * (.25 * day + .75 * gold) * smooth01((up + .04) / .1); P.air = A; P.mirror = this.mirrorOff ? 0 : Math.max(this.climate.wet || 0, smooth01((.35 - day) / .3)) > .03 ? 1 : 0;
+    A.shafts = clear * (.25 * day + .75 * gold) * smooth01((up + .04) / .1); P.air = interior ? null : scaleFog(A); P.mirror = this.mirrorOff ? 0 : Math.max(this.climate.wet || 0, smooth01((.35 - day) / .3)) > .03 ? 1 : 0;
   }
   applyGrade() { const P = this.a.post; if (!P) return; P.set({ on: true, strength: 0.3, threshold: 1.05, radius: 0.72, vignette: 0.2, grain: 0.01, bounce: 1, crisp: .45, grade: gradeAt(this.look, this.a.env.day, this.film ||= {}), ao: 0.85 }); }
   /* how much grass belongs here: 0 none, under 0.5 a mown lawn, 1 veld */
@@ -444,7 +446,7 @@ export class GeoWorld {
     const a = this.a; a.shaderWarm?.stop(); this.save(); this.street(); this.homes.leave(); this.exitGod(true); this.climate?.leave(); this.climate = null; this.umbrellas?.leave(); this.umbrellas = null; this.unloadAll(); this.wilds.reset(); if (this.prompting) this.closePrompt(); if (this.prevName) a.name = this.prevName; this.group.visible = false; a.session && a.session.leave('geo'); this.ready = false;
     for (const [c, v] of this.hidden) c.visible = v; this.hidden = []; for (const [o, v] of this.entHidden || []) o.visible = v; this.entHidden = [];
     this.daylight?.leave(); this.skies?.leave(); if(a.bchars)a.bchars.soak=0; if (a.post) a.post.air = null;
-    a.env.fogHeld = false; if (this.saved) { a.env.sky.material.uniforms.uCape.value=0; a.env.glow = 0; a.renderer.toneMapping = this.saved.tone; if (this.saved.post) a.post.set(this.saved.post); if (this.saved.fogColor) a.scene.fog.color.copy(this.saved.fogColor); a.camera.far = this.saved.far; a.camera.near = this.saved.near; a.camera.updateProjectionMatrix(); const sc = a.env.sun.shadow.camera; sc.left = -80; sc.right = 80; sc.top = 80; sc.bottom = -80; sc.updateProjectionMatrix(); a.env.set({ time: this.saved.time }); }
+    a.env.fogHeld = false; if (this.saved) { a.env.sky.material.uniforms.uCape.value=0; a.env.glow = 0; a.env.nightInterior = false; a.renderer.toneMapping = this.saved.tone; if (this.saved.post) a.post.set(this.saved.post); if (this.saved.fogColor) a.scene.fog.color.copy(this.saved.fogColor); a.camera.far = this.saved.far; a.camera.near = this.saved.near; a.camera.updateProjectionMatrix(); const sc = a.env.sun.shadow.camera; sc.left = -80; sc.right = 80; sc.top = 80; sc.bottom = -80; sc.updateProjectionMatrix(); a.env.set({ time: this.saved.time }); }
     if (this.storeActive) this.deactivateStore();
     a.character.root.rotation.x=a.character.root.rotation.z=0;
     a.character.root.position.copy(a.player.pos); if (this.hud) this.hud.hidden = true; this.summit.dispose(); this.ranger.dispose(); const ui = document.getElementById('ui'); if (ui) delete ui.dataset.geo;
@@ -1005,7 +1007,7 @@ export class GeoWorld {
       }
       this.car.apply(this.origin.x, this.origin.z);
       this.trespass.update(dtc); this.ko.update(dtc); this.indoors.stations.update(dtc); this.homes.update(dtc); this.wakeAtHome(dtc); this.indoors.update(dtc); this.indoors.deeds.arrange.update(dtc); this.indoors.hotels.update(dtc); this.flow.update(dtc); this.nightDrive.update(this,dtc); this.venues.update(dtc); this.radio.update(dtc); this.streetlife.update(dtc); if(this.lift>0){ if(this.home)this.lift=0; else if((this.lift-=dtc)<=0){ this.lift=0; this.say('The lift is not working. Try again closer to Bree Street.',4000); } else if(suiteReady(this)) this.upstairs(); }
-      { const n = clamp((this.dark - .5) * 3, 0, 1); for (const t of this.tiles.values()) { if (t.bulbs) t.bulbs.visible = n > 0.02; } if (this.bulbMat) { this.bulbMat.uniforms.uNight.value = n; this.bulbMat.uniforms.uPx.value = a.renderer.domElement.height * 1.3; } if (this.beams) { this.beams.eye = a.camera.position; this.beams.update(a.renderer.domElement.height * 1.3); } }
+      { const n = clamp((this.dark - .5) * 3, 0, 1); for (const t of this.tiles.values()) { if (t.bulbs) t.bulbs.visible = n > 0.02; } if (this.bulbMat) { this.bulbMat.uniforms.uNight.value = n; this.bulbMat.uniforms.uPx.value = a.renderer.domElement.height * 1.3; } if (!this.beams && n > .02 && this.driving) this.beams = new Beams(this); if (this.beams) { this.beams.eye = a.camera.position; this.beams.update(a.renderer.domElement.height * 1.3); } }
       { const g = this.grass, on = !this.god && !this.home && this.tour.mode !== 'plane' && this.floraOn !== false; g.mesh.visible = on; if (on) { const f = this.focus(), T = this.T, r = 36; let key = this.regionKey || 'wild'; for (const [i, j] of [[-r, -r], [r, -r], [-r, r], [r, r]]) { const t = this.tileAt(f.x + i, f.z + j); key += t && t.land ? '|' + t.key : '|'; } void T; if (g.sig !== key && !(g.sig || '').startsWith(this.regionKey || 'wild')) g.key = ''; g.sig = key; g.update(f.x, f.z, this.origin.x, this.origin.z, this.grassWorld ||= { height: (x, z) => this.heightAt(x, z), kind: (x, z) => this.clutter?.floorAt(x, z) != null ? 0 : Math.min(this.stage?.lawn(x, z) ?? 1, this.grassKind(x, z)) }, this.look.grass, key); const b = this.blades; b.mesh.visible = !this.driving || Math.abs(this.car.speed) < 14; if (b.mesh.visible) { if (!g.key || b.sig !== key) b.key = ''; b.sig = key; b.update(f.x, f.z, this.origin.x, this.origin.z, this.grassWorld, this.look.grass, key); } } else this.blades.mesh.visible = false; } this.play.update(dt);this.cape.update();(this.icons ||= new Icons(this)).update(dt);
 
     }

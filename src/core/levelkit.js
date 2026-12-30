@@ -12,6 +12,7 @@ import { PROP_KINDS } from './fracture.js';
 import { field } from './schema.js';
 import { DISTRICT_ITEMS } from './prefabs/district.js';
 import { HOME_ITEMS } from './prefabs/home.js';
+import { DRIVING_ITEMS } from './prefabs/driving.js';
 import { RACE_ITEMS } from './prefabs/race.js';
 import { NEON_ITEMS } from './prefabs/neon.js';
 import { GADGET_ITEMS } from './gadgets.js';
@@ -57,7 +58,7 @@ export const LEVEL_ITEMS = [
   ...Object.entries(SHAPES).map(([id, d]) => [id, d.n, 'Build', {}]),
   ['build.platform', 'Moving platform', 'Build', {}],
   ['build.breakable', 'Breakable', 'Build', { size: [4, 2.4, 0.4], kind: 'concrete', pieces: 24 }],
-  ...DISTRICT_ITEMS,
+  ...DISTRICT_ITEMS,...DRIVING_ITEMS,
   ['prop.crate', 'Crate', 'Physics props', {}], ['prop.barrel', 'Barrel', 'Physics props', {}], ['prop.boulder', 'Boulder', 'Physics props', { r: 1.1 }],
   ['pickup.weapon', 'Weapon', 'Pickups', { def: 'repeater' }], ['pickup.pistol', 'Pistol', 'Pickups', {}], ['pickup.rifle', 'Rifle', 'Pickups', {}], ['pickup.shotgun', 'Shotgun', 'Pickups', {}], ['pickup.weapon', 'Magnum', 'Pickups', { def: 'revolver' }], ['pickup.weapon', 'SMG', 'Pickups', { def: 'smg' }], ['pickup.health', 'Health', 'Pickups', {}], ['pickup.ammo', 'Ammo', 'Pickups', {}],
   ['actor.brawler', 'Brawler', 'Characters', {}], ['actor.heavy', 'Heavy', 'Characters', {}], ['actor.dummy', 'Training dummy', 'Characters', {}],

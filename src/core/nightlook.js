@@ -1,3 +1,4 @@
+import { practicalScatter, fogSettings } from './atmosphere-profile.js';
 // Night look: a small set of switches that make any Core scene read as a lit night street instead of a dark one. It adds nothing to the world, it tunes what is
 // already there each frame: an environment-light floor so paint, glass and wet roads still reflect something, bloom for emissive lamps, windows and signs,
 // headlights switched on for every car after dusk, and a visible beam in the rain (a soft additive cone per headlamp, brighter when it rains). Off by default;
@@ -37,7 +38,7 @@ export class NightLook {
     if (this.on) { const S = A.scene; if (k > 0.5 && A.env && A.env.pmrem) { S.environment = this.envMap(); S.environmentIntensity = Math.max(S.environmentIntensity, this.o.floor * k * 1.4); } else S.environmentIntensity = Math.max(S.environmentIntensity, this.o.floor * k); if (A.env) A.env.hemi.intensity = Math.max(A.env.hemi.intensity, this.o.hemi * k * 0.6 + 0.25); }
     const cars = A.lv && A.lv.rt ? A.lv.rt.cars : []; const seen = new Set();
     for (const c of cars) { seen.add(c); if (!this.on) { const g = this.cones.get(c); if (g) g.visible = false; continue; } if (c.autoLights !== false) c.headOn = night > 0.5;
-      const g = this.cone(c); g.visible = c.headOn; if (c.headOn) g.children.forEach(m => { m.material.uniforms.uI.value = 0.07 + wet * 0.16; }); }
+      const g = this.cone(c); g.visible = c.headOn; if (c.headOn) g.children.forEach(m => { m.material.uniforms.uI.value = 0.035 + .45*practicalScatter(1,fogSettings(this.a.env?.p).fogAmount,wet); }); }
     for (const [c, g] of this.cones) if (!seen.has(c)) { c.mesh && c.mesh.remove(g); g.children.forEach(m => { m.geometry.dispose(); m.material.dispose(); }); this.cones.delete(c); }
     void dt; void clamp;
   }

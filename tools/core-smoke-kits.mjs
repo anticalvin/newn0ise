@@ -30,3 +30,16 @@ for(let i=0;i<30;i++)ex({cmd:'entity.create',prefab:'light.point',position:[0,0,
 cam.position.set(0,2,0);run(120);const on=()=>lamps().filter(l=>l.visible);if(on().length!==8)return 'lit '+on().length;const far=l=>-l.getWorldPosition(cam.position.clone()).z;if(Math.max(...on().map(far))>14*9)return 'far lamp lit';
 let least=99,most=0;for(let z=0;z<200;z++){cam.position.set(0,2,-z);run(6);const n=on().length;least=Math.min(least,n);most=Math.max(most,n)}if(least!==8||most!==8)return 'count moved '+least+'-'+most;run(120);if(Math.min(...on().map(far))<100)return 'old lamps still lit';
 if(on().some(l=>Math.abs(l.intensity-30)>.01))return 'not at full';return true}`);
+
+t('kits: authored driving loop places, edits, reloads and uses the real car and reactive sand','/core.html?start=blank',`async()=>{${H}
+for(const id of ['scenic-drive','sand-drive']){
+ const r=ex({cmd:'level.start',id});if(!r.ok||r.warnings)return id+': '+JSON.stringify(r);await wait(130);
+ const road=[...a.entities.recs.values()].find(q=>q.prefab==='drive.road'),vehicle=[...a.entities.recs.values()].find(q=>q.prefab==='vehicle.car');if(!road||!vehicle)return id+': records absent';
+ const edit=ex({cmd:'entity.set',id:road.id,parameters:{width:8.6}});if(!edit.ok)return edit.msg;
+ const saved=ex({cmd:'level.save'}).doc,before=JSON.stringify(saved.ents),reload=ex({cmd:'level.load',doc:saved});if(!reload.ok)return 'reload '+reload.msg;if(JSON.stringify(ex({cmd:'level.save'}).doc.ents)!==before)return 'recipe after reload differs';
+ await play();if(!a.lv.rt||a.lv.rt.cars.length!==1)return id+' car runtime did not start';step(10);
+ const car=a.lv.nearCar();if(!car)return id+' player start not near car';
+ if(id==='sand-drive'){if(a.levelSurface!=='reactive-sand'||!a.terrain.mesh.visible)return 'real terrain hidden';a.sandw.rebuild();if(a.sandw.thick(vehicle.transform.position[0],vehicle.transform.position[2])>.05||a.sandw.thick(0,0)<.8)return 'sand/road physical mask differs';}
+ ex({cmd:'level.stop'});await wait(100);if(a.lv.rt)return 'runtime survived Stop';if(JSON.stringify(ex({cmd:'level.save'}).doc.ents)!==before)return 'Stop did not restore recipe';
+}
+return true}`);

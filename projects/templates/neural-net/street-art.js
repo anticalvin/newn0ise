@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {Bake, cel, C, rand} from './paint.js';
 import {loadAfterLine} from './afterline-film.js';
+import {windowPersonGeometry,shapeOf} from './avatars.js';
 const PI=Math.PI, TAU=PI*2, cream='#d5c8a7', ink='#242b32';
 const color=(c,k)=>'#'+C(c).multiplyScalar(k).getHexString();
 function plane(P,w,h,map,xyz,rot,repeat,opts={}){
@@ -37,6 +38,23 @@ export function streetGround(P,card){
    P.b.tube(seg,.012,'#262b2d',{seg:16,n:3}); // narrow tar repair, not collision geometry
  }
 }
+
+function decoration(P){
+ if(!P.decor)P.decor={jobs:[],dead:false,loaded:0,failed:0,root:new THREE.Group()};
+ if(!P.decor.root.parent)P.scene.add(P.decor.root);
+ return P.decor;
+}
+function addDecor(P,source,at,{yaw=0,fit,scale=1,silhouette=false}={}){
+ const D=decoration(P),job=source.then(geo=>{
+   if(D.dead)return;const g=geo.clone();g.computeBoundingBox();const b=g.boundingBox,s=b.getSize(new THREE.Vector3());
+   if(!s.toArray().every(Number.isFinite)||Math.max(s.x,s.y,s.z)<=0){g.dispose();throw Error('Empty decorative model');}
+   const m=new THREE.Mesh(g,silhouette?cel({color:'#22242d',brush:0,rim:.12},P.sky):cel({vertex:!!g.attributes.color,brush:.03},P.sky));
+   m.scale.setScalar(fit?fit/Math.max(s.x,s.y,s.z):scale);m.position.set(...at);m.rotation.y=yaw;m.castShadow=false;m.receiveShadow=true;
+   m.name=silhouette?'charlies-seat-'+(g.userData.windowAvatar||'person'):'shop-stock-model';D.root.add(m);D.loaded++;
+ }).catch(e=>{if(!D.dead){D.failed++;console.warn('Sulphur display:',String(e?.message||e).slice(0,100));}});
+ D.jobs.push(job);
+}
+
 const FACADES=['brick','tile','stucco','sheet','brick','stucco'];
 export function streetFacade(P,card,{side,z0,z1,H,baseY,col,bend}){
  const w=z1-z0,h=H-baseY,k=Math.abs(Math.round(z0*7+side*19))%FACADES.length,kind=FACADES[k],t=card(384,768,(c,W,D,r)=>{
@@ -60,11 +78,36 @@ export function streetFacade(P,card,{side,z0,z1,H,baseY,col,bend}){
 const type=(c,words,x,y,px,max,color)=>{c.fillStyle=color;c.font='700 '+px+'px "Century Gothic",sans-serif';c.textAlign='center';c.textBaseline='middle';c.fillText(words,x,y,max);};
 const shopNames=['LATE / EDITION','PAPER & CLOCK','STATIC SUPPLY','NIGHT LETTERS','SUNDAY SIGNAL','HOUSE OF RELAYS','FAR SIDE','AFTER HOURS','SOFT SIGNAL','BLUE STAIR','TAPE & TONE'];
 export function streetFalseShop(P,card,{side,z0,z1,col,index}){
- const w=z1-z0,zc=(z0+z1)/2,sg=card(512,96,(c,W,H)=>{c.fillStyle='#243233';c.fillRect(0,0,W,H);c.fillStyle=col;c.fillRect(6,6,W-12,H-12);c.strokeStyle=cream;c.lineWidth=3;c.strokeRect(10,10,W-20,H-20);type(c,shopNames[index%shopNames.length],W/2,H*.52,50,W*.91,cream);},23+index);
- plane(P,Math.min(w*.73,5.2),.51,sg,[side*8.84,3.48,zc],[0,-side*PI/2,0],null,{clean:true,glow:.16});
- // Shop-window print: set back in original window boundary; variable stock doesn't pretend to be an enterable room.
- const stock=card(512,256,(c,W,H,r)=>{c.fillStyle=['#635d50','#536164','#676354'][index%3];c.fillRect(0,0,W,H);const cols=['#7a413b','#93a099','#b9a574','#405758','#6b5652'];for(let y=1;y<4;y++){c.fillStyle='#363734';c.fillRect(0,y*H/4,W,6);for(let i=0;i<12;i++){const x=i*W/12,ht=15+r()*42;c.fillStyle=cols[Math.floor(r()*cols.length)];c.fillRect(x+7,y*H/4-ht,9+r()*17,ht);c.fillStyle='#b8aa8a';c.fillRect(x+8,y*H/4-ht+5,9,3);}}c.fillStyle='rgba(210,205,180,.08)';c.fillRect(0,0,W,H);},199+index);
- plane(P,w*.56,2.07,stock,[side*8.88,1.9,zc+w*.13],[0,-side*PI/2,0],null,{glow:.08});
+ const w=z1-z0,zc=(z0+z1)/2,zWin=zc+w*.13,ww=w*.56,wallColor=color(C(col).lerp(C('#524a46'),.55),.79);
+ const at=(x,y,z)=>[side*x,y,z];
+ const sg=card(640,128,(c,W,H)=>{c.fillStyle='#273737';c.fillRect(0,0,W,H);c.fillStyle=col;c.fillRect(7,7,W-14,H-14);c.strokeStyle=cream;c.lineWidth=4;c.strokeRect(12,12,W-24,H-24);type(c,shopNames[index%shopNames.length],W/2,H*.47,61,W*.91,cream);type(c,'SULPHUR / CH 01',W/2,H*.81,17,W*.82,cream);},23+index);
+ const signW=Math.min(w*.73,5.2);P.b.box(.17,.65,signW+.1,'#3c4240',{at:at(8.84,3.16,zc)});plane(P,signW,.51,sg,at(8.72,3.48,zc),[0,-side*PI/2,0],null,{clean:true,glow:.16});
+ // Shallow physical shop display cavity is inside the original opaque building
+ // collision. Trim projects only 10cm, and its glass is not a realm portal.
+ const left=zWin-ww/2,right=zWin+ww/2;
+ for(const [l,r] of [[z0,left],[right,z1]])if(r-l>.03)P.b.box(.20,3.9,r-l,wallColor,{at:at(9.1,.16,(l+r)/2),edge:.012});
+ P.b.box(.20,.56,ww,wallColor,{at:at(9.1,.16,zWin)});P.b.box(.20,1.45,ww,wallColor,{at:at(9.1,2.61,zWin)});P.b.box(.12,1.9,ww,'#574f44',{at:at(9.58,.72,zWin),low:'#332f2d'});
+ for(const z of [left,right]){P.b.box(.58,1.99,.13,'#564e41',{at:at(9.22,.66,z)});P.b.box(.18,2.06,.10,'#96856a',{at:at(8.93,.61,z)});}
+ for(const y of [.67,2.62]){P.b.box(.62,.10,ww+.14,'#6c614e',{at:at(9.28,y,zWin)});P.b.box(.22,.09,ww+.24,'#a28f70',{at:at(8.92,y+.045,zWin)});}
+ // Real shelf depth, named shapes, not painted stock rectangles.
+ const num=Math.max(3,Math.floor(ww/.66)),pitch=ww/num;
+ for(let j=0;j<3;j++){const y=.82+j*.56;P.b.box(.49,.055,ww-.16,'#766c57',{at:at(9.31,y,zWin)});
+   for(let i=0;i<num;i++){const z=left+(i+.5)*pitch,kind=(index+j+i)%5,co=['#b49365','#7c504a','#7b9387','#ad9e81','#536971'][kind];
+     // Each shelf has original clay jars, bound volumes, rolled paper or molded tin stock.
+     if(kind===0||kind===2){const radius=.075+(i%2)*.018,h=.17+(j%2)*.055;
+       P.b.lathe([[0,0],[radius*.82,0],[radius,.021],[radius,h*.77],[radius*.76,h*.93],[radius*.62,h],[0,h]],co,{at:at(9.28,y+.055,z),n:12,low:color(co,.65)});
+       P.b.cyl(radius*.7,radius*.75,.035,'#514b3c',{at:at(9.28,y+h+.052,z),n:12});
+     }else if(kind===1){for(let k=0;k<3;k++){const h=.20+k*.023;P.b.box(.16,h,.07,co,{at:at(9.31,y+.056,z+(k-1)*.077),edge:.013});P.b.box(.017,h-.035,.063,'#cab891',{at:at(9.22,y+.074,z+(k-1)*.077),edge:0});}}
+     else if(kind===3){for(let k=0;k<2;k++){const a=z+(k-.5)*.13;P.b.cyl(.059,.059,.19,co,{at:at(9.27,y+.055,a),n:12});P.b.cyl(.061,.061,.012,'#c2b89c',{at:at(9.27,y+.242,a),n:12});}}
+     else{P.b.lathe([[.07,0],[.085,.024],[.079,.18],[.043,.21],[.047,.23],[.034,.23],[.033,.07],[.025,.01]],co,{at:at(9.25,y+.055,z),n:14});P.b.tube([at(9.25,y+.11,z+.07),at(9.25,y+.18,z+.14),at(9.25,y+.23,z+.07)],.016,co,{seg:8,n:6});}
+   }
+ }
+ for(let i=1;i<num;i+=2)P.b.box(.10,1.92,.037,'#6e6656',{at:at(8.89,.71,left+i*pitch),edge:0});
+ const glass=new THREE.Mesh(new THREE.PlaneGeometry(ww-.10,1.90),new THREE.MeshBasicMaterial({color:'#d3c6a8',transparent:true,opacity:.07,depthWrite:false}));glass.position.set(...at(8.86,1.66,zWin));glass.rotation.y=-side*PI/2;P.scene.add(glass);
+ // The already licensed object library is used for one special display per shop.
+ // Keep this finite and behind the glass; no live player or fake item prompt.
+ const ids=['radio','vase','book2_closed','jar_b_medium'];const id=ids[index%ids.length];
+ addDecor(P,shapeOf(id),at(9.28,1.44,zWin+ww*.27),{fit:.23,yaw:-side*PI/2});
 }
 export function streetShopFront(P,d,card){
  const s=d.side,center=(d.z0+d.z1)/2,w=d.z1-d.z0;
@@ -91,19 +134,54 @@ export function streetAssetArt(P,fallbacks,load=loadAfterLine){
  const ready=Promise.all(STREET_REPLACEMENTS.map(async q=>{try{
     const art=await load(q.id);if(cancelled)return;const b=new Bake(),writer={mat:null,pos:[],nrm:[],use(mat){this.flush();this.mat=mat;},tri(a,c,d,an,cn,dn){this.pos.push(...a,...c,...d);this.nrm.push(...an,...cn,...dn);},flush(){if(!this.pos.length)return;const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(this.pos,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(this.nrm,3));const c=new THREE.Color().setRGB(...this.mat.color,THREE.SRGBColorSpace);b.add(g,c,{flat:false,low:c.clone().multiplyScalar(.78)});g.dispose();this.pos=[];this.nrm=[];}};
     art.draw(writer);writer.flush();if(b.tris!==art.tris)throw Error('authored triangle mismatch');
-    const m=b.mesh(cel({vertex:true,brush:.045},P.sky));m.name=q.name;m.position.set(...q.at);m.rotation.y=q.turn;m.scale.setScalar(q.scale);m.updateMatrixWorld(true);
+    const m=b.mesh(cel({vertex:true,brush:.045},P.sky));m.position.set(...q.at);m.rotation.y=q.turn;m.scale.setScalar(q.scale);m.updateMatrixWorld(true);
     // Whole plant leaf overhang is deliberately non-solid; its actual pot fits the old bin proxy.
     const bounds=new THREE.Box3().setFromObject(m);if(q.name==='news-kiosk'&&(bounds.min.x<q.at[0]-q.foot[0]-.01||bounds.max.x>q.at[0]+q.foot[0]+.01||bounds.min.z<q.at[2]-q.foot[1]-.01||bounds.max.z>q.at[2]+q.foot[1]+.01)){dispose(m);throw Error('kiosk outside existing collision');}
-    root.add(m);fallbacks[q.name].visible=false;stats.loaded++;stats.triangles+=art.tris;
+    m.name=q.name;root.add(m);fallbacks[q.name].visible=false;stats.loaded++;stats.triangles+=art.tris;
  }catch(e){if(!cancelled){stats.failed++;console.warn('Neural-Net street art:',String(e?.message||e).slice(0,100));}}}));
- return {ready,stats,dispose(){cancelled=true;root.removeFromParent();dispose(root);}};
+ const decor=P.decor;return {ready:Promise.all([ready,...(decor?.jobs||[])]),stats,dispose(){cancelled=true;root.removeFromParent();dispose(root);if(decor){decor.dead=true;decor.root.removeFromParent();dispose(decor.root);}}};
 }
 
 // Art Deco lower facade around the existing Charlie's round windows and real portal.
 export function streetCharlieFront(P,card){
  const zc=3.2,x=9,w=12.4;
  const panel=card(768,384,(c,W,H,r)=>{c.fillStyle='#503a40';c.fillRect(0,0,W,H);for(let y=0;y<8;y++)for(let x=0;x<24;x++){c.fillStyle=color('#69444a',.72+r()*.32);c.fillRect(x*32+1,y*45+1,30,43);}c.fillStyle='#3e3735';c.fillRect(0,H*.82,W,H*.18);c.fillStyle='#80735c';c.fillRect(0,H*.81,W,4);strokes(c,W,H,r,['#957468','#3b3837','#8f785f'],180);},912);
- plane(P,w,3.85,panel,[8.96,2.08,zc],[0,-PI/2,0],null,{brush:.025});
+ // Apertures are real cut-outs in the front wall. The facade itself
+ // clips any object beyond the circle, including off-axis camera views.
+ const wall=new THREE.Shape();wall.moveTo(-w/2,0);wall.lineTo(-1.25,0);wall.lineTo(-1.25,2.75);wall.lineTo(.85,2.75);wall.lineTo(.85,0);wall.lineTo(w/2,0);wall.lineTo(w/2,3.88);wall.lineTo(-w/2,3.88);wall.closePath();
+ for(const pos of [-4.1,4.1]){const hole=new THREE.Path();hole.absarc(pos,1.89,1.34,0,TAU,true);wall.holes.push(hole);}
+ const geo=new THREE.ExtrudeGeometry(wall,{depth:.23,bevelEnabled:false,curveSegments:30});geo.rotateY(-PI/2);geo.translate(9.17,.16,zc);const p=geo.attributes.position,uv=geo.attributes.uv;for(let i=0;i<p.count;i++)uv.setXY(i,(p.getZ(i)-zc)/w+.5,(p.getY(i)-.16)/3.88);const M=new THREE.Mesh(geo,cel({map:panel,brush:.025},P.sky));M.name='charlies-circular-reveal';M.castShadow=M.receiveShadow=true;P.scene.add(M);
+ // Two shallow, enclosed light boxes, with real existing seated avatars in profile,
+ // shaped side tables and glasses behind the round glass. No player/NPC identity.
+ const glowMap=card(256,256,(c,W,H)=>{const g=c.createLinearGradient(0,0,0,H);g.addColorStop(0,'#d4b783');g.addColorStop(.55,'#c7967c');g.addColorStop(1,'#776680');c.fillStyle=g;c.fillRect(0,0,W,H);c.fillStyle='rgba(232,212,175,.15)';c.fillRect(0,0,W*.09,H);},214);
+ for(const [i,z] of [zc-4.1,zc+4.1].entries()){
+   // A continuous dark, double-sided sleeve physically connects the outer
+   // bronze surround to the thick wall aperture. At oblique angles light
+   // cannot leak through the old floating ring-to-wall gap.
+   const sleeve=new THREE.Mesh(new THREE.CylinderGeometry(1.34,1.34,.67,48,1,true),cel({color:'#5d5449',side:THREE.DoubleSide,brush:.02},P.sky));sleeve.position.set(8.86,2.05,z);sleeve.rotation.z=PI/2;sleeve.name='charlies-window-sleeve';sleeve.castShadow=sleeve.receiveShadow=true;P.scene.add(sleeve);
+   const annulus=new THREE.Mesh(new THREE.RingGeometry(1.28,1.45,48),cel({color:'#51463d',side:THREE.DoubleSide,brush:.02},P.sky));annulus.position.set(8.53,2.05,z);annulus.rotation.y=-PI/2;annulus.castShadow=annulus.receiveShadow=true;P.scene.add(annulus);
+   const back=new THREE.Mesh(new THREE.CircleGeometry(1.47,48),cel({map:glowMap,brush:0,glow:.53},P.sky));back.position.set(10.42,2.05,z);back.rotation.y=-PI/2;P.scene.add(back);
+   // Opaque enclosure behind the opening; the original large building back wall is retained.
+   P.b.box(1.36,.08,2.85,'#4c443e',{at:[9.70,.65,z]});
+   for(const k of [-1,1])P.b.box(1.38,2.82,.10,'#53483f',{at:[9.71,.69,z+k*1.42]});
+   const personY=.76,face=i?PI+PI/7:-PI/6,personZ=z+(i?.38:-.37);
+   // Seat and furniture are all physically behind x=8.94; no front primitives.
+   const chair=new Bake();
+   chair.lathe([[0,0],[.20,0],[.225,.025],[.225,.067],[.203,.082],[0,.082]],'#6e5945',{at:[0,.43,0],n:20,low:'#403332'});
+   for(const a of [-1,1])for(const b of [-1,1])chair.tube([[a*.19,0,b*.18],[a*.16,.22,b*.14],[a*.15,.46,b*.13]],.024,'#51443c',{seg:5,n:6});
+   for(const a of [-1,1])chair.tube([[a*.16,.44,-.15],[a*.20,.61,-.19],[a*.18,.85,-.19]],.025,'#675744',{seg:9,n:7});
+   chair.tube([[-.18,.85,-.19],[0,.89,-.22],[.18,.85,-.19]],.052,'#78634b',{seg:12,n:7,low:'#4a3c35'});
+   chair.tube([[-.18,.68,-.19],[0,.71,-.22],[.18,.68,-.19]],.036,'#78634b',{seg:10,n:7});
+   const seat=chair.mesh(cel({vertex:true,brush:.03},P.sky));seat.position.set(9.54,personY,personZ);seat.rotation.y=face;P.scene.add(seat);
+   const tableZ=z+(i?-.43:.43);
+   P.b.lathe([[.21,0],[.22,.025],[.07,.10],[.045,.53],[.20,.57],[.23,.59],[.23,.63]],'#4b4140',{at:[9.55,personY,tableZ],n:20});
+   P.b.lathe([[.055,0],[.056,.018],[.020,.035],[.020,.16],[.075,.24],[.085,.26],[.080,.265],[.065,.255],[.016,.175]],'#85776d',{at:[9.56,personY+.63,tableZ],n:14});
+   addDecor(P,windowPersonGeometry(i?'suit':'casual'),[9.55,personY,personZ],{yaw:face,silhouette:true});
+   const glass=new THREE.Mesh(new THREE.CircleGeometry(1.30,48),new THREE.MeshBasicMaterial({color:'#e8d3b2',transparent:true,opacity:.08,depthWrite:false}));glass.position.set(8.89,2.05,z);glass.rotation.y=-PI/2;glass.renderOrder=3;P.scene.add(glass);
+   // Real thin glass cross mullion and a restrained reflection strip.
+   P.b.box(.045,2.57,.035,'#51423b',{at:[8.85,.765,z]});
+ }
+
  // Round bronze window collars, dark recess and restrained glints around the original glass.
  for(const z of [zc-4.1,zc+4.1]){
    for(const [r,t,c] of [[1.49,.09,'#322c2d'],[1.40,.055,'#aa9470'],[1.34,.024,'#4a4440']]){
@@ -159,4 +237,46 @@ export function streetRoomWalls(P,d,card){
    geo.translate(q.at[0],q.at[1]+q.size[1]/2,q.at[2]);parts.push(geo);
  };
  add.finish=()=>{const g=mergeGeometries(parts,false);for(const p of parts)p.dispose();const m=new THREE.Mesh(g,mat);m.castShadow=m.receiveShadow=true;P.scene.add(m);};return add;
+}
+
+// Original window frames retain their old glass position; layered, projecting
+// stone profiles create real recess depth before it, with a distinct sill edge.
+export function streetWindowTrim(P,{side,x,y,z,ww,hh,col,bend,tilt,row,index,on}){
+ const at=(a,h,b)=>[x-side*a,h,z+b],face=color(col,.72),edge=color(col,1.19),light=color(col,.94),rot=[tilt,0,0],B=P.b;
+ for(const k of [-1,1]){B.box(.22,hh+.22,.10,face,{at:at(.20,y-.13,k*(ww*.5+.075)),rot,bend,edge:0});B.box(.055,hh+.17,.033,light,{at:at(.33,y-.10,k*(ww*.5+.07)),rot,bend,edge:0});}
+ B.box(.32,.14,ww+.39,edge,{at:at(.20,y+hh+.025,0),rot,bend,edge:0});
+ B.box(.23,.075,ww+.33,face,{at:at(.25,y+hh+.14,0),rot,bend,edge:0});
+ B.box(.40,.085,ww+.46,light,{at:at(.29,y-.22,0),rot,bend,edge:0});
+ B.box(.31,.07,ww+.22,face,{at:at(.25,y-.29,0),rot,bend,edge:0});
+ // Alternate one or two old ventilation louvers, not a wall of clones.
+ if((index+row*2+(side<0?1:0))%8===0){const zz=ww*.32*(index%2?1:-1);
+   B.box(.045,hh*.80,.21,color(col,.63),{at:at(.20,y+.12,zz),rot,bend,edge:0});
+   for(let i=0;i<5;i++)B.box(.065,.035,.19,face,{at:at(.235,y+.20+i*hh*.13,zz),rot,bend,edge:0});
+ }
+}
+const posterCopy=[
+ {title:'THE HELD MOON',eyebrow:'CHANNEL 02  /  THE DREAM FIELD',footer:'A PLACE TO PAUSE  •  THE PUBLIC GARDEN',base:'#26484b',accent:'#e7ce92',kind:0},
+ {title:'TOMORROW IS OPEN',eyebrow:'SULPHUR / NIGHT EDITION',footer:'MEET  •  LISTEN  •  TAKE THE LONG WAY',base:'#9a4a3b',accent:'#f0d8a3',kind:1},
+ {title:'AFTERPRINT',eyebrow:'PAPER   /   SIGNAL   /   MEMORY',footer:'PUBLIC READING ROOM  •  CH 01',base:'#4b566e',accent:'#bcd0c9',kind:2},
+ {title:'GLASS JAW',eyebrow:'CH 06  /  THE FLOOR IS YOURS',footer:'STEP INSIDE  •  SHOW UP  •  BREATHE',base:'#7d5336',accent:'#e9c97a',kind:3},
+];
+// 512×768 original illustrated posters, physically mounted inside a thin
+// metal frame with standoff, not emissive floating billboard art.
+export function streetFramedPoster(P,card,i,z){
+ const q=posterCopy[i%posterCopy.length],t=card(512,768,(c,W,H,r)=>{
+   c.fillStyle=q.base;c.fillRect(0,0,W,H);c.strokeStyle=q.accent;c.lineWidth=6;c.strokeRect(14,14,W-28,H-28);
+   c.fillStyle='rgba(29,36,42,.24)';c.fillRect(26,26,W-52,74);type(c,q.eyebrow,W/2,64,23,W*.83,q.accent);
+   const cx=W/2,cy=H*.43;
+   if(q.kind===0){const g=c.createRadialGradient(cx-32,cy-45,15,cx,cy,166);g.addColorStop(0,'#f1e1ac');g.addColorStop(1,'#ac9170');c.fillStyle=g;c.beginPath();c.arc(cx,cy,168,0,TAU);c.fill();
+     c.strokeStyle='rgba(76,98,99,.62)';c.lineWidth=3;for(let j=0;j<14;j++){c.beginPath();const y=cy-152+j*21;for(let k=0;k<72;k++){const x=cx-169+k*338/71;const r2=(x-cx)**2+(y-cy)**2;if(r2<168**2)c.lineTo(x,y+Math.sin(k*.22+j)*5);else c.moveTo(x,y);}c.stroke();}
+     c.fillStyle=q.base;c.beginPath();c.moveTo(cx-175,cy+99);c.quadraticCurveTo(cx,cy+61,cx+175,cy+103);c.lineTo(cx+175,cy+165);c.lineTo(cx-175,cy+165);c.closePath();c.fill();
+   }else if(q.kind===1){for(let j=0;j<28;j++){c.strokeStyle=j%2?q.accent:'#be7758';c.lineWidth=3;c.beginPath();c.moveTo(cx,cy);c.lineTo(cx+Math.cos(j*TAU/28)*170,cy+Math.sin(j*TAU/28)*170);c.stroke();}c.fillStyle=q.accent;c.beginPath();c.arc(cx,cy,95,0,TAU);c.fill();c.fillStyle=q.base;c.beginPath();c.arc(cx,cy,75,0,TAU);c.fill();type(c,'OPEN',cx,cy,39,142,q.accent);}
+   else if(q.kind===2){for(let j=0;j<9;j++){c.save();c.translate(cx,cy);c.rotate(-.23+j*.055);c.fillStyle=j%2?q.accent:'#d6ad91';c.fillRect(-125+j*7,-145+j*9,180,240);c.strokeStyle='#364850';c.lineWidth=2;c.strokeRect(-118+j*7,-138+j*9,166,226);c.restore();}c.strokeStyle='#4f6571';c.lineWidth=4;for(let j=0;j<10;j++){c.beginPath();c.moveTo(cx-51,cy-70+j*15);c.lineTo(cx+91,cy-70+j*15);c.stroke();}}
+   else{c.strokeStyle=q.accent;c.lineWidth=6;for(let j=0;j<6;j++){c.beginPath();c.arc(cx,cy,54+j*23,-PI*.84,PI*.84);c.stroke();}c.fillStyle=q.accent;c.beginPath();c.moveTo(cx-110,cy+46);c.lineTo(cx,cy-140);c.lineTo(cx+110,cy+46);c.lineTo(cx+54,cy+130);c.lineTo(cx-54,cy+130);c.closePath();c.fill();c.fillStyle=q.base;c.beginPath();c.ellipse(cx,cy+25,52,72,0,0,TAU);c.fill();}
+   c.globalAlpha=.15;for(let j=0;j<2100;j++){c.fillStyle=j%2?cream:ink;c.fillRect(r()*W,r()*H,.7+r()*1.5,.7+r()*1.5);}c.globalAlpha=1;
+   c.fillStyle='rgba(28,34,40,.30)';c.fillRect(26,H*.69,W-52,H*.23);type(c,q.title,W/2,H*.765,53,W*.87,q.accent);type(c,q.footer,W/2,H*.888,19,W*.86,cream);
+ },601+i);
+ const x=-8.89,y=2.08,w=1.28,h=1.87;P.b.box(.085,h+.085,w+.085,'#504a3d',{at:[x,y-h/2-.04,z],edge:.012});
+ plane(P,w,h,t,[x+.052,y,z],[0,PI/2,0],null,{clean:true,glow:.025,brush:.02});
+ for(const a of [-1,1])for(const b of [-1,1])P.b.cyl(.018,.018,.013,'#9a8762',{at:[x+.06,y+a*(h/2-.025),z+b*(w/2-.025)],rot:[0,0,PI/2],mid:true,n:8});
 }

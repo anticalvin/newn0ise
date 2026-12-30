@@ -89,6 +89,6 @@ export const wetLamps = `
     // the reflected ray crosses shop windows, then street lamps (5.6 to 8.4 m), then highway masts (12.6 m): samples close enough together to smear each lamp into one streak, not a row of copies
     float up=5.1; for(int i=0;i<6;i++){ hitL.r+=smoothstep(.40,.72,textureLod(uLamp,(vLocal.xz+run*up)/1000.,lod).r)*.42; up*=1.13; }
     hitL.g=smoothstep(.40,.74,textureLod(uLamp,(vLocal.xz+run*11.8)/1000.,lod).g)+smoothstep(.40,.74,textureLod(uLamp,(vLocal.xz+run*13.4)/1000.,lod).g); hitL.b=textureLod(uLamp,(vLocal.xz+run*1.3)/1000.,lod).b+textureLod(uLamp,(vLocal.xz+run*2.2)/1000.,lod).b;
-    totalEmissiveRadiance+=(vec3(1.,.60,.26)*hitL.r+vec3(.84,.92,1.)*hitL.g+vec3(1.,.74,.44)*hitL.b)*1.7*fr*uNight*mix(.6*wetFilm,1.,wetPool);
+    totalEmissiveRadiance+=(vec3(1.,.60,.26)*hitL.r+vec3(.84,.92,1.)*hitL.g+vec3(1.,.74,.44)*hitL.b)*.85*fr*uNight*mix(.6*wetFilm,1.,wetPool);
   }
 `;

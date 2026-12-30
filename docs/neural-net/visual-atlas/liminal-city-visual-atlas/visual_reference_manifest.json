@@ -1,0 +1,208 @@
+{
+  "pdf": "NEURAL-NET_LIMINAL_CITY_VISUAL_ATLAS.pdf",
+  "photographs": [
+    {
+      "id": "cape",
+      "title": "Cape Town: City Bowl (2012)",
+      "creator_license": "Scott Marsland \u00b7 CC BY 3.0",
+      "source": "https://commons.wikimedia.org/wiki/File:Cape_Town,_City_Bowl_-_panoramio.jpg",
+      "license": "https://creativecommons.org/licenses/by/3.0/",
+      "sha256": "587229d424f9e7b5602691d74e1807e705f763b6efc0812a85a87275dbc81193"
+    },
+    {
+      "id": "nathan",
+      "title": "Nathan Road, Kowloon (1991)",
+      "creator_license": "rogerwp \u00b7 CC BY 2.0",
+      "source": "https://commons.wikimedia.org/wiki/File:HK_Nathan_Road_1991.jpg",
+      "license": "https://creativecommons.org/licenses/by/2.0/",
+      "sha256": "a8f00b4bb39005465d8b33708eb3611ba0efbf1a700e3442b169895d801efea0"
+    },
+    {
+      "id": "station",
+      "title": "Charing Cross concourse (2015)",
+      "creator_license": "The wub \u00b7 CC BY-SA 4.0",
+      "source": "https://commons.wikimedia.org/wiki/File:Charing_Cross_station_concourse_01.jpg",
+      "license": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "sha256": "1396c73fab49869d370c17ac6410271c3f4013465755133a3b49b7c570001113"
+    },
+    {
+      "id": "pool",
+      "title": "Kuntatalo empty pool, Helsinki (2026)",
+      "creator_license": "JIP \u00b7 CC BY-SA 4.0",
+      "source": "https://commons.wikimedia.org/wiki/File:Empty_swimming_pool_at_Kuntatalo.jpg",
+      "license": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "sha256": "02d147e4b7607eb0d127e4da3c6b8fc663e08c88fe961f779cf0ae61bd82e720"
+    }
+  ],
+  "images": [
+    {
+      "page": 1,
+      "source": "figures/runtime/current-sulphur.jpg",
+      "caption": "CURRENT \u00b7 Sulphur Street",
+      "context": "Archived actual pre-release WebGL capture",
+      "reference_url": null
+    },
+    {
+      "page": 1,
+      "source": "figures/runtime/current-market.jpg",
+      "caption": "CURRENT \u00b7 Night Market",
+      "context": "Archived actual pre-release WebGL capture",
+      "reference_url": null
+    },
+    {
+      "page": 1,
+      "source": "figures/runtime/current-overhead.jpg",
+      "caption": "CURRENT \u00b7 Overhead",
+      "context": "Archived actual pre-release WebGL capture",
+      "reference_url": null
+    },
+    {
+      "page": 2,
+      "source": "figures/runtime/current-sulphur.jpg",
+      "caption": "NEURAL-NET \u00b7 actual Sulphur street scene",
+      "context": "Archived actual pre-release WebGL capture",
+      "reference_url": null
+    },
+    {
+      "page": 2,
+      "source": "figures/photos/nathan.jpg",
+      "caption": "PHOTO \u00b7 Nathan Road (1991)",
+      "context": "rogerwp \u00b7 CC BY 2.0 \u00b7 resized only.",
+      "reference_url": "https://commons.wikimedia.org/wiki/File:HK_Nathan_Road_1991.jpg"
+    },
+    {
+      "page": 2,
+      "source": "figures/owner/IMG_4744(1).jpeg",
+      "caption": "OWNER REFERENCE \u00b7 older game",
+      "context": "Supplied image; title/build not independently verified.",
+      "reference_url": null
+    },
+    {
+      "page": 3,
+      "source": "figures/runtime/historic-eastern-district.jpg",
+      "caption": "NEURAL-NET \u00b7 Eastern District",
+      "context": "HISTORIC runtime capture \u00b7 baseline",
+      "reference_url": null
+    },
+    {
+      "page": 3,
+      "source": "figures/runtime/residence-tide-refined.jpg",
+      "caption": "COMPARABLE CURRENT AREA \u00b7 Tideglass residence",
+      "context": "Different location; an existing Neural-Net angle, not this district.",
+      "reference_url": null
+    },
+    {
+      "page": 4,
+      "source": "figures/runtime/current-market.jpg",
+      "caption": "NEURAL-NET \u00b7 Night Market",
+      "context": "Archived actual pre-release WebGL capture",
+      "reference_url": null
+    },
+    {
+      "page": 4,
+      "source": "figures/runtime/v4-coil-close.jpg",
+      "caption": "NEURAL-NET \u00b7 actual shop detail",
+      "context": "Archived actual earlier WebGL close-up; detailed fixture and signage, not a new asset.",
+      "reference_url": null
+    },
+    {
+      "page": 5,
+      "source": "figures/runtime/current-reservoir.jpg",
+      "caption": "COMPARABLE CURRENT AREA \u00b7 First Light Reservoir",
+      "context": "Different location; an existing Neural-Net angle, not this district.",
+      "reference_url": null
+    },
+    {
+      "page": 5,
+      "source": "figures/runtime/current-overhead.jpg",
+      "caption": "NEURAL-NET \u00b7 Overhead",
+      "context": "Archived actual pre-release WebGL capture",
+      "reference_url": null
+    },
+    {
+      "page": 5,
+      "source": "figures/runtime/historic-television.jpg",
+      "caption": "NEURAL-NET \u00b7 Tvs",
+      "context": "HISTORIC runtime capture \u00b7 baseline",
+      "reference_url": null
+    },
+    {
+      "page": 5,
+      "source": "figures/runtime/current-overhead.jpg",
+      "caption": "COMPARABLE CURRENT AREA \u00b7 Overhead",
+      "context": "Different location; an existing Neural-Net angle, not this district.",
+      "reference_url": null
+    },
+    {
+      "page": 6,
+      "source": "figures/photos/station.jpg",
+      "caption": "REFERENCE PHOTO \u00b7 Charing Cross concourse (2015)",
+      "context": "The wub \u00b7 CC BY-SA 4.0 \u00b7 resized only.",
+      "reference_url": "https://commons.wikimedia.org/wiki/File:Charing_Cross_station_concourse_01.jpg"
+    },
+    {
+      "page": 6,
+      "source": "figures/runtime/current-unsent.jpg",
+      "caption": "NEURAL-NET \u00b7 Unsent Concourse",
+      "context": "Archived actual pre-release WebGL capture",
+      "reference_url": null
+    },
+    {
+      "page": 6,
+      "source": "figures/runtime/current-interline-001.jpg",
+      "caption": "NEURAL-NET \u00b7 Interline 001",
+      "context": "Archived actual pre-release WebGL capture",
+      "reference_url": null
+    },
+    {
+      "page": 6,
+      "source": "figures/runtime/current-interline-018.jpg",
+      "caption": "NEURAL-NET \u00b7 Interline 018",
+      "context": "Archived actual pre-release WebGL capture",
+      "reference_url": null
+    },
+    {
+      "page": 6,
+      "source": "figures/runtime/current-interline-101.jpg",
+      "caption": "NEURAL-NET \u00b7 Interline 101",
+      "context": "Archived actual pre-release WebGL capture",
+      "reference_url": null
+    },
+    {
+      "page": 7,
+      "source": "figures/photos/pool.jpg",
+      "caption": "REFERENCE PHOTO \u00b7 Kuntatalo empty pool, Helsinki (2026)",
+      "context": "JIP \u00b7 CC BY-SA 4.0 \u00b7 resized only.",
+      "reference_url": "https://commons.wikimedia.org/wiki/File:Empty_swimming_pool_at_Kuntatalo.jpg"
+    },
+    {
+      "page": 7,
+      "source": "figures/runtime/reservoir-after.jpg",
+      "caption": "NEURAL-NET \u00b7 First Light Reservoir",
+      "context": "Actual matched-grade WebGL A/B; corrected exposure candidate, not live deployment evidence.",
+      "reference_url": null
+    },
+    {
+      "page": 8,
+      "source": "figures/photos/cape.jpg",
+      "caption": "REFERENCE PHOTO \u00b7 Cape Town: City Bowl (2012)",
+      "context": "Scott Marsland \u00b7 CC BY 3.0 \u00b7 resized only.",
+      "reference_url": "https://commons.wikimedia.org/wiki/File:Cape_Town,_City_Bowl_-_panoramio.jpg"
+    },
+    {
+      "page": 9,
+      "source": "figures/runtime/forest-deep.jpg",
+      "caption": "NEURAL-NET \u00b7 Green Distance",
+      "context": "Actual pre-release browser screenshot after 824 m / 12 chunks; local driving.",
+      "reference_url": null
+    },
+    {
+      "page": 9,
+      "source": "figures/runtime/historic-archive.jpg",
+      "caption": "NEURAL-NET \u00b7 Archive",
+      "context": "HISTORIC runtime capture \u00b7 baseline",
+      "reference_url": null
+    }
+  ],
+  "notes": "Original diagrams. Royalty/rights are not inferred. Archive WebGL proof identified by source; comparable alternatives never claimed as the missing world. No external commercial game screenshots embedded."
+}
