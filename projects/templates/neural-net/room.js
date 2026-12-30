@@ -33,8 +33,8 @@ export function createRoom(o = {}) {
   // where somebody is, is theirs to tell: in rooms and in places made of typed words, only the people who are there or travelling with them are told
   const pub = (p, q) => ({ id: p.id, name: p.name, avatar: p.avatar, tint: p.tint, sector: p === q || p.sector === q.sector || (p.party && p.party === q.party) || !(at(p.sector).private || at(p.sector).made) ? p.sector : null, party: p.party, wins: p.wins });
   const roster = () => { for (const q of players.values()) tell(q, { k: 'roster', players: [...players.values()].map(p => pub(p, q)) }); };
-  const homeOf = id => ({ things: [], door: null, open: false, name: '', ...(store.get('h:' + id) || {}) });
-  const mayEnter = (p, sector) => { if (!sector.startsWith('home:')) return true; const id = sector.slice(5); return id === p.pid || homeOf(id).open || [...players.values()].some(q => q.pid === id && q.party && q.party === p.party); };
+  const homeOf = id => ({ things: [], door: null, open: false, name: '', ...(o.homeOf?.(id) || store.get('h:' + id) || {}) });
+  const mayEnter = (p, sector) => { if (!sector.startsWith('home:')) return true; const id = sector.slice(5); return id === p.pid || (o.mayEnter ? o.mayEnter(id) : homeOf(id).open) || [...players.values()].some(q => q.pid === id && q.party && q.party === p.party); };
   const count = sector => { let n = 0; for (const p of players.values()) if (p.sector === sector) n++; return n; };
   const rooms = p => { if (!p.sector.startsWith('home:')) return; const id = p.sector.slice(5), h = homeOf(id); tell(p, { k: 'rooms', id, owner: h.name || p.name, things: h.things, door: h.door, open: h.open, mine: id === p.pid }); };
   const you = p => tell(p, { k: 'you', items: p.items, wins: p.wins, losses: p.losses, seen: p.seen, hold: p.hold, home: p.pid, echo: p.echo || null });
@@ -166,11 +166,13 @@ export function createRoom(o = {}) {
       let key = typeof hello.key === 'string' && /^[\w-]{16,64}$/.test(hello.key) ? hello.key : null; const tab = cleanText(hello.tab, 40);
       const twin = key && [...players.values()].find(p => p.key === key); let back = null; if (twin) { if (twin.tab === tab) { back = twin; room.leave(twin.id, true); } else key = null; }
       const was = (key && store.get('p:' + key)) || {}, id = 'v' + ++seq, items = Array.isArray(was.items) ? was.items.filter(i => own(ITEMS, i)) : [];
-      const p = { id, key, tab, send, name: cleanText(hello.name, LIMITS.name) || was.name || 'Visitor ' + seq, avatar: own(AVATARS, hello.avatar) ? hello.avatar : own(AVATARS, was.avatar) ? was.avatar : 'human', look: cleanLook(hello.look) || cleanLook(was.look), echo: typeof was.echo === 'string' ? was.echo : null, pid: key ? publicId(key) : 'guest' + String(seq).padStart(4, '0'), tint: TINTS.includes(hello.tint) ? hello.tint : was.tint || TINTS[seq % TINTS.length],
+      const p = { id, key, tab, send, name: cleanText(hello.name, LIMITS.name) || was.name || 'Visitor ' + seq, avatar: own(AVATARS, hello.avatar) ? hello.avatar : own(AVATARS, was.avatar) ? was.avatar : 'human', look: cleanLook(hello.look) || cleanLook(was.look), echo: typeof was.echo === 'string' ? was.echo : null, pid: key ? o.pid || publicId(key) : 'guest' + String(seq).padStart(4, '0'), tint: TINTS.includes(hello.tint) ? hello.tint : was.tint || TINTS[seq % TINTS.length],
         items, wins: num(was.wins), losses: num(was.losses), seen: Array.isArray(was.seen) ? was.seen.filter(s => resolve(s)) : [], x: 0, y: 0, z: 0, yaw: 0, v: 0, seat: null, hold: null, party: back ? back.party : null, stay: false, asks: new Map(), budget: LIMITS.slack, talk: 4, epoch: 1, away: 0, msgs: 0 };
       if (p.avatar === 'mine' && !p.look) p.avatar = 'human'; players.set(id, p); if (back) { put(p, back.sector, null); p.x = back.x; p.z = back.z; p.yaw = back.yaw; } else put(p, 'street', 'start', players.size - 1);
       tell(p, { k: 'welcome', id, name: p.name, sector: p.sector, x: r2(p.x), z: r2(p.z), yaw: r2(p.yaw), epoch: p.epoch, guest: !key && !!hello.key }); you(p); tell(p, worldView()); for (const q of players.values()) if (q.look && q !== p) tell(p, { k: 'look', id: q.id, look: q.look }); if (p.look) all({ k: 'look', id, look: p.look }); rooms(p); roster(); save(p); return id;
     },
+    /** Somebody's rooms changed elsewhere: tell whoever is standing in them. */
+    refresh(id) { for (const q of players.values()) if (q.sector === 'home:' + id) rooms(q); },
     leave(id, quiet) { const p = players.get(id); if (!p) return; HANDLE.unbox(p); players.delete(id); save(p); if (p.party) { const rest = [...players.values()].filter(x => x.party === p.party); if (rest.length === 1 && !quiet) rest[0].party = null; } if (!quiet) roster(); },
     message(id, m) { const p = players.get(id); if (!p || !m || typeof m !== 'object' || !own(HANDLE, m.k)) return; if (++p.msgs > LIMITS.rate * 2) return; HANDLE[m.k](p, m); },
     step(dt) {
