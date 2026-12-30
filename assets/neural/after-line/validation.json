@@ -1,0 +1,712 @@
+{
+  "asset_count": 25,
+  "total_bytes": 3538976,
+  "total_triangles": 88806,
+  "max_triangles": 8328,
+  "max_draw_batches": 12,
+  "max_absolute_ground_error_m": 0.0,
+  "total_degenerate_triangles": 0,
+  "all_assets_passed": true,
+  "assets": [
+    {
+      "id": "AL01_switchgate",
+      "sha256": "36546f914e2a8a748fc074c0d187920c203990e7470ee323604ef13f1cdb9c21",
+      "triangles": 4116,
+      "vertices": 7048,
+      "draw_batches": 6,
+      "materials": 6,
+      "bytes": 241840,
+      "minimum_y": 0.0,
+      "bounds_min": [
+        -1.380000114440918,
+        0.0,
+        -0.3127500116825104
+      ],
+      "bounds_max": [
+        1.3799999952316284,
+        2.950000047683716,
+        0.3127500116825104
+      ],
+      "size_xyz": [
+        2.7600001096725464,
+        2.950000047683716,
+        0.6255000233650208
+      ],
+      "degenerate_triangles": 0,
+      "all_indices_valid": true,
+      "finite_positions_normals": true
+    },
+    {
+      "id": "AL02_open_bay",
+      "sha256": "70db86dcbc956428b4b9290c4a6aade6b2d17ee73a5db6080598ed9bfc8d1051",
+      "triangles": 3716,
+      "vertices": 5575,
+      "draw_batches": 7,
+      "materials": 7,
+      "bytes": 184868,
+      "minimum_y": 0.0,
+      "bounds_min": [
+        -1.6699999570846558,
+        0.0,
+        -0.3824999928474426
+      ],
+      "bounds_max": [
+        1.6699999570846558,
+        3.299999952316284,
+        0.3824999928474426
+      ],
+      "size_xyz": [
+        3.3399999141693115,
+        3.299999952316284,
+        0.7649999856948853
+      ],
+      "degenerate_triangles": 0,
+      "all_indices_valid": true,
+      "finite_positions_normals": true
+    },
+    {
+      "id": "AL03_louver_screen",
+      "sha256": "3ea1498ccd79b2fd206855d9688e942f107cdb53d819fd655245307b132231a0",
+      "triangles": 2564,
+      "vertices": 3404,
+      "draw_batches": 5,
+      "materials": 5,
+      "bytes": 124524,
+      "minimum_y": 0.0,
+      "bounds_min": [
+        -1.0699999332427979,
+        0.0,
+        -0.3499999940395355
+      ],
+      "bounds_max": [
+        1.0699999332427979,
+        2.436999797821045,
+        0.3499999940395355
+      ],
+      "size_xyz": [
+        2.1399998664855957,
+        2.436999797821045,
+        0.699999988079071
+      ],
+      "degenerate_triangles": 0,
+      "all_indices_valid": true,
+      "finite_positions_normals": true
+    },
+    {
+      "id": "AL04_rain_canopy",
+      "sha256": "0a389e3e6ef3db7180b7d5eaf08bf445623f729f30fb31412857151ec1a946ad",
+      "triangles": 5282,
+      "vertices": 4854,
+      "draw_batches": 8,
+      "materials": 8,
+      "bytes": 184968,
+      "minimum_y": 0.0,
+      "bounds_min": [
+        -1.584999918937683,
+        0.0,
+        -0.8817499876022339
+      ],
+      "bounds_max": [
+        1.584999918937683,
+        2.9250001907348633,
+        0.8817499876022339
+      ],
+      "size_xyz": [
+        3.169999837875366,
+        2.9250001907348633,
+        1.7634999752044678
+      ],
+      "degenerate_triangles": 0,
+      "all_indices_valid": true,
+      "finite_positions_normals": true
+    },
+    {
+      "id": "AL05_crescent_sofa",
+      "sha256": "ccf832b5cf9700cfc535b1de1bf1abb62ebd950415941812b964c461ebf395dc",
+      "triangles": 8328,
+      "vertices": 14376,
+      "draw_batches": 5,
+      "materials": 5,
+      "bytes": 403508,
+      "minimum_y": 0.0,
+      "bounds_min": [
+        -1.5942251682281494,
+        0.0,
+        -0.7533114552497864
+      ],
+      "bounds_max": [
+        1.5942251682281494,
+        1.1399999856948853,
+        0.7533115148544312
+      ],
+      "size_xyz": [
+        3.188450336456299,
+        1.1399999856948853,
+        1.5066229701042175
+      ],
+      "degenerate_triangles": 0,
+      "all_indices_valid": true,
+      "finite_positions_normals": true
+    },
+    {
+      "id": "AL06_tub_chair",
+      "sha256": "254b56a8a77db30df042a8bb8fa7a23942ef5cb346bddc73a46a97d84750ce89",
+      "triangles": 2904,
+      "vertices": 3621,
+      "draw_batches": 5,
+      "materials": 5,
+      "bytes": 111808,
+      "minimum_y": 0.0,
+      "bounds_min": [
+        -0.5460780262947083,
+        0.0,
+        -0.5090000033378601
+      ],
+      "bounds_max": [
+        0.5460780262947083,
+        1.0168207883834839,
+        0.5090000033378601
+      ],
+      "size_xyz": [
+        1.0921560525894165,
+        1.0168207883834839,
+        1.0180000066757202
+      ],
+      "degenerate_triangles": 0,
+      "all_indices_valid": true,
+      "finite_positions_normals": true
+    },
+    {
+      "id": "AL07_orbit_table",
+      "sha256": "6be910a4b544862536bdb141e673e95b4d9d151283e7f7535b139b4c4ac79416",
+      "triangles": 2680,
+      "vertices": 1640,
+      "draw_batches": 4,
+      "materials": 4,
+      "bytes": 69572,
+      "minimum_y": 0.0,
+      "bounds_min": [
+        -0.49000000953674316,
+        0.0,
+        -0.49000000953674316
+      ],
+      "bounds_max": [
+        0.49000000953674316,
+        0.6171962022781372,
+        0.49000000953674316
+      ],
+      "size_xyz": [
+        0.9800000190734863,
+        0.6171962022781372,
+        0.9800000190734863
+      ],
+      "degenerate_triangles": 0,
+      "all_indices_valid": true,
+      "finite_positions_normals": true
+    },
+    {
+      "id": "AL08_two_moons_lamp",
+      "sha256": "8127f0ef5423421a5ecb2249d2fed2babe328387fc72c6ac734fbef7ad5a8744",
+      "triangles": 2588,
+      "vertices": 1874,
+      "draw_batches": 4,
+      "materials": 4,
+      "bytes": 76716,
+      "minimum_y": 0.0,
+      "bounds_min": [
+        -0.746399998664856,
+        0.0,
+        -0.3100000023841858
+      ],
+      "bounds_max": [
+        0.746399998664856,
+        1.75,
+        0.3100000023841858
+      ],
+      "size_xyz": [
+        1.492799997329712,
+        1.75,
+        0.6200000047683716
+      ],
+      "degenerate_triangles": 0,
+      "all_indices_valid": true,
+      "finite_positions_normals": true
+    },
+    {
+      "id": "AL09_market_display",
+      "sha256": "8850983981e6ff08e0b80c321c73b876d952f011035432abc6b2c214c6a838dd",
+      "triangles": 7992,
+      "vertices": 9544,
+      "draw_batches": 12,
+      "materials": 12,
+      "bytes": 357916,
+      "minimum_y": 0.0,
+      "bounds_min": [
+        -1.0499999523162842,
+        0.0,
+        -0.637499988079071
+      ],
+      "bounds_max": [
+        1.0499999523162842,
+        2.259999990463257,
+        0.637499988079071
+      ],
+      "size_xyz": [
+        2.0999999046325684,
+        2.259999990463257,
+        1.274999976158142
+      ],
+      "degenerate_triangles": 0,
+      "all_indices_valid": true,
+      "finite_positions_normals": true
+    },
+    {
+      "id": "AL10_found_crate",
+      "sha256": "02f402e19ce21feaf1b7e2ffda4475240299179abc2bb2963b06955140b84707",
+      "triangles": 3156,
+      "vertices": 3744,
+      "draw_batches": 7,
+      "materials": 7,
+      "bytes": 144896,
+      "minimum_y": 0.0,
+      "bounds_min": [
+        -0.4699999988079071,
+        0.0,
+        -0.36500000953674316
+      ],
+      "bounds_max": [
+        0.4700000286102295,
+        0.3381596803665161,
+        0.36500000953674316
+      ],
+      "size_xyz": [
+        0.9400000274181366,
+        0.3381596803665161,
+        0.7300000190734863
+      ],
+      "degenerate_triangles": 0,
+      "all_indices_valid": true,
+      "finite_positions_normals": true
+    },
+    {
+      "id": "AL11_tea_counter",
+      "sha256": "43e7eee9414c70297d139174ff46c056e143d3e48c6afb26ee1c7e682fcc488a",
+      "triangles": 4714,
+      "vertices": 4896,
+      "draw_batches": 8,
+      "materials": 8,
+      "bytes": 189800,
+      "minimum_y": 0.0,
+      "bounds_min": [
+        -1.0499999523162842,
+        0.0,
+        -0.5322499871253967
+      ],
+      "bounds_max": [
+        1.0499999523162842,
+        1.625,
+        0.5322499871253967
+      ],
+      "size_xyz": [
+        2.0999999046325684,
+        1.625,
+        1.0644999742507935
+      ],
+      "degenerate_triangles": 0,
+      "all_indices_valid": true,
+      "finite_positions_normals": true
+    },
+    {
+      "id": "AL12_fan_planter",
+      "sha256": "2a67faba9e87f9865e8a81e40a08893919f144f615e0bc2b6f861db1c8bbb115",
+      "triangles": 2260,
+      "vertices": 1871,
+      "draw_batches": 6,
+      "materials": 6,
+      "bytes": 70268,
+      "minimum_y": 0.0,
+      "bounds_min": [
+        -0.5237812995910645,
+        0.0,
+        -0.5939195156097412
+      ],
+      "bounds_max": [
+        0.5237812995910645,
+        1.5091934204101562,
+        0.5939195156097412
+      ],
+      "size_xyz": [
+        1.047562599182129,
+        1.5091934204101562,
+        1.1878390312194824
+      ],
+      "degenerate_triangles": 0,
+      "all_indices_valid": true,
+      "finite_positions_normals": true
+    },
+    {
+      "id": "AL13_dial_phone",
+      "sha256": "38f39fdf5b3634768bac13ce5bfaf0c921b2c7fc8c173bb7664e512bd4d67b78",
+      "triangles": 4164,
+      "vertices": 3367,
+      "draw_batches": 6,
+      "materials": 6,
+      "bytes": 136032,
+      "minimum_y": 0.0,
+      "bounds_min": [
+        -0.46084097027778625,
+        0.0,
+        -0.35100001096725464
+      ],
+      "bounds_max": [
+        0.46084097027778625,
+        1.937999963760376,
+        0.35100001096725464
+      ],
+      "size_xyz": [
+        0.9216819405555725,
+        1.937999963760376,
+        0.7020000219345093
+      ],
+      "degenerate_triangles": 0,
+      "all_indices_valid": true,
+      "finite_positions_normals": true
+    },
+    {
+      "id": "AL14_index_terminal",
+      "sha256": "cf9e05152652d5420e0058f1d19780542d448d396e21d151431416534b02846e",
+      "triangles": 3158,
+      "vertices": 5377,
+      "draw_batches": 7,
+      "materials": 7,
+      "bytes": 197176,
+      "minimum_y": 0.0,
+      "bounds_min": [
+        -0.48816975951194763,
+        0.0,
+        -0.35500001907348633
+      ],
+      "bounds_max": [
+        0.48816975951194763,
+        1.8200000524520874,
+        0.35499998927116394
+      ],
+      "size_xyz": [
+        0.9763395190238953,
+        1.8200000524520874,
+        0.7100000083446503
+      ],
+      "degenerate_triangles": 0,
+      "all_indices_valid": true,
+      "finite_positions_normals": true
+    },
+    {
+      "id": "AL15_line_validator",
+      "sha256": "a85e393bdd9ad23cff9faa3dcb5906d8e874db4d2c3ac2cce8ffd780395277ce",
+      "triangles": 1600,
+      "vertices": 1394,
+      "draw_batches": 6,
+      "materials": 6,
+      "bytes": 55180,
+      "minimum_y": 0.0,
+      "bounds_min": [
+        -0.23000000417232513,
+        0.0,
+        -0.23000000417232513
+      ],
+      "bounds_max": [
+        0.23000000417232513,
+        1.3899999856948853,
+        0.23000000417232513
+      ],
+      "size_xyz": [
+        0.46000000834465027,
+        1.3899999856948853,
+        0.46000000834465027
+      ],
+      "degenerate_triangles": 0,
+      "all_indices_valid": true,
+      "finite_positions_normals": true
+    },
+    {
+      "id": "AL16_wayfinder",
+      "sha256": "5e0aa7d741e9bb44e859991a87f89e442a59552a69629711c42ce6381c29fcd6",
+      "triangles": 2684,
+      "vertices": 2705,
+      "draw_batches": 6,
+      "materials": 6,
+      "bytes": 103720,
+      "minimum_y": 0.0,
+      "bounds_min": [
+        -0.9297894239425659,
+        0.0,
+        -0.2800000011920929
+      ],
+      "bounds_max": [
+        0.9297894239425659,
+        2.555000066757202,
+        0.2800000011920929
+      ],
+      "size_xyz": [
+        1.8595788478851318,
+        2.555000066757202,
+        0.5600000023841858
+      ],
+      "degenerate_triangles": 0,
+      "all_indices_valid": true,
+      "finite_positions_normals": true
+    },
+    {
+      "id": "AL17_shop_blade",
+      "sha256": "82584522e7b0114fdc054358125f6684e845eeeea5ebd61366fcad87efa2addd",
+      "triangles": 1886,
+      "vertices": 2498,
+      "draw_batches": 5,
+      "materials": 5,
+      "bytes": 92792,
+      "minimum_y": 0.0,
+      "bounds_min": [
+        -0.625,
+        0.0,
+        -0.14625000953674316
+      ],
+      "bounds_max": [
+        0.625,
+        2.6832871437072754,
+        0.14625000953674316
+      ],
+      "size_xyz": [
+        1.25,
+        2.6832871437072754,
+        0.29250001907348633
+      ],
+      "degenerate_triangles": 0,
+      "all_indices_valid": true,
+      "finite_positions_normals": true
+    },
+    {
+      "id": "AL18_signal_column",
+      "sha256": "a20365a566ce9c6c5faf08ff1232adffc2d8f4c093641317ab148e916c572332",
+      "triangles": 4776,
+      "vertices": 3594,
+      "draw_batches": 7,
+      "materials": 7,
+      "bytes": 147620,
+      "minimum_y": 0.0,
+      "bounds_min": [
+        -0.4669775366783142,
+        0.0,
+        -0.44999998807907104
+      ],
+      "bounds_max": [
+        0.4669775366783142,
+        2.120000123977661,
+        0.44999998807907104
+      ],
+      "size_xyz": [
+        0.9339550733566284,
+        2.120000123977661,
+        0.8999999761581421
+      ],
+      "degenerate_triangles": 0,
+      "all_indices_valid": true,
+      "finite_positions_normals": true
+    },
+    {
+      "id": "AL19_relay_lantern",
+      "sha256": "0d30676c47a0e7e36b42e54f1d17d54592de8957ddb922bd346eef14c14680c0",
+      "triangles": 1956,
+      "vertices": 1099,
+      "draw_batches": 4,
+      "materials": 4,
+      "bytes": 46416,
+      "minimum_y": 0.0,
+      "bounds_min": [
+        -0.23000000417232513,
+        0.0,
+        -0.23000000417232513
+      ],
+      "bounds_max": [
+        0.23000000417232513,
+        0.796999990940094,
+        0.23000000417232513
+      ],
+      "size_xyz": [
+        0.46000000834465027,
+        0.796999990940094,
+        0.46000000834465027
+      ],
+      "degenerate_triangles": 0,
+      "all_indices_valid": true,
+      "finite_positions_normals": true
+    },
+    {
+      "id": "AL20_continuum",
+      "sha256": "ea6cab6d574513b92a4aa69019b66651bf4e06c3fdb2554a889f11b53e11cc30",
+      "triangles": 4144,
+      "vertices": 2322,
+      "draw_batches": 3,
+      "materials": 3,
+      "bytes": 95060,
+      "minimum_y": 0.0,
+      "bounds_min": [
+        -0.8279575109481812,
+        0.0,
+        -0.41999998688697815
+      ],
+      "bounds_max": [
+        0.8279575109481812,
+        1.6551432609558105,
+        0.41999998688697815
+      ],
+      "size_xyz": [
+        1.6559150218963623,
+        1.6551432609558105,
+        0.8399999737739563
+      ],
+      "degenerate_triangles": 0,
+      "all_indices_valid": true,
+      "finite_positions_normals": true
+    },
+    {
+      "id": "AL21_memory_basin",
+      "sha256": "d9c593805eeeeba23321c617184f9ffbfd15d04a352b0c811aaa54660b51799c",
+      "triangles": 4272,
+      "vertices": 2935,
+      "draw_batches": 6,
+      "materials": 6,
+      "bytes": 122324,
+      "minimum_y": 0.0,
+      "bounds_min": [
+        -0.5899999737739563,
+        0.0,
+        -0.5899999737739563
+      ],
+      "bounds_max": [
+        0.5899999737739563,
+        0.41999998688697815,
+        0.5899999737739563
+      ],
+      "size_xyz": [
+        1.1799999475479126,
+        0.41999998688697815,
+        1.1799999475479126
+      ],
+      "degenerate_triangles": 0,
+      "all_indices_valid": true,
+      "finite_positions_normals": true
+    },
+    {
+      "id": "AL22_bridge_rail",
+      "sha256": "941114dc3c2d3e5eb796e2b05f1f2d9f2bac196b8ab8e41f616a803fb9e92dd4",
+      "triangles": 2240,
+      "vertices": 1231,
+      "draw_batches": 5,
+      "materials": 5,
+      "bytes": 52676,
+      "minimum_y": 0.0,
+      "bounds_min": [
+        -1.149999976158142,
+        0.0,
+        -0.11999999731779099
+      ],
+      "bounds_max": [
+        1.1500000953674316,
+        1.0499999523162842,
+        0.11999999731779099
+      ],
+      "size_xyz": [
+        2.3000000715255737,
+        1.0499999523162842,
+        0.23999999463558197
+      ],
+      "degenerate_triangles": 0,
+      "all_indices_valid": true,
+      "finite_positions_normals": true
+    },
+    {
+      "id": "AL23_signal_arcade",
+      "sha256": "acb11d874d5b68bd11f9a1855b1648133c2420050223a12fbe2a7f037da5a064",
+      "triangles": 5054,
+      "vertices": 6510,
+      "draw_batches": 11,
+      "materials": 11,
+      "bytes": 249304,
+      "minimum_y": 0.0,
+      "bounds_min": [
+        -0.49000000953674316,
+        0.0,
+        -0.42499998211860657
+      ],
+      "bounds_max": [
+        0.49000000953674316,
+        1.9700000286102295,
+        0.42500001192092896
+      ],
+      "size_xyz": [
+        0.9800000190734863,
+        1.9700000286102295,
+        0.8499999940395355
+      ],
+      "degenerate_triangles": 0,
+      "all_indices_valid": true,
+      "finite_positions_normals": true
+    },
+    {
+      "id": "AL24_walk_light",
+      "sha256": "18ea01238fa58f8d8d60683d9eea24610b8a3196c943c4c99bd7094e77cf0e4f",
+      "triangles": 1732,
+      "vertices": 954,
+      "draw_batches": 5,
+      "materials": 5,
+      "bytes": 38736,
+      "minimum_y": 0.0,
+      "bounds_min": [
+        -0.20999999344348907,
+        0.0,
+        -0.20999999344348907
+      ],
+      "bounds_max": [
+        0.20999999344348907,
+        0.7800000309944153,
+        0.20999999344348907
+      ],
+      "size_xyz": [
+        0.41999998688697815,
+        0.7800000309944153,
+        0.41999998688697815
+      ],
+      "degenerate_triangles": 0,
+      "all_indices_valid": true,
+      "finite_positions_normals": true
+    },
+    {
+      "id": "AL25_postcard_display",
+      "sha256": "949668489a2b8bcb4f44a356499a6814d471815ab32a66482e60e91b645e56e7",
+      "triangles": 840,
+      "vertices": 946,
+      "draw_batches": 7,
+      "materials": 7,
+      "bytes": 41256,
+      "minimum_y": 0.0,
+      "bounds_min": [
+        -0.3102320432662964,
+        0.0,
+        -0.25
+      ],
+      "bounds_max": [
+        0.31023210287094116,
+        0.6633484363555908,
+        0.25
+      ],
+      "size_xyz": [
+        0.6204641461372375,
+        0.6633484363555908,
+        0.5
+      ],
+      "degenerate_triangles": 0,
+      "all_indices_valid": true,
+      "finite_positions_normals": true
+    }
+  ]
+}

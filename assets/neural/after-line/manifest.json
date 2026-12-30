@@ -1,0 +1,696 @@
+{
+  "title": "AFTER / LINE",
+  "version": 1,
+  "license": "Original artwork produced for the user; no third-party assets.",
+  "coordinate_system": "metres; GLB Y-up; centre of footprint at floor",
+  "source_base": "anticalvin/newn0ise main ca46427dae59407f037c010226e52359a30d9197",
+  "assets": [
+    {
+      "id": "AL01_switchgate",
+      "category": "architecture",
+      "description": "Open arch with continuous enamel body, exposed brass conduit, indicator plaque and real pedestrian aperture.",
+      "dimensions_m": {
+        "width": 2.76,
+        "depth": 0.6255,
+        "height": 2.95
+      },
+      "ground_error_m": 0.0,
+      "triangles": 4116,
+      "materials": 6,
+      "draw_batches": 6,
+      "editable_parts": 27,
+      "bytes": 241840,
+      "sha256": "36546f914e2a8a748fc074c0d187920c203990e7470ee323604ef13f1cdb9c21",
+      "zero_area_triangles_removed": 72,
+      "collision_hint": "Open contours; use separated pier/rail proxies and preserve traversal apertures."
+    },
+    {
+      "id": "AL02_open_bay",
+      "category": "architecture",
+      "description": "Repeatable opened shopfront / lounge storefront with offset pier, curved window frames and panel details.",
+      "dimensions_m": {
+        "width": 3.34,
+        "depth": 0.765,
+        "height": 3.3
+      },
+      "ground_error_m": 0.0,
+      "triangles": 3716,
+      "materials": 7,
+      "draw_batches": 7,
+      "editable_parts": 19,
+      "bytes": 184868,
+      "sha256": "70db86dcbc956428b4b9290c4a6aade6b2d17ee73a5db6080598ed9bfc8d1051",
+      "zero_area_triangles_removed": 24,
+      "collision_hint": "Open contours; use separated pier/rail proxies and preserve traversal apertures."
+    },
+    {
+      "id": "AL03_louver_screen",
+      "category": "architecture",
+      "description": "Freestanding split privacy divider; real openings, warm curved shoulder profile.",
+      "dimensions_m": {
+        "width": 2.14,
+        "depth": 0.7,
+        "height": 2.437
+      },
+      "ground_error_m": 0.0,
+      "triangles": 2564,
+      "materials": 5,
+      "draw_batches": 5,
+      "editable_parts": 21,
+      "bytes": 124524,
+      "sha256": "3ea1498ccd79b2fd206855d9688e942f107cdb53d819fd655245307b132231a0",
+      "zero_area_triangles_removed": 0,
+      "collision_hint": "Open contours; use separated pier/rail proxies and preserve traversal apertures."
+    },
+    {
+      "id": "AL04_rain_canopy",
+      "category": "transit",
+      "description": "Arc-shaped canopy with copper structural ribs and a terminal-ready waiting area.",
+      "dimensions_m": {
+        "width": 3.17,
+        "depth": 1.7635,
+        "height": 2.925
+      },
+      "ground_error_m": 0.0,
+      "triangles": 5282,
+      "materials": 8,
+      "draw_batches": 8,
+      "editable_parts": 23,
+      "bytes": 184968,
+      "sha256": "0a389e3e6ef3db7180b7d5eaf08bf445623f729f30fb31412857151ec1a946ad",
+      "zero_area_triangles_removed": 34,
+      "collision_hint": "Use separate supports; leave passenger approach open."
+    },
+    {
+      "id": "AL05_crescent_sofa",
+      "category": "furniture",
+      "description": "Crescent sofa made of curved radial upholstery sections, not rectangular blocks.",
+      "dimensions_m": {
+        "width": 3.18845,
+        "depth": 1.506623,
+        "height": 1.14
+      },
+      "ground_error_m": 0.0,
+      "triangles": 8328,
+      "materials": 5,
+      "draw_batches": 5,
+      "editable_parts": 20,
+      "bytes": 403508,
+      "sha256": "ccf832b5cf9700cfc535b1de1bf1abb62ebd950415941812b964c461ebf395dc",
+      "zero_area_triangles_removed": 12,
+      "collision_hint": "Use simplified base/support collider with explicit seating or display anchors."
+    },
+    {
+      "id": "AL06_tub_chair",
+      "category": "furniture",
+      "description": "Sculpted curved-back chair, shell lip, individual upholstered pad and tapered legs.",
+      "dimensions_m": {
+        "width": 1.092156,
+        "depth": 1.018,
+        "height": 1.016821
+      },
+      "ground_error_m": 0.0,
+      "triangles": 2904,
+      "materials": 5,
+      "draw_batches": 5,
+      "editable_parts": 9,
+      "bytes": 111808,
+      "sha256": "254b56a8a77db30df042a8bb8fa7a23942ef5cb346bddc73a46a97d84750ce89",
+      "zero_area_triangles_removed": 12,
+      "collision_hint": "Use simplified base/support collider with explicit seating or display anchors."
+    },
+    {
+      "id": "AL07_orbit_table",
+      "category": "furniture",
+      "description": "Two-tone hourglass pedestal, lipped round surface and concentric inlay.",
+      "dimensions_m": {
+        "width": 0.98,
+        "depth": 0.98,
+        "height": 0.617196
+      },
+      "ground_error_m": 0.0,
+      "triangles": 2680,
+      "materials": 4,
+      "draw_batches": 4,
+      "editable_parts": 12,
+      "bytes": 69572,
+      "sha256": "6be910a4b544862536bdb141e673e95b4d9d151283e7f7535b139b4c4ac79416",
+      "zero_area_triangles_removed": 0,
+      "collision_hint": "Use simplified base/support collider with explicit seating or display anchors."
+    },
+    {
+      "id": "AL08_two_moons_lamp",
+      "category": "lighting",
+      "description": "Two offset ceramic lamp shades suspended on a branching curved stem.",
+      "dimensions_m": {
+        "width": 1.4928,
+        "depth": 0.62,
+        "height": 1.75
+      },
+      "ground_error_m": 0.0,
+      "triangles": 2588,
+      "materials": 4,
+      "draw_batches": 4,
+      "editable_parts": 9,
+      "bytes": 76716,
+      "sha256": "8127f0ef5423421a5ecb2249d2fed2babe328387fc72c6ac734fbef7ad5a8744",
+      "zero_area_triangles_removed": 0,
+      "collision_hint": "Small static footprint proxy where freestanding."
+    },
+    {
+      "id": "AL09_market_display",
+      "category": "market",
+      "description": "Open display stall; shaped striped fabric awning, hanging valance, tapered shelf supports and actual stock.",
+      "dimensions_m": {
+        "width": 2.1,
+        "depth": 1.275,
+        "height": 2.26
+      },
+      "ground_error_m": 0.0,
+      "triangles": 7992,
+      "materials": 12,
+      "draw_batches": 12,
+      "editable_parts": 52,
+      "bytes": 357916,
+      "sha256": "8850983981e6ff08e0b80c321c73b876d952f011035432abc6b2c214c6a838dd",
+      "zero_area_triangles_removed": 1612,
+      "collision_hint": "Simple bounded base and explicit service anchor."
+    },
+    {
+      "id": "AL10_found_crate",
+      "category": "market",
+      "description": "Open molded crate with handles, visibly stacked abstract produce and real hollow cavity.",
+      "dimensions_m": {
+        "width": 0.94,
+        "depth": 0.73,
+        "height": 0.33816
+      },
+      "ground_error_m": 0.0,
+      "triangles": 3156,
+      "materials": 7,
+      "draw_batches": 7,
+      "editable_parts": 35,
+      "bytes": 144896,
+      "sha256": "02f402e19ce21feaf1b7e2ffda4475240299179abc2bb2963b06955140b84707",
+      "zero_area_triangles_removed": 0,
+      "collision_hint": "Simple bounded base and explicit service anchor."
+    },
+    {
+      "id": "AL11_tea_counter",
+      "category": "market",
+      "description": "Curved front counter, vertical enamel fluting, ledge, cup storage and heating urn.",
+      "dimensions_m": {
+        "width": 2.1,
+        "depth": 1.0645,
+        "height": 1.625
+      },
+      "ground_error_m": 0.0,
+      "triangles": 4714,
+      "materials": 8,
+      "draw_batches": 8,
+      "editable_parts": 26,
+      "bytes": 189800,
+      "sha256": "43e7eee9414c70297d139174ff46c056e143d3e48c6afb26ee1c7e682fcc488a",
+      "zero_area_triangles_removed": 46,
+      "collision_hint": "Simple bounded base and explicit service anchor."
+    },
+    {
+      "id": "AL12_fan_planter",
+      "category": "nature",
+      "description": "Ribbed ceramic planter containing sculptural leafy geometry with folded leaf surfaces.",
+      "dimensions_m": {
+        "width": 1.047563,
+        "depth": 1.187839,
+        "height": 1.509193
+      },
+      "ground_error_m": 0.0,
+      "triangles": 2260,
+      "materials": 6,
+      "draw_batches": 6,
+      "editable_parts": 57,
+      "bytes": 70268,
+      "sha256": "2a67faba9e87f9865e8a81e40a08893919f144f615e0bc2b6f861db1c8bbb115",
+      "zero_area_triangles_removed": 0,
+      "collision_hint": "Planter base proxy; no leaf collisions."
+    },
+    {
+      "id": "AL13_dial_phone",
+      "category": "interface",
+      "description": "Standing sculptural public phone with perforated speaker, cradle, curved handheld silhouette.",
+      "dimensions_m": {
+        "width": 0.921682,
+        "depth": 0.702,
+        "height": 1.938
+      },
+      "ground_error_m": 0.0,
+      "triangles": 4164,
+      "materials": 6,
+      "draw_batches": 6,
+      "editable_parts": 28,
+      "bytes": 136032,
+      "sha256": "38f39fdf5b3634768bac13ce5bfaf0c921b2c7fc8c173bb7664e512bd4d67b78",
+      "zero_area_triangles_removed": 24,
+      "collision_hint": "Narrow grounded proxy and separate interaction prompt."
+    },
+    {
+      "id": "AL14_index_terminal",
+      "category": "interface",
+      "description": "Grounded slanted information terminal with a canted face, inset screen and keyboard panel.",
+      "dimensions_m": {
+        "width": 0.97634,
+        "depth": 0.71,
+        "height": 1.82
+      },
+      "ground_error_m": 0.0,
+      "triangles": 3158,
+      "materials": 7,
+      "draw_batches": 7,
+      "editable_parts": 22,
+      "bytes": 197176,
+      "sha256": "cf9e05152652d5420e0058f1d19780542d448d396e21d151431416534b02846e",
+      "zero_area_triangles_removed": 114,
+      "collision_hint": "Narrow grounded proxy and separate interaction prompt."
+    },
+    {
+      "id": "AL15_line_validator",
+      "category": "transit",
+      "description": "Distinct ticket / passage validator with slender taper and illuminated round contact disc.",
+      "dimensions_m": {
+        "width": 0.46,
+        "depth": 0.46,
+        "height": 1.39
+      },
+      "ground_error_m": 0.0,
+      "triangles": 1600,
+      "materials": 6,
+      "draw_batches": 6,
+      "editable_parts": 6,
+      "bytes": 55180,
+      "sha256": "a85e393bdd9ad23cff9faa3dcb5906d8e874db4d2c3ac2cce8ffd780395277ce",
+      "zero_area_triangles_removed": 0,
+      "collision_hint": "Use separate supports; leave passenger approach open."
+    },
+    {
+      "id": "AL16_wayfinder",
+      "category": "signage",
+      "description": "Two divergent tapered signs with actual raised typography and arrows.",
+      "dimensions_m": {
+        "width": 1.859579,
+        "depth": 0.56,
+        "height": 2.555
+      },
+      "ground_error_m": 0.0,
+      "triangles": 2684,
+      "materials": 6,
+      "draw_batches": 6,
+      "editable_parts": 8,
+      "bytes": 103720,
+      "sha256": "5e0aa7d741e9bb44e859991a87f89e442a59552a69629711c42ce6381c29fcd6",
+      "zero_area_triangles_removed": 4,
+      "collision_hint": "Post or mounting proxy, not full sign bounding box."
+    },
+    {
+      "id": "AL17_shop_blade",
+      "category": "signage",
+      "description": "Double-textured original venue sign with genuine metal hanger, lettering, and a glowing center lozenge.",
+      "dimensions_m": {
+        "width": 1.25,
+        "depth": 0.2925,
+        "height": 2.683287
+      },
+      "ground_error_m": 0.0,
+      "triangles": 1886,
+      "materials": 5,
+      "draw_batches": 5,
+      "editable_parts": 9,
+      "bytes": 92792,
+      "sha256": "82584522e7b0114fdc054358125f6684e845eeeea5ebd61366fcad87efa2addd",
+      "zero_area_triangles_removed": 38,
+      "collision_hint": "Post or mounting proxy, not full sign bounding box."
+    },
+    {
+      "id": "AL18_signal_column",
+      "category": "system",
+      "description": "Tall sculptural network column with curved radiator shells, actual spaced fins and status lights.",
+      "dimensions_m": {
+        "width": 0.933955,
+        "depth": 0.9,
+        "height": 2.12
+      },
+      "ground_error_m": 0.0,
+      "triangles": 4776,
+      "materials": 7,
+      "draw_batches": 7,
+      "editable_parts": 26,
+      "bytes": 147620,
+      "sha256": "a20365a566ce9c6c5faf08ff1232adffc2d8f4c093641317ab148e916c572332",
+      "zero_area_triangles_removed": 144,
+      "collision_hint": "Approximate narrow upright proxy with separate system anchor."
+    },
+    {
+      "id": "AL19_relay_lantern",
+      "category": "lighting",
+      "description": "Low portable caged luminaire; real open cage and luminous inner glass.",
+      "dimensions_m": {
+        "width": 0.46,
+        "depth": 0.46,
+        "height": 0.797
+      },
+      "ground_error_m": 0.0,
+      "triangles": 1956,
+      "materials": 4,
+      "draw_batches": 4,
+      "editable_parts": 14,
+      "bytes": 46416,
+      "sha256": "0d30676c47a0e7e36b42e54f1d17d54592de8957ddb922bd346eef14c14680c0",
+      "zero_area_triangles_removed": 0,
+      "collision_hint": "Small static footprint proxy where freestanding."
+    },
+    {
+      "id": "AL20_continuum",
+      "category": "sculpture",
+      "description": "An original folded continuous ribbon with a twisting strip silhouette; quiet centerpiece.",
+      "dimensions_m": {
+        "width": 1.655915,
+        "depth": 0.84,
+        "height": 1.655143
+      },
+      "ground_error_m": 0.0,
+      "triangles": 4144,
+      "materials": 3,
+      "draw_batches": 3,
+      "editable_parts": 5,
+      "bytes": 95060,
+      "sha256": "ea6cab6d574513b92a4aa69019b66651bf4e06c3fdb2554a889f11b53e11cc30",
+      "zero_area_triangles_removed": 0,
+      "collision_hint": "Base/low-poly convex proxy."
+    },
+    {
+      "id": "AL21_memory_basin",
+      "category": "meditative",
+      "description": "Carved open-top reflecting vessel, real inset water surface, suspended rings and pebbles.",
+      "dimensions_m": {
+        "width": 1.18,
+        "depth": 1.18,
+        "height": 0.42
+      },
+      "ground_error_m": 0.0,
+      "triangles": 4272,
+      "materials": 6,
+      "draw_batches": 6,
+      "editable_parts": 13,
+      "bytes": 122324,
+      "sha256": "d9c593805eeeeba23321c617184f9ffbfd15d04a352b0c811aaa54660b51799c",
+      "zero_area_triangles_removed": 0,
+      "collision_hint": "Basin rim/base proxy."
+    },
+    {
+      "id": "AL22_bridge_rail",
+      "category": "architecture",
+      "description": "Two-metre decorative barrier with open metal arches and shaped posts; repeatable ends.",
+      "dimensions_m": {
+        "width": 2.3,
+        "depth": 0.24,
+        "height": 1.05
+      },
+      "ground_error_m": 0.0,
+      "triangles": 2240,
+      "materials": 5,
+      "draw_batches": 5,
+      "editable_parts": 15,
+      "bytes": 52676,
+      "sha256": "941114dc3c2d3e5eb796e2b05f1f2d9f2bac196b8ab8e41f616a803fb9e92dd4",
+      "zero_area_triangles_removed": 0,
+      "collision_hint": "Open contours; use separated pier/rail proxies and preserve traversal apertures."
+    },
+    {
+      "id": "AL23_signal_arcade",
+      "category": "entertainment",
+      "description": "Original compact arcade cabinet with shaped side profile, inset screen, individual buttons and exposed speaker recesses.",
+      "dimensions_m": {
+        "width": 0.98,
+        "depth": 0.85,
+        "height": 1.97
+      },
+      "ground_error_m": 0.0,
+      "triangles": 5054,
+      "materials": 11,
+      "draw_batches": 11,
+      "editable_parts": 38,
+      "bytes": 249304,
+      "sha256": "acb11d874d5b68bd11f9a1855b1648133c2420050223a12fbe2a7f037da5a064",
+      "zero_area_triangles_removed": 210,
+      "collision_hint": "Static cabinet base and authored interaction anchor."
+    },
+    {
+      "id": "AL24_walk_light",
+      "category": "lighting",
+      "description": "Short street marker with enamel shoulder, inset ring and narrow luminous seam.",
+      "dimensions_m": {
+        "width": 0.42,
+        "depth": 0.42,
+        "height": 0.78
+      },
+      "ground_error_m": 0.0,
+      "triangles": 1732,
+      "materials": 5,
+      "draw_batches": 5,
+      "editable_parts": 5,
+      "bytes": 38736,
+      "sha256": "18ea01238fa58f8d8d60683d9eea24610b8a3196c943c4c99bd7094e77cf0e4f",
+      "zero_area_triangles_removed": 0,
+      "collision_hint": "Small static footprint proxy where freestanding."
+    },
+    {
+      "id": "AL25_postcard_display",
+      "category": "furniture",
+      "description": "Small personal display for room artifacts: angled original paper cards on a low curved stand.",
+      "dimensions_m": {
+        "width": 0.620464,
+        "depth": 0.5,
+        "height": 0.663348
+      },
+      "ground_error_m": 0.0,
+      "triangles": 840,
+      "materials": 7,
+      "draw_batches": 7,
+      "editable_parts": 9,
+      "bytes": 41256,
+      "sha256": "949668489a2b8bcb4f44a356499a6814d471815ab32a66482e60e91b645e56e7",
+      "zero_area_triangles_removed": 72,
+      "collision_hint": "Use simplified base/support collider with explicit seating or display anchors."
+    }
+  ],
+  "sample_layout": [
+    {
+      "asset": "AL02_open_bay",
+      "x": -3.65,
+      "y": 3.4,
+      "z": 0,
+      "rotation_deg": 0.0
+    },
+    {
+      "asset": "AL02_open_bay",
+      "x": 0,
+      "y": 3.4,
+      "z": 0,
+      "rotation_deg": 0.0
+    },
+    {
+      "asset": "AL02_open_bay",
+      "x": 3.65,
+      "y": 3.4,
+      "z": 0,
+      "rotation_deg": 0.0
+    },
+    {
+      "asset": "AL04_rain_canopy",
+      "x": -5.4,
+      "y": 1,
+      "z": 0,
+      "rotation_deg": 0.0
+    },
+    {
+      "asset": "AL13_dial_phone",
+      "x": -5.1,
+      "y": -2.1,
+      "z": 0,
+      "rotation_deg": 6.9
+    },
+    {
+      "asset": "AL09_market_display",
+      "x": -3.3,
+      "y": 1.25,
+      "z": 0,
+      "rotation_deg": -6.9
+    },
+    {
+      "asset": "AL11_tea_counter",
+      "x": -0.87,
+      "y": 1.5,
+      "z": 0,
+      "rotation_deg": -5.7
+    },
+    {
+      "asset": "AL17_shop_blade",
+      "x": 0.18,
+      "y": 2.6,
+      "z": 0,
+      "rotation_deg": 0.0
+    },
+    {
+      "asset": "AL05_crescent_sofa",
+      "x": 2.6,
+      "y": 1.05,
+      "z": 0,
+      "rotation_deg": 5.7
+    },
+    {
+      "asset": "AL07_orbit_table",
+      "x": 2.55,
+      "y": -0.35,
+      "z": 0,
+      "rotation_deg": 0.0
+    },
+    {
+      "asset": "AL06_tub_chair",
+      "x": 1.45,
+      "y": -0.95,
+      "z": 0,
+      "rotation_deg": 136.8
+    },
+    {
+      "asset": "AL06_tub_chair",
+      "x": 4.0,
+      "y": -0.8,
+      "z": 0,
+      "rotation_deg": -126.0
+    },
+    {
+      "asset": "AL08_two_moons_lamp",
+      "x": 4.3,
+      "y": 1.9,
+      "z": 0,
+      "rotation_deg": 5.7
+    },
+    {
+      "asset": "AL03_louver_screen",
+      "x": 5.25,
+      "y": 2.05,
+      "z": 0,
+      "rotation_deg": 90.0
+    },
+    {
+      "asset": "AL12_fan_planter",
+      "x": 5.3,
+      "y": -1.5,
+      "z": 0,
+      "rotation_deg": 0.0
+    },
+    {
+      "asset": "AL10_found_crate",
+      "x": -2.4,
+      "y": -0.25,
+      "z": 0,
+      "rotation_deg": 0.0
+    },
+    {
+      "asset": "AL20_continuum",
+      "x": 0,
+      "y": -2.6,
+      "z": 0,
+      "rotation_deg": 0.0
+    },
+    {
+      "asset": "AL21_memory_basin",
+      "x": -1.4,
+      "y": -2.75,
+      "z": 0,
+      "rotation_deg": 0.0
+    },
+    {
+      "asset": "AL21_memory_basin",
+      "x": 1.4,
+      "y": -2.75,
+      "z": 0,
+      "rotation_deg": 0.0
+    },
+    {
+      "asset": "AL14_index_terminal",
+      "x": -4.45,
+      "y": -0.8,
+      "z": 0,
+      "rotation_deg": 0.0
+    },
+    {
+      "asset": "AL16_wayfinder",
+      "x": -4.5,
+      "y": -3.25,
+      "z": 0,
+      "rotation_deg": 5.7
+    },
+    {
+      "asset": "AL18_signal_column",
+      "x": 5.4,
+      "y": 3.3,
+      "z": 0,
+      "rotation_deg": 0.0
+    },
+    {
+      "asset": "AL01_switchgate",
+      "x": 5.9,
+      "y": 1.35,
+      "z": 0,
+      "rotation_deg": 90.0
+    },
+    {
+      "asset": "AL15_line_validator",
+      "x": 5.5,
+      "y": 0.4,
+      "z": 0,
+      "rotation_deg": 90.0
+    },
+    {
+      "asset": "AL23_signal_arcade",
+      "x": -6.1,
+      "y": 0.0,
+      "z": 0,
+      "rotation_deg": 90.0
+    },
+    {
+      "asset": "AL22_bridge_rail",
+      "x": 5.2,
+      "y": -3.35,
+      "z": 0,
+      "rotation_deg": 90.0
+    },
+    {
+      "asset": "AL24_walk_light",
+      "x": -3.8,
+      "y": -3.6,
+      "z": 0,
+      "rotation_deg": 0.0
+    },
+    {
+      "asset": "AL24_walk_light",
+      "x": 3.6,
+      "y": -3.6,
+      "z": 0,
+      "rotation_deg": 0.0
+    },
+    {
+      "asset": "AL19_relay_lantern",
+      "x": 2.55,
+      "y": -0.35,
+      "z": 0.64,
+      "rotation_deg": 0.0
+    },
+    {
+      "asset": "AL25_postcard_display",
+      "x": 0,
+      "y": 1.48,
+      "z": 1.07,
+      "rotation_deg": 0.0
+    }
+  ]
+}
