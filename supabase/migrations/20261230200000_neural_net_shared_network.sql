@@ -165,7 +165,7 @@ begin
   if jsonb_typeof(p -> 'open') = 'boolean' then me.home_open := (p ->> 'open')::boolean; end if;
   if jsonb_typeof(p -> 'home') = 'object' and jsonb_typeof(p -> 'home' -> 'things') = 'array' and jsonb_array_length(p -> 'home' -> 'things') <= 120 and pg_column_size(p -> 'home') <= 24000 then me.home := jsonb_build_object('things', p -> 'home' -> 'things'); end if;
   -- where: a new place is taken as given if it may be entered; inside one, nobody outruns the budget
-  place := p ->> 's'; if place is null or place !~ '^[a-z0-9~: ''_-]{1,60}$' then place := me.sector; end if;
+  place := p ->> 's'; if place is null or place like 'private:%' or place !~ '^[a-z0-9~: ''_-]{1,60}$' then place := me.sector; end if;
   x_ := neural_private.num(p -> 'x', -400, 400); y_ := neural_private.num(p -> 'y', -20, 140); z_ := neural_private.num(p -> 'z', -400, 400);
   if not neural_private.may_enter(me.id, me.party, place) then locked := true; place := 'street'; x_ := 0; y_ := 0; z_ := 27; end if;
   if place = me.sector and not fresh then step := sqrt((x_ - me.x) ^ 2 + (z_ - me.z) ^ 2); if step > 6 + 14 * least(dt, 6) and exists (select 1 from neural_private.duels where on_ and (a = me.id or b = me.id)) then x_ := me.x; z_ := me.z; end if; end if;
@@ -191,8 +191,8 @@ begin
       if q.id is null or q.seen < now_ - interval '20 seconds' or exists (select 1 from neural_private.blocks where (by = me.id and about = q.id) or (by = q.id and about = me.id)) then notes := notes || to_jsonb('They are not here any more.'::text); continue; end if;
       if op in ('ask', 'invite') then
         if me.talk < 1 then notes := notes || to_jsonb('Slow down a little.'::text); continue; end if; me.talk := me.talk - 1;
-        if op = 'invite' then me.home_open := true; end if;   -- asking somebody home opens the door
-        insert into neural_private.events (too, by, body) values (q.id, me.id, jsonb_build_object('k', op, 'id', me.id, 'name', me.name)); notes := notes || to_jsonb('Asked ' || q.name || case op when 'ask' then ' to travel together.' else ' to your rooms. Your door is open now.' end);
+        if op = 'invite' and not me.home_open and (me.party is null or q.party is distinct from me.party) then notes := notes || to_jsonb('Ask them to travel together, or explicitly open your own home.'::text); continue; end if;
+        insert into neural_private.events (too, by, body) values (q.id, me.id, jsonb_build_object('k', op, 'id', me.id, 'name', me.name)); notes := notes || to_jsonb('Asked ' || q.name || case op when 'ask' then ' to travel together.' else ' to your rooms.' end);
       elsif op = 'yes' then
         if not exists (select 1 from neural_private.events where too = me.id and by = q.id and body ->> 'k' = 'ask' and at > now_ - interval '60 seconds') then notes := notes || to_jsonb('That invitation has expired.'::text); continue; end if;
         if q.party is null then q.party := 'p' || substr(md5(q.id || now_::text), 1, 10); update neural_private.people set party = q.party where id = q.id; end if;
@@ -276,7 +276,6 @@ end $$;
 create function public.neural_beat(p jsonb) returns jsonb language sql security invoker set search_path = '' as $$ select neural_private.beat(p) $$;
 revoke all on all functions in schema neural_private from public, anon, authenticated;
 revoke all on function public.neural_beat(jsonb) from public, anon, authenticated;
-grant usage on schema neural_private to anon, authenticated;
-grant execute on function neural_private.beat(jsonb) to anon, authenticated;
-grant execute on function public.neural_beat(jsonb) to anon, authenticated;
+-- No browser grant until the closed-alpha gate is installed. On first
+-- deployment this migration must not expose the old unrestricted RPC.
 commit;

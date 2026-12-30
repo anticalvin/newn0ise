@@ -108,7 +108,8 @@ vec3 film(vec3 x){ x=max(x,0.); float m=max(x.r,max(x.g,x.b)); x=mix(x,x*(1.+m*.
 vec3 srgb(vec3 c){ return mix(c*12.92,1.055*pow(max(c,vec3(1e-5)),vec3(1./2.4))-.055,step(.0031308,c)); }
 vec3 world(vec2 u,float d){ if(rev)d=1.-d; vec4 p=inv*vec4(vec3(u,d)*2.-1.,1.); return p.xyz/p.w; }
 float bayer(vec2 p){ p=mod(floor(p),4.); vec2 q=mod(p,2.),h=floor(p*.5); float a=q.x*2.+q.y*3.-q.x*q.y*4.,b=h.x*2.+h.y*3.-h.x*h.y*4.; return (a*4.+b+.5)/16.-.5; }
-float ruled(float x,float w){ float f=abs(fract(x)-.5)*2.; return smoothstep(w,w+.32,1.-f); }
+float ruled(float x,float w){ float f=abs(fract(x)-.5)*2.; float aa=clamp(fwidth(x)*.65,.045,.30); return smoothstep(w-aa,w+.24+aa,1.-f); }
+float hatch(vec2 pix,vec2 dr,float tone){float s1=dot(pix,dr)/5.2,s2=dot(pix,vec2(dr.y,-dr.x))/5.2,s3=(pix.x+pix.y)/4.1;return max(ruled(s1,mix(.02,1.05,clamp(tone*1.06,0.,1.))),max(ruled(s2,mix(.1,1.05,clamp(tone*1.7,0.,1.))),ruled(s3,mix(.2,1.05,clamp(tone*3.,0.,1.)))));}
 void main(){
   vec2 u=v; float ds=texture2D(da,v).r; vec3 P=world(v,ds); vec3 Px=dFdx(P),Py=dFdy(P),N=normalize(cross(Px,Py)+1e-9); float far1=min(distance(P,front.xyz),far*.9)+(nnN(v*9.)-.5)*3.;
   float k=step(far1,front.w), rim=(1.-smoothstep(0.,1.6,abs(far1-front.w)))*step(.01,front.w)*step(front.w,far*.88); vec4 p0=mix(A0,B0,k),p1=mix(A1,B1,k),p2=mix(A2,B2,k);
@@ -118,7 +119,7 @@ void main(){
   vec4 c=at(u); float fig=1.-clamp(c.a*1.25,0.,1.); float d0=texture2D(da,u).r, z=lin(d0);
   vec3 raw=min(c.rgb*expo,vec3(6.)), col=raw; float br=p0.x*brushK; if(br>.05) col=mix(brush(u,br*(1.+.5*smoothstep(8.,60.,z))),raw,smoothstep(.3,.7,fig));
   // contact shade: corners and the undersides of things, from depth alone
-  if(p2.z>0.&&z<70.&&lk.x<=0.){ float r=clamp(.55/z,.004,.09),o=0.; for(int i=0;i<8;i++){ float g=float(i)*2.399+nnH(floor(v/px))*6.28; vec2 q=vec2(cos(g)/asp,sin(g))*r*(.25+float(i)*.107); vec3 Q=world(u+q,texture2D(da,u+q).r)-P; float l=length(Q)+1e-4; o+=max(0.,dot(N,Q/l)-.12)*smoothstep(1.3,.1,l); } col*=1.-clamp(o*.2*p2.z,0.,.72)*(1.-fig*.6); }
+  if(p2.z>0.&&z<70.&&lk.x<=0.){ float r=clamp(.55/z,.004,.09),o=0.; for(int i=0;i<8;i++){ float g=float(i)*2.399+nnH(floor(v/px))*6.28; vec2 q=vec2(cos(g)/asp,sin(g))*r*(.25+float(i)*.107); vec3 Q=world(u+q,texture2D(da,u+q).r)-P; float l=length(Q)+1e-4; o+=max(0.,dot(N,Q/l)-.12)*(1.-smoothstep(.1,1.3,l)); } col*=1.-clamp(o*.2*p2.z,0.,.72)*(1.-fig*.6); }
   if(lk.x>0.){ // what light.js worked out: shade and bounce, lamps, reflections, then the air in front of it all
     vec3 ck=col/max(max(col.r,max(col.g,col.b)),1e-3), alb=mix(vec3(.42),ck*.62,.72)*(.55+.45*smoothstep(0.,.25,max(col.r,max(col.g,col.b)))); vec4 sh=texture2D(gS,u); float o=mix(1.,sh.a,lk.x*(1.-fig*.45)); col*=mix(vec3(o),pow(vec3(o),vec3(.82,1.,.9)),.6); col+=(sh.rgb*2.2*lk.y+texture2D(gL,u).rgb*.3183*lk.z*mix(.5,1.,o)*(1.-fig*.35))*alb; vec4 re=texture2D(gR,u)*lk.w*(1.-fig); col=col*(1.-re.a*.85)+re.rgb; }
   // ink: where depth breaks, where the surface folds, and around every figure. The nib is thicker on figures and dries out with distance.
@@ -126,14 +127,14 @@ void main(){
   float curv=abs(1./zl+1./zr-2./z)+abs(1./zu+1./zd-2./z), e=smoothstep(.0045,.02,curv*z*.55/(1.+z*.03)); float al=abs(at(u-vec2(o.x,0.)).a-at(u+vec2(o.x,0.)).a)+abs(at(u-vec2(0.,o.y)).a-at(u+vec2(0.,o.y)).a);
   float edge=max(e*mix(.62,.95,fig)*(1.-smoothstep(26.,74.,z)),smoothstep(.35,.9,al)*(1.-smoothstep(30.,80.,z))); col=mix(col,inkC,clamp(edge*ink*p0.y,0.,1.));
   if(lk.x>0.) col+=texture2D(gM,u).rgb*(1.-fig*.5); col+=(texture2D(bl,u).rgb*.36+texture2D(bw,u).rgb*.5)*p2.y; col=film(col*gain+lift); float l=dot(col,vec3(.3,.59,.11)); col=mix(vec3(l),col,sat*p2.x); vec2 q=(v-focus)*vec2(1.05,1.); col=mix(col,col*vigC,smoothstep(.3,.86,length(q)));
-  vec2 pix=v/px*(900./(1./px.y));
+  vec2 pix=v/px*min(900.*px.y,1.); // physical-pixel floor avoids subpixel screen patterns on smaller render targets
   if(p1.x>0.){ // an engraver has one tone and changes the distance between lines; which way they run follows the surface
-    float tone=sqrt(max(l,0.)); vec3 n=abs(N); vec2 dr=n.y>.7?vec2(.18,1.):n.x>n.z?vec2(.85,.55):vec2(-.75,.62); float s1=dot(pix,dr)/5.2,s2=dot(pix,vec2(dr.y,-dr.x))/5.2,s3=(pix.x+pix.y)/4.1; float h=max(ruled(s1,mix(.02,1.05,clamp(tone*1.06,0.,1.))),max(ruled(s2,mix(.1,1.05,clamp(tone*1.7,0.,1.))),ruled(s3,mix(.2,1.05,clamp(tone*3.,0.,1.))))); col=mix(col,mix(vec3(1.),inkC*1.4,h*.92),p1.x); l=dot(col,vec3(.3,.59,.11)); }
-  if(p1.y>0.){ mat2 r=mat2(.966,.259,-.259,.966); vec2 g=r*pix/5.; vec2 f=fract(g)-.5; float dt=sqrt(max(0.,1.-l))*.68; col=mix(col,mix(mix(col*1.5,paperC,.45),col*.55,smoothstep(dt+.07,dt-.07,length(f))),p1.y*.85); }
+    float tone=sqrt(max(l,0.)); vec3 n=pow(abs(N),vec3(3.)); n/=max(n.x+n.y+n.z,1e-4); float h=n.x*hatch(pix,vec2(.85,.55),tone)+n.y*hatch(pix,vec2(.18,1.),tone)+n.z*hatch(pix,vec2(-.75,.62),tone); col=mix(col,mix(vec3(1.),inkC*1.4,h*.92),p1.x); l=dot(col,vec3(.3,.59,.11)); }
+  if(p1.y>0.){ mat2 r=mat2(.966,.259,-.259,.966); vec2 g=r*pix/5.; vec2 f=fract(g)-.5; float dt=sqrt(max(0.,1.-l))*.68; col=mix(col,mix(mix(col*1.5,paperC,.45),col*.55,(1.-smoothstep(dt-clamp(length(fwidth(g))*.55,.045,.25),dt+clamp(length(fwidth(g))*.55,.045,.25),length(f)))),p1.y*.85); }
   if(p2.w>0.){ float s=max(raw.r-max(raw.g,raw.b)*3.2,0.); vec3 duo=mix(inkC,paperC,smoothstep(.02,.92,l)); duo=mix(duo,vec3(.62,.05,.03),smoothstep(.05,.28,s)); col=mix(col,duo,p2.w); }   // red survives: it is the only colour a plate printer keeps on the bench
   float wire=max(p1.z,sc); if(wire>0.){ vec3 g=abs(fract(P-.5)-.5)/max(fwidth(P),1e-4), n=abs(N); float ln=min(min(n.x>.6?9.:g.x,n.y>.6?9.:g.y),n.z>.6?9.:g.z), grid=(1.-smoothstep(.4,1.5,ln))*(1.-smoothstep(24.,110.,z)); float ed=max(edge,e*.8); vec3 paper=mix(vec3(.02,.034,.08),vec3(.035,.07,.14),n.y)*(1.+fig*2.); vec3 lines=mix(vec3(.25,.6,.75),vec3(.95,.78,.38),fig); if(z>far*.97){grid=0.;ed=0.;paper=vec3(.008,.012,.03);} col=mix(col,film(paper+lines*(ed*2.4+grid*.8)),wire); }
   col=mix(col,vec3(1.,.93,.75),max(rim*.75,srim*.6));
-  float gr=nnH(v/px+floor(t*12.)*7.3)-.5, pp=nnN(v/px*.42)-.5; col+=(gr*.02+pp*.009)*grainK*(1.-l*.5); col=mix(col,vec3(.96,.9,.76),flash); col=srgb(clamp(col,0.,1.));
+  float stable=clamp(p1.x+p1.y,0.,1.); float gr=mix(nnH(v/px+floor(t*12.)*7.3),nnH(floor(v/px)),stable)-.5, pp=nnN(v/px*.42)-.5; col+=(gr*.02+pp*.009)*grainK*(1.-l*.5); col=mix(col,vec3(.96,.9,.76),flash); col=srgb(clamp(col,0.,1.));
   if(p0.w>1.&&wire<.5){ vec2 g=p0.z>1.?floor(v*vec2(floor(p0.z*asp),p0.z)):floor(v/px); col=floor(col*p0.w+bayer(g)+.5)/p0.w; }
   if(mode>.5){ // the last picture of the place you left, running down like wax in front of the place you are in
     float n=nnN(vec2(v.x*8.,2.))*.6+nnN(vec2(v.x*29.,7.))*.28, drop=pow(clamp(mixK*1.9-n,0.,1.4),1.7); vec2 m=vec2(v.x+sin(v.y*11.+t*1.7)*.02*mixK,v.y+drop*(.55+.75*v.y)); float ed=m.y+nnN(vec2(v.x*60.,1.))*.03;

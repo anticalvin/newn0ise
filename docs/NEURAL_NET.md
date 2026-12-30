@@ -8,7 +8,11 @@ A shared place inside the internet, on n0ise Core. You choose a body, walk into 
 
 Alone: open `neural-net.html` anywhere. The page says you are alone, and you are: the residents are labelled as residents and nobody pretends to be a player.
 
-Together: the live page joins one shared network, a single validated database call (`supabase/migrations/20261230200000_neural_net_shared_network.sql`). Everybody who opens the page is in the same world and sees who is near. The corner always says the truth: how many are here, or that you are alone. If the network does not answer, you play on alone and are told.
+Together: the database-backed network is an invitation-only alpha. Deploy the three Neural-Net migrations in timestamp order. An admitted visitor joins the shared street and can meet other admitted visitors; a visitor without an invitation can play alone. The People tab accepts a one-use device-bound invitation, shows reciprocal friends and requests, and supports consent-based party travel. Inviting someone does not open a locked residence to strangers. The corner reports real presence or solo status; no public population is fabricated. The dedicated socket implementation remains separate and requires its own trusted host.
+
+The Atlas organizes working destinations into seven families, with real named addresses and a safe return. In Unsent Concourse, walk into the Interline or dial `the interline`: 256 deterministic bounded passage rooms form a reversible chain with varied architecture, seating and return routes. These are linked rooms, not seamless infinite streaming. The First Light Reservoir is another distinct contemplative place.
+
+The private Workshop accepts validated static models and compatible Core scenes; edit, save, reopen and export on this device, without publishing or reporting private addresses to the shared line. Core publication now records conversion capability and transform limitations explicitly rather than silently promising gameplay portability. See [Workshop](NEURAL_WORKSHOP.md), [universal runtime](NEURAL_UNIVERSAL_RUNTIME.md) and the [production directive](neural-net/second-reality/LOVE_IS_NOT_A_DOWNLOAD_MASTER.md).
 
 The network is polled about three times a second when somebody is near you, which is right for walking, talking, parties, visits and street fights. Boxing person against person in the ring needs the faster server below:
 

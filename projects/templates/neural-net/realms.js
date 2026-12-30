@@ -10,8 +10,10 @@ import { resolve, eastOrder, eastSlot } from './worlds.js';
 import { weather, glowing } from './surface.js';
 import { lampsOf } from './light.js';
 import { Screens } from './screens.js';
+import { authoredFilm } from './afterline-film.js';
 import { SYMBOLS, hash, dice } from './symbols.js';
 import { prop, shapeOf, propMat, library } from './avatars.js';
+import { localModel, disposeModel } from './workshop-model.js';
 const V3 = THREE.Vector3, PI = Math.PI, KEEP = 3, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), rest = () => new Promise(r => setTimeout(r, 0));
 const FACE = '700 64px Futura, "Avenir Next", "Century Gothic", "Gill Sans", "Trebuchet MS", sans-serif';
 /** Words on a wall: sharp, outside the brush, in the same hand as the rest of the network. */
@@ -26,7 +28,7 @@ export class Realms {
   trim(hold = []) { const all = [...this.built].filter(([k]) => !hold.includes(k)).sort((a, b) => a[1].used - b[1].used); while (this.built.size > KEEP && all.length) { const [k, p] = all.shift(); this.built.delete(k); p.dispose(); this.stats.dropped++; } }
   drop(id) { const p = this.built.get(id); if (p) { this.built.delete(id); p.dispose(); } }
   async make(id) {
-    const w = resolve(id); if (!w?.film) throw Error('There is no place called ' + id); const { K, R, wasm } = await this.load(), t0 = performance.now(), film = K.compile(w.spec()); await rest(); const P = new Place(w, film, { K, R, wasm, renderer: this.renderer }); try { await P.build(); } catch (e) { P.dispose(); throw e; } this.stats.built++; this.stats.ms[id] = Math.round(performance.now() - t0); return P;
+    const w = resolve(id); if (!w?.film) throw Error('There is no place called ' + id); const { K, R, wasm } = await this.load(), t0 = performance.now(), { film, art } = await authoredFilm(w, K.compile); await rest(); const P = new Place(w, film, { K, R, wasm, renderer: this.renderer }); P.art = art; try { await P.build(); } catch (e) { P.dispose(); throw e; } this.stats.built++; this.stats.ms[id] = Math.round(performance.now() - t0); return P;
   }
   dispose() { for (const p of this.built.values()) p.dispose(); this.built.clear(); }
 }
@@ -34,12 +36,20 @@ export class Realms {
 class Place {
   constructor(w, film, kit) { this.w = w; this.id = w.id; this.film = film; this.kit = kit; this.scene = new THREE.Scene(); this.sky = air(); this.portals = {}; this.ticks = []; this.pickups = {}; this.own = []; this.cols = []; this.now = 0; this.parts = []; this.local = []; this.made = true; }
   async build() {
-    const { K, wasm, renderer, R } = this.kit, w = this.w, film = this.film, S = this.scene, low = w.snap > 0; this.air = K.buildSky({ THREE, renderer, scene: S, film, skyMap: wasm.sky, shadow: 42, mapSize: 2048, width: 512 }); await rest();
+    const { K, wasm, renderer, R } = this.kit, w = this.w, film = this.film, S = this.scene, low = w.snap > 0; if(w.workshop && (film.counts.triangles>400000 || film.copies.length>1500)) throw Error('The compiled scene is too heavy. Reduce its detail.'); this.air = K.buildSky({ THREE, renderer, scene: S, film, skyMap: wasm.sky, shadow: 42, mapSize: 2048, width: 512 }); await rest();
     const baked = new Map(); this.bake = (m, n, tile, floor, wet) => { const k = [m.join(), n, tile, floor, wet].join('|'); if (!baked.has(k)) baked.set(k, wasm.bake(m, n, tile, floor, wet)); return baked.get(k); };
     this.live = K.buildWorld({ THREE, film, bake: this.bake, colors: wasm.colors, size: low ? 64 : 256, maxCopies: 30000, lights: 7, detail: film.counts.triangles > 3e6 ? 3 : 1.7, anisotropy: 4 }); S.add(this.live.group); const L = w.look, age = { wet: L.wet || 0, grime: L.grime ?? 0.6, time: this.sky.nnTime }; this.age = age; for (const m of this.live.materials) weather(m, age); if (low) for (const m of this.live.materials) { this.sky.nnSnap.value = w.snap; snappy(m, this.sky); for (const k of ['map', 'normalMap', 'roughnessMap', 'emissiveMap']) if (m[k]) m[k].magFilter = THREE.NearestFilter; } await rest();
     // the sky's exposure belongs to the picture; figures painted with hard light are told it, so a person looks the same on the moon as at the bar
     const e = this.expo = this.air.exposure * (w.look.light || 1); this.sky.nnExp.value = e; const fog = S.fog; if (fog?.isFogExp2 && w.look.fog) fog.density *= w.look.fog; const f = fog ? fog.color.clone().multiplyScalar(e) : C('#000'); this.sky.nnFar.value.copy(f); this.sky.nnHigh.value.copy(f); this.sky.nnAir.value.set(fog ? 0.4 / fog.density : 900, fog ? 2.6 / fog.density : 2000, fog ? 0.95 : 0); this.sky.nnShade.value.set('#2a2440'); this.sky.nnFill.value.set('#3a3a44');
-    this.grade = { ...w.look, expo: e, ink: w.look.ink }; { const real = lampsOf(this.live.group), F = film.lights, more = []; for (let i = 0; i < F.length && more.length < 900; i += 12) { const p = Math.max(F[i + 3], F[i + 4], F[i + 5]); if (!real.some(l => Math.abs(l.p.x - F[i]) + Math.abs(l.p.y - F[i + 1]) + Math.abs(l.p.z - F[i + 2]) < 0.01)) more.push({ p: new V3(F[i], F[i + 1], F[i + 2]), c: [F[i + 3] * 0.8, F[i + 4] * 0.8, F[i + 5] * 0.8], r: clamp(4 + Math.sqrt(p), 5, 13) }); } const hum = fog ? 0.004 : 0.0025; this.lit = { lamps: [...real, ...more, ...glowing(film)], sun: this.air.sun, haze: L.haze ?? hum, air: L.air ?? (fog ? 0.012 : 0.004), wet: L.wet || 0, shine: true, ao: 1, bounce: 1, lampK: 1 }; } this.phys(R); await rest(); this.openings(); await this.things(); if (w.parts) await this.pieces(); this.bake = null; S.updateMatrixWorld(true); this.world.step();
+    this.grade = { ...w.look, expo: e, ink: w.look.ink }; { const real = lampsOf(this.live.group), F = film.lights, more = []; for (let i = 0; i < F.length && more.length < 900; i += 12) { const p = Math.max(F[i + 3], F[i + 4], F[i + 5]); if (!real.some(l => Math.abs(l.p.x - F[i]) + Math.abs(l.p.y - F[i + 1]) + Math.abs(l.p.z - F[i + 2]) < 0.01)) more.push({ p: new V3(F[i], F[i + 1], F[i + 2]), c: [F[i + 3] * 0.8, F[i + 4] * 0.8, F[i + 5] * 0.8], r: clamp(4 + Math.sqrt(p), 5, 13) }); } const hum = fog ? 0.004 : 0.0025; this.lit = { lamps: [...real, ...more, ...glowing(film)], sun: this.air.sun, haze: L.haze ?? hum, air: L.air ?? (fog ? 0.012 : 0.004), wet: L.wet || 0, shine: true, ao: 1, bounce: 1, lampK: 1 }; } this.phys(R); await rest(); this.openings(); await this.things(); if (w.workshop) { for (const m of w.models) {
+      const loaded = await localModel(m);
+      // A self-contained static model keeps its material and its actual collision triangle mesh.
+      S.add(loaded.group); this.own.push({dispose:()=>disposeModel(loaded.group)});
+      const b=loaded.bounds, a=w.anchors.start;
+      if (Math.max(Math.abs(b.min.x),Math.abs(b.max.x),Math.abs(b.min.z),Math.abs(b.max.z)) > Math.max(...w.bounds.map(Math.abs)) || b.max.y>110 || b.min.y < -20) throw Error('Model '+m.name+' crosses the world boundary. Move or resize it.');
+      if (a[0]>b.min.x-.5&&a[0]<b.max.x+.5&&a[1]>b.min.z-.5&&a[1]<b.max.z+.5&&b.max.y>0.2&&b.min.y<2.2) throw Error('Model '+m.name+' blocks the starting point. Move the model or the start.');
+      this.solid(loaded.triangles,null,this.fixed); await rest();
+    } } if (w.parts) await this.pieces(); this.bake = null; S.updateMatrixWorld(true); this.world.step();
   }
   // ---------- what can be stood on ----------
   phys(R) {
@@ -96,7 +106,7 @@ class Place {
   dispose() { if (this.gone) return; this.gone = true; this.live?.dispose(); for (const l of new Set(this.parts.map(q => q?.live))) l?.dispose(); this.air?.dispose(); for (const h of this.hung || []) h.pic?.dispose(); for (const o of this.own) o.dispose?.(); this.scene.traverse(o => { if (o.isLight) o.shadow?.map?.dispose(); }); this.ctrl && this.world.removeCharacterController(this.ctrl); this.world?.free(); this.world = null; this.scene.clear(); }
 }
 /** The triangles of a film scene that a body can touch, in batches. Leaves, water, paper and stand-ins for shadows are left out. */
-function triangles(film, B) {
+export function triangles(film, B) {
   const M = film.mats, out = []; let pos = [], tris = 0; const flush = () => { if (pos.length) out.push(new Float32Array(pos)); pos = []; };
   for (const c of film.copies) {
     if (c.rays !== undefined && !(c.rays & 1)) continue; const q = film.meshes[c.mesh], P = q.pos, all = c.m.length / 12; let lo = 1e9, hi = -1e9, wide = 0; for (let i = 0; i < P.length; i += 3) { lo = Math.min(lo, P[i + 1]); hi = Math.max(hi, P[i + 1]); wide = Math.max(wide, Math.abs(P[i]), Math.abs(P[i + 2])); } if ((hi - lo < 0.25 && all > 1 && wide < 1) || wide > 700) continue;

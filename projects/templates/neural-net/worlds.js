@@ -7,6 +7,7 @@
 //   pub:<id>                    a world somebody made in Core and published (worlds/neural)
 import { SECTORS, PEOPLE, finder } from './data.js';
 import { DISTRICTS, LOCALS, lit } from './districts.js';
+import { attachLiminal, liminalAddress, liminalRecipe } from './liminal.js';
 import { SYMBOLS, SHAPES as S, hash, dice, leads } from './symbols.js';
 const PI = Math.PI, { sin, cos, floor, max, min } = Math, TAU = PI * 2;
 const at = (t, x, z, y = 0, o = {}) => ({ ...t, at: [x, y, z], ...o }), kit = (k, x, z, o = {}, y = 0) => ({ kit: k, at: [x, y, z], ...o }), cyl = (r, h, material, x, y, z, o = {}) => ({ shape: 'cylinder', size: [r * 2, h, r * 2], material, at: [x, y, z], ...o }), box = (w, h, d, material, x, y, z, o = {}) => ({ shape: 'box', size: [w, h, d], material, at: [x, y, z], ...o });
@@ -109,7 +110,7 @@ export const AUTHORED = {
     parts: () => { const styles = ['brick', 'brownstone', 'european', 'mediterranean', 'neon', 'office', 'brick', 'european'], out = []; for (let k = 0; k < 8; k++) { const r = dice(100 + k), t = [box(21, 0.18, 21, 'paving', 0, 0, 0, { bevel: 0.05 })]; if (k === 3) t.push(kit('oak', 0, 0, { height: 10 }), { kit: 'bench', at: [0, 0.18, 0], ring: { count: 4, radius: 5 } }, kit('cherry', -7, 6, { height: 7 }), kit('statue', 6, -6, { height: 4 })); else if (k === 6) t.push(at(S.spiral(60, 2.6), 0, 0, 0.18), kit('watertank', 6, 6, {}, 0.18), { kit: 'crate', at: [-6, -5], scatter: { count: 9, radius: 4 } }, kit('neonsign', 0, 9, { shape: 'arrow', size: 3 }, 3)); else { t.push(kit('building', 1.4, 0, { style: styles[k], floors: r.int(3, 8), width: 18, depth: 10, turn: 90, seed: k + 1 }, 0.18)); if (r() < 0.6) t.push(kit('building', 4, -4, { style: r.pick(styles), floors: r.int(2, 4), width: 11, depth: 7, turn: -90, seed: k + 20 }, 0.18)); t.push(kit(r.pick(['bin', 'hydrant', 'phonebooth', 'vending']), 8.6, 8, { turn: 180 }, 0.18), kit('planetree', 7.4, 6.4, { height: 7, seed: k }, 0.18), kit('streetlamp', 9.6, 9.6, {}, 0.18)); } out.push({ id: 'block' + k, spec: { ground: false, things: t }, copies: 2 }); } return out; } }),
 };
 
-Object.assign(AUTHORED, DISTRICTS(make)); Object.assign(PEOPLE, LOCALS);
+Object.assign(AUTHORED, DISTRICTS(make)); Object.assign(PEOPLE, LOCALS); attachLiminal(AUTHORED, make, door, sym);
 // how far the camera is opened in each place: a room lit by its own lamps wants far less than a real night outside
 for (const [k, v] of Object.entries({ market: 0.085, arcade: 0.2, hotel: 0.2, cinema: 0.3, laundry: 0.16, records: 0.2, club: 0.32, tvs: 0.3, flood: 0.5, memory: 0.8, main: 0.35, road: 0.5, roofs: 0.45, still: 0.55, over: 0.85 })) AUTHORED[k].look = { ...AUTHORED[k].look, light: v };
 // how much water lies on the ground, how thick the air is around a lamp, and how much sun or moon hangs in it
@@ -198,7 +199,14 @@ export const home = id => make('home:' + id, { name: 'Home', address: 'NO. ' + S
     return { things: [...town, ...t.map(o => ({ ...o, at: o.at.length > 2 ? [o.at[0], o.at[1] + 30, o.at[2]] : [o.at[0], 30, o.at[1]] }))], ground: { shape: 'flat', material: 'asphalt', size: 600, flat: [[0, 0, 280, -30]] }, time: ['dusk', 'blue hour', 'sunset', 'dusk'][n % 4], weather: 'clear', lamps: [{ at: [-0.6, 2.7, -2.6], color: '#ffcf90', power: 34 }, { at: [7, 2.3, -3.7], color: '#ffd090', power: 24 }, { at: [-7.6, 1.8, -4.6], color: '#ffd9a8', power: 20 }, { at: [8, 2.6, 4], color: '#ffb878', power: 20 }, { at: [-8.2, 2.8, 4.6], color: '#fff0d8', power: 22 }, { at: [0, 2.8, 5], color: '#ffcf90', power: 16 }, { at: [0, 2.8, -9.7], color: '#ff9a5a', power: 24 }].map(l => ({ ...l, power: l.power * 1.4 + 26 })) }; } });
 
 // ---------- worlds that came from Core ----------
-const published = new Map();
+const published = new Map(), workshops = new Map();
+/** A locally authored revision does not become a published address. Only a dedicated private room may visit it. */
+export function registerWorkshop(id, r, STYLES) {
+  if (!/^private:[a-f0-9]{8}-[a-f0-9]{8}$/.test(id)) throw Error('Invalid workshop address');
+  const m = r.scene, R = m.size, start = m.start;
+  workshops.set(id, make(id, { name: r.name, address: 'PRIVATE', layer: 'Workshop', private: true, workshop: true, about: 'A world on this device', bounds: [-R,R,-R,R], round: R, high:120, low:-20, anchors:{start}, links:{}, laws: m.laws, look:{style:STYLES[m.style] ? m.style : 'photo'}, sound:'field', spec:()=>structuredClone(m.scene), models:r.models }));
+}
+export const dropWorkshop = id => workshops.delete(id);
 /** Put a published manifest in the network. Everything in it is data: a film scene, a look by name, laws by number. Returns an array of problems, empty when it was accepted. */
 // how much a world may ask a visitor's machine to build: things counted with their copies
 function heavy(s) { let n = 0, deep = 0; const each = (o, d) => { deep = max(deep, d); if (d > 14 || !o || typeof o !== 'object') return; if (Array.isArray(o)) { for (const q of o) each(q, d + 1); return; } for (const [k, v] of Object.entries(o)) { if (k === 'count') n += Array.isArray(v) ? v.reduce((a, b) => a * (Number(b) || 1), 1) : Number(v) || 0; else each(v, d + 1); } }; each(s, 0); n += Array.isArray(s.things) ? s.things.length : 0; return n <= 12000 && deep <= 14 && (s.things === undefined || (Array.isArray(s.things) && s.things.length <= 4000)); }
@@ -212,13 +220,13 @@ export const publishedIds = () => [...published.keys()];
 const cache = new Map();
 /** The one question everything asks: what is at this address? null when there is nothing. */
 export function resolve(id) {
-  if (typeof id !== 'string' || id.length > 60) return null; if (Object.hasOwn(SECTORS, id)) return SECTORS[id]; if (Object.hasOwn(AUTHORED, id)) return AUTHORED[id]; if (cache.has(id)) return cache.get(id);
-  let w = null; if (id[0] === '~') { const c = cleanWords(id.slice(1)); if (!c) return null; if ('~' + c !== id) return resolve('~' + c); w = dream(c); } else if (/^home:[a-z0-9]{6,16}$/.test(id)) w = home(id.slice(5)); else if (id.startsWith('pub:')) return published.get(id.slice(4)) || null;
+  if (typeof id !== 'string' || id.length > 60) return null; if (id.startsWith('private:')) return workshops.get(id) || null; if (Object.hasOwn(SECTORS, id)) return SECTORS[id]; if (Object.hasOwn(AUTHORED, id)) return AUTHORED[id]; if (cache.has(id)) return cache.get(id);
+  let w = null; if (id.startsWith('~v2:') || id.startsWith('~liminal:')) w = liminalRecipe(id, make, door, sym); else if (id[0] === '~') { const c = cleanWords(id.slice(1)); if (!c) return null; if ('~' + c !== id) return resolve('~' + c); w = dream(c); } else if (/^home:[a-z0-9]{6,16}$/.test(id)) w = home(id.slice(5)); else if (id.startsWith('pub:')) return published.get(id.slice(4)) || null;
   if (w) { if (cache.size > 400) cache.delete(cache.keys().next().value); cache.set(id, w); } return w;
 }
 finder.find = resolve;
 /** What somebody typed: a name, a channel, or any words. */
-export function dial(text) { const t = String(text ?? '').trim(), low = t.toLowerCase(); if (!t) return null; for (const [id, w] of [...Object.entries(SECTORS), ...Object.entries(AUTHORED), ...[...published].map(([k, v]) => ['pub:' + k, v])]) if (id === low || w.name.toLowerCase() === low || w.address.toLowerCase() === low) return id; const c = cleanWords(t); return c ? '~' + c : null; }
+export function dial(text) { const t = String(text ?? '').trim(), low = t.toLowerCase(); if (!t) return null; for (const [id, w] of [...Object.entries(SECTORS), ...Object.entries(AUTHORED), ...[...published].map(([k, v]) => ['pub:' + k, v])]) if (id === low || w.name.toLowerCase() === low || w.address.toLowerCase() === low) return id; if (t.startsWith('~v2:') || t.startsWith('~liminal:')) return liminalAddress(t); const c = cleanWords(t); return c ? (t.startsWith('~') ? '~' + c : liminalAddress(c) || '~' + c) : null; }
 export const PERMANENT = [...Object.keys(SECTORS), ...Object.keys(AUTHORED)];
 /** Three addresses near where somebody has been: the next symbols of the places they called, so a session has a thread. Worked out from their own list and from nothing else. */
 export function suggest(seen, here) { const from = [...seen.filter(s => s[0] === '~').slice(-3), ...(here?.[0] === '~' ? [here] : [])].flatMap(s => resolve(s)?.syms || []), base = from.length ? from : ['telephone', 'moon', 'train'], n = hash(seen.join(), here || ''), out = []; for (let i = 0; out.length < 4 && i < 20; i++) { const s = leads(base[(n + i) % base.length], n, i), w = ADJ[hash(n, i) % ADJ.length] + ' ' + s; if (!out.includes(w)) out.push(w); } return out; }
