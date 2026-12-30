@@ -90,8 +90,8 @@ export function levelSurface(app, floor, hazed) {
   const reactive=()=>app.levelSurface==='reactive-sand';
   app.setLevelSurface = kind => {
     if (floor.material !== grid) floor.material.dispose();
-    app.levelSurface = SURFACES.includes(kind) ? kind : 'grid';
-    floor.geometry=reactive()?apron:gridGeom;floor.position.y=reactive()?-.004:.004;T.mesh.visible=reactive();if(app.sand?.mesh)app.sand.mesh.visible=reactive();
+    app.levelSurface = SURFACES.includes(kind) && (kind !== 'reactive-sand' || T?.mesh) ? kind : 'grid';
+    floor.geometry=reactive()?apron:gridGeom;floor.position.y=reactive()?-.004:.004;if(T?.mesh)T.mesh.visible=reactive();if(app.sand?.mesh)app.sand.mesh.visible=reactive();
     floor.material = app.levelSurface === 'grid' ? grid : reactive()?soil(app,'sand',hazed):GROUNDS[app.levelSurface] ? soil(app, app.levelSurface, hazed) : pavement(app, app.levelSurface === 'wet');
     if(app.sandw){app.sandw.stale=true;app.sandw.ready=false;app.sandw.extAt=performance.now();}
   };
