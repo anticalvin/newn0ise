@@ -2,7 +2,7 @@
 // No simulated population counters, and no hidden private addresses.
 export const ATLAS = Object.freeze([
   {id:'civilization',name:'Civilization',line:'Somewhere to belong',places:['street','market','bar','elm','east','laundry','records','club','roofs']},
-  {id:'frontier',name:'Frontier',line:'Explore the edge of what is known',places:['moon','deep','flood']},
+  {id:'frontier',name:'Frontier',line:'Explore the edge of what is known',places:['moon','deep','flood','aster-basin','aster-ridge']},
   {id:'motion',name:'Motion',line:'Let the journey be the destination',places:['railway','road','unsent','~liminal:passage:0']},
   {id:'dream',name:'Dream',line:'Geography follows feeling',places:['garden','still','over','hotel','small','reservoir','tvs']},
   {id:'play',name:'Play',line:'Gather, compete, and spectate',places:['ring','arcade']},

@@ -17,7 +17,7 @@ export const publicId = key => hash('a', key).toString(36).padStart(7, '0').slic
 // A character from the Character Builder, cut down to what drawing it needs: numbers, short words, small lists. Anything else is refused.
 export function cleanLook(v) { let n = 0; const ok = (x, d) => { if (++n > 700 || d > 5) return false; if (x === null || typeof x === 'boolean') return true; if (typeof x === 'number') return Number.isFinite(x); if (typeof x === 'string') return x.length <= 80 && !/[<>]|:\/\/|\.\.|^data:/i.test(x); if (Array.isArray(x)) return x.length <= 64 && x.every(y => ok(y, d + 1)); return typeof x === 'object' && Object.keys(x).every(k => /^[\w.:|/ -]{1,60}$/.test(k) && k !== '__proto__' && k !== 'constructor' && ok(x[k], d + 1)); }; return v && typeof v === 'object' && !Array.isArray(v) && ok(v, 0) && JSON.stringify(v).length <= LIMITS.look ? structuredClone(v) : null; }
 export const GRAVITY = [1, 0.45, 0.15, 1.7];
-const ACTS = new Set(['chest', 'arrange', 'echo', 'notice', 'play', 'fortune', 'home', 'race', 'finish', 'grow', 'channel']);   // these open something on the visitor's own screen; the room has no part in it
+const ACTS = new Set(['chest', 'arrange', 'echo', 'notice', 'play', 'fortune', 'home', 'residenceExit', 'race', 'finish', 'grow', 'channel']);   // these open something on the visitor's own screen; the room has no part in it
 
 export function createRoom(o = {}) {
   const clock = o.now || Date.now;
@@ -81,6 +81,7 @@ export function createRoom(o = {}) {
   const news = n => { if (!n.d.news || n.line % 2) return null; const e = east(), m = Math.round(e.left / 60); return m <= 1 ? 'The Eastern District moves in a minute. Stand on the road, not the pavement.' : `The Eastern District gets defragmented in ${m} minutes, if you want to watch. Bay Line, left side.`; };
   function act(p, t) {
     if (ACTS.has(t.act)) return;
+    if (t.act === 'survey' && typeof t.note === 'string') return say(p, t.note);
     if (t.act === 'flip') { p.flip = p.flip ? 0 : 1; p.epoch++; return tell(p, { k: 'flip', on: p.flip, epoch: p.epoch }); }
     if (t.act === 'order') { p.round = (p.round ?? -1) + 1; p.hold = t.what[p.round % t.what.length]; p.sips = 0; you(p); return all({ k: 'pour', id: p.id, drink: p.hold }, p.sector); }
     if (t.act === 'node') { if (world.nodes[t.i]) return say(p, 'This one is running.'); world.nodes[t.i] = 1; const left = world.nodes.filter(v => !v).length; all({ k: 'tick', s: 0, by: p.name }, p.sector); if (left) return all({ k: 'note', text: `${p.name} mended a node. ${left} to go.` }, p.sector); world.nodes = [0, 0, 0, 0, 0]; world.gravity = 1; gravT = 180; all(worldView()); return all({ k: 'note', text: 'All five nodes are running. Everything is lighter for three minutes.' }); }

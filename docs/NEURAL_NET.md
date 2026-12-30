@@ -168,3 +168,13 @@ PGLITE=~/pglite node --test tools/neural-net-network-test.mjs
 PGLITE=~/pglite node tools/neural-net-together.mjs some-folder people
 PGLITE=~/pglite node tools/neural-net-together.mjs some-folder night
 ```
+
+### Inhabited runtime (next production slice)
+
+Ordinary Sulphur Street shops now use real same-world storefront openings and interior footprints; no dial, sector transfer, or hidden portal is required. Coil & Kettle, Afterprint, and Radio Repair are the first three, not the entire city. All non-portal building doors should eventually enter a proportionate usable physical interior. Intentionally surreal portals remain separate.
+
+Aster Basin and Aster Ridge demonstrate deterministic frontier terrain, geology, planting, shelters and contextual survey notes with reciprocal links. They are two bounded connected regions, not a seamless planet.
+
+The Sulphur Survey is a consent-based persistent two-visitor activity on the private database line, with ready/start, three physical checkpoints for each person, shared completion and reconnection. It does not capture photos or award currency. Deploy the additive activities migration only after the base gated alpha; it is unavailable on legacy/local servers.
+
+Signal Ridge and Tideglass House demonstrate local-only geographic residence ownership with independently persisted furnishings and primary selection. They use the same private realm and game interactions as the Workshop and never disclose their private address to the shared line. The old shared apartment is preserved. Multi-user residence ownership and invites for these local prototypes are not implemented.

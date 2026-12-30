@@ -1,6 +1,7 @@
 // NEURAL-NET, shared by the page and the server: places, links, things, people and tuning as plain data. No DOM and no three in here.
 // Units are metres, y up, yaw 0 faces +z. Every sector has its own origin. `solid` is what a body cannot walk through: ['b', x, z, half x, half z, yaw?] or ['c', x, z, radius].
 import { BODIES } from './bodies.js';
+import { attachStreetInteriors, streetEastAllowed } from './street-interiors.js';
 export const PROTOCOL = 2;
 export const LIMITS = { players: 64, name: 18, say: 120, speed: 10.5, slack: 6, reach: 3.4, bytes: 6144, rate: 60, here: 24, look: 5200, home: 80 };
 
@@ -137,6 +138,7 @@ export const PEOPLE = {
 };
 /** Where somebody is right now: people with more than one round change place every six minutes by the clock, the same on every machine. */
 export const roundOf = (d, now) => { if (!d.rounds) return d; const all = [d, ...d.rounds]; return all[Math.floor(now / 360000) % all.length]; };
+attachStreetInteriors(SECTORS.street);
 export const KID = { name: 'The Enamel Kid', avatar: 'tv', tint: '#efe3c2' };
 
 // ---------- shared movement: where the floor is and what stops you ----------
@@ -160,7 +162,7 @@ export function collide(id, p, r) {
   return clampTo(id, p);
 }
 export function clampTo(id, p) {
-  const s = world(id), b = s.bounds; p.x = Math.max(b[0], Math.min(b[1], p.x)); p.z = Math.max(b[2], Math.min(b[3], p.z));
+  const s = world(id), b = s.bounds; p.x = Math.max(b[0], Math.min(id==='street'&&!streetEastAllowed(p.z)?8.7:b[1], p.x)); p.z = Math.max(b[2], Math.min(b[3], p.z));
   if (s.round) { const d = Math.hypot(p.x, p.z); if (d > s.round) { p.x *= s.round / d; p.z *= s.round / d; } }
   return p;
 }
