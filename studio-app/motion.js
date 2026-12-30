@@ -72,6 +72,7 @@
       <div class="nst-actions">
         <button data-nst="back" title="Back to start (Home)" aria-label="Back to start">|◀</button>
         <button data-nst="play" title="Play or pause (Space)" aria-label="Play">▶</button>
+        <button class="nst-capture" data-nst="record-source" title="Record playback or a live feed directly into a new video clip">● Record source</button>
         <span class="nst-time" id="nst-clock">00:00:00:00</span>
         <span class="nst-sep"></span>
         <button data-nst="animate" title="Edit a title's opacity keys">Title keys…</button>
@@ -109,6 +110,7 @@
 
   function setOpen(v) {
     if (!v && exporting) cancelExport?.('Recording canceled.');
+    else if (!v && sourceDialog.open) sourceDialog.close();
     open = v; panel.hidden = !v;
     stage.classList.toggle('nst-open', v);
     toggle.classList.toggle('nst-active', v); toggle.setAttribute('aria-expanded', v);
@@ -761,6 +763,172 @@
     }
   }
 
+  /* ---- capture to a new timeline source (not an export/download) ----
+     Record from the edit playhead; a raw feed uses cloned video tracks and
+     never stops or rewires the live camera. Program capture is video-only:
+     the project's original audio tracks remain editable, not doubled. */
+  const sourceDialog = el('dialog','nst-animate nst-source-capture');
+  sourceDialog.setAttribute('aria-labelledby','nst-source-title');
+  sourceDialog.innerHTML = '<div class="nst-dialog-head"><h2 id="nst-source-title">Record to new source</h2></div><p>Create a new editable video clip at the playhead. Original layers stay intact. Video only; existing audio stays separate.</p><label>Record from<select data-source></select></label><p data-source-info></p><p role="status" aria-live="polite"></p><div class="nst-pair"><button type="button" data-start>● Start recording</button><button type="button" data-stop hidden>■ Stop &amp; add clip</button><button type="button" data-cancel>Cancel</button></div>';
+  document.body.append(sourceDialog);
+  const sourceField = sourceDialog.querySelector('[data-source]'), sourceInfo = sourceDialog.querySelector('[data-source-info]'),
+    sourceStatus = sourceDialog.querySelector('[role=status]'), sourceStart = sourceDialog.querySelector('[data-start]'),
+    sourceStop = sourceDialog.querySelector('[data-stop]'), sourceCancel = sourceDialog.querySelector('[data-cancel]');
+  const TAKE_SECONDS = 120, TAKE_BYTES = 48 * 1048576;
+  let sourceActive = false;
+  function captureHint() {
+    sourceInfo.textContent = sourceField.value === 'program'
+      ? 'Record the whole canvas during playback until you stop or reach the sequence end.'
+      : 'Record the selected camera or screen feed without changing its layer or running playback.';
+  }
+  sourceField.onchange = captureHint;
+  function openSourceCapture() {
+    if (exporting || sourceDialog.open) return;
+    if (!window.MediaRecorder) { M().notice('This browser cannot record a video source. Your project is unchanged.'); return; }
+    if (stage.classList.contains('viewspatial')) { M().notice('Switch to Canvas before recording a source.'); return; }
+    pause();
+    const program = new Option('Program · canvas playback','program');
+    const feeds = doc().layers.filter(l => l.type === 'video' && M().R.media.live(l.videoId)
+      && M().R.media.video(l)?.srcObject?.getVideoTracks().some(t => t.readyState === 'live'));
+    sourceField.replaceChildren(program,...feeds.map(l => new Option('Live feed · '+l.name,l.id)));
+    const selected = feeds.find(l => M().selection.includes(l.id));
+    sourceField.value = selected?.id || 'program';
+    sourceField.disabled = false; sourceStart.hidden = false; sourceStart.disabled = false;
+    sourceStop.hidden = true; sourceStop.disabled = false;
+    sourceStatus.textContent = 'Up to two minutes per take · 48 MB maximum.';
+    captureHint(); sourceDialog.showModal();
+  }
+  sourceCancel.onclick = () => sourceActive ? cancelExport?.('Source recording canceled.') : sourceDialog.close();
+  sourceDialog.addEventListener('cancel',e => { if (sourceActive) { e.preventDefault(); cancelExport?.('Source recording canceled.'); } });
+  sourceDialog.addEventListener('close',() => { if (sourceActive) cancelExport?.('Source recording canceled.'); });
+  sourceStart.onclick = () => captureSource();
+  async function captureSource() {
+    if (exporting || !sourceDialog.open) return;
+    const selected = sourceField.value, program = selected === 'program', d = doc(), board = d.activeArtboard, previous = time();
+    // File clips are placed at the actual playhead; do not wrap to zero.
+    const start = Math.round(previous*1000)/1000;
+    const limit = Math.min(TAKE_SECONDS,600-start,program?d.duration-start:Infinity);
+    if (limit < MIN) { sourceStatus.textContent = 'Move the playhead earlier to leave room for the recording.'; return; }
+    const layer = program ? null : d.layers.find(l => l.id === selected && l.type === 'video' && M().R.media.live(l.videoId));
+    const feed = layer && M().R.media.video(layer)?.srcObject;
+    if (!program && !feed?.getVideoTracks().some(t => t.readyState === 'live')) { sourceStatus.textContent = 'That live feed disconnected. Reconnect it and try again.'; return; }
+    if (program && typeof M().canvas.captureStream !== 'function') { sourceStatus.textContent = 'This browser cannot record the canvas. Try a connected live feed.'; return; }
+    const type = ['video/mp4;codecs=avc1','video/webm;codecs=vp8','video/webm','video/mp4'].find(t => MediaRecorder.isTypeSupported(t));
+    if (!type) { sourceStatus.textContent = 'No supported video format in this browser.'; return; }
+    const ac = new AbortController(), opener = q('[data-nst=record-source]');
+    let rec = null, stream = null, timer = 0, stopTimer = 0, started = 0, ended = 0, bytes = 0, canceled = '', failure = '', success = '', stopLabel = '', settleError = null;
+    const chunks = [];
+    const same = () => doc() === d && doc().activeArtboard === board;
+    const check = () => { if (ac.signal.aborted || !same()) throw Error('Project changed or recording canceled.'); };
+    const stop = () => {
+      if (!rec || rec.state === 'inactive') return;
+      ended = performance.now();
+      sourceStop.disabled = true; sourceStatus.textContent = 'Preparing the new video clip…';
+      clearInterval(timer);
+      try { rec.stop(); stopTimer = setTimeout(() => settleError?.(Error('The video encoder did not finish.')),15000); }
+      catch (e) { settleError?.(e); }
+    };
+    cancelExport = reason => { canceled = reason; ac.abort(); stop(); };
+    const hidden = () => { if (document.hidden) cancelExport?.('Source recording canceled because the tab was hidden.'); };
+    const pagehide = () => cancelExport?.('Source recording canceled because the page closed.');
+    const disconnected = () => cancelExport?.('Live feed disconnected. No clip was added.');
+    sourceActive = exporting = true;
+    sourceField.disabled = sourceStart.disabled = true;
+    sourceStart.hidden = true; sourceStop.hidden = false; sourceStop.disabled = true;
+    sourceStatus.textContent = 'Preparing recording…';
+    sourceStop.onclick = stop;
+    document.addEventListener('visibilitychange',hidden); window.addEventListener('pagehide',pagehide);
+    try {
+      if (program) await TV.waitForExportReady(()=>sourcesReady(d,ac.signal),ac.signal);
+      check();
+      if (program) {
+        // Capture the actual composition surface; keep the editor's scale
+        // when the artboard is unusually large so a mobile recording stays bounded.
+        const [w,h] = M().dims();
+        if (w*h <= 4194304) M().holdScale?.(1);
+        seek(start); M().setTime(start,true);
+        stream = M().canvas.captureStream(fps());
+      } else {
+        const track = feed.getVideoTracks().find(t => t.readyState === 'live');
+        if (!track) throw Error('The live feed disconnected before recording started.');
+        // Cleanup stops this clone only, not the original feed or other consumers.
+        stream = new MediaStream([track.clone()]);
+        track.addEventListener('ended',disconnected,{signal:ac.signal});
+      }
+      const track = stream.getVideoTracks()[0];
+      if (!track || track.readyState !== 'live') throw Error('No active video track.');
+      track.addEventListener('ended',disconnected,{signal:ac.signal});
+      rec = new MediaRecorder(stream,{mimeType:type,videoBitsPerSecond:3000000});
+      rec.ondataavailable = e => {
+        if (!e.data?.size || canceled) return;
+        bytes += e.data.size;
+        if (bytes > TAKE_BYTES) { cancelExport?.('Recording exceeded 48 MB. No clip was added. Try a shorter take.'); return; }
+        chunks.push(e.data);
+        if (bytes >= TAKE_BYTES - 4*1048576) { stopLabel = ' · reached the size limit'; stop(); }
+      };
+      const finished = new Promise((res,rej) => {
+        settleError = rej;
+        rec.onstop = res;
+        rec.onerror = e => rej(e.error || Error('Video encoder failed.'));
+      });
+      // A recorder may reject synchronously on start; avoid an unhandled
+      // promise even when the catch/finally owns cleanup before the event.
+      finished.catch(() => {});
+      if (program) onEnd = stop;
+      rec.start(250); started = performance.now(); sourceStop.disabled = false;
+      timer = setInterval(() => {
+        if (!same()) { cancelExport?.('Source recording canceled because the project changed.'); return; }
+        if (!program && !feed.getVideoTracks().some(t => t.readyState === 'live')) { disconnected(); return; }
+        const elapsed = (performance.now()-started)/1000;
+        sourceStatus.textContent = '● Recording '+elapsed.toFixed(1)+' s · '+(bytes/1048576).toFixed(1)+' MB';
+        if (elapsed >= limit) { stopLabel = ' · reached the take limit'; stop(); }
+      },100);
+      if (program) play();
+      await finished;
+      check(); pause();
+      // The new source is not inserted until the encoder has stopped, so it
+      // cannot feed back into its own recording.
+      const mime = (rec.mimeType || type).split(';')[0];
+      const label = program ? 'Program take' : (layer.name+' take').slice(0,100);
+      const stamp = new Date().toISOString().replace(/[:.]/g,'-');
+      const filename = label+' '+stamp+(mime.includes('mp4')?'.mp4':'.webm');
+      const blob = new File(chunks,filename,{type:mime});
+      if (!blob.size) throw Error('No video data was captured. Record a longer take.');
+      const elapsed = ((ended || performance.now())-started)/1000;
+      // Decode a frame before committing. MediaRecorder WebM may have no
+      // finite duration header; the bounded wall clock is the fallback.
+      const info = await TV.waitForExportReady(()=>probeVideo(blob,true),ac.signal);
+      const meta = Number.isFinite(info.duration) && info.duration > 0 ? info : await TV.waitForExportReady(()=>probeVideo(blob),ac.signal);
+      check();
+      const measured = Number.isFinite(meta.duration) && meta.duration > 0 ? meta.duration : elapsed;
+      const dur = Math.floor(Math.min(measured,limit)*1000)/1000;
+      if (dur < MIN) throw Error('This take is too short. Record at least 0.1 seconds.');
+      const id = StudioDocument.id(), hash = await TV.waitForExportReady(()=>sourceHash(blob),ac.signal); check();
+      const cached = await TV.waitForExportReady(()=>mediaPut(id,blob),ac.signal);
+      check();
+      M().R.media.register(id,blob);
+      const [dw,dh] = M().dims(), k = Math.min(dw/info.width,dh/info.height);
+      const clip = StudioDocument.layer('video',{name:label,videoId:id,videoName:filename.slice(0,255),videoBytes:blob.size,...(hash?{videoHash:hash}:{}),width:Math.round(info.width*k),height:Math.round(info.height*k),srcDur:dur,trim:0,start,dur,volume:0,muted:true});
+      // Put one entry into Studio's existing undo/change history. Keep the
+      // source registered and cached so redo and portable Save can use it.
+      seek(start);
+      M().add([clip],()=>{d.duration=Math.min(600,Math.max(d.duration,Math.ceil(start+dur)));});
+      success = 'Added '+label+' · '+dur.toFixed(2)+'s as a new video source'+stopLabel+'.'+(cached?'':' Browser storage is full; save a portable project now.');
+    } catch (e) { if (!canceled) failure = 'Could not record a source: '+(e?.message||'Unknown error.')+' Your project is unchanged.'; }
+    finally {
+      ac.abort(); clearInterval(timer); clearTimeout(stopTimer); onEnd = null;
+      document.removeEventListener('visibilitychange',hidden); window.removeEventListener('pagehide',pagehide);
+      if (rec) { rec.onerror = rec.onstop = rec.ondataavailable = null; try { if(rec.state!=='inactive')rec.stop(); } catch {} }
+      stream?.getTracks().forEach(t=>t.stop());
+      cancelExport = null; sourceActive = exporting = false;
+      if (sourceDialog.open) sourceDialog.close();
+      M().holdScale?.(0);
+      if (same()) { pause(); seek(previous); queueRefresh(); }
+      restoreExportFocus(opener);
+      M().notice(canceled || failure || success);
+    }
+  }
+
   /* ---- context menu: right-click, the menu key, or hold on touch (clip menu on a clip, transport menu on empty track) ---- */
   function runClip(id, l) {
     const t = time(), c = clipOf(l);
@@ -809,6 +977,7 @@
     const k = b.dataset.nst;
     if (k === 'animate') showAnimate();
     else if (k === 'reconnect') showReconnect();
+    else if (k === 'record-source') openSourceCapture();
     else if (k === 'play') playing ? pause() : play();
     else if (k === 'back') { if (playing) pause(); seek(0); }
     else if (k === 'close') setOpen(false);

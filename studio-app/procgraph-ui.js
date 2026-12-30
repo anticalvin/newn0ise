@@ -48,6 +48,11 @@ const StudioProcUI = (() => {
       if (pk && pk.kind !== 'number' && pk.data) { const [pw,ph] = pk.size; scratch.width = pw; scratch.height = ph; const id = new ImageData(pw,ph);
         if (pk.kind === 'mask') for (let i = 0; i < pk.data.length; i++) { id.data[i*4] = id.data[i*4+1] = id.data[i*4+2] = pk.data[i]; id.data[i*4+3] = 255; } else id.data.set(pk.data);
         scratch.getContext('2d').putImageData(id,0,0); const k = Math.min(PW/pw,PH/ph); r.imageSmoothingEnabled = true; r.drawImage(scratch,(PW-pw*k)/2,(PH-ph*k)/2,pw*k,ph*k); return; }
+      if (n && n.type !== 'output') {
+        r.fillStyle='#9c9ca2'; r.font='12px system-ui'; r.textAlign='center';
+        r.fillText(pk?.kind === 'number' ? String(Number(pk.v).toFixed(3)) : 'No node result · connect its inputs',PW/2,PH/2);
+        return;
+      }
       const src = ctx.preview?.(); if (src && src.width) { const k = Math.min(PW/src.width,PH/src.height); r.drawImage(src,(PW-src.width*k)/2,(PH-src.height*k)/2,src.width*k,src.height*k); }
     }
     const tc = document.createElement('canvas'); tc.width = 304; tc.height = 172;
@@ -60,12 +65,13 @@ const StudioProcUI = (() => {
           let src = null, key;
           if (n.type === 'output') { src = ctx.preview?.(); key = 'out'+outTick; }
           else {
-            const pk = ctx.peek?.(n.id); if (!pk || !pk.data || pk.kind === 'number') continue; key = pk.data; if (t.key === key) continue;
+            const pk = ctx.peek?.(n.id); if (!pk || !pk.data || pk.kind === 'number') { t.key=null;t.href=null;t.el.removeAttribute('href'); continue; } key = pk.data; if (t.key === key) continue;
             const [pw,ph] = pk.size; scratch.width = pw; scratch.height = ph; const id = new ImageData(pw,ph);
             if (pk.kind === 'mask') for (let i = 0; i < pk.data.length; i++) { id.data[i*4] = id.data[i*4+1] = id.data[i*4+2] = pk.data[i]; id.data[i*4+3] = 255; } else id.data.set(pk.data);
             scratch.getContext('2d').putImageData(id,0,0); src = scratch;
           }
-          if (t.key === key || !src || !src.width) continue;
+          if (!src || !src.width) { t.key=null;t.href=null;t.el.removeAttribute('href'); continue; }
+          if (t.key === key) continue;
           tg.fillStyle = '#0b0b0c'; tg.fillRect(0,0,304,172); const k = Math.min(304/src.width,172/src.height);
           tg.drawImage(src,(304-src.width*k)/2,(172-src.height*k)/2,src.width*k,src.height*k);
           t.key = key; t.href = tc.toDataURL('image/jpeg',.72); t.el.setAttribute('href',t.href);
@@ -86,7 +92,7 @@ const StudioProcUI = (() => {
       const wirePath = (a,b,cls,num) => sv('path',{d:`M ${a.x} ${a.y} C ${a.x+60} ${a.y} ${b.x-60} ${b.y} ${b.x} ${b.y}`,class:'pwire '+(cls || '')+(num ? ' num' : '')});
       g.edges.forEach((e,ei) => { const a = node(e.from),b = node(e.to); if (!a || !b) return;
         const A = outPos(a),B = inPos(b,Object.keys(P.NODES[b.type].inputs).indexOf(e.in)),broken = errors.has(a.id) || P.NODES[a.type].out !== P.NODES[b.type].inputs[e.in];
-        const w = wirePath(A,B,(e === selEdge ? 'sel ' : '')+(broken ? 'broken ' : '')+(P.NODES[a.type].out === 'mask' ? 'mask' : ''),P.NODES[a.type].out === 'number'); gWires.append(w);
+        const w = wirePath(A,B,(e === selEdge ? 'sel ' : '')+(e === drag?.hot ? 'hot ' : '')+(broken ? 'broken ' : '')+(P.NODES[a.type].out === 'mask' ? 'mask' : ''),P.NODES[a.type].out === 'number'); gWires.append(w);
         const hit = sv('path',{d:w.getAttribute('d'),class:'pwire-hit','data-edge':ei}); hit.append(sv('title',{},`${P.NODES[a.type].label} → ${P.NODES[b.type].label} (${e.in})`)); gWires.append(hit); });
       for (const n of g.nodes) for (const [k,from] of Object.entries(n.bind || {})) { const a = node(from); if (a) gWires.append(wirePath(outPos(a),{x:n.x+W/2,y:n.y},'bound',true)); }
       for (const n of g.nodes) {
@@ -108,14 +114,14 @@ const StudioProcUI = (() => {
       drawSide(); paintPreview(); paintThumbs();
       const st = ctx.status?.(), dim = ctx.docSize?.();
       status.textContent = (st?.backend ? `${st.backend === 'gpu' ? 'GPU' : 'CPU'}${st.ms != null ? ' '+(st.ms < 10 ? st.ms.toFixed(1) : Math.round(st.ms))+' ms' : ''} · ` : '')+g.nodes.length+' nodes'+(errors.size ? ' · '+errors.size+' with errors' : '')+(st?.size ? ` · ${st.mode === 'exact' ? 'export' : 'preview'} ${st.size[0]}×${st.size[1]}` : '')+(dim ? ` · export ${dim[0]}×${dim[1]}` : '');
-      hint.textContent = armed ? 'Tap an input to connect, or tap empty space to cancel.' : '';
-      hint.hidden = !armed;
+      hint.textContent = drag?.hot ? 'Release to insert this node on the highlighted cable.' : armed ? 'Tap an input to connect, or tap empty space to cancel.' : '';
+      hint.hidden = !armed && !drag?.hot;
     }
     function drawSide() {
       side.replaceChildren(); const n = sel && node(sel);
       if (selEdge && g.edges.includes(selEdge)) { const a = node(selEdge.from),b = node(selEdge.to);
         side.append(el('h3',{textContent:'Connection'}),el('p',{className:'muted compact',textContent:`${P.NODES[a.type].label} → ${P.NODES[b.type].label} · ${selEdge.in}`}),
-          el('div',{className:'procacts'},btn('Disconnect',() => edit(() => { g.edges = g.edges.filter(x => x !== selEdge); selEdge = null; }),'softbtn compact pri'))); return; }
+          el('div',{className:'procacts'},btn('Insert node…',() => addMenu({edge:selEdge})),btn('Disconnect',() => edit(() => { g.edges = g.edges.filter(x => x !== selEdge); selEdge = null; }),'softbtn compact pri'))); return; }
       for (const nt of (g.notices || []).slice(0,3)) side.append(el('p',{className:'procnotice',textContent:nt.text}));
       if (g.extra?.nodes?.length && !n) side.append(el('p',{className:'procnotice',textContent:`${g.extra.nodes.length} node(s) from a newer version are kept and saved unchanged.`}));
       if (!n) { side.append(el('p',{className:'muted compact',textContent:matchMedia('(pointer:coarse)').matches ? 'Tap a node to edit it. Drag from an output dot to an input to connect, or drop the wire on empty space to add a connected node. A number wire dropped on a node drives one of its sliders. Double-tap empty space to add a node; pinch to zoom.' : 'Tap a node to edit it. Drag from an output to an input to connect; drop a wire on empty space to add a connected node, or on a node to drive one of its sliders. Tab or double-click adds a node. Shift-click or Shift-drag selects several. Copy, paste and duplicate with ⌘/Ctrl C, V, D. B bypasses, F frames, Delete removes.'})); return; }
@@ -162,32 +168,71 @@ const StudioProcUI = (() => {
       if (searching) return; searching = true;
       const box = el('div',{className:'procadd',role:'dialog',ariaLabel:label}), q = el('input',{type:'search',className:'field',placeholder,ariaLabel:label}), list = el('div',{className:'procaddlist',role:'listbox'});
       const items = () => [...list.querySelectorAll('.procitem')];
-      const paint = () => { list.replaceChildren(); build(q.value.trim().toLowerCase(),list,close); if (!list.children.length) list.append(el('p',{className:'muted compact',textContent:'Nothing matches. Try another word.'})); items()[0]?.classList.add('cur'); };
-      const close = () => { box.remove(); searching = false; svg.focus(); };
+      const paint = () => { sampleQueue.clear(); list.replaceChildren(); build(q.value.trim().toLowerCase(),list,close); if (!list.children.length) list.append(el('p',{className:'muted compact',textContent:'Nothing matches. Try another word.'})); items()[0]?.classList.add('cur'); };
+      const close = () => { sampleQueue.clear(); box.remove(); searching = false; svg.focus(); };
       const move = d => { const it = items(); if (!it.length) return; let i = it.findIndex(x => x.classList.contains('cur')); it[i]?.classList.remove('cur'); i = (i+d+it.length)%it.length; it[i].classList.add('cur'); it[i].scrollIntoView({block:'nearest'}); };
       q.oninput = paint;
       q.onkeydown = e => { if (e.key === 'Escape') { e.stopPropagation(); close(); } else if (e.key === 'Enter') { e.preventDefault(); (list.querySelector('.procitem.cur') || list.querySelector('.procitem'))?.click(); } else if (e.key === 'ArrowDown') { e.preventDefault(); move(1); } else if (e.key === 'ArrowUp') { e.preventDefault(); move(-1); } };
       box.append(q,list,btn('Cancel',close)); root.append(box); paint(); q.focus();
     }
+    const sampleCache = new Map();
+    let sampleQueue=new Set(), sampleFrame=0;
+    function fillSample(elm,id) {
+      let sample=sampleCache.get(id);
+      if (!sample) {
+        const p=P.previewNode(id);
+        sample={label:p.label};
+        if (p.kind==='number') sample.text=Number.isFinite(p.v) ? p.v.toFixed(2) : 'No value';
+        else if (p.data && p.size) {
+          const [w,h]=p.size,cv=document.createElement('canvas'); cv.width=w;cv.height=h;
+          const idata=new ImageData(w,h);
+          if (p.kind==='mask') for (let i=0;i<p.data.length;i++) { idata.data[i*4]=idata.data[i*4+1]=idata.data[i*4+2]=p.data[i];idata.data[i*4+3]=255; }
+          else idata.data.set(p.data);
+          cv.getContext('2d').putImageData(idata,0,0); sample.src=cv.toDataURL('image/png');
+        }
+        sampleCache.set(id,sample); if (sampleCache.size>96) sampleCache.delete(sampleCache.keys().next().value);
+      }
+      elm.title=sample.label;
+      elm.replaceChildren(sample.src ? el('img',{src:sample.src,alt:sample.label}) : el('span',{textContent:sample.text || sample.label}));
+    }
+    function renderSample() {
+      sampleFrame=0;
+      const entry=sampleQueue.values().next().value;
+      if (entry) {
+        sampleQueue.delete(entry);
+        if (entry.isConnected) fillSample(entry,entry.dataset.sample);
+      }
+      if (sampleQueue.size) sampleFrame=requestAnimationFrame(renderSample);
+    }
+    function sampleCard(id) {
+      const a=el('div',{className:'proc-sample',textContent:'Sample…'});a.dataset.sample=id;
+      sampleQueue.add(a); if (!sampleFrame) sampleFrame=requestAnimationFrame(renderSample);
+      return a;
+    }
     const ports = def => Object.values(def.inputs).join(', ') || 'none';
     /* opts: {at:{x,y}} places the node there; {from:id} wires that node's output into the new node's first compatible input */
     function addMenu(opts = {}) {
-      const want = opts.from ? P.NODES[node(opts.from)?.type]?.out : null;
+      const want = opts.edge ? P.NODES[node(opts.edge.from)?.type]?.out : opts.from ? P.NODES[node(opts.from)?.type]?.out : null;
+      const match=id=> { const d=P.NODES[id],ins=Object.keys(d.inputs).filter(k=>d.inputs[k]===want); return (!want || ins.length) && (!opts.edge || d.out===want && (ins.length===1 || ins.includes('input'))); };
       picker(want ? 'Add a node that takes this '+want+'…' : 'Search nodes: noise, ramp, edge, switch, math…',(s,list,close) => {
-        for (const [group,ids] of Object.entries(P.groups())) { const found = ids.filter(id => (!want || Object.values(P.NODES[id].inputs).includes(want)) && (!s || (P.NODES[id].label+' '+group+' '+id).toLowerCase().includes(s))); if (!found.length) continue; list.append(el('div',{className:'procgroup',textContent:group}));
-          for (const id of found) { const d = P.NODES[id], b = btn('',() => { close(); addNode(id,opts); },'procitem'); b.append(el('span',{textContent:d.label}),el('small',{textContent:`in ${ports(d)} → ${d.out || 'none'}`})); list.append(b); } }
-      },'Search nodes');
+        for (const [group,ids] of Object.entries(P.groups())) { const found = ids.filter(id => match(id) && (!s || (P.NODES[id].label+' '+group+' '+id).toLowerCase().includes(s))); if (!found.length) continue; list.append(el('div',{className:'procgroup',textContent:group}));
+          for (const id of found) { const d = P.NODES[id], b = btn('',() => { close(); addNode(id,opts); },'procitem'); b.append(sampleCard(id),el('span',{className:'proc-item-name',textContent:d.label}),el('small',{textContent:`in ${ports(d)} → ${d.out || 'none'}`})); list.append(b); } }
+      },opts.edge ? 'Insert node on cable' : 'Search nodes');
     }
     /* add a node; when a node is selected and the new one can take its output, wire them (one undo step) and place it to the right */
     function addNode(id,opts = {}) {
       edit(() => {
-        const r = svg.getBoundingClientRect(), from = opts.from ? node(opts.from) : !opts.at && sel && node(sel), fromOut = from && P.NODES[from.type].out;
-        const c = opts.at ? P.createNode(id,Math.round(opts.at.x-12),Math.round(opts.at.y-HEAD/2))
+        if (g.nodes.length >= 96) { ctx.notice('This graph has reached its 96-node limit.'); return; }
+        const r = svg.getBoundingClientRect(), from = opts.edge ? null : opts.from ? node(opts.from) : !opts.at && sel && node(sel), fromOut = from && P.NODES[from.type].out;
+        const edgeMid = opts.edge && node(opts.edge.from) && node(opts.edge.to) ? {x:(node(opts.edge.from).x+W+node(opts.edge.to).x)/2-W/2,y:(node(opts.edge.from).y+node(opts.edge.to).y)/2} : null;
+        const c = edgeMid ? P.createNode(id,edgeMid.x,edgeMid.y) : opts.at ? P.createNode(id,Math.round(opts.at.x-12),Math.round(opts.at.y-HEAD/2))
           : P.createNode(id,fromOut ? from.x+W+40 : (r.width/2-view.x)/view.k-W/2+Math.random()*30,fromOut ? from.y : (r.height/2-view.y)/view.k-30+Math.random()*30);
         /* never drop a node on top of another: step down (then right) until the spot is free */
         const hits = () => g.nodes.some(m => m !== c && c.x < m.x+W+16 && c.x+W+16 > m.x && c.y < m.y+heightOf(m)+16 && c.y+heightOf(c)+16 > m.y);
         for (let i = 0; i < 40 && hits(); i++) { if (i && i%8 === 0) { c.x += W+40; c.y -= 8*60; } else c.y += 60; }
-        g.nodes.push(c); only(c.id); selEdge = null;
+        g.nodes.push(c);
+        if (opts.edge) { const error=P.splice(g,opts.edge,c.id); if (error) { g.nodes.pop();ctx.notice(error);return; } }
+        only(c.id); selEdge = null;
         if (fromOut) for (const name of Object.keys(P.NODES[id].inputs)) if (P.connection(g,from.id,c.id,name) === null) { P.connect(g,from.id,c.id,name); break; }
       });
     }
@@ -201,25 +246,20 @@ const StudioProcUI = (() => {
       },'Connect to');
     }
     /* ---- drop a node on a wire to connect it in between ---- */
-    const imageIn = n => Object.entries(P.NODES[n.type].inputs).find(([,t]) => t === 'image')?.[0];
     function wireUnder(n) {
-      if (n.type === 'output' || !P.NODES[n.type].out || g.edges.some(e => e.from === n.id || e.to === n.id)) return null;
-      const cx = n.x+W/2, cy = n.y+heightOf(n)/2; let best = null, bd = 28/view.k+W*.15;
+      if (!P.NODES[n.type].out) return null;
+      const cx=n.x+W/2, cy=n.y+HEAD+ROW/2; let best=null, bd=Math.max(36,25/view.k);
       for (const e of g.edges) {
-        const a = node(e.from), b = node(e.to); if (!a || !b || a.id === n.id || b.id === n.id) continue;
-        const kind = P.NODES[a.type].out, want = P.NODES[b.type].inputs[e.in]; if (kind !== want) continue;
-        if (kind === 'image' ? !(imageIn(n) && P.NODES[n.type].out === 'image') : !(P.NODES[n.type].inputs.input === 'number' && P.NODES[n.type].out === 'number')) continue;
-        const p0 = outPos(a), p3 = inPos(b,Object.keys(P.NODES[b.type].inputs).indexOf(e.in));
-        for (let t = 0; t <= 1; t += .04) { const u = 1-t, x = u*u*u*p0.x+3*u*u*t*(p0.x+60)+3*u*t*t*(p3.x-60)+t*t*t*p3.x, y = u*u*u*p0.y+3*u*u*t*p0.y+3*u*t*t*p3.y+t*t*t*p3.y, d = Math.hypot(x-cx,y-cy); if (d < bd) { bd = d; best = e; } }
+        if (P.splice(g,e,n.id,false)) continue;
+        const a=node(e.from),b=node(e.to);
+        const p0=outPos(a),p3=inPos(b,Object.keys(P.NODES[b.type].inputs).indexOf(e.in));
+        for (let i=1;i<32;i++) {
+          const t=i/32,u=1-t,x=u*u*u*p0.x+3*u*u*t*(p0.x+60)+3*u*t*t*(p3.x-60)+t*t*t*p3.x,y=u*u*(1+2*t)*p0.y+t*t*(3-2*t)*p3.y;
+          const d=Math.min(Math.hypot(x-cx,y-cy),Math.hypot(x-cx,y-(n.y+heightOf(n)/2)));
+          if (d<bd) { bd=d;best=e; }
+        }
       }
       return best;
-    }
-    function spliceInto(e,id) {
-      const n = node(id), inName = P.NODES[n.type].inputs.input === 'number' ? 'input' : imageIn(n), old = {...e};
-      g.edges = g.edges.filter(x => x !== e && !(x.to === old.to && x.in === old.in));
-      let err = P.connect(g,old.from,id,inName); if (!err) err = P.connect(g,id,old.to,old.in);
-      if (err) { g.edges = g.edges.filter(x => x.to !== id && x.from !== id); P.connect(g,old.from,old.to,old.in); }
-      return err;
     }
     /* drop a number wire on a node: choose which slider it drives */
     function bindMenu(fromId,toId) {
@@ -284,7 +324,7 @@ const StudioProcUI = (() => {
       const p = toGraph(e); if (!drag.moved) { if (Math.hypot(p.x-drag.n.x-drag.dx,p.y-drag.n.y-drag.dy) < 4/view.k) return; drag.moved = true; drag.before = ctx.begin(); }
       const ddx = Math.round(p.x-drag.dx)-drag.x0, ddy = Math.round(p.y-drag.dy)-drag.y0;
       for (const q of drag.group) { q.m.x = q.x0+ddx; q.m.y = q.y0+ddy; }
-      drag.hot = drag.group.length === 1 ? wireUnder(drag.n) : null; draw(); if (drag.hot) gWires.children[g.edges.indexOf(drag.hot)]?.classList.add('hot');
+      drag.hot = drag.group.length === 1 ? wireUnder(drag.n) : null; draw();
     });
     const end = e => {
       touches.delete(e.pointerId); if (touches.size < 2) pinch = null;
@@ -311,18 +351,48 @@ const StudioProcUI = (() => {
       if (drag && drag.kind === 'node' && drag.moved) {
         const hot = drag.hot, n = drag.n;
         if (e.type === 'pointercancel') { for (const q of drag.group) { q.m.x = q.x0; q.m.y = q.y0; } draw(); drag = null; return; }
-        if (hot) { const err = spliceInto(hot,n.id); if (err) ctx.notice(err); }                                                                  /* move + insert-on-wire: one undo step */
+        if (hot) { const err = P.splice(g,hot,n.id); if (err) ctx.notice(err); else ctx.notice('Node inserted on cable.'); }                                                                  /* move + insert-on-wire: one undo step */
         ctx.end(drag.before); draw();
       }
       drag = null;
     };
     svg.addEventListener('pointerup',end); svg.addEventListener('pointercancel',end);
+    function graphCommands(x,y,hit,at) {
+      if (!ctx.contextMenu) return;
+      cur(); const n=node(hit.node),ed=g.edges[hit.edge],acts=[];
+      if (n) {
+        only(n.id);selEdge=null;draw();
+        if (n.type !== 'output') acts.push([n.bypass?'Enable node':'Bypass node',()=>edit(()=>{n.bypass=!n.bypass;})],['Duplicate node',()=>{if(copySel())paste();}],['Delete node',removeSel]);
+        if (P.NODES[n.type].out) acts.push(['Connect output…',connectMenu]);
+        acts.push(['Frame node',()=>fit([n])]);
+      } else if (ed) {
+        only(null); selEdge=ed;draw();
+        acts.push(['Insert node…',()=>addMenu({edge:ed})],['Disconnect cable',()=>edit(()=>{g.edges=g.edges.filter(e=>e!==ed);selEdge=null;})]);
+      } else acts.push(['Add node…',()=>addMenu({at})],['Paste nodes',paste]);
+      acts.push(['Fit graph',()=>fit()]);
+      ctx.contextMenu.show(x,y,acts);
+    }
+    let press=null,contextAt=0;
+    const targetAt=t=>({node:t.closest?.('[data-node]')?.dataset.node,edge:t.closest?.('[data-edge]')?.dataset.edge});
+    const stopPress=()=>{clearTimeout(press?.timer);press=null;};
+    svg.addEventListener('pointerdown',e=>{
+      stopPress();if(e.pointerType!=='touch' || touches.size!==1) return;
+      const target=targetAt(e.target),at=toGraph(e),x=e.clientX,y=e.clientY;
+      press={x,y,timer:setTimeout(()=>{press=null;contextAt=Date.now();drag=null;wire=null;marquee=null;armed=null;gTemp.replaceChildren();navigator.vibrate?.(12);graphCommands(x,y,target,at);},500)};
+    });
+    svg.addEventListener('pointermove',e=>{if(press&&Math.hypot(e.clientX-press.x,e.clientY-press.y)>10)stopPress();},true);
+    svg.addEventListener('pointerup',stopPress);svg.addEventListener('pointercancel',stopPress);
+    svg.addEventListener('contextmenu',e=>{
+      e.preventDefault();e.stopPropagation();stopPress();
+      if(Date.now()-contextAt<650)return; graphCommands(e.clientX,e.clientY,targetAt(e.target),toGraph(e));
+    });
     svg.addEventListener('dblclick',e => { if (e.target.closest?.('[data-node]')) { const id = e.target.closest('[data-node]').dataset.node; fit([node(id)]); return; } addMenu({at:toGraph(e)}); });
     svg.addEventListener('wheel',e => { e.preventDefault(); const r = svg.getBoundingClientRect(),gx = (e.clientX-r.left-view.x)/view.k,gy = (e.clientY-r.top-view.y)/view.k,k = Math.max(.25,Math.min(2.5,view.k*Math.exp(-e.deltaY*.0015))); view.k = k; view.x = e.clientX-r.left-gx*k; view.y = e.clientY-r.top-gy*k; apply(); },{passive:false});
     root.addEventListener('keydown',e => {
       if (/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) return;
       if (e.key === 'Escape') { e.stopPropagation(); if (wire || armed || selEdge || marquee) { wire = null; armed = null; selEdge = null; marquee = null; gTemp.replaceChildren(); draw(); } else if (root.classList.contains('max')) expandBtn.click(); else if (sels.size > 1) { only(sel); draw(); } else done(); }
-      else if (e.key === '/' || e.key === 'Tab' || (e.key.toLowerCase() === 'k' && (e.metaKey || e.ctrlKey))) { e.preventDefault(); e.stopPropagation(); addMenu(e.key === 'Tab' && lastPt ? {at:lastPt} : {}); }
+      else if (e.key === 'ContextMenu' || (e.shiftKey && e.key === 'F10')) { e.preventDefault();e.stopPropagation();const r=svg.getBoundingClientRect();graphCommands(r.x+r.width/2,r.y+r.height/2,{node:sel,edge:g.edges.indexOf(selEdge)},lastPt); }
+      else if (e.key === '/' || e.key === 'Tab' || (e.key.toLowerCase() === 'k' && (e.metaKey || e.ctrlKey))) { e.preventDefault(); e.stopPropagation(); addMenu(selEdge ? {edge:selEdge} : e.key === 'Tab' && lastPt ? {at:lastPt} : {}); }
       else if ((e.metaKey || e.ctrlKey) && ['c','v','d','a','x'].includes(e.key.toLowerCase())) {
         e.preventDefault(); e.stopPropagation(); const k = e.key.toLowerCase();
         if (k === 'c') { if (copySel()) ctx.notice(clip.nodes.length+' node'+(clip.nodes.length > 1 ? 's' : '')+' copied.'); }
@@ -337,7 +407,7 @@ const StudioProcUI = (() => {
       else if ((e.key === 'Delete' || e.key === 'Backspace') && selEdge) { e.preventDefault(); e.stopPropagation(); edit(() => { g.edges = g.edges.filter(x => x !== selEdge); selEdge = null; }); }
       else if ((e.key === 'Delete' || e.key === 'Backspace') && selected().length) { e.preventDefault(); e.stopPropagation(); removeSel(); }
     });
-    const done = () => { observer.disconnect(); clearInterval(ticker); root.remove(); document.body.classList.remove('procgraph-open'); P.setPeekAll?.(false); ctx.close?.(); };
+    const done = () => { observer.disconnect(); clearInterval(ticker); stopPress(); sampleQueue.clear(); if (sampleFrame) cancelAnimationFrame(sampleFrame); root.remove(); document.body.classList.remove('procgraph-open'); P.setPeekAll?.(false); ctx.close?.(); };
     document.body.classList.add('procgraph-open'); P.setPeekAll?.(true);
     const expandBtn = btn('Expand',() => { const on = root.classList.toggle('max'); expandBtn.textContent = on ? 'Exit full screen' : 'Expand'; requestAnimationFrame(() => fit()); },'softbtn compact','Show the graph full screen');
     const multiBtn = btn('Multi',() => {
@@ -365,7 +435,7 @@ const StudioProcUI = (() => {
     const observer = new ResizeObserver(() => { if (!drag && !pinch && !wire) fit(); });
     observer.observe(svg);
     ctx.onFrame = draw; ticker = setInterval(() => { if (!root.isConnected) { clearInterval(ticker); document.body.classList.remove('procgraph-open'); } else { outTick++; paintPreview(); paintThumbs(); } },250);
-    draw(); requestAnimationFrame(() => { fit(); svg.focus(); });
+    draw();ctx.live(); requestAnimationFrame(() => { fit(); svg.focus(); });
     return {close:done,redraw:draw,fit:() => fit()};
   }
   return {open};

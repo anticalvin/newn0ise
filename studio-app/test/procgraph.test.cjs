@@ -88,3 +88,35 @@ test('launch operators: ramp, constant, edge, displace, mirror, invert, switch r
   assert.equal(new G.Runtime(g2).render(0,16,16).errors.size,0);
   for (const kind of ['lag','random']) { const g3 = G.create(), n = G.createNode(kind); g3.nodes.push(n); const rt = new G.Runtime(g3); rt.render(0,8,8); rt.render(.5,8,8); assert.equal(rt.render(1,8,8).errors.size,0,kind); }
 });
+
+test('drop-on-wire stages reconnect atomically with real typed nodes and preserve other branches',()=>{
+  const g=G.create(), a=G.createNode('constant'), b=G.createNode('invert'), c=G.createNode('threshold'), d=G.createNode('blur');
+  g.nodes.push(a,b,c,d);G.connect(g,a.id,b.id,'input');G.connect(g,b.id,c.id,'input');G.connect(g,c.id,'output','input');
+  const edge=g.edges.find(e=>e.to==='output'), initial=plain(g.edges);
+  assert.equal(G.splice(g,edge,b.id,false),null);assert.deepEqual(plain(g.edges),initial);
+  assert.equal(G.splice(g,edge,b.id),null);
+  assert.ok(g.edges.some(e=>e.from===a.id&&e.to===c.id));
+  assert.ok(g.edges.some(e=>e.from===c.id&&e.to===b.id));
+  assert.ok(g.edges.some(e=>e.from===b.id&&e.to==='output'));
+  G.connect(g,c.id,d.id,'input');const old=plain(g.edges);
+  assert.match(G.splice(g,g.edges.find(e=>e.to==='output'),c.id),/compatible|other cable/);
+  assert.deepEqual(plain(g.edges),old);
+  const num=G.createNode('map'),t=G.createNode('time'),lag=G.createNode('lag');g.nodes.push(t,num,lag);G.connect(g,t.id,num.id,'input');
+  assert.equal(G.splice(g,g.edges.find(e=>e.to===num.id),lag.id),null);
+  assert.ok(g.edges.some(e=>e.to===num.id&&e.from===lag.id));
+});
+test('picker uses real default node output and an explicit source-required state',()=>{
+  const p=G.previewNode('invert',16,12), b=G.previewNode('color',16,12);
+  assert.equal(p.kind,'image'); assert.equal(p.data.length,16*12*4);
+  assert.ok(diff(p.data,b.data)>30,'invert differs from default neutral colour stage');
+  assert.equal(G.previewNode('map').v,.6);assert.match(G.previewNode('video').label,/Requires/);
+  assert.match(G.previewNode('signal').label,/Requires/);
+});
+test('preview peek is latest bypassed frame and clears stale errors',()=>{
+  const g=G.create(), a=G.createNode('constant'), b=G.createNode('invert');a.params.color='#202020';
+  g.nodes.push(a,b);G.connect(g,a.id,b.id,'input');G.connect(g,b.id,'output','input');
+  const rt=new G.Runtime(g);rt.render(0,16,16);assert.ok(rt.peek(b.id).data[0]>200);
+  b.bypass=true;rt.render(0,16,16);assert.equal(rt.peek(b.id).data[0],32);
+  const v=G.createNode('video');g.nodes.push(v);G.connect(g,v.id,b.id,'input');rt.setGraph(g);rt.render(0,16,16);
+  assert.equal(rt.peek(v.id),null);assert.equal(rt.peek(b.id),null);
+});

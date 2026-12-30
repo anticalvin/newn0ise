@@ -1,0 +1,41 @@
+name: Studio creative workflows
+on:
+  pull_request:
+    paths:
+      - 'studio-app.html'
+      - 'studio.html'
+      - 'studio-app/**'
+      - '.github/workflows/studio-creative.yml'
+  workflow_dispatch:
+permissions: { contents: read }
+jobs:
+  studio-browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4.2.2
+        with:
+          sparse-checkout: |
+            studio-app
+            ui
+            src
+            assets/brand
+            assets/engine
+      - uses: actions/setup-node@v4.4.0
+        with: { node-version: 22 }
+      - run: npm install --no-save --package-lock=false playwright-core@1.57.0
+      - name: Studio editor model regressions
+        run: node --test studio-app/test/model.test.cjs studio-app/test/adjust.test.cjs studio-app/test/groups.test.cjs studio-app/test/layerfx.test.cjs studio-app/test/procgraph.test.cjs studio-app/test/timeline-view.test.cjs studio-app/test/media-project.test.mjs
+      - name: Real Studio entry-point browser acceptance
+        run: |
+          export PLAYWRIGHT_MODULE=playwright-core PW=playwright-core
+          export CHROME="$(command -v google-chrome || command -v chromium)"
+          test -n "$CHROME"
+          export STUDIO_URL=http://127.0.0.1:8791/studio-app.html
+          node studio-app/test/serve.cjs 8791 & server=$!
+          trap 'kill "$server" || true' EXIT
+          node studio-app/test/context-surfaces.cjs
+          node studio-app/test/mobile-launch.cjs
+          node studio-app/test/picture-clip.cjs
+          node studio-app/test/graph-editing.cjs
+          node studio-app/test/timeline-record-source.cjs

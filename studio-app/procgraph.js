@@ -307,6 +307,28 @@ const StudioProc = (() => {
     return null;
   }
   function connect(g,from,to,input) { const e = connection(g,from,to,input); if (e) return e; g.edges = g.edges.filter(x => !(x.to === to && x.in === input)); g.edges.push({from,to,in:input}); return null; }
+  /* Splice a stage in one transaction: refuse incompatible/multi-route edits
+     rather than quietly overwrite an input or remove somebody else's branch. */
+  function splice(g,edge,id,apply = true) {
+    const e = g.edges.find(x => x.from === edge?.from && x.to === edge?.to && x.in === edge?.in);
+    const n = g.nodes.find(x => x.id === id), a = g.nodes.find(x => x.id === e?.from), b = g.nodes.find(x => x.id === e?.to), def = NODES[n?.type];
+    const kind = NODES[a?.type]?.out;
+    if (!e || !def?.out || !kind || [e.from,e.to].includes(id) || def.out !== kind || NODES[b?.type]?.inputs[e.in] !== kind) return 'Choose a compatible stage and cable.';
+    const incoming = g.edges.filter(x => x.to === id), outgoing = g.edges.filter(x => x.from === id);
+    if (g.extra?.edges?.some(x=>x.to===id||x.from===id) || g.extra?.binds?.some(x=>x.from===id||x.to===id)) return 'This node has wires from an unavailable adapter; preserve them or reconnect explicitly.';
+    if (incoming.length > 1 || outgoing.length > 1 || incoming.length !== outgoing.length) return 'Disconnect this stage first; its other cable would be lost.';
+    if (Object.values(n.bind || {}).some(from => from === e.from) || g.nodes.some(x => x.id !== id && Object.values(x.bind || {}).includes(id))) return 'This node drives another parameter. Keep its wires, or disconnect it first.';
+    const ports = Object.keys(def.inputs).filter(k => def.inputs[k] === kind);
+    const input = incoming.length ? incoming[0].in : ports.includes('input') ? 'input' : ports.length === 1 ? ports[0] : null;
+    if (!ports.includes(input)) return 'Choose a stage with one compatible input.';
+    const trial = {...g,edges:g.edges.filter(x => x !== e && x.from !== id && x.to !== id)};
+    let err;
+    if (incoming.length) err = connect(trial,incoming[0].from,outgoing[0].to,outgoing[0].in);
+    if (!err) err = connect(trial,e.from,id,input) || connect(trial,id,e.to,e.in);
+    if (err || trial.edges.length > 256) return err || 'This graph has reached its cable limit.';
+    if (apply) g.edges = trial.edges;
+    return null;
+  }
   function bind(g,from,to,param) {
     const a = g.nodes.find(n => n.id === from),b = g.nodes.find(n => n.id === to),def = NODES[b?.type]?.params.find(p => p.k === param);
     if (!a || !b || !def || def.t !== 'num') return 'Only number parameters can be driven by a number node.';
@@ -380,11 +402,11 @@ const StudioProc = (() => {
 
   /* ---- runtime ---- */
   class Runtime {
-    constructor(graph,opts = {}) { this.setGraph(graph); this.source = opts.source || (() => null); this.gpu = opts.gpu || null; this.store = new Map(); this.cache = new Map(); this.state = new Map(); this.ver = 0; this.stats = {evaluated:0,cached:0}; }
+    constructor(graph,opts = {}) { this.setGraph(graph); this.source = opts.source || (() => null); this.gpu = opts.gpu || null; this.store = new Map(); this.cache = new Map(); this.results = new Map(); this.state = new Map(); this.ver = 0; this.stats = {evaluated:0,cached:0}; }
     setGraph(g) { this.graph = g; this.nodes = new Map(g.nodes.map(n => [n.id,n])); this.inc = new Map(); for (const e of g.edges) this.inc.set(e.to+':'+e.in,e.from); }
-    reset() { this.cache.clear(); this.state.clear(); this.gpu?.drop(this.store); }
+    reset() { this.cache.clear(); this.results.clear(); this.state.clear(); this.gpu?.drop(this.store); }
     /* free GPU memory held by this graph */
-    dispose() { this.gpu?.drop(this.store); this.cache.clear(); }
+    dispose() { this.gpu?.drop(this.store); this.cache.clear(); this.results.clear(); }
     /* switch the GPU on or off (null = CPU); results and feedback memory start fresh */
     setGPU(gpu) { if (gpu === this.gpu) return; this.reset(); this.gpu = gpu || null; }
     /* an image or mask result as CPU pixels (read back from the GPU once, then kept on the result) */
@@ -454,13 +476,14 @@ const StudioProc = (() => {
       }
       /* GPU memory of nodes that were deleted */
       if (this.gpu) this.gpu.drop(this.store,k => this.nodes.has(k.slice(k.indexOf(':')+1)));
+      this.results = done; // exact current node result, including bypass and errors
       void out; const warnings = []; if ([...this.nodes.values()].some(n => n.type === 'feedback' && !n.bypass)) warnings.push('This graph uses Feedback: each frame depends on the frames before it, so a single exported frame starts from an empty buffer and will not match what you saw while playing.');
       const result = {gpuImage:final && final.kind === 'image' && final.gpu || null,w:W,h:H,errors,stats:this.stats,warnings,backend:this.gpu ? 'gpu' : 'cpu'};
       Object.defineProperty(result,'image',{enumerable:true,get:() => final && final.kind === 'image' ? this.cpu(final) : null});
       return result;
     }
     /* last result of one node (for previews); never evaluates anything */
-    peek(id) { const h = this.cache.get(id); return h && h.res ? {kind:h.res.kind,data:h.res.kind === 'number' ? undefined : this.cpu(h.res),v:h.res.v} : null; }
+    peek(id) { const r = this.results.get(id); return r ? {kind:r.kind,data:r.kind === 'number' ? undefined : this.cpu(r),v:r.v} : null; }
     nextVer() { return ++this.ver; }
   }
   /* The mixed-media poster: photo -> Curves, composited over the plain photo through a vector layer's mask; an Oscillator drives the blend amount. */
@@ -501,7 +524,37 @@ const StudioProc = (() => {
       connect(g,p.id,t.id,'input'); connect(g,t.id,'output','input'); return g; }
   };
   const templates = Object.fromEntries(Object.entries(templates0).map(([k,f]) => [k,() => tidy(f())]));
+  /* A neutral fixed sample, run with the real node implementation. Picker
+     previews never execute plugins or start camera/mic/layer reads. */
+  function previewNode(type,w = 96,h = 56) {
+    const d = NODES[type];
+    if (!d || d.plugin || d.source || type === 'signal' || type === 'output') return {label:d?.source ? 'Requires a layer source' : type === 'signal' ? 'Requires a live signal' : 'Preview unavailable'};
+    const base = frame(w,h), second = frame(w,h), mask = new Uint8ClampedArray(w*h);
+    for (let y=0; y<h; y++) for (let x=0; x<w; x++) {
+      const u=x/(w-1),v=y/(h-1),i=(y*w+x)*4,k=((x>>3)+(y>>3))%2;
+      base[i] = 18+220*u; base[i+1] = 22+184*v; base[i+2] = k ? 210 : 55; base[i+3]=255;
+      second[i] = k ? 35 : 230; second[i+1] = 210-150*u; second[i+2] = 55+180*v; second[i+3]=255;
+      mask[i/4] = Math.hypot(u-.5,v-.5)<.36 ? 255 : 0;
+    }
+    const img={},msk={},num={}; let j=0;
+    for (const [key,kind] of Object.entries(d.inputs)) {
+      if (kind === 'image') img[key] = j++ ? second : base;
+      else if (kind === 'mask') msk[key] = mask;
+      else if (kind === 'number') num[key] = .6;
+    }
+    try {
+      const c={p:defaults(type),t:.75,w,h,img,mask:msk,num,state:{},seed:7};
+      if (d.out === 'number' && d.value) return {kind:'number',v:d.value(c),label:'Sample at 0.75 s'};
+      // Feedback has no previous frame on first evaluation. Render the real
+      // node with a short synthetic history so its stateful preview is honest.
+      if (type === 'feedback') { c.state.prev = second; c.state.cur = base; }
+      if (!d.run) return {label:'Preview unavailable'};
+      const data=d.run(c);
+      if (!data || data.length !== w*h*(d.out === 'mask' ? 1 : 4)) return {label:'Preview unavailable'};
+      return {kind:d.out,data,size:[w,h],label:'Sample · default settings'};
+    } catch { return {label:'Preview unavailable'}; }
+  }
   const registerAdjustment = kind => { const d = StudioAdjust.def(kind); if (d) NODES['plugin:'+kind] = pluginNode(kind,d); };
   const unregisterAdjustment = kind => { delete NODES['plugin:'+kind]; };
-  return {setPeekAll:on => { peekAll = !!on; },registerAdjustment,unregisterAdjustment,NODES,LAYER_KINDS,posterGraph,refsOf,layerCycle,canReference,blurPlane,groups,defaults,isNum,create,createNode,connect,connection,bind,unbind,remove,normalize,Runtime,templates,keyframes,sampleKeys,hexRGB,vnoise};
+  return {setPeekAll:on => { peekAll = !!on; },registerAdjustment,unregisterAdjustment,NODES,LAYER_KINDS,posterGraph,refsOf,layerCycle,canReference,blurPlane,groups,defaults,isNum,create,createNode,connect,connection,splice,bind,unbind,remove,normalize,Runtime,previewNode,templates,keyframes,sampleKeys,hexRGB,vnoise};
 })();

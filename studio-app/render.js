@@ -14,7 +14,7 @@ function studioSvgPlan(doc) {
     if (l.type !== 'group') shown.push(l);
     else if (groups.get(l.id).length) shown.push(l,...groups.get(l.id));
   }
-  const vector = l => ['shape','text','path','brush','procedure'].includes(l.type) && !(l.mask || StudioLayerFx.hasStyle(l)) && !l.look &&
+  const vector = l => ['shape','text','path','brush','procedure'].includes(l.type) && !(l.mask || l.pictureClip || StudioLayerFx.hasStyle(l)) && !l.look &&
     !(l.type === 'text' && l.warp?.bend && !l.flow) && l.paint?.kind !== 'angle' && !(l.paint && l.flow) && !l.chain?.nodes.some(n => n.type === 'effect');
   const reasons = [];
   const name = l => l.name || StudioDocument.labels[l.type] || l.type;
@@ -25,6 +25,7 @@ function studioSvgPlan(doc) {
     if (l.type === 'adjustment') reasons.push(name(l)+' — adjustment');
     if (l.group && !vector(l)) reasons.push(name(l)+' — raster or styled layer in a group');
     if (l.mask?.kind === 'layer') reasons.push(name(l)+' — mask from another layer');
+    if (l.pictureClip) reasons.push(name(l)+' — clipping mask');
   }
   if (shown.some(l => { const p = typeof StudioAnim !== 'undefined' && StudioAnim.pose(l,time,doc,1000); return p && (p.wipe || p.text); })) reasons.push('A layer is part-way through its entrance or exit');
   const rasterNames = reasons.length ? [] : shown.filter(l => l.type !== 'group' && !vector(l)).map(name);
@@ -362,7 +363,19 @@ function createStudioRender(vector) {
     let cv = layerCanvas(l,W,H);
     if (l.look && typeof StudioLooks !== 'undefined') { try { cv = StudioLooks.apply(cv,l.look,W,H,liveDoc.time ?? 0) || cv; } catch { /* keep the plain layer */ } }
     if (l.style) applyFx(cv.getContext('2d'),{...l,mask:null},W,H,k,liveDoc);
-    return {canvas:cv,mask:l.mask ? maskSurface(l.mask,W,H,k,l,liveDoc) : null};
+    let mask = l.mask ? maskSurface(l.mask,W,H,k,l,liveDoc) : null;
+    if (l.pictureClip) {
+      // PSD's editable raster mask combines the existing mask with the
+      // evaluated clipping base. Keep the original link in Studio JSON.
+      const both = document.createElement('canvas'); both.width=W; both.height=H;
+      const g = both.getContext('2d'), target = pictureClipMasks.get(l.pictureClip);
+      if (target && StudioDocument.pictureClipState(liveDoc.layers,l,liveDoc.time ?? 0) === 'ok') {
+        g.drawImage(target,0,0,W,H);
+        if (mask) { g.globalCompositeOperation = 'destination-in'; g.drawImage(mask,0,0); }
+      }
+      mask = both;
+    }
+    return {canvas:cv,mask};
   }
   const rasterizeLayer = (l,W,H) => layerCanvas(l,W,H).getContext('2d').getImageData(0,0,W,H).data;
   function procSource(kind,type,layerId,W,H,fit) {
@@ -413,6 +426,37 @@ function createStudioRender(vector) {
   const setExact = on => { exact = !!on; exactNote = ''; };
 
   let groupCv = null, adjSnap = null, clipOut = null, blendScratch = null;
+  /* Coverage is captured from the already rendered base, before its blend
+     into the backdrop. Unlike a bitmap mask this follows transforms, live
+     video, animated opacity, crops and all existing layer effects. */
+  const pictureClipMasks = new Map(), clipBuffers = new Map();
+  function retainCoverage(id,source,opacity,masks) {
+    const c = clipBuffers.get(id) || document.createElement('canvas');
+    clipBuffers.set(id,c);
+    if (c.width !== source.width) c.width = source.width;
+    if (c.height !== source.height) c.height = source.height;
+    const g = c.getContext('2d'); g.setTransform(1,0,0,1,0,0);
+    g.clearRect(0,0,c.width,c.height); g.globalAlpha = opacity/100;
+    g.globalCompositeOperation = 'source-over'; g.drawImage(source,0,0); g.globalAlpha = 1;
+    masks.set(id,c);
+  }
+  function finishPicture(ctx,l,source,opacity,clipCv,keep,masks) {
+    if (clipCv) {
+      const g = source.getContext('2d'); g.save(); g.setTransform(1,0,0,1,0,0); g.globalAlpha=1;
+      g.globalCompositeOperation='destination-in'; g.drawImage(clipCv,0,0); g.restore();
+    }
+    if (keep) retainCoverage(l.id,source,opacity,masks);
+    if (!l.__clipOnly) compositeSurface(ctx,source,l.blend,opacity);
+  }
+  /* The cached coverage is also used by hit testing and layered exports.
+     A missing or hidden base never reveals the clipped picture. */
+  function pictureClipHit(l,x,y) {
+    if (!l.pictureClip) return true;
+    const c = pictureClipMasks.get(l.pictureClip);
+    if (!c || !liveDoc) return false;
+    const [w,h] = dimensions(liveDoc), px=Math.floor(x*c.width/w),py=Math.floor(y*c.height/h);
+    return px >= 0 && py >= 0 && px < c.width && py < c.height && c.getContext('2d').getImageData(px,py,1,1).data[3] > 20;
+  }
   /* Isolate a layer before blending so overlapping strokes and warped slices
      don't each blend separately into the backdrop. Reuse one surface. */
   function compositeSurface(ctx,source,mode,opacity) {
@@ -497,7 +541,7 @@ function createStudioRender(vector) {
     } else if (l.fillOpacity < 100) { g.globalCompositeOperation = 'destination-in'; g.fillStyle = `rgba(0,0,0,${l.fillOpacity/100})`; g.fillRect(0,0,W,H); }
     g.restore();
   }
-  function blendLayer(ctx,l,drawSource,opacity = l.opacity) {
+  function blendLayer(ctx,l,drawSource,opacity = l.opacity,clipCv = null,keep = false,masks = pictureClipMasks) {
     if (!blendScratch) blendScratch=document.createElement('canvas');
     const W=ctx.canvas.width,H=ctx.canvas.height;
     if(blendScratch.width!==W)blendScratch.width=W;
@@ -508,15 +552,15 @@ function createStudioRender(vector) {
     const k = ctx.getTransform().a;
     try { drawSource(g); } finally { g.restore(); }
     if (fxPost(l)) applyFx(g,l,W,H,k,liveDoc);
-    compositeSurface(ctx,blendScratch,l.blend,opacity);
+    finishPicture(ctx,l,blendScratch,opacity,clipCv,keep,masks);
   }
   /* a moved copy of a layer; it keeps the text and path measurements of the original, which do not depend on where it stands */
   function poseLayer(l,p) { const c = StudioAnim.posed(l,p); delete c.anim; project(l); const known = projections.get(l); if (known) projections.set(c,known); return c; }
   /* letters, words, lines and wipes: the finished layer (with its effects) is drawn once, then shown through moving windows */
-  function drawPieces(ctx,l,p,doc,gpu,scale,opacity) {
+  function drawPieces(ctx,l,p,doc,gpu,scale,opacity,clipCv,keep,masks) {
     const cw = ctx.canvas.width, ch = ctx.canvas.height, [w,h] = dimensions(doc);
     const whole = pieceCv[0] ??= document.createElement('canvas'), out = pieceCv[1] ??= document.createElement('canvas');
-    draw(whole,{...doc,layers:[{...l,opacity:100,opacityKeys:undefined,blend:'source-over'}]},gpu,scale,true);
+    draw(whole,{...doc,layers:[{...l,opacity:100,opacityKeys:undefined,blend:'source-over',pictureClip:undefined,__clipOnly:false}]},gpu,scale,true,new Map());
     if (out.width !== cw) out.width = cw; if (out.height !== ch) out.height = ch;
     const g = out.getContext('2d'), c = center(l,w,h), k = l.scale/100, m = StudioKit.matrix(l), [ia,ib,ic,id] = m, det = ia*id-ib*ic || 1e-9;
     g.setTransform(1,0,0,1,0,0); g.clearRect(0,0,cw,ch);
@@ -537,7 +581,7 @@ function createStudioRender(vector) {
         g.beginPath(); g.rect(u.x-u.l,u.y-(u.t || 0),u.w+u.l+u.r,u.h+(u.t || 0)+(u.b || 0)); g.clip(); paint(); g.restore();
       });
     }
-    compositeSurface(ctx,out,l.blend,opacity);
+    finishPicture(ctx,l,out,opacity,clipCv,keep,masks);
   }
   const pieceCv = [];
   function localBox(l,w,h) { const p = corners(l,w,h).map(q => local(l,q,w,h)), x = Math.min(...p.map(q => q.x)), y = Math.min(...p.map(q => q.y)); return {x,y,w:Math.max(...p.map(q => q.x))-x,h:Math.max(...p.map(q => q.y))-y}; }
@@ -563,9 +607,14 @@ function createStudioRender(vector) {
   }
   /* scale > 1 re-renders the vectors at screen resolution so shapes and text stay crisp when zoomed in */
   /* nested = drawing the members of a group into their own surface: no document-wide stages (mode, legacy CRT chain) and no GPU frame bookkeeping */
-  function draw(canvas,doc,gpu,scale = 1,nested = false) {
+  function draw(canvas,doc,gpu,scale = 1,nested = false,masks = nested ? new Map() : pictureClipMasks) {
     const [w,h] = dimensions(doc), cw = Math.round(w*scale), ch = Math.round(h*scale);
-    if (!nested) liveDoc = doc;
+    if (!nested) {
+      liveDoc = doc; masks.clear();
+      const keep = new Set(doc.layers.map(l => l.pictureClip).filter(Boolean));
+      for (const id of clipBuffers.keys()) if (!keep.has(id)) clipBuffers.delete(id);
+    }
+    const targets = new Set(doc.layers.filter(l => l.pictureClip && StudioDocument.pictureClipState(doc.layers,l,doc.time ?? 0) === 'ok').map(l => l.pictureClip));
     /* graph layers that left the document give back their GPU memory (they rebuild if undo brings them back) */
     if (!nested && procEntries.size && performance.now()-(draw.swept || 0) > 4000) { draw.swept = performance.now(); const ids = new Set(doc.layers.map(l => l.id)); for (const [id,e] of procEntries) if (!ids.has(id)) { e.rt.dispose(); procEntries.delete(id); } }
     const headers = new Set(doc.layers.filter(g => g.type === 'group').map(g => g.id));
@@ -583,9 +632,16 @@ function createStudioRender(vector) {
         if (!l.visible || !l.opacity) continue;
         const kids = doc.layers.filter(k => k.group === l.id); if (!kids.length) continue;
         if (!groupCv) groupCv = document.createElement('canvas');
-        draw(groupCv,{...doc,layers:kids},gpu,scale,true);
+        draw(groupCv,{...doc,layers:kids},gpu,scale,true,masks);
         compositeSurface(ctx,groupCv,l.blend,l.opacity);
         continue;
+      }
+      const keep = targets.has(l.id);
+      let pictureMask = null;
+      if (l.pictureClip) {
+        if (StudioDocument.pictureClipState(doc.layers,l,doc.time ?? 0) !== 'ok') continue;
+        pictureMask = masks.get(l.pictureClip);
+        if (!pictureMask) continue;
       }
       let opacity = opacityAt(l,doc.time ?? 0);
       if (!l.visible || !opacity || !activeAt(l,doc.time ?? 0)) continue;
@@ -594,7 +650,7 @@ function createStudioRender(vector) {
         if (p) {
           if (p.o <= .001 || (p.wipe && p.wipe[1] <= .001)) continue;
           l = poseLayer(l,p); opacity *= p.o;
-          if (p.wipe || p.text) { drawPieces(ctx,l,p,doc,gpu,scale,opacity); continue; }
+          if (p.wipe || p.text) { drawPieces(ctx,l,p,doc,gpu,scale,opacity,pictureMask,keep,masks); continue; }
         }
       }
       if (l.type === 'adjustment') {
@@ -645,19 +701,17 @@ function createStudioRender(vector) {
             g.drawImage(frame,-w/2,-h/2);
           } else g.drawImage(frame,0,0);
         };
-        if (l.blend !== 'source-over' || fxPost(l)) blendLayer(ctx,l,paint,opacity);
+        if (l.blend !== 'source-over' || fxPost(l) || pictureMask || keep || l.__clipOnly) blendLayer(ctx,l,paint,opacity,pictureMask,keep,masks);
         else { ctx.save(); ctx.globalAlpha=opacity/100; ctx.globalCompositeOperation='source-over'; paint(ctx); ctx.restore(); }
       } else if (l.type === 'scene') {
         const p = center(l,w,h), size = Math.min(w,h)*.28;
-        ctx.save();
-        ctx.strokeStyle = '#a5a29b';
-        ctx.strokeRect(p.x-size/2,p.y-size/2,size,size);
-        ctx.fillStyle = '#c2beb5';
-        ctx.font = '18px system-ui';
-        ctx.textAlign = 'center';
-        ctx.fillText('Scene unavailable',p.x,p.y);
-        ctx.restore();
-      } else if (l.blend !== 'source-over' || fxPost(l)) blendLayer(ctx,l,g => drawLayer(g,l,w,h,false),opacity);
+        const paint = g => {
+          g.save(); g.strokeStyle = '#a5a29b'; g.strokeRect(p.x-size/2,p.y-size/2,size,size);
+          g.fillStyle = '#c2beb5'; g.font = '18px system-ui'; g.textAlign = 'center';
+          g.fillText('Scene unavailable',p.x,p.y); g.restore();
+        };
+        if (pictureMask || keep || l.__clipOnly) blendLayer(ctx,l,paint,opacity,pictureMask,keep,masks); else paint(ctx);
+      } else if (l.blend !== 'source-over' || fxPost(l) || pictureMask || keep || l.__clipOnly) blendLayer(ctx,l,g => drawLayer(g,l,w,h,false),opacity,pictureMask,keep,masks);
       else drawLayer(ctx,l,w,h,true,opacity);
     }
     for (const node of nested ? [] : pipeline(doc.graph) ?? []) {
@@ -799,5 +853,5 @@ function createStudioRender(vector) {
   }
 
   const textObject = l => project(l)?.object || null;
-  return {set onDecode(f) { onDecode = f; },setLive,maskSurface,media,activeAt,draw,drawMovie,drawLayer,toSVG,svgPlan:studioSvgPlan,prepare,image,inside,bounds,corners,local,dimensions,center,place,unplace,transform,radians,pathData,vectorImage,procStatus,procPeek,setExact,rasterizeLayer,layerRaster,layerSig,textObject,bumpFonts};
+  return {set onDecode(f) { onDecode = f; },setLive,maskSurface,pictureClipHit,media,activeAt,draw,drawMovie,drawLayer,toSVG,svgPlan:studioSvgPlan,prepare,image,inside,bounds,corners,local,dimensions,center,place,unplace,transform,radians,pathData,vectorImage,procStatus,procPeek,setExact,rasterizeLayer,layerRaster,layerSig,textObject,bumpFonts};
 }

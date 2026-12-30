@@ -41,6 +41,7 @@
   let doc = create(preset(),false,workspaceSize()), selection = [];
   let autoSize = false;   /* true while the document is a blank 'Fill workspace' canvas, see StudioViewport.followsStage */
   let textEdit = null, inlineText = null, launchMode = 'new', launchTicket = 0;
+  let starterAbort = null, launchFramePending = false;
   let view = 'canvas', tool = 'select', rail = 'layers', sheet = 'canvas', shape = 'rectangle';
   let paintColor = '#e9e5db', constrain = true, hoverId = null;
   let dirty = false, opening = 0, revision = 0, space = false, snapping = true, angular = false, hud = null, hudKey = '';
@@ -72,7 +73,9 @@
     finish(before);
   },notice,() => schedule());
   const graph = studioGraph($('graphsvg'),{graph:visibleGraph,capture,finish,inspect:syncInspector,notice,
-    effectName:id => effects.get(id)?.name ?? 'Unavailable effect'});
+    effectName:id => effects.get(id)?.name ?? 'Unavailable effect',
+    previewKey:() => activeLayer() && [projectEpoch,revision,activeLayer().id,doc.time].join('|'),
+    preview:id => { const l=activeLayer(); return l?.chain ? previewGraphEffect(l,l.chain,id) : null; }});
 
   const selected = () => doc.layers.filter(l => selection.includes(l.id));
   const activeLayer = () => selected()[0] ?? null;
@@ -309,7 +312,7 @@
         const head = l.group ? doc.layers.find(h => h.id === l.group) : null;
         if (head?.collapsed) continue;   /* members of a collapsed group stay in the document but not in the list */
         const {box,button} = row(layerLabel(l),l.type,e => {
-          if (e.altKey && l.type === 'adjustment') { toggleClip(l); return; }   /* Option-click an adjustment row: clip it to the layer below, or release it */
+          if (e.altKey && (l.type === 'adjustment' || StudioDocument.pictureClippable(l))) { toggleAnyClip(l); return; }   /* Option-click a row or seam: clip it to the layer below, or release it */
           const toggle = e.shiftKey || e.metaKey || e.ctrlKey;
           select(toggle ? toggleId(selection,l.id) : [l.id]);
         },l.id);
@@ -321,7 +324,14 @@
           button.querySelector('.layertext').textContent = l.name+'  ·  '+(st === 'missing' ? 'clip target deleted' : 'clipped to '+t.name+(st === 'hidden' ? ' (hidden)' : ''));
           button.title = button.querySelector('.layertext').textContent;
         }
-        { const sel = doc.layers.find(x => selection.length === 1 && x.id === selection[0]); if (sel?.type === 'adjustment' && sel.clip === l.id) box.classList.add('clip-target'); }
+        if (l.pictureClip) {
+          const st = StudioDocument.pictureClipState(doc.layers,l,doc.time ?? 0), target = doc.layers.find(x => x.id === l.pictureClip);
+          box.classList.add('clipped','picture-clipped'); box.dataset.clip = st;
+          const arrow = Object.assign(document.createElement('span'),{className:'picture-clip-arrow',textContent:'↳',title:st === 'missing' ? 'Clipping base unavailable' : 'Clipped to '+target.name});
+          arrow.setAttribute('aria-hidden','true'); button.prepend(arrow);
+          button.title += st === 'missing' ? ' · clipping base unavailable' : ' · clipped to '+target.name+(st === 'hidden' ? ' (hidden)' : '');
+        }
+        { const sel = doc.layers.find(x => selection.length === 1 && x.id === selection[0]); if ((sel?.clip || sel?.pictureClip) === l.id) box.classList.add('clip-target'); }
         if (l.type === 'group') {
           const n = doc.layers.filter(k => k.group === l.id).length, tw = button.querySelector('.thumb');
           tw.textContent = l.collapsed ? '▸' : '▾'; tw.classList.add('group-toggle'); tw.setAttribute('role','button'); tw.title = (l.collapsed ? 'Expand ' : 'Collapse ')+l.name; tw.setAttribute('aria-expanded',String(!l.collapsed)); tw.tabIndex = 0;
@@ -371,6 +381,17 @@
         { const url = layerThumb(l); if (url) { const t = button.querySelector('.thumb'); t.textContent = ''; t.style.backgroundImage = `url("${url}")`; t.classList.add('pictured'); } }
         { const meta = l.type === 'group' ? '' : layerMeta(l); if (meta) { const m = document.createElement('small'); m.className = 'layermeta'; m.textContent = meta; button.querySelector('.layertext').append(m); if (l.mask?.kind === 'layer') button.title += ' · '+meta; } }
         box.append(ren,lock,eye);
+        /* An actual boundary between the selected picture and its next row.
+           Tap it on touch, or Option-click it on desktop, like Photoshop. */
+        const below = StudioDocument.pictureClipBelow(doc.layers,l);
+        if (active && selection.length === 1 && !l.locked && StudioDocument.pictureClippable(l) && (l.pictureClip || below)) {
+          const seam = document.createElement('button'); seam.type = 'button'; seam.className = 'picture-clip-boundary';
+          seam.dataset.action = l.id+':picture-clip'; seam.setAttribute('aria-label',l.pictureClip ? 'Release clipping mask' : 'Clip to '+below.name);
+          seam.setAttribute('aria-pressed',String(!!l.pictureClip)); seam.textContent = l.pictureClip ? '↳  Release clip' : '↳  Clip to '+below.name;
+          seam.title = seam.getAttribute('aria-label')+' · Option-click between layers (tap on touch)';
+          seam.onclick = e => { e.preventDefault(); e.stopPropagation(); togglePictureClip(l); };
+          list.append(seam);
+        }
       }
     }
     // A passive list refresh (e.g. project/font readiness) must not orphan an open picker's trigger.
@@ -901,7 +922,7 @@
     syncHeader(values,effect,edge);
     applySections(!values.length && !effect && !edge);
     const key = view+':'+(node ? node.id+':'+JSON.stringify(node.params) : edge ? 'edge:'+edge.to :
-      l ? [l.id,l.locked,l.mask?.kind === 'layer' ? JSON.stringify(doc.layers.map(x => [x.id,layerLabel(x),x.type,x.visible,x.mask?.kind === 'layer' ? x.mask.ref : ''])) : '',l.link ? [l.link.rev,l.link.pinned,assetLinks.status.get(l.id)?.key].join('/') : '',l.asset?.transform?.rotation,l.chain?.nodes.map(n => n.id),editAnchors,anchorSel,l.points?.length,l.closed,l.points?.[anchorSel] ? StudioPath.isSmooth(l.points[anchorSel]) : ''].join(':') : selection.join(','));
+      l ? [l.id,l.locked,pictureClipInspectorKey(l),l.mask?.kind === 'layer' ? JSON.stringify(doc.layers.map(x => [x.id,layerLabel(x),x.type,x.visible,x.mask?.kind === 'layer' ? x.mask.ref : ''])) : '',l.link ? [l.link.rev,l.link.pinned,assetLinks.status.get(l.id)?.key].join('/') : '',l.asset?.transform?.rotation,l.chain?.nodes.map(n => n.id),editAnchors,anchorSel,l.points?.length,l.closed,l.points?.[anchorSel] ? StudioPath.isSmooth(l.points[anchorSel]) : ''].join(':') : selection.join(','));
     if (contextKey === key) return;
     contextKey = key;
     inspectorBuilds++;
@@ -1077,7 +1098,7 @@
       else context.append(...lookControls(l));
       context.append(...clipControls(l));
     } else if (l.type !== 'crt' && l.type !== 'background') context.append(...lookControls(l));
-    if (!['crt','background','adjustment','group'].includes(l.type) && !l.locked) context.append(...fxControls(l));
+    if (!['crt','background','adjustment','group'].includes(l.type) && !l.locked) context.append(pictureClipControls(l),...fxControls(l));
     if (!['background','crt','adjustment','group'].includes(l.type)) { const g = action('Add grain',() => addGrain(l)); g.title = 'Adds a Grain layer above this one, clipped to it'; context.append(g); }
     for (const n of context.querySelectorAll(':scope > [data-look]')) n.dataset.sect = 'effects';
     if (pro && !l.locked) context.append(...pro.cards());
@@ -1243,6 +1264,34 @@
       state === 'hidden' ? t.name+' is hidden, so this shows nothing until it is visible.' : 'The clipped layer was deleted, so this shows nothing. Choose another layer or release the clip.'});
     row.append(pick,action(a.clip ? 'Release clip' : 'Clip to layer below',() => toggleClip(a)),note);
     return [row];
+  }
+  function toggleAnyClip(l) { if (l?.type === 'adjustment') toggleClip(l); else togglePictureClip(l); }
+  function togglePictureClip(l) {
+    if (!StudioDocument.pictureClippable(l)) { notice('Select a picture, shape or text layer.'); return; }
+    if (l.locked || (l.group && doc.layers.find(x => x.id === l.group)?.locked)) { notice('Unlock this layer first.'); return; }
+    if (l.pictureClip) { change(() => { delete l.pictureClip; contextKey = ''; }); notice('Clipping mask released.'); return; }
+    const base = StudioDocument.pictureClipBelow(doc.layers,l);
+    if (!base) { notice('Place a picture or shape directly below this layer in the same group.'); return; }
+    change(() => { l.pictureClip = base.id; contextKey = ''; });
+    notice(l.name+' is clipped to '+base.name+'.');
+  }
+  function pictureClipInspectorKey(l) {
+    if (!StudioDocument.pictureClippable(l)) return '';
+    const t = l.pictureClip ? doc.layers.find(x => x.id === l.pictureClip) : StudioDocument.pictureClipBelow(doc.layers,l);
+    return [l.pictureClip,t?.id,t?.name,StudioDocument.pictureClipState(doc.layers,l,doc.time ?? 0)].join('/');
+  }
+  function pictureClipControls(l) {
+    const target = doc.layers.find(x => x.id === l.pictureClip), below = StudioDocument.pictureClipBelow(doc.layers,l);
+    const state = StudioDocument.pictureClipState(doc.layers,l,doc.time ?? 0), row = document.createElement('div');
+    row.className = 'adj-actions clip-row'; row.dataset.clipState = state;
+    const b = action(l.pictureClip ? 'Release clipping mask' : 'Create clipping mask',() => togglePictureClip(l));
+    b.disabled = !l.pictureClip && !below;
+    row.append(b,Object.assign(document.createElement('span'),{className:'muted compact clip-note',textContent:
+      state === 'missing' ? 'Clipping base unavailable. Release the link or place its base back below this layer.' :
+      state === 'hidden' ? target.name+' is hidden; the clipped picture shows nothing.' :
+      state === 'ok' ? 'Visible only where '+target.name+' paints.' :
+      below ? 'Use '+below.name+' as the alpha mask. Option-click the layer boundary or tap its arrow.' : 'Place a picture or shape beneath this layer to clip to it.'}));
+    return row;
   }
   function addGrain(target,keep = false) {
     if (!target || StudioDocument.clipRefusal(doc.layers,{type:'adjustment',id:''},target.id)) { notice('Grain needs a picture layer to clip to. Select one first.'); return; }
@@ -1439,7 +1488,7 @@
   function applyBoardTransform() { board.style.transform = `translate(calc(-50% + ${pan.x}px), calc(-50% + ${pan.y}px))`; }
   function fit() { fitted = true; layout(); }
   function schedule() {
-    if (frame || view === 'spatial') return;
+    if (launchFramePending || frame || view === 'spatial') return;
     frame = requestAnimationFrame(() => {
       frame = 0;
       if (view !== 'spatial') renderComposition();
@@ -1530,7 +1579,7 @@
     return false;
   }
   function layerHit(l,p,w,h,tol) {
-    if (!R.inside(l,p,w,h,tol)) return false;
+    if (!R.inside(l,p,w,h,tol) || (l.pictureClip && !R.pictureClipHit(l,p.x,p.y))) return false;
     if (l.type === 'text' || l.type === 'image' || l.type === 'scene') return opaqueNear(l,p,w,h,l.type === 'text' ? 10 : 3);
     return true;
   }
@@ -1610,7 +1659,7 @@
       if (target && shown(target) && !target.locked) silhouette(target,w,h,'hover');
     }
     const layers = visibleSelection();
-    for (const a of layers) if (a.type === 'adjustment' && a.clip) { const t = doc.layers.find(x => x.id === a.clip); if (t && shown(t)) silhouette(t,w,h,'hover'); }   /* show what a clipped adjustment is clipped to */
+    for (const a of layers) if (a.clip || a.pictureClip) { const t = doc.layers.find(x => x.id === (a.clip || a.pictureClip)); if (t && shown(t)) silhouette(t,w,h,'hover'); }   /* show what a clipped adjustment is clipped to */
     const points = selectionGeometry(layers);
     if (points && (tool === 'select' || tool === 'crop' || tool === 'direct') && gesture?.kind !== 'pinch') {
       if (tool === 'crop') svg('polygon',{points:points.map(xy).join(' '),class:'outline'});
@@ -2365,7 +2414,7 @@
     procEditor?.close?.();
     const ctx = {layer:l,current:() => doc.layers.find(x => x.id === l.id),begin:() => capture(),end:before => { finish(before); },live:() => schedule(),notice,close:() => { procEditor = null; syncInspector(); },
       errors:() => R.procStatus(l.id)?.errors,preview:() => R.procStatus(l.id)?.canvas,embedded:!!host,
-      layers:() => doc.layers,peek:id => R.procPeek(l.id,id),status:() => R.procStatus(l.id),docSize:() => dims()};
+      layers:() => doc.layers,peek:id => R.procPeek(l.id,id),status:() => R.procStatus(l.id),docSize:() => dims(),contextMenu};
     procEditor = StudioProcUI.open(host || $('stage'),ctx); procEditor.embedded = !!host; procEditor.layerId = l.id;
     const redraw = () => { if (procEditor) procEditor.redraw(); };
     ctx.onFrame = redraw;
@@ -3516,15 +3565,31 @@
     } catch { notice('Could not apply the filter. Try again, or download a PNG from Effects and import it.'); }
     finally { URL.revokeObjectURL(url); }
   }
+  /* Same GPU program/typed chain as the live layer. Preview at small size,
+     without touching the document or its full-size render/cache. */
+  function previewGraphEffect(l,chain,nodeId) {
+    if (!gpu?.previewLayer || view === 'spatial' || !l?.visible) return null;
+    try {
+      const [w,h]=dims(), k=Math.min(224/Math.max(w,h),1), W=Math.max(8,Math.round(w*k)), H=Math.max(8,Math.round(h*k));
+      const source=document.createElement('canvas'); source.width=W; source.height=H;
+      const ctx=source.getContext('2d'); ctx.scale(W/w,H/h);
+      if (l.type !== 'scene') {
+        R.drawLayer(ctx,l,w,h,false);
+        if (alphaOf(source).empty) return null;
+      }
+      const cv=gpu.previewLayer({...l,chain},doc,W,H,()=>source,nodeId);
+      return cv && !alphaOf(cv).empty ? cv.toDataURL('image/png') : null;
+    } catch { return null; }
+  }
   const recentEffects = [];
   /* one live (editable) effect on a layer's chain; returns true when added */
-  function addLiveEffect(l,definition) {
+  function addLiveEffect(l,definition,wire = null) {
     if (!l || !compatible(l)) { notice('Select a visible picture, shape or text layer first.'); return false; }
     if (!definition || !runtimeModule) { notice('Live effects need WebGL, which is not available here. Try the filter gallery.'); return false; }
     const before = capture();
     const chain = copy(l.chain ?? visibleGraph());
     try {
-      const n = G.insertEffect(chain,StudioDocument.id(),definition.id,runtimeModule.effectValues(definition));
+      const n = G.insertEffect(chain,StudioDocument.id(),definition.id,runtimeModule.effectValues(definition),wire);
       l.chain = chain;
       recentEffects.splice(0,recentEffects.length,definition.id,...recentEffects.filter(id => id !== definition.id).slice(0,2));
       graph.choose({node:n.id});
@@ -3534,12 +3599,15 @@
       return true;
     } catch (e) { notice(e.message); return false; }
   }
-  function openEffects() {
+  function openEffects(wire = null) {
     const l = activeLayer();
+    // Toolbar onclick passes a MouseEvent, while the cable context menu passes
+    // a plain edge record. Only the latter requests insertion on that cable.
+    wire=wire?.from && wire?.to ? {...wire} : null;
     if (!compatible(l)) { notice('Select a compatible visible layer first.'); return; }
     runtimeModule?.prepare?.();   // compiles the effects once so the list only offers ones that work
     const dialog = $('modal'), content = $('modalcontent');
-    $('modaltitle').textContent = 'Add Effect';
+    $('modaltitle').textContent = wire ? 'Insert effect on cable' : 'Add Effect';
     $('modalcancel').textContent = 'Close';
     content.className = 'effect-palette';
     const search = document.createElement('input'), list = document.createElement('div');
@@ -3548,7 +3616,37 @@
     search.placeholder = 'Search by effect or purpose';
     search.setAttribute('aria-label','Search effects');
     list.className = 'effect-results';
-    const add = definition => { if (addLiveEffect(l,definition)) dialog.close(); };
+    const add = definition => { if (activeLayer()===l && addLiveEffect(l,definition,wire)) dialog.close(); };
+    // The 1000+ effect catalogue is lazy: preview only visible cards, one at
+    // a time. The cache is bounded per picker and discarded on close.
+    const thumbCache=new Map(), previewRecords=new WeakMap(), queue=new Set();
+    let thumbFrame=0, observer;
+    const paintCard=button => {
+      const rec=previewRecords.get(button); if (!rec || !button.isConnected) return;
+      let url=thumbCache.get(rec.d.id);
+      if (url===undefined) {
+        try {
+          const chain=copy(l.chain ?? visibleGraph());
+          const n=G.insertEffect(chain,'__studio-preview-'+rec.d.id,rec.d.id,runtimeModule.effectValues(rec.d),wire);
+          url=previewGraphEffect(l,chain,n.id);
+        } catch { url=null; }
+        thumbCache.set(rec.d.id,url);
+        if (thumbCache.size>96) thumbCache.delete(thumbCache.keys().next().value);
+      }
+      if (url) { rec.img.src=url; rec.img.hidden=false; rec.label.hidden=true; }
+      else { rec.label.textContent='Preview unavailable'; }
+    };
+    const runThumb=() => {
+      thumbFrame=0;
+      if (!dialog.open || activeLayer()!==l || !list.isConnected) { queue.clear(); return; }
+      const button=queue.values().next().value; if (button) { queue.delete(button); paintCard(button); }
+      if (queue.size) thumbFrame=requestAnimationFrame(runThumb);
+    };
+    const enqueue=button => { queue.add(button); if (!thumbFrame) thumbFrame=requestAnimationFrame(runThumb); };
+    if (typeof IntersectionObserver==='function') observer=new IntersectionObserver(rows=>{
+      for (const row of rows) if (row.isIntersecting) enqueue(row.target); else queue.delete(row.target);
+    },{root:list,rootMargin:'30px'});
+    dialog.addEventListener('close',()=>{observer?.disconnect();queue.clear();thumbCache.clear();if (thumbFrame) cancelAnimationFrame(thumbFrame);},{once:true});
     /* family chips: one tap narrows a long catalogue to what you are after; search still spans everything */
     const order = ['Adjust','Color','Studio','Film','Light','Optical','Blur','Paint','Infinite','Grade','Palette','Lines','Print','Pixel','Warp','Glitch','Signal / CRT','Hardware','Display states','Time'];
     const rank = f => { const i = order.indexOf(f); return i < 0 ? 99 : i; };
@@ -3571,6 +3669,7 @@
     }
     function results() {
       for (const chip of chips.children) chip.setAttribute('aria-selected',String(chip.firstChild.textContent === family));
+      observer?.disconnect(); queue.clear();
       list.replaceChildren();
       const query = search.value.trim().toLowerCase();
       const matching = [...effects.values()].filter(d =>
@@ -3601,6 +3700,10 @@
         for (const d of entries.slice(0,cap)) {
           const button = action(d.name,() => add(d));
           button.classList.add('effect-card');
+          const thumb=document.createElement('div'); thumb.className='fx-card-preview';
+          const img=document.createElement('img'); img.hidden=true; img.alt='Default effect on current layer';
+          const label=document.createElement('span'); label.textContent='Preview…'; thumb.append(img,label); button.prepend(thumb);
+          previewRecords.set(button,{d,img,label}); if (observer) observer.observe(button); else enqueue(button);
           const caption = document.createElement('small');
           caption.textContent = d.description;
           button.append(caption);
@@ -3656,6 +3759,8 @@
       if (node.type === 'effect') actions.push(['Delete effect',() => { graph.choose({node:node.id}); graph.remove(); }]);
     } else if (edgeId) {
       graph.choose({edge:edgeId});
+      const wire = g.edges.find(e => e.to === edgeId);
+      if (wire && G.schema[g.nodes.find(n=>n.id===wire.from)?.type]?.outputs[wire.out] === 'texture') actions.push(['Insert effect…',() => openEffects(wire)]);
       actions.push(['Disconnect',() => graph.remove()]);
     } else {
       actions.push(['Add effect…',openEffects],['Filter gallery…',openFilterGallery]);
@@ -3677,10 +3782,66 @@
     svg.addEventListener('contextmenu',e => { e.preventDefault(); e.stopPropagation(); stop(); graphMenu(e.clientX,e.clientY,e.target); });
   }
   let menuAt = 0;
+  /* Contextual commands share the native n0ise menu rather than a browser menu.
+     Existing graph, timeline, toolbar and docking handlers retain priority. Text
+     fields (and their selection/copy menus) remain native. */
+  function controlMenu(e,x,y) {
+    const t = e.target;
+    if (e.defaultPrevented || launcher.open || $('modal').open || gesture ||
+      t.closest('textarea,select,input:not([type="range"]):not([type="checkbox"]),[contenteditable="true"],a,#studioContext,#graphsvg,.procsvg,[data-layer-id],#stagebody')) return false;
+    const actions = [];
+    const l = activeLayer(), editable = !!l && !l.locked;
+    const click = id => () => $(id)?.click();
+    const command = (label,id) => [label,click(id),!$(id) || $(id).disabled];
+    if (t.closest('#right') && !t.closest('.panehead')) {
+      const sec = t.closest('.sect'), body = sec?.querySelector('.sect-head');
+      if (body) actions.push([body.getAttribute('aria-expanded') === 'true' ? 'Collapse section' : 'Expand section',() => body.click()]);
+      if (t.closest('#sAppearance') || !sec) {
+        actions.push(['Reset opacity to 100%',() => { if (activeLayer() === l && editable && l.opacity !== 100) change(() => { l.opacity = 100; }); },!editable || l.opacity === 100],
+          ['Reset blend to Normal',() => { if (activeLayer() === l && editable) change(() => { l.blend = 'source-over'; }); },!editable || ['normal','source-over'].includes(l.blend)]);
+      }
+      if (t.closest('#sTransform') || !sec) actions.push(['Reset transform',click('resetTransform'),!editable || selected().some(k => k.locked)]);
+      if (t.closest('#sEffects') || !sec) actions.push(['Add effect…',openEffects,!editable || !compatible(l)],['Filter gallery…',openFilterGallery,!editable]);
+      if (t.closest('#sDocument') || !sec) actions.push(['Canvas size and artboards…',openArtboards],['Grid and snapping…',openGridSettings]);
+      actions.push('-',['Layer commands…',() => openCommandMenu('Layer')],['Workspace options…',() => openCommandMenu('Window')]);
+    } else if (t.closest('#left') && !t.closest('.panehead,#layerProps,.layerbin,.footerrail')) {
+      const shelf=t.closest('#layerlist .layer button');
+      if (rail === 'assets' && shelf) actions.push(['Open '+shelf.title,() => shelf.click()]);
+      actions.push(['New layer…',openLayerMenu],['Import image or PDF…',click('imageFile')],['Library…',openLibrary],'-',
+        ['Select all layers',() => select(doc.layers.filter(k => shown(k)).map(k => k.id))],['Deselect',() => select([]),!selection.length],
+        ['Layer commands…',() => openCommandMenu('Layer')]);
+    } else if (t.closest('#layerProps,#layerBin,.footerrail')) {
+      actions.push(command('Move selected layers up','moveUp'),command('Move selected layers down','moveDown'),
+        ['Duplicate selected layers',duplicateLayers,!selection.length],['Delete selected layers',remove,!selection.length],['New layer…',openLayerMenu]);
+      if (t.closest('#lpOpacity')) actions.unshift(['Reset opacity to 100%',() => { if (activeLayer() === l && editable && l.opacity !== 100) change(() => { l.opacity = 100; }); },!editable || l.opacity === 100]);
+    } else if (t.closest('#graph .graphhead,#graph .graphActions')) {
+      actions.push(command('Add effect…','graphAdd'),command('Filter gallery…','graphGallery'),command('New procedural graph…','graphProc'),command('Fit graph','graphFit'));
+    } else if (t.closest('.documentbar,.stagehead,.stagefoot,#viewPill')) {
+      actions.push(['Fit to screen',fit],['Canvas and graph',() => setView('split')],['Canvas size and artboards…',openArtboards],
+        [gridCfg.show?'Hide grid':'Show grid',() => toggleGrid()],['Grid and snapping…',openGridSettings],'-',
+        ['Export…',exportOptions],['Save project',save]);
+    } else if (t.closest('#menubar [data-menu]')) {
+      const name=t.closest('[data-menu]').dataset.menu;
+      actions.push(...(commandMenus()[name] || []));
+    } else if (t.closest('#liveDesk')) {
+      actions.push(command('Open live mixer','liveDesk'),['Save project',save],['Export…',exportOptions]);
+    } else if (t.closest('.top,.mobilebar')) {
+      actions.push(command('Undo','undo'),command('Redo','redo'),'-',command('Layers','toggleLayers'),command('Inspector','toggleInspector'),
+        ['File commands…',() => openCommandMenu('File')],['Workspace options…',() => openCommandMenu('Window')]);
+    }
+    if (!actions.length) return false;
+    e.preventDefault(); const rect=t.getBoundingClientRect();
+    contextMenu.show(x || rect.left,y || rect.bottom,actions);
+    return true;
+  }
   document.addEventListener('contextmenu',e => {
-    if (e.target.closest('#graphsvg')) return;
+    if (e.defaultPrevented || e.target.closest('#graphsvg,.procsvg')) return;
     if (Date.now()-menuAt < 900) { e.preventDefault(); return; }   /* a touch long-press already opened the menu */
-    stageMenu(e,e.clientX,e.clientY,!!gesture);
+    if (!controlMenu(e,e.clientX,e.clientY)) stageMenu(e,e.clientX,e.clientY,!!gesture);
+  });
+  document.addEventListener('keydown',e => {
+    if (e.defaultPrevented || !(e.key === 'ContextMenu' || (e.shiftKey && e.key === 'F10'))) return;
+    if (controlMenu(e,0,0)) e.stopPropagation();
   });
   function stageMenu(e,cx,cy,busy) {
     if (launcher.open || $('modal').open || busy || e.target.closest('input,textarea,select,a,#textEdit') ||
@@ -3692,11 +3853,11 @@
     const point = onStage ? position(cx,cy) : null;
     const [w,h] = dims();
     const hit = row ? doc.layers.find(l => l.id === row.dataset.layerId) :
-      point && doc.layers.find(l => R.inside(l,point,w,h,5/zoom));
+      point && doc.layers.find(l => layerHit(l,point,w,h,5/zoom));
     if (hit && !selection.includes(hit.id)) select([hit.id]);
     const actions = [];
     if (point) {
-      const stack = doc.layers.filter(l => !l.locked && layerHit(l,point,w,h,5/zoom));
+      const stack = doc.layers.filter(l => shown(l) && !l.locked && layerHit(l,point,w,h,5/zoom));
       if (stack.length > 1) actions.push(['Select below…',() => contextMenu.show(cx,cy,
         stack.map((l,i) => [String(i+1)+' · '+l.name,() => { setTool('select'); select([l.id]); }]))]);
     }
@@ -3707,6 +3868,7 @@
         if (hit.type === 'text') actions.push(['Edit text',() => startTextEdit(hit)]);
         if (hit.type === 'path' && selection.length === 1) actions.push(['Edit anchors',toggleAnchors]);
         if (hit.type === 'shape' && selection.length === 1) actions.push(['Edit points',() => pathFromShape(hit)]);
+        if (StudioDocument.pictureClippable(hit) && (hit.pictureClip || StudioDocument.pictureClipBelow(doc.layers,hit))) actions.push([hit.pictureClip ? 'Release clipping mask' : 'Create clipping mask',() => togglePictureClip(hit)]);
         if (StudioDocument.solidFill(hit) && StudioDocument.matchingFill(doc.layers,hit.id).length) {
           actions.push(['Colour selection…',() => contextMenu.show(cx,cy,[
             ['Select same fill',() => colourSelect(hit.id)],
@@ -4283,7 +4445,10 @@
     $('launchCustom').classList.toggle('hidden',!custom);
     $('launchPpiBox').classList.toggle('hidden',launchUnit === 'px');
     for (const key of ['launchWidth','launchHeight']) $(key).required = custom;
-    $('launchStatus').textContent = '';
+    // Hidden inputs from a previous custom format must not veto preset creation.
+    for (const key of ['launchWidth','launchHeight','launchUnit','launchAspect']) $(key).disabled = !custom;
+    $('launchPpi').disabled = !custom || launchUnit === 'px';
+    if (!starterAbort) $('launchStatus').textContent = '';
     launchReadout();
   }
   function launchUnitChange() {
@@ -4297,7 +4462,11 @@
     if (r) { if (which === 'w') $('launchHeight').value = launchFromPx(launchToPx($('launchWidth').valueAsNumber)*r); else $('launchWidth').value = launchFromPx(launchToPx($('launchHeight').valueAsNumber)/r); }
     launchReadout();
   }
+  function cancelStarter() {
+    starterAbort?.abort(); starterAbort = null;
+  }
   function openLauncher(mode = 'new') {
+    ++launchTicket; cancelStarter();
     launchMode = mode;
     $('launchTitle').textContent = mode === 'resize' ? 'Canvas dimensions' : 'New canvas';
     $('launchCreate').firstChild.textContent = mode === 'resize' ? 'Resize ' : 'Create ';
@@ -4308,7 +4477,8 @@
     $('launchWidth').value = w;
     $('launchHeight').value = h;
     launchLayout();
-    launcher.showModal();
+    window.n0iseBoot?.done(); // Stop the boot animation before the launcher receives taps.
+    if (!launcher.open) launcher.showModal();
   }
   function launchSize() {
     let ratio = $('launchRatio').value;
@@ -4331,19 +4501,36 @@
     });
   }
   function launchProject(demo) {
+    ++launchTicket; cancelStarter();
     const config = launchSize();
     if (!config) return;
-    launcher.close();
-    if (launchMode === 'resize') { setDimensions(config.ratio,config.size,config.ppi); return; }
+    if (launchMode === 'resize') { launcher.close(); setDimensions(config.ratio,config.size,config.ppi); return; }
     const auto = $('launchRatio').value === 'workspace' && !demo;
     const next = create(config.ratio,demo,config.size);
     if (config.ppi) next.ppi = config.ppi;
     const sheetFill = demo ? null : PAPER[paper];
     if (sheetFill) next.layers = [layer('background',{name:'Paper',fill:sheetFill,locked:true})];
     if (!demo) paintColor = paper === 'white' ? '#111111' : '#e9e5db';
-    useDocument(next); autoSize = auto && !sheetFill; layout();
-    if (demo) select([next.layers[0].id]);
-    if (window.__wantGraph) { window.__wantGraph = false; setView('graph'); }
+    // On a cold phone the demo's synchronous WebGL/PMREM setup can take seconds.
+    // Commit the document now, but let the modal close and the editor paint
+    // before asking the GPU for that first frame. Export size is unchanged.
+    if (demo && dockCanvasTools.matches) {
+      launchFramePending = true;
+      if (frame) { cancelAnimationFrame(frame); frame = 0; }
+    }
+    launcher.close();
+    try {
+      useDocument(next); autoSize = auto && !sheetFill; layout();
+      if (demo) select([next.layers[0].id]);
+      if (window.__wantGraph) { window.__wantGraph = false; setView('graph'); }
+    } finally {
+      if (launchFramePending) {
+        $('stageStatus').textContent = 'Opening demo…';
+        requestAnimationFrame(() => requestAnimationFrame(() => {
+          launchFramePending = false; schedule();
+        }));
+      }
+    }
   }
   /* what the new canvas is made of. White is the default on phones, transparent stays the default on a desktop; your last choice is remembered. */
   const PAPER = {white:'#ffffff',black:'#000000',clear:null};
@@ -4364,18 +4551,42 @@
   $('launchUpload').onclick = () => $('launchFile').click();
   /* starter project: a photo, a Bézier shape and a graph that uses the shape as a live mask (studio-app/starter, local assets) */
   async function openPosterStarter() {
+    if (!launcher.open) return;
+    const ticket = ++launchTicket; cancelStarter();
+    const controller = starterAbort = new AbortController();
+    const current = () => ticket === launchTicket && launcher.open && starterAbort === controller;
+    $('launchStatus').textContent = 'Opening poster… You can still choose another option.';
+    let timer;
     try {
-      const next = normalize(await (await fetch('studio-app/starter/poster.n0studio.json')).json());
-      await R.prepare(next);
-      if (launcher.open) launcher.close();
+      const timeout = new Promise((_,reject) => {
+        timer = setTimeout(() => { controller.abort(); reject(Error('The starter timed out.')); },15000);
+      });
+      const loading = (async () => {
+        const res = await fetch('studio-app/starter/poster.n0studio.json',{signal:controller.signal});
+        if (!res.ok) throw Error('Could not load the starter.');
+        const next = normalize(await res.json());
+        await R.prepare(next);
+        return next;
+      })();
+      const next = await Promise.race([loading,timeout]);
+      if (!current()) return;
+      launcher.close();
       useDocument(next); select([next.layers[0].id]); setView(mobile.matches ? 'canvas' : 'split');
-    } catch { notice('Could not open the poster starter. Check your connection and try again.'); }
+    } catch {
+      // A toast is behind the native dialog. Show the actual failure here,
+      // and never let a response from a canceled launch replace a later edit.
+      if (current()) $('launchStatus').textContent = 'Could not open the poster starter. Try again or choose another option.';
+    } finally {
+      clearTimeout(timer);
+      if (starterAbort === controller) starterAbort = null;
+    }
   }
   $('launchPoster').onclick = openPosterStarter;
-  if ($('launchAssistant')) $('launchAssistant').onclick = () => { if (launcher.open) launcher.close(); openAssistant(); };
-  $('launchClose').onclick = () => launcher.close();
+  if ($('launchAssistant')) $('launchAssistant').onclick = () => { ++launchTicket; cancelStarter(); if (launcher.open) launcher.close(); openAssistant(); };
+  $('launchClose').onclick = () => { ++launchTicket; cancelStarter(); launcher.close(); };
   $('resizeCustom').onclick = () => openLauncher('resize');
-  launcher.addEventListener('close',() => { launchTicket++; });
+  launcher.addEventListener('cancel',() => { ++launchTicket; cancelStarter(); });
+  launcher.addEventListener('close',() => { if (!launcher.open) cancelStarter(); });
   function newProject() { replaceDocument(() => openLauncher()); }
 
   function readData(file) {
@@ -4493,6 +4704,7 @@
   async function launchOpenFile(file) {
     if (!file || !launcher.open) return;
     const ticket = ++launchTicket, fit = $('launchFit').value;
+    cancelStarter();
     $('launchStatus').textContent = 'Opening…';
     try {
       let next, blobs, uploaded = false;
@@ -4500,11 +4712,13 @@
         const data=await readStudioProject(file);next=data.doc;blobs=data.blobs;
         await R.prepare(next);
       } else if (isPsd(file)) {
-        await openPsdFile(file,t => { if (ticket === launchTicket) $('launchStatus').textContent = t; }); return;
+        const current = () => ticket === launchTicket && launcher.open;
+        await openPsdFile(file,t => { if (current()) $('launchStatus').textContent = t; },current); return;
       } else if (isEps(file)) {
         throw Object.assign(Error(epsMessage),{pdf:true});
       } else if (isPdf(file)) {
-        const picked = await pdfChoose(file); if (!picked) { $('launchStatus').textContent = ''; return; }
+        const picked = await pdfChoose(file); if (ticket !== launchTicket || !launcher.open) return;
+        if (!picked) { $('launchStatus').textContent = ''; return; }
         const config = fit === 'match' ? null : launchSize(); if (fit !== 'match' && !config) return;
         next = await pdfDocument(picked,config?.size,fit); uploaded = true;
       } else if (fit === 'match') {
@@ -4582,17 +4796,19 @@
     const d = $('reportDialog'); if (!d.open) d.showModal();
     $('reportOk').onclick = () => d.close();
   }
-  async function openPsdFile(file,status) {
+  async function openPsdFile(file,status,current = () => true) {
     const say = status || notice;
     try {
       const r = await StudioPsd.open(file,{onProgress:(p,t) => say('Photoshop file '+Math.round(p*100)+'% · '+t)});
       const next = create('custom',false,r.size); next.name = r.name; next.ppi = r.ppi; next.layers = r.layers;
       await R.prepare(next);
+      if (!current()) return;
       if (launcher.open) launcher.close();
       useDocument(next);
       select([next.layers.find(l => l.type !== 'group' && l.visible)?.id ?? next.layers[0].id]); dirty = true;
       showReport(r.report.mode === 'layers' ? 'Opened '+file.name : 'Opened the merged picture',r.report.lines,r.report.notes);
     } catch (e) {
+      if (!current()) return;
       const m = e?.psd ? e.message : 'Could not open this Photoshop file. It may be damaged, too large for this device, or the reader could not load.';
       if (status) status(m); notice(m);
       if (launcher.open && $('launchStatus')) $('launchStatus').textContent = m;
@@ -4881,7 +5097,7 @@
     const bad = list.find(l => unbakeable.has(l.type));
     if (bad) throw Error((bad.name || bad.type)+' is a '+({scene:'3D',video:'video',crt:'CRT'})[bad.type]+' layer. Merging it is not supported yet: hide it first, or send the artwork to its own tool.');
     /* a plain pass-through graph: the document-wide effect chain stays live on the composite and is not baked in twice */
-    const tmp = {...copy({ratio:doc.ratio,size:doc.size,time:doc.time}),layers:copy(list),graph:{nodes:[{id:'source',type:'source',x:0,y:0},{id:'output',type:'output',x:1,y:0}],edges:[{from:'source',to:'output'}]}};
+    const tmp = {...copy({ratio:doc.ratio,size:doc.size,time:doc.time}),layers:copy(StudioDocument.pictureClipRenderList(doc.layers,list)),graph:{nodes:[{id:'source',type:'source',x:0,y:0},{id:'output',type:'output',x:1,y:0}],edges:[{from:'source',to:'output'}]}};
     await R.prepare(tmp);
     const [w,h] = dims(), cv = document.createElement('canvas');
     R.draw(cv,tmp,null,1);
@@ -5059,7 +5275,7 @@
       ['Place from Library…',openLibrary],
       [`Update from Library${staleLinks().length ? ' ('+staleLinks().length+')' : ''}`,() => updateLinked(),!staleLinks().length],
       ['Add grain to selected layer',() => addGrain(activeLayer())],
-      ['Clip to layer below  (Option-click a row)',() => { const a = activeLayer(); if (a?.type === 'adjustment') toggleClip(a); else notice('Select an adjustment layer, such as Grain, to clip it.'); }],
+      ['Clip to layer below  (Option-click a row)',() => toggleAnyClip(activeLayer())],
       ['More layer types…',openLayerMenu],
       [`Duplicate  ${mod}J`,duplicateLayers],
       [`Group layers  ${mod}G`,groupLayers],
@@ -5650,7 +5866,12 @@
   window.n0iseBoot?.done();
 
   /* n0body: the live window in the inspector header; it listens to the editor through n0react() only */
-  n0body = StudioN0body.mount({slot:$('n0bodySlot'),head:$('n0bodyHead')});
+  const mountCompanion = () => {
+    try { n0body = StudioN0body.mount({slot:$('n0bodySlot'),head:$('n0bodyHead')}); }
+    catch (error) { console.warn('n0body is unavailable on this device',error); $('n0bodySlot').hidden = true; }
+  };
+  if (dockCanvasTools.matches && launcher.open) launcher.addEventListener('close',() => setTimeout(mountCompanion,0),{once:true});
+  else mountCompanion();
   window.addEventListener('n0ise-motion',e => n0react(e.detail?.playing ? 'motion' : 'motion-stop'));
   /* read-only view of the editor for tests and the n0body companion */
   window.n0iseStudio = {

@@ -40,3 +40,7 @@
 @media(max-width:359px){
   .app .top .n0b-headslot{display:none}
 }
+
+#broadcast .broadcast-context{max-height:min(68dvh,480px);overflow:auto;overscroll-behavior:contain}
+#broadcast .broadcast-context button{background:transparent;border:0;min-width:0;min-height:36px;padding:8px 12px;text-align:left;white-space:normal}
+#broadcast .broadcast-context button:not(:disabled):is(:hover,:focus-visible){background:#ffffff1f}

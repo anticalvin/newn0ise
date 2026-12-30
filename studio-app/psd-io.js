@@ -262,6 +262,7 @@ const StudioPsd = (() => {
       if (l.blend && !BLEND_BACK[l.blend]) notes.push('"' + l.name + '": blend mode ' + l.blend + ' has no Photoshop equivalent, written as Normal.');
       if (l.look || l.style) counts.baked++;
       if (raster.mask) { o.mask = { left: 0, top: 0, right: W, bottom: H, defaultColor: 0, canvas: maskToGray(raster.mask) }; counts.masks++; }
+      if (l.pictureClip) notes.push(l.name+': clipping coverage saved as a raster mask at the current frame. The Studio project keeps the live clipping link.');
       if (l.type === 'text' && l.text && !(l.warp && l.warp.bend)) {
         const size = l.fontSize * (l.scale || 100) / 100, w = l.fontWeight || 400;
         o.text = { text: String(l.text).replace(/\n/g, '\r'), transform: [1, 0, 0, 1, t.left, t.top + size], style: { font: { name: psFontName(l.font || 'sans-serif', w) }, fontSize: size, fillColor: hexToRgb(l.fill || '#000000') }, antiAlias: 'smooth' };

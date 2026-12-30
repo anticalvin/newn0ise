@@ -63,6 +63,7 @@ const StudioDocument = (() => {
       l.id = ids.get(l.id);
       if (l.group) l.group = re(l.group);
       if (l.clip) l.clip = re(l.clip);
+      if (l.pictureClip) l.pictureClip = re(l.pictureClip);
       if (l.mask?.ref) l.mask.ref = re(l.mask.ref);
       if (l.type === 'procgraph') {
         const nodes = new Map(l.graph.nodes.map(n => [n.id,n]));
@@ -237,6 +238,7 @@ const StudioDocument = (() => {
         l.link = {id:k.id,rev:k.rev,name:String(k.name ?? k.id).slice(0,80),kind:String(k.kind ?? '').slice(0,40),mesh:String(k.mesh ?? '').slice(0,60),pinned:k.pinned === true,
           notes:Array.isArray(k.notes) ? k.notes.filter(n => typeof n === 'string').slice(0,6).map(n => n.slice(0,400)) : []};
       }
+      if (pictureClippable(l) && typeof item.pictureClip === 'string' && item.pictureClip && item.pictureClip !== item.id) l.pictureClip = item.pictureClip.slice(0,80);
       if (l.type === 'adjustment') {
         l.adj = StudioLooks.normalizeAdj(item.adj);
         l.look = StudioLooks.normalize(item.look) || StudioLooks.blank();
@@ -440,5 +442,58 @@ const StudioDocument = (() => {
     if (!t.visible || !t.opacity || (g && (!g.visible || !g.opacity)) || (t.dur !== undefined && t.start !== undefined && !(time >= t.start && time < t.start+t.dur))) return 'hidden';
     return 'ok';
   }
-  return {keyTick,cleanOpacityKeys,localKeyTime,keyValue,opacityAt,copyLayers,selectableLayers,solidFill,matchingFill,inverseSelection,clipRefusal,clipState,repairGroups,sizes,ratios,minSize,maxSize,validSize,dimensions,ratioName,labels,create,layer,sceneLayer,normalize,copy,clamp,id,history,connect,pipeline,outputConnected:g => pipeline(g) !== null};
+  /* Picture clipping is a separate, nondestructive alpha link, not an adjustment clip
+     or a replacement for an existing painted/vector mask. A base is strictly below
+     the clipped picture in the same group. Invalid/reordered/missing links fail closed;
+     an existing link never silently retargets itself. */
+  const pictureClippable = l => !!l && !['adjustment','group','crt','background'].includes(l.type);
+  function pictureClipRefusal(layers,l,targetId) {
+    if (!pictureClippable(l)) return 'Select a picture or shape first.';
+    const i = layers.findIndex(x => x.id === l.id), j = layers.findIndex(x => x.id === targetId);
+    if (i < 0) return 'The clipped layer is missing.';
+    if (j < 0) return 'The clipping base is missing.';
+    if (i === j) return 'A layer cannot clip to itself.';
+    if (j <= i) return 'The clipping base must be below this layer.';
+    const t = layers[j];
+    if (CLIP_REFUSE[t.type]) return CLIP_REFUSE[t.type];
+    if ((t.group || '') !== (l.group || '')) return 'The clipping base must be in the same group.';
+    return '';
+  }
+  function pictureClipBelow(layers,l) {
+    const i = layers.findIndex(x => x.id === l?.id), t = layers[i+1];
+    if (i < 0 || !t || pictureClipRefusal(layers,l,t.id)) return null;
+    /* A stack of adjacent clipped pictures shares the same underlying base. */
+    let base = t;
+    while (base.pictureClip && !pictureClipRefusal(layers,base,base.pictureClip)) {
+      base = layers.find(x => x.id === base.pictureClip);
+    }
+    return pictureClipRefusal(layers,l,base.id) ? null : base;
+  }
+  function pictureClipState(layers,l,time = 0) {
+    if (!l?.pictureClip) return 'none';
+    if (pictureClipRefusal(layers,l,l.pictureClip)) return 'missing';
+    const t = layers.find(x => x.id === l.pictureClip), g = t.group && layers.find(x => x.id === t.group);
+    if (!t.visible || !opacityAt(t,time) || (g && (!g.visible || !opacityAt(g,time))) ||
+        (t.dur !== undefined && t.start !== undefined && !(time >= t.start && time < t.start+t.dur))) return 'hidden';
+    const state = pictureClipState(layers,t,time);
+    return state === 'none' ? 'ok' : state;
+  }
+  /* Exporting only a clipped layer still needs its base for coverage. Such
+     dependencies participate in the compositor, but contribute no own pixels. */
+  function pictureClipRenderList(all,chosen) {
+    const use = new Map(chosen.map(l => [l.id,l]));
+    for (const l of chosen) {
+      let owner = l;
+      while (owner.pictureClip && !pictureClipRefusal(all,owner,owner.pictureClip)) {
+        const t = all.find(x => x.id === owner.pictureClip);
+        if (!use.has(t.id)) {
+          const g = t.group && all.find(x => x.id === t.group);
+          use.set(t.id,{...t,__clipOnly:true,visible:t.visible && (!g || g.visible && !!g.opacity)});
+        }
+        owner=t;
+      }
+    }
+    return all.filter(l => use.has(l.id)).map(l => use.get(l.id));
+  }
+  return {pictureClippable,pictureClipRefusal,pictureClipBelow,pictureClipState,pictureClipRenderList,keyTick,cleanOpacityKeys,localKeyTime,keyValue,opacityAt,copyLayers,selectableLayers,solidFill,matchingFill,inverseSelection,clipRefusal,clipState,repairGroups,sizes,ratios,minSize,maxSize,validSize,dimensions,ratioName,labels,create,layer,sceneLayer,normalize,copy,clamp,id,history,connect,pipeline,outputConnected:g => pipeline(g) !== null};
 })();

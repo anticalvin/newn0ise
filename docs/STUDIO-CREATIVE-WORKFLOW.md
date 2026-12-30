@@ -1,0 +1,15 @@
+# Studio: recording, masks and node editing
+
+## Record into the timeline
+Open **Timeline → Record source**. Choose **Program · canvas playback** or a connected camera/screen video feed, start, then **Stop & add clip**. The take starts at the editing playhead and becomes a new file-backed, independently trimmable video source. Cancel or a disconnected feed leaves the document unchanged. The original live feed is not stopped by a successful take. The recorder is limited to two minutes and 48 MB per take. This is video-only: the existing soundtrack remains a separate edit. Use File → Save project to keep the captured bytes in a portable Studio project. A browser without a supported MediaRecorder/capture capability reports the limitation.
+
+## Clipping masks
+Place a shape, text or picture layer immediately below a photo (or other compatible picture layer) in the same layer group. Select the top layer; Option/Alt-click the boundary between the two, or use the arrow/button, right-click menu or Inspector **Create clipping mask**. The top layer appears only where the base paints; its own painted mask and other settings remain editable. Release the link without baking pixels. The saved clipping reference is stable; a missing/hidden/moved-invalid target never exposes the unclipped picture. Native project save preserves the link; flat exports render it. The layered PSD raster-mask approximation and SVG composite fallback are labeled, not claimed as an editable Photoshop clipping-group export.
+
+## Graph editor
+In layer effects and procedural graphs, drop a compatible simple stage onto a highlighted cable to insert or relocate it. The operation is one undoable edit; a branch, incompatible port or cycle is not silently removed. Right-click a cable to insert a new compatible node, or disconnect it; the menu key and Shift+F10 expose graph commands as applicable. Effect picker thumbnails use the real effect on the active layer where supported; graph node cards show their rendered stage. Procedural previews run the actual default node against a labeled fixed sample (nodes requiring external assets/signals are marked). Current output previews follow the evaluated procedural graph. Neither picker reads a new live camera or mic just to preview. Missing WebGL or unsupported nodes are marked instead of showing invented previews.
+
+## Contextual editing and opening Studio
+Right-click controls on the layer rail, inspector, graph, stage/document bars and live mixer for contextual n0ise commands. Native input text context menus remain available. Existing timeline and workspace-specific menus remain in place. The n0body companion is back at the top of the Inspector. A failed mobile starter displays a retry message inside the chooser; a late starter response cannot replace a newer document. Create handles stale hidden custom-dimension inputs and opens before the first cold demo render.
+
+Browser coverage uses the real Studio entry point with Chromium desktop and phone-sized touch contexts. Physical iPhones/Safari and actual camera/screen hardware remain device-test items; do not equate emulation with a certified mobile release.
