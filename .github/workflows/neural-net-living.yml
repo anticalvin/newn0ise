@@ -15,6 +15,10 @@ on:
       - 'src/core/wheelwake.js'
       - 'src/core/sand-imprint.js'
       - 'src/core/atmosphere-profile.js'
+      - 'src/core/photographic.js'
+      - 'src/core/practical-shadow.js'
+      - 'projects/templates/open-world/architecture-detail.js'
+      - 'src/film/three.js'
       - 'src/core/local-lights.js'
       - 'src/core/road-stream.js'
       - 'src/core/driving-road.js'
@@ -37,6 +41,10 @@ on:
       - 'src/core/wheelwake.js'
       - 'src/core/sand-imprint.js'
       - 'src/core/atmosphere-profile.js'
+      - 'src/core/photographic.js'
+      - 'src/core/practical-shadow.js'
+      - 'projects/templates/open-world/architecture-detail.js'
+      - 'src/film/three.js'
       - 'src/core/local-lights.js'
       - 'src/core/road-stream.js'
       - 'src/core/driving-road.js'
@@ -59,4 +67,4 @@ jobs:
             node --test "tools/neural-net-${f}.mjs" || exit 1
           done
           node --test tools/neural-reality-capabilities.test.mjs tools/n0ise-shared-username-test.mjs tools/n0ise-official-username-test.mjs
-          node --test tools/core-render-profile-test.mjs tools/surface-detail-test.mjs tools/wheelwake-test.mjs tools/core-planar-surface-test.mjs tools/sand-imprint-test.mjs tools/atmosphere-profile-test.mjs tools/night-local-test.mjs tools/core-authored-driving-test.mjs tools/beams-test.mjs
+          node --test tools/core-render-profile-test.mjs tools/surface-detail-test.mjs tools/wheelwake-test.mjs tools/core-planar-surface-test.mjs tools/sand-imprint-test.mjs tools/atmosphere-profile-test.mjs tools/night-local-test.mjs tools/core-authored-driving-test.mjs tools/beams-test.mjs tools/core-photographic-test.mjs tools/practical-shadow-test.mjs tools/architecture-detail-test.mjs tools/film-material-uv-test.mjs tools/mz-fixture-surface-test.mjs tools/street-light-glare-test.mjs

@@ -68,6 +68,7 @@ export class Beams {
     // A single direct low beam for the nearest oncoming/nearby active traffic;
     // remaining traffic uses the bounded optical dots/pools. Not another game light per actor.
     const a=traffic[0];if(a&&a.lampD<2500){const B=lampsAt(a.vc),g=a.lampG,s=Math.sin(a.yaw),c=Math.cos(a.yaw),x=a.x-O.x+s*B[0],z=a.z-O.z+c*B[0],y=(g?.y||0)+B[2]+(g?.t||0)*B[0];this.local.set(5,[x,y,z],[x+s*16,y+16*((g?.t||0)-.065),z+c*16],headEmitter(),night*(1-Math.max(0,Math.min(1,(Math.sqrt(a.lampD)-32)/18))));}else this.local.off(5);
+    this.local.shadows({x:cx-O.x,y:(f.y??w.car?.y??0)+1.6,z:cz-O.z},fine&&night>.15);
   }
   update(px) {
     const w = this.w, night = Math.min(1, Math.max(0, (w.dark - .5) * 3)), k = air(w.dark, w.climate.fog(), w.climate.wet || 0), on = night > .02 && !w.home && !w.indoors?.H && !w.storeActive && !w.god?.high; this.mat.uniforms.uAir.value = k; const volume = on && !!w.a.graphicsFine?.() && !!w.a.fine; for (const t of w.tiles.values()) if (t.beams) t.beams.visible = volume; this.cones.visible = volume; this.g.visible = on; const own=w.car;own?.mesh?.userData?.model?.setLamps(on&&w.driving&&!own.off,!!(w.driving&&own.aLong<-2),own.speed<-.5); if (!on) { this.local.off(); return; }

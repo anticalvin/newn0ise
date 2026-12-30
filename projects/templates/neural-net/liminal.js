@@ -26,11 +26,13 @@ const bench = mesh('unsent-bench-v1',m=>{
   m.use(bronze).tube([[-1.45,.59,-.36],[-1.53,.68,-.36],[-1.53,.79,-.2]],.045);
   m.tube([[1.45,.59,-.36],[1.53,.68,-.36],[1.53,.79,-.2]],.045);
 });
-const lantern = mesh('unsent-lantern-v1',m=>{
+const lanternShape=(m,lamp)=>{
   m.use(bronze).lathe([[.32,0],[.48,.08],[.46,.14],[.13,.22],[.09,1.12],[.2,1.2]],{seg:24});
-  m.use(amber).lathe([[.16,1.17],[.27,1.24],[.29,1.42],[.20,1.53],[.06,1.57]],{seg:24});
+  m.use(lamp).lathe([[.16,1.17],[.27,1.24],[.29,1.42],[.20,1.53],[.06,1.57]],{seg:24});
   m.use(bronze).lathe([[.21,1.52],[.24,1.56],[.09,1.61]],{seg:24});
-});
+};
+const lantern=mesh('unsent-lantern-v1',m=>lanternShape(m,amber));
+const reservoirLantern=mesh('first-light-lantern-photo-v1',m=>lanternShape(m,{color:'#dfc9a3',glow:'#e4b97a',power:.22,rough:.58}));
 const token = mesh('unsent-address-disc-v1',m=>{
   m.use(bronze).lathe([[.1,0],[1.12,0],[1.2,.04],[1.13,.075],[.12,.075]],{seg:48});
   m.use(amber).lathe([[.88,.076],[.92,.076],[.92,.083],[.88,.083]],{seg:48});
@@ -78,9 +80,15 @@ function concourseSpec(){
   for(const z of [-20,21])things.push({...token,at:[0,.005,z]});
   return {name:'Unsent Concourse',things,ground:{shape:'flat', material:petrol,size:80},time:'blue hour',weather:'haze',fog:.018,lamps:[-1,1].flatMap(s=>[-11,1,13].map(z=>({at:[s*7,1.48,z+2],color:'#ffd5a1',power:9,size:.27})))};
 }
+// Quiet, ordinary architectural materials: fine satin pool tile, matte mineral sail, 
+// bronze trim and restrained warm practicals. Reflectance is distinct from roughness.
+const poolTile={from:'tiles',color:'#b5baad',color2:'#97a4a1',rough:.64,coat:0,p1:.28,wear:.17,bump:.24};
+const sailPlaster={from:'plaster',color:'#c5c5b5',color2:'#a1aaa4',rough:.87,wear:.14,bump:.12};
+const poolBed={from:'concrete',color:'#607779',color2:'#4b656c',rough:.84,wear:.13,bump:.15};
+const stillWater={from:'pool',color:'#194a53',p1:.016,p2:.8,wear:0};
 // Ring deck is cut into solid polygonal sections, not a flat plane painted like water.
 const deck = mesh('first-light-deck-v1',m=>{
-  m.use(ceramic);
+  m.use(poolTile);
   for(let i=0;i<80;i++){
     const a=i*T/80,b=(i+1)*T/80;
     const p=[polar(9,a),polar(12,a),polar(12,b),polar(9,b)].map(([x,_,z])=>[x,z]);
@@ -89,13 +97,13 @@ const deck = mesh('first-light-deck-v1',m=>{
   m.use(bronze);
   for(const r of [9.04,11.95])m.tube(path(80,t=>polar(r,t*T,.038)),.025,{closed:true,seg:6});
   // The central path meets the circular rim directly.
-  m.use(ceramic).box(3.2,.485,19,{at:[0,-.46,0],bevel:.06});
+  m.use(poolTile).box(3.2,.485,19,{at:[0,-.46,0],bevel:.06});
   m.box(5,.49,8.2,{at:[0,-.46,15.4],bevel:.08});
   m.use(stone).box(2.4,.485,5.4,{at:[0,-.45,-11.2],bevel:.05});
 });
 const sail = mesh('first-light-sail-v1',m=>{
   const spine=path(48,t=>[-1.2+2.7*t,1.05+6.7*Math.sin(t*P*.78),-2.6+5.2*t]);
-  m.use(ceramic);
+  m.use(sailPlaster);
   for(let i=0;i<spine.length-1;i++){
     const [x,y,z]=spine[i],[u,v,w]=spine[i+1];
     const width=i=>.08+1.48*Math.sin(P*i/48);
@@ -103,17 +111,21 @@ const sail = mesh('first-light-sail-v1',m=>{
     m.quad([x-a,y,z],[x+a,y-.18,z+.26],[u+b,v-.18,w+.26],[u-b,v,w]);
     m.quad([u-b,v-.04,w],[u+b,v-.22,w+.26],[x+a,y-.22,z+.26],[x-a,y-.04,z]);
   }
-  m.use(bronze).tube(spine,.067,{seg:10});m.use(milk).tube(spine.map(([x,y,z])=>[x,y-.06,z+.025]),.025,{seg:6});
+  m.use(bronze).tube(spine,.067,{seg:10});m.use({color:'#bdcbc2',rough:.6}).tube(spine.map(([x,y,z])=>[x,y-.06,z+.025]),.025,{seg:6});
   m.use(stone).cyl(.96,.16,{seg:40,bevel:.06});
   // The impossible-looking sail still has a graceful, visible root into its plinth.
   m.use(bronze).tube([[0,.14,0],[-.48,.39,-.82],[-1.02,.74,-1.92],spine[0]],.055,{seg:10});
 });
 function reservoirSpec(){
  const things=[{...deck,at:[0,.48,0]},{...sail,at:[-4.8,.48,0]},{...sail,at:[5.0,.48,-2.5],turn:175}];
- for(let i=0;i<12;i++){if(i===3||i===9)continue;const a=i*T/12;let [x,_,z]=polar(11.1,a); things.push({...lantern,at:[x,.52,z]});}
+ const lamps=[];
+ for(let i=0;i<12;i++){if(i===3||i===9)continue;const a=i*T/12;let [x,_,z]=polar(11.1,a); things.push({...reservoirLantern,at:[x,.52,z]});
+  // Four real, broad warm pools are enough; other lanterns remain low-output markers.
+  if(i===1||i===5||i===7||i===11)lamps.push({at:[x,1.9,z],color:'#ffe2b7',power:12,size:.22});
+ }
  for(const s of [-1,1])things.push({...bench,at:[s*10.4,.5,-3.6],turn:s*90});
  things.push({...token,at:[0,.505,18]});
- return {name:'First Light Reservoir',things,ground:{shape:'flat',material:stone,size:140,flat:[[0,0,70,-.48]]},water:{level:-.22,size:140,material:'sea'},time:'sunrise',weather:'haze',fog:.028};
+ return {name:'First Light Reservoir',things,ground:{shape:'flat',material:poolBed,size:140,flat:[[0,0,70,-.48]]},water:{level:-.22,size:140,material:stillWater},time:'sunrise',weather:{cover:.84,haze:2.1,sky:1,key:.14,cirrus:.15},sky:{sun:7.5,heading:118,ground:[.09,.11,.12]},fog:.0032,lamps};
 }
 export function attachLiminal(worlds,make,door,sym){
  const line=worlds.railway;
@@ -123,7 +135,7 @@ export function attachLiminal(worlds,make,door,sym){
  links:{line:sym(0,21,['railway','unsent'],'Return to Bay Line',{reach:2}),reservoir:sym(0,-20,['reservoir','start'],'Pass through to First Light',{reach:2}),interline:door(7,7,-P/2,[passageId(0),'start'],'Walk into the Interline',{w:2.8,h:2.9})},
  signs:[['UNSENT',0,4.7,-22.43,0,.65],['No timetable. Leave when ready.',0,3.7,-22.43,0,.29],['BAY LINE',0,3.3,22.43,180,.4],['FIRST LIGHT',0,2.7,-22.43,0,.3],['THE INTERLINE',7,3.35,7,-90,.32]],
  things:Object.fromEntries([-1,1].flatMap(s=>[-11,1,13].map(z=>['seat'+s+'_'+z,{at:[s*5.6,z],seat:[.62,s*P/2],label:'Sit awhile'}]))),spec:concourseSpec});
- worlds.reservoir=make('reservoir',{name:'First Light Reservoir',address:'DR 02',about:'A horizon that can be shared in silence',bounds:[-12,12,-13,20],high:10,low:-1.8,anchors:{start:[0,15.5,P]},links:{back:sym(0,18,['unsent','reservoir'],'Return to Unsent Concourse',{reach:2})},sound:'moon',look:{style:'deep',ink:'#294b50',gain:[1.05,1.07,1.03],vig:[.04,.10,.18],light:.56,haze:.0015,air:.003,fog:.55},
+ worlds.reservoir=make('reservoir',{name:'First Light Reservoir',address:'DR 02',about:'A horizon that can be shared in silence',bounds:[-12,12,-13,20],high:10,low:-1.8,anchors:{start:[0,15.5,P]},links:{back:sym(0,18,['unsent','reservoir'],'Return to Unsent Concourse',{reach:2})},sound:'moon',look:{style:'architectural',ink:'#294b50',gain:[1,.99,.98],lift:[0,0,0],vig:[.78,.79,.8],light:.48,haze:.00035,air:.00045,fog:1,environment:.48,bounce:.48,lampK:.60},
  things:{west:{at:[-10.4,-3.6],seat:[.64,-P/2],label:'Sit by the water'},east:{at:[10.4,-3.6],seat:[.64,P/2],label:'Sit by the water'}},signs:[['FIRST LIGHT',0,2.6,19.2,180,.3],['Return when ready',0,2,19.2,180,.22]],spec:reservoirSpec});
 }
 

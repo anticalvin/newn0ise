@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import {createHash} from 'node:crypto';
 import { resolve, dial, AUTHORED } from '../projects/templates/neural-net/worlds.js';
 import { createRoom } from '../projects/templates/neural-net/room.js';
 import { PROTOCOL } from '../projects/templates/neural-net/data.js';
@@ -105,4 +106,14 @@ test('each Interline architecture changes shape; twelve portal approaches and al
  assert.ok(hashes.size>=10,'distinct architectural and room-length combinations');
 });
 
-test('First Light grade is local, readable dawn rather than global renderer change',()=>{const r=resolve('reservoir'),u=resolve('unsent');assert.deepEqual([r.look.light,r.look.haze,r.look.air,r.look.fog],[.56,.0015,.003,.55]);assert.equal(r.look.style,'deep');assert.deepEqual([u.look.light,u.look.haze,u.look.fog],[.48,.0018,undefined]);const f=compile(r.spec());assert.equal(f.counts.triangles,14166);assert.equal(f.sea,-.22);assert.equal(r.spec().fog,.028);assert.deepEqual(r.anchors.start,[0,15.5,Math.PI]);assert.deepEqual(Object.keys(r.things),['west','east']);});
+test('First Light optical grade is local, with four practicals and unchanged authored geometry',()=>{
+ const r=resolve('reservoir'),u=resolve('unsent');
+ assert.deepEqual([r.look.light,r.look.haze,r.look.air,r.look.environment],[.48,.00035,.00045,.48]);assert.equal(r.look.style,'architectural');
+ assert.deepEqual([u.look.light,u.look.haze,u.look.fog,u.look.style],[.48,.0018,undefined,'deep']);
+ const f=compile(r.spec());assert.equal(f.counts.triangles,14166);assert.equal(f.counts.lamps,4);assert.equal(f.sea,-.22);assert.equal(r.spec().fog,.0032);
+ assert.deepEqual(r.anchors.start,[0,15.5,Math.PI]);assert.deepEqual(Object.keys(r.things),['west','east']);
+ const geometryHash=f=>{const h=createHash('sha256');for(const m of f.meshes){h.update(Buffer.from(m.pos.buffer,m.pos.byteOffset,m.pos.byteLength));h.update(Buffer.from(m.nrm.buffer,m.nrm.byteOffset,m.nrm.byteLength));}for(const c of f.copies){h.update(String(c.mesh));h.update(Buffer.from(c.m.buffer,c.m.byteOffset,c.m.byteLength));}return h.digest('hex');};
+ // Exact compiled position, normal and copy transform hashes pinned to ninth baseline 324efa0.
+ assert.equal(geometryHash(f),'f59033f31966bd1bf0d3d2c65029c86df36fcf01fa595dd5ad3328167f8c0ad7');
+ assert.equal(geometryHash(compile(u.spec())),'0f889e68330315ceb9abf37b2e4c9ddfabcdd1fc13c4669782b2f64b0cd75a28');
+});

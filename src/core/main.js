@@ -1,3 +1,4 @@
+import { PHOTO_SURFACE } from './photographic.js';
 import { FOG_DEFAULTS } from './atmosphere-profile.js';
 import {useEphemeralGameStorage} from './game-storage.js';
 import {createOnlinePeers} from './online-peers.js';
@@ -507,10 +508,12 @@ app.graphicsFine = FINE; app.fine = FINE(); app.look=LOOK;app.renderProfile=disp
 const renderPolicyFor=route=>renderPolicy({route,mode:app.renderProfile,quality:qual,fine:app.fine,mobile:coarseMedia.matches,reduced:reducedMedia.matches,perf:app.perfLevel||0});
 let appliedShadowLevel=null;const applyShadowBudget=p=>{if(appliedShadowLevel!==p.shadowLevel){app.env.shadow.level(p.shadowLevel);appliedShadowLevel=p.shadowLevel;}};
 /* Streamed scenery retains its own weather and grade; the shared finish is a per-frame budget, not a persistent look edit. */
+const drawNativePhoto=p=>{if(p.legacy)return renderer.render(scene,camera);const old=renderer.toneMapping;renderer.toneMapping=THREE.NeutralToneMapping;try{renderer.render(scene,camera);}finally{renderer.toneMapping=old;}};
 const drawWorld=()=>{
  const p=renderPolicyFor('streamed');applyShadowBudget(p);const post=app.post.on&&p.compose,vol=app.env.sky.material.uniforms.uVol;
  if(vol)vol.value=post&&p.full&&app.post.clouds?1:0;
- if(!post)renderer.render(scene,camera);else {const settings=streamedLook(app.post,p);if(p.legacy&&p.full)app.post.render();else app.post.renderWith(settings);}
+ PHOTO_SURFACE.value=p.legacy?0:1;
+ if(!post)drawNativePhoto(p);else {const settings=streamedLook(app.post,p);if(p.legacy&&p.full)app.post.render();else app.post.renderWith(settings);}
 };
 setTimeout(() => { if (qual !== 'low') propModels(app); }, 0);   // street props start loading at boot (a few hundred KB), the city picks them up when it builds
 new MutationObserver(() => setQuality(document.documentElement.dataset.quality)).observe(document.documentElement, { attributes: true, attributeFilter: ['data-quality'] });
@@ -639,7 +642,7 @@ function frame(now) {
   if (sand.mesh.visible) sand.update(dt, camera, explore ? player.pos : c.target, env, water.level);
   if (app.geo?.switching && app.geo.driving) { app.phone.render(); tele.tick(now); return; }   // the ground is being swapped under a moving car: keep the last picture up instead of an empty world
   app.film.frame(dt, camera);
-  if (!app.shooter.render()) { applyShadowBudget(renderPolicyFor('blank'));if (app.post.on) app.post.render(); else if (app.fine && FINE()) {const p=renderPolicyFor('blank');app.post.renderWith(p.legacy?LOOK:blankLook(p,app.env),p.legacy?{}:{toneMapping:FILM});} else renderer.render(scene, camera); app.phone.afterRender(); app.capture.afterRender(); } app.phone.render(); if (rust.view) rust.drawView(camera, terrain, grass, water.level, shared.uTime.value); tele.tick(now);
+  if (!app.shooter.render()) {const p=renderPolicyFor('blank');applyShadowBudget(p);if (app.post.on) {if(p.legacy||app.film.spec)app.post.render();else app.post.renderWith({photographic:true});} else if (app.fine && FINE()) {app.post.renderWith(p.legacy?LOOK:blankLook(p,app.env),p.legacy?{}:{toneMapping:FILM});} else if(app.film.spec)renderer.render(scene,camera);else drawNativePhoto(p); app.phone.afterRender(); app.capture.afterRender(); } app.phone.render(); if (rust.view) rust.drawView(camera, terrain, grass, water.level, shared.uTime.value); tele.tick(now);
 }
 requestAnimationFrame(frame);
 { const bq = new URLSearchParams(location.search).get('bench'); if (bq) import('./bench.js').then(m => { app.bench = new m.Bench(app, rust, { seconds: +bq > 1 ? +bq : 20 }); }); }
