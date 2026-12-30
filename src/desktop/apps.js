@@ -45,6 +45,20 @@ const ALL_APPS = [
 ];
 /** Phones and narrow screens get the launcher only: apps marked desktopOnly (Core, After Hours) are not listed or opened. The check is ui/device.js (window.n0Device). */
 export const isMobile = () => typeof window !== 'undefined' && !!(window.n0Device && window.n0Device.mobile);
-export const APPS = isMobile() ? ALL_APPS.filter(a => !a.desktopOnly) : ALL_APPS;
+// The apartment hosts the actual Orchard shell with a scoped app set.
+// Host apps send only a fixed app id, never account credentials or arbitrary commands.
+export const neuralDesktop = () => typeof window!=='undefined' && !!window.parent && window.parent!==window && new URLSearchParams(window.location?.search||'').get('neural')==='1';
+const NEURAL_HOST_APPS = [
+ {id:'nn-people',kind:'neural',name:'People',cat:'system',icon:'person',dock:true,blurb:'Friends, requests and travel invitations.'},
+ {id:'nn-messages',kind:'neural',name:'Messages',cat:'system',icon:'note',dock:true,blurb:'Private messages with confirmed friends.'},
+ {id:'nn-party',kind:'neural',name:'Party',cat:'system',icon:'nodes',dock:true,blurb:'Travel together and private party text.'},
+ {id:'nn-web',kind:'neural',name:'Web',cat:'system',icon:'signals',dock:true,blurb:'Prepare a real web link or video player.'},
+ {id:'nn-workshop',kind:'neural',name:'World notebook',cat:'make',icon:'board',dock:true,blurb:'Create and preview a private world.'},
+ {id:'nn-publish',kind:'neural',name:'Creator review',cat:'make',icon:'moon',dock:true,blurb:'Review and submit compatible worlds.'},
+ {id:'nn-arrange',kind:'neural',name:'Apartment',cat:'system',icon:'folder',dock:false,blurb:'Arrange the rooms you own.'}
+];
+const neuralSet=new Set(['files','core','3d','studio','character','notes','settings','about']);
+const chosen=neuralDesktop()?[...NEURAL_HOST_APPS,...ALL_APPS.filter(a=>neuralSet.has(a.id))]:ALL_APPS;
+export const APPS = isMobile() ? chosen.filter(a => !a.desktopOnly) : chosen;
 export const byId = id => APPS.find(a => a.id === id) || null;
 export const pages = () => APPS.filter(a => a.kind === 'page');

@@ -241,8 +241,17 @@ try{
   // showed the untouched, enabled button). In that case alone use actual CDP
   // mouse input, with emulation off, and retain the same hit and RPC checks.
   const missionRect=()=>b.eval('(()=>{const e=document.querySelector("#mzanzi-mission button");const r=e.getBoundingClientRect(),x=r.x+r.width/2,y=r.y+r.height/2,h=document.elementFromPoint(x,y);return {x,y,hit:h===e&&!e.disabled,target:h?.outerHTML?.slice(0,180),pointerEvents:getComputedStyle(e).pointerEvents}})()');
-  const touchProbe=await missionRect();
-  assert.ok(touchProbe.hit&&touchProbe.pointerEvents!=='none','Mission button is not hittable: '+JSON.stringify(touchProbe));
+  // The intercepted destination can still be in a browser-native navigation
+  // transition when its mission panel first becomes enabled. Wait until the
+  // real hit test and geometry are stable, then use the same actual touch.
+  let touchProbe=await missionRect(),stable=0;
+  for(let i=0;i<70&&stable<2;i++){
+    await b.sleep(100);
+    const next=await missionRect();
+    stable=next.hit&&next.pointerEvents!=='none'&&touchProbe.hit&&Math.abs(next.x-touchProbe.x)<1&&Math.abs(next.y-touchProbe.y)<1?stable+1:0;
+    touchProbe=next;
+  }
+  assert.ok(stable>=2&&touchProbe.hit&&touchProbe.pointerEvents!=='none','Mission button is not hittable after stable layout: '+JSON.stringify(touchProbe));
   await click('#mzanzi-mission button');
   for(let i=0;i<12&&await b.eval('window.fixtureMissionButtonClicks===0');i++)await b.sleep(100);
   const touchEvents=await b.eval('({clicks:window.fixtureMissionButtonClicks,events:window.fixtureMissionEvents,startCalls:window.fixtureMissionCalls.filter(p=>p.p_action==="start").length})');

@@ -1,80 +1,74 @@
-// Orchid: a scoped world-creation terminal in the apartment. Its "apps" are
-// the real same-origin Core/3D editors and the existing private Workshop;
-// account publication mounts the shared creator service, never another login.
+// The apartment now opens the *actual* Orchard OS from Enter the Room.
+// Its same-origin desktop is scoped; approved app ids request native host
+// windows. The parent alone owns the existing Neural-Net identity/services.
 import {workshopUI} from './workshop-ui.js';
+import {mountOrchidPeople,mountOrchidMessages} from './orchid-social.js';
+import {mountOrchidWeb} from './orchid-web.js';
 const el=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text)e.textContent=text;return e;};
 const button=(label,fn,cls)=>{const b=el('button',cls,label);b.type='button';b.onclick=fn;return b;};
-const link=(path,label)=>{const a=el('a','orchid-launch',label);a.href=path;a.target='_blank';a.rel='noopener';return a;};
-function flower(cls) {
- const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');svg.setAttribute('viewBox','0 0 64 64');svg.setAttribute('class',cls);svg.setAttribute('aria-hidden','true');
- for(let i=0;i<5;i++){const e=document.createElementNS(svg.namespaceURI,'ellipse');e.setAttribute('cx','32');e.setAttribute('cy','18');e.setAttribute('rx','9');e.setAttribute('ry','16');e.setAttribute('transform','rotate('+(72*i)+' 32 32)');e.setAttribute('fill','currentColor');svg.append(e);}
- const dot=document.createElementNS(svg.namespaceURI,'circle');dot.setAttribute('cx','32');dot.setAttribute('cy','32');dot.setAttribute('r','4');dot.setAttribute('fill','#513e63');svg.append(dot);return svg;
-}
+const TITLES=Object.freeze({'nn-people':'People','nn-messages':'Messages','nn-party':'Party & messages','nn-web':'Web','nn-workshop':'World notebook','nn-publish':'Creator review','nn-arrange':'Apartment'});
 const CSS=`
-.nn .nn-orchid{background:#070910b5;backdrop-filter:blur(8px)}
-.nn .nn-orchid .orchid-shell{width:min(1050px,100%);height:min(730px,calc(100dvh - 2 * var(--safe,12px)));max-height:100%;display:grid;grid-template-rows:auto minmax(0,1fr) auto;grid-template-columns:minmax(0,1fr);padding:0;gap:0;border:1px solid #9e91aa;border-radius:15px;background:#171923;color:#e8e3ee;overflow:hidden;box-shadow:0 30px 95px #000a;font-family:system-ui,sans-serif}
+.nn .nn-orchid{background:#080c18ba;backdrop-filter:blur(6px)}
+.nn .nn-orchid .orchid-shell{width:min(1180px,100%);height:min(820px,calc(100dvh - 2 * var(--safe,12px)));max-height:100%;display:grid;grid-template-rows:auto auto minmax(0,1fr);grid-template-columns:minmax(0,1fr);padding:0;gap:0;border:1px solid #8798b4;border-radius:13px;background:#111926;color:#f4f5f8;overflow:hidden;box-shadow:0 25px 100px #000a;font-family:'Lucida Grande',Verdana,'Segoe UI',system-ui,sans-serif}
 .orchid-shell *{box-sizing:border-box}
-.orchid-top{display:flex;align-items:center;gap:14px;padding:14px 20px;border-bottom:1px solid #a996bb42;background:#20212e;min-width:0}
-.orchid-mark{display:grid;place-items:center;width:35px;height:35px;flex:none;border:1px solid #e6c9ea;border-radius:12px;color:#f4d4f2;font-size:25px;line-height:1;background:#634a75}
-.orchid-mark svg{width:24px;height:24px}.orchid-brand{min-width:0;flex:1;display:grid;gap:2px}
-.orchid-brand strong{font-size:16px;letter-spacing:.13em;font-weight:700}
-.orchid-brand small{font-size:11px;letter-spacing:.04em;color:#c8bccf}
-.orchid-shell button,.orchid-shell .orchid-launch{min-height:44px;border:1px solid #8a829a;background:#292b38;color:#f6f2f8;border-radius:8px;padding:9px 13px;font:600 13px system-ui,sans-serif;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;text-align:center}
-.orchid-shell button:focus-visible,.orchid-shell a:focus-visible{outline:2px solid #e4b5ee;outline-offset:2px}
-.orchid-shell button:disabled{opacity:.45}
-.orchid-body{display:grid;grid-template-columns:182px minmax(0,1fr);min-height:0}
-.orchid-nav{border-right:1px solid #a996bb34;background:#181b26;padding:18px 12px;display:grid;align-content:start;gap:7px;overflow:auto}
-.orchid-nav button{justify-content:flex-start;text-align:left;border:1px solid transparent;background:transparent;color:#cec5d9;font-weight:500;gap:8px}
-.orchid-nav button[aria-selected=true]{background:#42354f;border-color:#bb9bc85e;color:#fff}
-.orchid-nav>small{padding:8px 12px 3px;color:#b5a7c6;letter-spacing:.12em;font-size:10px;text-transform:uppercase}
-.orchid-main{overflow:auto;min-width:0;min-height:0;padding:24px;scrollbar-width:thin;scrollbar-color:#93839e transparent}
-.orchid-main [hidden]{display:none!important}
-.orchid-hero{position:relative;overflow:hidden;min-height:164px;background:radial-gradient(ellipse at 80% 33%,#b88dbc90,transparent 47%),linear-gradient(110deg,#28233b,#3f3455 70%,#333b44);padding:19px 24px;border:1px solid #b5a1c25c;border-radius:14px;display:grid;align-content:center;gap:9px}
-.orchid-watermark{width:190px;height:190px;color:#f7d2eb;opacity:.14;position:absolute;right:1%;bottom:-62px;pointer-events:none}
-.orchid-hero .eyebrow{font-size:10px;color:#f3c9ed;letter-spacing:.17em;font-weight:700}
-.orchid-hero h1{font-size:clamp(24px,4vw,37px);line-height:1.09;margin:0;max-width:620px;font-weight:600}
-.orchid-hero p{max-width:400px;margin:0;color:#eee0f1;line-height:1.5;font-size:13px}
-.orchid-apps{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:12px}
-.orchid-app{border:1px solid #80758b;background:#262936;border-radius:11px;padding:13px;display:flex;flex-direction:column;gap:7px;min-width:0}
-.orchid-app strong{font-size:17px}.orchid-app p{font:13px/1.5 system-ui,sans-serif!important;color:#cfc5d9;margin:0 0 3px!important;flex:1}
-.orchid-app .orchid-glyph{font-size:25px;color:#ebcaec;line-height:1}
-.orchid-app .orchid-launch,.orchid-app button{width:100%;justify-content:flex-start}
-.orchid-footer{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:9px 17px;border-top:1px solid #c3afca3a;background:#222431;font:11px system-ui,sans-serif;color:#c2b5ce}
-.orchid-footer span:first-child:before{content:'●';margin-right:7px;color:#b4dcbe}
-.orchid-shell .nn-workshop,.orchid-shell .nn-workshop article{color:#e8e3ee;background:#282b38;border-color:#82758b}
-.orchid-shell .nn-workshop .ws-head{color:#e8e3ee;background:#40334c;border-color:#d2a2e2}
-.orchid-shell .nn-workshop input,.orchid-shell .nn-workshop select{background:#181b27;color:#f7f3f8;border-color:#9b8aa7}
-.orchid-shell .nn-workshop label,.orchid-shell .nn-workshop small{color:#e8e3ee}
-.orchid-main h2{color:#ece3ef}.orchid-main .orchid-empty{padding:16px;border:1px solid #7f728a;border-radius:8px;color:#d8cade}
-@media(max-width:680px){.nn .nn-orchid .orchid-shell{height:calc(100dvh - 2 * var(--safe,8px));border-radius:12px}.orchid-top{padding:10px 12px}.orchid-body{grid-template-columns:1fr;grid-template-rows:auto minmax(0,1fr)}.orchid-nav{border-right:0;border-bottom:1px solid #a996bb34;display:flex;padding:6px;gap:4px;overflow-x:auto}.orchid-nav>small{display:none}.orchid-nav button{flex:none;white-space:nowrap;padding:8px 11px}.orchid-main{padding:14px}.orchid-hero{min-height:155px;padding:17px}.orchid-watermark{width:135px;height:135px;bottom:-42px}.orchid-apps{grid-template-columns:1fr}.orchid-footer{font-size:10px}.orchid-shell .nn-workshop{display:block}}
+.orchid-top{min-width:0;display:flex;align-items:center;gap:10px;padding:8px 14px;background:linear-gradient(#303d54,#1c293e);border-bottom:1px solid #61708b}
+.orchid-brand{min-width:0;flex:1;display:grid;gap:2px}.orchid-brand strong{font-size:14px}.orchid-brand small{font-size:10px;color:#cad6e9}
+.orchid-shell .orchid-top button{min-height:40px;padding:7px 12px;border-radius:7px;border:1px solid #778ba9;color:#f4f6fa;background:#3a4a64;font:600 12px system-ui,sans-serif}
+.orchid-alerts{max-height:150px;overflow:auto;background:#25364f;color:#f5f7fa;display:grid;gap:3px}.orchid-alerts:not(:empty){padding:6px 14px;border-bottom:1px solid #697b97}
+.orchid-alerts>div{font-size:13px;padding:4px}.orchid-alerts button{min-height:44px;color:#0e213d;background:#e6efff;border:1px solid #8cb0db;border-radius:6px;padding:5px 12px}
+.orchid-stage{position:relative;min-height:0;min-width:0;overflow:hidden}.orchid-desktop{display:block;border:0;width:100%;height:100%;background:#567ba9}.orchid-stage [hidden]{display:none!important}
+.orchid-native{position:absolute;inset:0;display:grid;grid-template-rows:auto minmax(0,1fr);background:linear-gradient(#edf2fa,#d9e4f1);color:#252934;font:13px/1.45 system-ui,sans-serif}
+.orchid-native-head{display:flex;align-items:center;gap:10px;padding:8px 12px;background:linear-gradient(#f9fbff,#c1cfdf);border-bottom:1px solid #7b90ad;box-shadow:0 1px 3px #213b5b35}
+.orchid-native-head h2{margin:0;font-size:15px;flex:1;color:#172e49}
+.orchid-main{overflow:auto;min-height:0;min-width:0;padding:18px;scrollbar-width:thin;scrollbar-color:#879ab5 transparent}
+.orchid-main h2,.orchid-main h3,.orchid-main strong{color:#20334e}.orchid-main p{margin:4px 0;line-height:1.45;color:#33465c}.orchid-main small{color:#52647e}
+.orchid-main button,.orchid-main .orchid-launch,.orchid-native-head button{display:inline-flex;align-items:center;justify-content:center;min-height:44px;border:1px solid #8296b2;border-radius:7px;padding:8px 13px;font:600 13px/1.3 system-ui,sans-serif;color:#203650;background:linear-gradient(#fff,#dce6f4);text-decoration:none;white-space:normal}
+.orchid-main button:disabled{opacity:.45}.orchid-main button:focus-visible,.orchid-shell a:focus-visible,.orchid-native-head button:focus-visible{outline:2px solid #276ac1;outline-offset:2px}
+.nn .nn-orchid .orchid-main input:not([type=checkbox]):not([type=range]),.nn .nn-orchid .orchid-main select,.nn .nn-orchid .orchid-main textarea{box-sizing:border-box;width:100%;min-height:44px;background:#fff;color:#20334e;border:1px solid #8296b2;border-radius:6px;padding:9px;font:14px system-ui,sans-serif}
+.orchid-main label{display:grid;gap:5px;color:#20334e;font-weight:600}
+.orchid-main .orchid-app,.orchid-peer,.orchid-social-list,.orchid-web-result article,.orchid-chat-log{border:1px solid #b0c0d6;border-radius:9px;padding:12px;background:#f6f8fc;display:grid;gap:8px;min-width:0;overflow-wrap:anywhere}
+.orchid-social,.orchid-web{display:grid;gap:12px}.orchid-social-head h2{margin:0;font-size:23px}.orchid-social-list{display:grid;gap:9px}
+.orchid-social-actions{display:flex;flex-wrap:wrap;gap:6px}.orchid-peer{grid-template-columns:minmax(0,1fr) auto;align-items:center}.orchid-peer small{display:block}
+.orchid-main .nn-contact-list{list-style:none;padding:0;margin:0;display:grid;gap:8px}.orchid-main .nn-contact-row{padding:9px;border:1px solid #b0c0d6;border-radius:8px;background:#fff;display:grid;gap:7px}
+.orchid-main .nn-contact-title{display:grid}.orchid-main .nn-contact-actions{display:flex;flex-wrap:wrap;gap:6px}
+.orchid-chat-log{min-height:116px;max-height:320px;overflow:auto}.orchid-chat-row{padding:8px;background:#e2ebfa;border-radius:8px}.orchid-chat-form{display:grid;gap:7px}.orchid-chat-form textarea{resize:vertical;min-height:85px}.orchid-chat-note{margin:0;min-height:20px}
+.orchid-web-head{display:grid;gap:2px}.orchid-web-head strong{font-size:20px;letter-spacing:.08em}.orchid-address-form{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:end;gap:7px}.orchid-destination{overflow-wrap:anywhere;word-break:break-word}.orchid-web-history{display:grid;gap:5px}.orchid-web-history button{justify-content:flex-start}.orchid-web-result iframe{width:100%;aspect-ratio:16/9;border:0;background:#111926}
+.orchid-main .nn-friend-mail .fm-history{background:#f7faff;border-color:#adbed5}.orchid-main .nn-friend-mail .fm-message{background:#e4edfc;color:#223750}.orchid-main .nn-friend-mail .fm-message.mine{background:#c8e2f6;color:#18344c}.orchid-main .nn-friend-mail .fm-message p,.orchid-main .nn-friend-mail .fm-message small{color:#28435e}
+.orchid-main .nn-workshop,.orchid-main .nn-workshop article{background:#f7f9fc;color:#20334e;border-color:#a5b8d1}.orchid-main .nn-workshop .ws-head{background:#deebfa;color:#20334e;border-color:#4382c5}.orchid-main .nn-workshop input,.orchid-main .nn-workshop select{color:#20334e;background:#fff;border-color:#8296b2}
+@media(max-width:680px){.nn .nn-orchid .orchid-shell{height:calc(100dvh - 2 * var(--safe,8px));border-radius:9px}.orchid-top{padding:7px 10px}.orchid-native-head{padding:7px 9px}.orchid-main{padding:11px}.orchid-peer{grid-template-columns:1fr}.orchid-address-form{grid-template-columns:1fr 1fr}.orchid-address-form label{grid-column:1/-1}.orchid-alerts:not(:empty){padding:5px 9px}.orchid-main .nn-workshop{display:block}}
 `;
-export function mountOrchid(g,overlay,{close,arrange,canArrange,creatorMount}={}) {
+export function mountOrchid(g,overlay,{close,arrange,canArrange,creatorMount,hud,friendMount}={}) {
  const shell=el('div','nn-card orchid-shell'),style=el('style','',CSS);overlay.append(style,shell);
- const top=el('header','orchid-top'),brand=el('div','orchid-brand');brand.append(el('strong','','ORCHID / OS'),el('small','','NEURAL.NET · CREATOR TERMINAL'));const mark=el('span','orchid-mark');mark.append(flower('orchid-symbol'));top.append(mark,brand,button('Power off',close));shell.append(top);
- const body=el('div','orchid-body'),nav=el('nav','orchid-nav'),main=el('div','orchid-main');nav.setAttribute('aria-label','Orchid applications');body.append(nav,main);shell.append(body);
- const tabs={}, pages={};let creatorOff=null,workshopMounted=false,creatorMounted=false;
- const show=(name,initialDoc)=>{
-  for(const [k,b] of Object.entries(tabs)){b.setAttribute('aria-selected',String(k===name));pages[k].hidden=k!==name;}
-  if(name==='workshop'&&!workshopMounted){workshopMounted=true;
-   const transfer=el('div','orchid-app');transfer.append(el('small','','Keep working privately, or validate the current notebook for creator review.'),button('Review this notebook',()=>{const draft=g.workshopUIState?.draft;if(!draft){transfer.querySelector('small').textContent='Create or open a notebook first.';return;}if(creatorMounted&&!window.confirm('Replace only the unpublished review draft with this notebook?'))return;show('publish',structuredClone(draft));}));pages.workshop.append(transfer);workshopUI(g,pages.workshop);}
-
-  if(name==='publish'&&(!creatorMounted||initialDoc)){creatorOff?.();pages.publish.replaceChildren();creatorMounted=true;if(creatorMount)creatorOff=creatorMount(g,pages.publish,initialDoc?{initialDoc}:undefined);else pages.publish.append(el('p','orchid-empty','Shared creator review is not available in this build. Private notebooks still work.'));}
-  main.scrollTop=0;
- };
- nav.append(el('small','','Applications'));for(const [name,label] of [['home','Workspace'],['workshop','World notebook'],['publish','Creator review']]){
-  tabs[name]=button(label,()=>show(name));tabs[name].setAttribute('role','tab');tabs[name].setAttribute('aria-controls','orchid-page-'+name);nav.append(tabs[name]);
-  pages[name]=el('section','');pages[name].id='orchid-page-'+name;pages[name].setAttribute('role','tabpanel');pages[name].setAttribute('aria-label',label);main.append(pages[name]);
+ const top=el('header','orchid-top'),brand=el('div','orchid-brand');brand.append(el('strong','','Orchard OS'),el('small','','Apartment computer · Neural-Net edition'));top.append(brand,button('Power off',close));shell.append(top);
+ const alerts=el('div','orchid-alerts');alerts.setAttribute('aria-live','polite');shell.append(alerts);
+ const stage=el('div','orchid-stage'),frame=el('iframe','orchid-desktop');frame.title='Orchard OS desktop';frame.src='/desktop.html?neural=1';frame.setAttribute('allow','fullscreen; gamepad');
+ // This is the same trusted first-party desktop used by Enter the Room.
+ // Its own application frames keep their existing app-specific sandboxes.
+ stage.append(frame);const native=el('section','orchid-native');native.hidden=true;const bar=el('header','orchid-native-head'),title=el('h2'),main=el('div','orchid-main');bar.append(button('Back to desktop',()=>desktop()),title);native.append(bar,main);stage.append(native);shell.append(stage);
+ let off=null,web=null,current=null,closed=false,ready=false;const requests=new Set();
+ const active=on=>{try{frame.contentWindow?.postMessage({type:'n0.desktop.active',active:on},location.origin);}catch{}};
+ function clear(){off?.();off=null;web?.close();web=null;main.replaceChildren();current=null;}
+ function desktop(){clear();native.hidden=true;frame.hidden=false;active(true);frame.focus({preventScroll:true});}
+ function show(app,doc){
+  if(!Object.hasOwn(TITLES,app)||closed)return;
+  if(app==='nn-arrange'){if(canArrange)arrange?.();else hud?.note('Only the resident can arrange this apartment.');return;}
+  clear();frame.hidden=true;active(false);native.hidden=false;title.textContent=TITLES[app];current=app;
+  if(app==='nn-people'&&hud)off=mountOrchidPeople(hud,main,close);
+  else if(app==='nn-party'&&hud)off=mountOrchidMessages(hud,main);
+  else if(app==='nn-messages'&&friendMount)off=friendMount(g,main);
+  else if(app==='nn-web')web=mountOrchidWeb(main);
+  else if(app==='nn-workshop'){
+   const transfer=el('div','orchid-app');transfer.append(el('small','','Keep working privately, or validate the current notebook for creator review.'),button('Review this notebook',()=>{const draft=g.workshopUIState?.draft;if(!draft){transfer.querySelector('small').textContent='Create or open a notebook first.';return;}show('nn-publish',structuredClone(draft));}));main.append(transfer);workshopUI(g,main);
+  }else if(app==='nn-publish'&&creatorMount)off=creatorMount(g,main,doc?{initialDoc:doc}:undefined);
+  else main.append(el('p','','This service is not available in this build. No data is simulated.'));
+  main.scrollTop=0;bar.querySelector('button').focus({preventScroll:true});
  }
- nav.setAttribute('role','tablist');
- const home=pages.home,hero=el('div','orchid-hero');hero.append(el('span','eyebrow','01 / MAKE A PLACE'),el('h1','','The universe is your workbench.'),el('p','','Start a world from scratch, model its objects, walk through your draft, and submit it for creator review. Your apartment stays exactly as you left it.'));hero.append(flower('orchid-watermark'));home.append(hero);
- const apps=el('div','orchid-apps');home.append(apps);
- const card=(glyph,title,description,action)=>{const c=el('article','orchid-app');c.append(el('span','orchid-glyph',glyph),el('strong','',title),el('p','',description),action);apps.append(c);};
- card('◫','Core editor','Open the real game and world editor from scratch. Export a Core world or Film JSON, then import it in the notebook.',link('/core.html','Launch Core'));
- card('◇','3D modelling','Use the existing 3D workbench to model individual assets. Export and add compatible static GLBs to your private world.',link('/3d.html','Launch 3D'));
- card('▤','World notebook','Create a blank world here, edit its forms and laws, save a portable notebook or privately preview it.',button('Open notebook',()=>show('workshop')));
- card('+','Creator review','The shared creator service uses the existing n0ise session. A submitted world is not a public multiplayer room until reviewed and supported.',button('Open creator review',()=>show('publish')));
- if(canArrange)card('⌂','Apartment','Keep the original furniture controls. None of the creator tools changes this apartment.',button('Arrange the rooms',arrange));
- const footer=el('footer','orchid-footer');footer.append(el('span','','Private workspace'),el('span','','Core / Neural-Net · Current session'));shell.append(footer);show('home');
- top.querySelector('button').focus({preventScroll:true});
- return ()=>{if(typeof creatorOff==='function')creatorOff();};
+ const onMessage=e=>{
+  // Same origin is necessary but insufficient: accept messages solely from
+  // the one desktop iframe itself, never from arbitrary nested app frames.
+  if(closed||e.origin!==location.origin||e.source!==frame.contentWindow||!e.data||typeof e.data!=='object')return;
+  const d=e.data;if(d.type==='n0.desktop.ready'){ready=true;active(!current);}else if(d.type==='n0.desktop.exit')close?.();else if(d.type==='n0.desktop.neural-open'&&ready&&Object.keys(d).length===3&&Object.keys(d).every(k=>k==='type'||k==='app'||k==='request')&&typeof d.app==='string'&&Object.hasOwn(TITLES,d.app)&&typeof d.request==='string'&&/^[a-f0-9-]{36}$/.test(d.request)&&!requests.has(d.request)){requests.add(d.request);if(requests.size>128)requests.delete(requests.values().next().value);show(d.app);}
+ };
+ addEventListener('message',onMessage);top.querySelector('button').focus({preventScroll:true});
+ return ()=>{closed=true;removeEventListener('message',onMessage);if(hud?.notes)hud.notes.append(...alerts.children);clear();frame.removeAttribute('src');frame.remove();};
 }

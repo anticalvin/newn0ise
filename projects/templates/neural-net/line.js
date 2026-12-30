@@ -4,6 +4,7 @@
 import { createRoom, cleanText, publicId } from './room.js';
 import { AVATARS, LIMITS, world } from './data.js';
 import { Contacts } from './contacts.js';
+import { FriendMessages } from './friend-messages.js';
 import { Activities } from './activities.js';
 import { PartyChat } from './party-chat.js';
 export const NETWORK = { url: 'https://ugifsvvtvfarubqniqnz.supabase.co/rest/v1/rpc/neural_beat', key: 'sb_publishable_BzFzEY0I4bRmeYgh9fQQ7g_wZ3uBbNj' };
@@ -17,7 +18,7 @@ const REMOTE = new Set(['block', 'unblock', 'report', 'invite', 'fight', 'accept
 export class Line {
   constructor({ net, hello, me, on, status, store, account }) {
     Object.assign(this, { net, hello, me, status, hearing: on, online: true, live: false, people: new Map(), homes: new Map(), looks: new Map(), out: [], since: undefined, mark: undefined, party: null, tries: 0, last: 0, moved: 0, q: [], roster: [], dead: false, open_: undefined });
-    this.account=account;this.contacts = new Contacts(this); this.partyChat=new PartyChat(this);this.activities=new Activities(this); this.admission = null;this.accountOff=account?.watch?.(s=>{if(s?.user?.id!==account.uid){this.accountLost=true;this.needInvite();this.status('Account signed out or changed. Reconnect to continue.', 'account-changed');}});
+    this.account=account;this.contacts = new Contacts(this);this.friendMessages=new FriendMessages(this); this.partyChat=new PartyChat(this);this.activities=new Activities(this); this.admission = null;this.accountOff=account?.watch?.(s=>{if(s?.user?.id!==account.uid){this.accountLost=true;this.needInvite();this.status('Account signed out or changed. Reconnect to continue.', 'account-changed');}});
     // rooms made before the network had names for people are kept under their old one
     const old = 'h:' + publicId(me.key), get = k => store.get(k) ?? (!this.account && this.id && k === 'h:' + this.id ? store.get(old) : null); this.store = { get, set: store.set };
     this.onBye = () => this.bye(); addEventListener('pagehide', this.onBye); this.onSee = () => { if (!document.hidden) this.soon(0); }; document.addEventListener('visibilitychange', this.onSee);
@@ -55,7 +56,7 @@ export class Line {
     catch { this.out.unshift(...out.filter(e => e.k === 'say')); if (++this.tries === 3 && this.live) { this.live = false; this.drop(); this.status('The network stopped answering. You are alone in here until it does.', 'down'); } wait = Math.min(12000, 600 * 1.6 ** this.tries); }
     finally { this.busy = false; } const near = [...this.people.values()].some(q => q.sector === this.here?.sector); this.soon(wait || (this.out.length ? 0 : document.hidden ? 4000 : this.duel ? 220 : near ? 300 : 1400));
   }
-  drop() { this.partyChat.clear(); this.contacts.disconnect(); this.activities.disconnect(); this.people.clear(); this.mark = undefined; this.since = undefined; this.lists(); }
+  drop() { this.friendMessages.disconnect();this.partyChat.clear(); this.contacts.disconnect(); this.activities.disconnect(); this.people.clear(); this.mark = undefined; this.since = undefined; this.lists(); }
   take(r, sector) {
     const now = performance.now(), sec = sector || 'street'; this.live = true; if (!this.id && r.id) { this.id = r.id; if (this.here) this.here.pid = r.id; } if(this.account&&r.ownHome&&Array.isArray(r.ownHome.things)){this.store.set('h:'+this.id,{things:r.ownHome.things,open:!!r.ownHome.open,name:r.ownHome.name,door:null});this.accountHomeLoaded=true;this.sentHome=JSON.stringify(r.ownHome.things);this.open_=!!r.ownHome.open;this.room?.refresh(this.id);} this.since = r.n; this.mark = r.mark; this.party = r.party || null; if (r.sim) { const t = r.sim.traces ? (this.traceMark = r.sim.traceMark, r.sim.traces) : this.sim?.traces || []; this.sim = { k: 'sim', far: true, job: null, ...r.sim, traces: t }; if (this.here) this.here.sim.job = this.sim.job; this.q.push(this.sim); } this.nameNow = r.name; if (r.open !== undefined && r.open !== this.open_) { this.open_ = r.open; const h = this.store.get('h:' + this.id); if (h && h.open !== r.open) { this.room?.message(this.mine, { k: 'rooms', open: r.open }); } }
     if (r.roster) { const was = this.people; this.people = new Map(); for (const q of r.roster) { const o = was.get(q.id) || { buf: [] }, from = o.sector; Object.assign(o, { id: q.id, name: cleanText(q.name, LIMITS.name) || 'Visitor', avatar: AVATARS[q.avatar] ? q.avatar : 'casual', tint: q.tint, party: q.party || null, open: !!q.open, rep: q.rep || 0, look: q.look || null, sector: q.sector || null }); this.people.set(q.id, o); if (o.party && o.party === this.party && from && from === sec && o.sector && o.sector !== from) this.follow(o); } for (const [id, o] of was) if (!this.people.has(id) && o.sector === sec) this.q.push({ k: 'gone', ids: [id], link: null }); }
@@ -74,7 +75,7 @@ export class Line {
     if (!this.room) return; if (m.k==='party-say') { if(!this.partyChat.send(m.text))this.q.push({k:'note',text:'Private party chat is unavailable.'}); return; } if (REMOTE.has(m.k)) { if (!this.live) return m.k !== 'hit' && m.k !== 'guard' && this.q.push({ k: 'note', text: 'The network is not answering, so that cannot be done now.' }); this.out.push(m); return this.soon(0); }
     if (SIMS.has(m.k) && this.live) { this.out.push(m); return this.soon(0); }
     if (m.k === 'party') { if (m.op === 'stay') { const p = this.here; if (p) p.stay = !!m.on; return; } if (this.live) { this.out.push({ k: m.op, id: m.id }); this.soon(0); } return; }
-    if (m.k === 'forget') { this.partyChat.close(); this.accountOff?.(); this.contacts.close(); this.activities.close(); this.call({ forget: 1 }).catch(() => {}); this.dead = true; } if (this.live && (m.k === 'say' || m.k === 'emote' || m.k === 'sip')) { this.out.push(m.k === 'sip' ? { k: 'emote', e: 'sip' } : m); this.soon(0); }
+    if (m.k === 'forget') { this.friendMessages.close();this.partyChat.close(); this.accountOff?.(); this.contacts.close(); this.activities.close(); this.call({ forget: 1 }).catch(() => {}); this.dead = true; } if (this.live && (m.k === 'say' || m.k === 'emote' || m.k === 'sip')) { this.out.push(m.k === 'sip' ? { k: 'emote', e: 'sip' } : m); this.soon(0); }
     if (m.k === 'rooms' || m.k === 'be' || m.k === 'look') this.soon(300); this.room.message(this.mine, m);
   };
   step(dt) {
@@ -83,5 +84,5 @@ export class Line {
   }
   count() { return this.live ? this.people.size + 1 : 0; }
   bye() { if (this.live && !this.dead) this.call({ bye: 1 }).catch(() => {}); }
-  close() { this.accountOff?.(); this.partyChat.close(); this.contacts.close(); this.activities.close(); this.bye(); this.dead = true; clearTimeout(this.timer); removeEventListener('pagehide', this.onBye); document.removeEventListener('visibilitychange', this.onSee); this.room?.leave(this.mine); }
+  close() { this.friendMessages.close();this.accountOff?.(); this.partyChat.close(); this.contacts.close(); this.activities.close(); this.bye(); this.dead = true; clearTimeout(this.timer); removeEventListener('pagehide', this.onBye); document.removeEventListener('visibilitychange', this.onSee); this.room?.leave(this.mine); }
 }
