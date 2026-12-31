@@ -90,12 +90,12 @@ export class Brawl {
   /* the gun in the hand was changed at the bench: hold it again */
   refit(id) { const ch = this.w.a?.character; if (!ch || this.weapon !== id) return; ch.setGun(null); hold(ch, id, this.dress(id)); }
   equip(id) {
-    if (id === this.weapon) return; if (id !== 'fists' && (this.w.life?.gyms?.bout || this.w.life?.gyms?.job)) return this.w.say('Hands only in here', 1800); this.weapon = id; if (id === 'fists') this.aiming = false; this.guard = false; this.act = null;
+    if (id === this.weapon) return; if (id !== 'fists' && (this.w.life?.gyms?.bout || this.w.life?.gyms?.job)) return this.w.say('Hands only in here', 1800); this.w.aim?.clearLatch?.(); this.weapon = id; if (id === 'fists') this.aiming = false; this.guard = false; this.act = null;
     const ch = this.w.a?.character; hold(ch, TOOLS.has(id) ? null : id, this.dress(id)); if (id === 'spray' || id === 'ball') ch?.setGun?.(id);
     this.arsenal.equip(TOOLS.has(id) ? null : id); if (id === 'ball') return this.w.ball?.take();
     if (id === 'spray') { this.w.graffiti?.noise('rattle'); this.w.say('Spray can · hold click or J and move, the paint goes where you look · R colour · [ ] cap · Backspace undo · 7 put away', 5200); return; }
     const d = id === 'fists' ? null : this.def(id);
-    this.w.say(d ? `${d.name} · click or J to fire${d.auto ? ' (hold J)' : ''} · hold right mouse to aim · R reload · 1 fists · B spawn a gun` : 'Fists · click or J to punch, hold right mouse to block, Space with a direction to roll · B spawns a gun in front of you', 3200);
+    this.w.say(d ? `${d.name} · click or J to fire${d.auto ? ' (hold J)' : ''} · hold right mouse or I to toggle aim · R reload · 1 fists · B spawn a gun` : 'Fists · click or J to punch, hold right mouse to block, Space with a direction to roll · B spawns a gun in front of you', 3200);
   }
   equipGun(id) { if (id === this.weapon) { const n = this.cycle(1, id); if (n) this.w.say(n, 1400); return; }   /* the same key again: the other one you have of it */ if (!this.arsenal.has(id)) { this.w.say('No ' + this.def(id).name + ' yet · press B to spawn one in front of you', 2200); return; } this.equip(id); }
   /* a gun lying at x, z, turning slowly over a ring; `ammo` limits what is in it (one dropped by somebody is never full) */
@@ -387,5 +387,5 @@ export class Brawl {
   /* hands on the edge you climb, or up against the wall you ran into, in scene metres */
   hands(w, up) { const carry = !up && this.w.life?.haul?.hands(); if (carry) return carry; const ox = this.w.origin.x, oz = this.w.origin.z, f = q => q && { x: q.x - ox, y: q.y, z: q.z - oz }, h = up ? up.hands : this.w.bumps.hands(); return h && h.w > .002 ? { w: h.w, R: f(h.R), L: f(h.L) } : null; }
   hud() { if (this.weapon === 'fists') return 'Fists'; if (this.weapon === 'spray') return this.w.graffiti.say(); if (this.weapon === 'ball') return this.w.ball.say(); const s = this.arsenal.state, n = this.def(this.weapon).name; return s ? `${n} ${s.mag}/${s.reserve}${this.arsenal.reloading ? ' · reloading' : ''}` : n; }
-  holster() { if (this.weapon !== 'fists') { this.weapon = 'fists'; this.arsenal.equip(null); const ch = this.w.a?.character; if (ch && ch.setGun) ch.setGun(null); } this.act = null; this.aiming = false; this.held = false; for (const k of [...this.pickups]) this.lift(k); }
+  holster() { this.w.aim?.clearLatch?.(); if (this.weapon !== 'fists') { this.weapon = 'fists'; this.arsenal.equip(null); const ch = this.w.a?.character; if (ch && ch.setGun) ch.setGun(null); } this.act = null; this.aiming = false; this.held = false; for (const k of [...this.pickups]) this.lift(k); }
 }
