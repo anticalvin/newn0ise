@@ -6,6 +6,7 @@ import {createTimeline} from './timeline.js';
 import {createEditor} from './editor.js';
 import {createOverlays} from './overlay.js';
 import {installLooks} from './looks.js';
+import {installLooksSim} from './looks-sim.js';
 import {createNodes} from './nodes.js';
 import {installIosCam} from './camios.js';
 import {createWipe} from './wipe.js';
@@ -1526,6 +1527,7 @@ vec4 fx(vec2 uv){
     const jump=ctx.t<q.last-1e-4||ctx.t-q.last>.5||(ST.clean&&!q.clean)||col!==q.ink;q.last=ctx.t;q.clean=!!ST.clean;q.ink=col;
     pr.f('u_reset',jump?1:0);pr.f('u_lite',ST.lite?1:0);histBind(pr,'reactprint',ctx);},after(pr,V,ctx){histSave('reactprint',ctx);}});
 const LOOKS=installLooks({defineModule,SS,histBind,histSave,histRT,PR,samp,bindRT,draw,ST});
+const ALIVE=installLooksSim({defineModule,SS,gl:()=>gl,V,ST,mkRT,freeRT,bindRT,samp,draw,mkProg,VS,HEAD,LIB:GLSL_LIB});
 const PLUG=createPluginHost({defineTool,defineModule,MODULES,SS,histBind,histSave,CAMS,RECIPES:LOOKS.RECIPES,ST,VS,HEAD,GLSL_LIB,toast:(...a)=>toast(...a),onChange:()=>{try{renderInspector();}catch(e){}}});PLUG.load();
 /*WP6:END*/
 
@@ -2278,7 +2280,7 @@ canvas.addEventListener('webglcontextrestored',()=>{
   try{
     initGL();initLUT();
     Object.keys(T).forEach(k=>delete T[k]);
-    resetMatteGL();PR.fin=null;PROG_SHARED.clear();Object.values(MODULES).forEach(m=>{m.prog=null;m.cache={};m.progKey=null;});Object.keys(FUSE_PREV).forEach(k=>delete FUSE_PREV[k]);Object.keys(HISTRT).forEach(k=>delete HISTRT[k]);V.sizeKey='';V.lastBKey='';V.palCache={key:'',v:null};V.textKey='';V.pIdx=0;RB.pbo=null;RB.sync=null;RB.size=0;
+    resetMatteGL();PR.fin=null;PROG_SHARED.clear();Object.values(MODULES).forEach(m=>{m.prog=null;m.cache={};m.progKey=null;});Object.keys(FUSE_PREV).forEach(k=>delete FUSE_PREV[k]);Object.keys(HISTRT).forEach(k=>delete HISTRT[k]);ALIVE.reset();V.sizeKey='';V.lastBKey='';V.palCache={key:'',v:null};V.textKey='';V.pIdx=0;RB.pbo=null;RB.sync=null;RB.size=0;
     SRC.lastVer=-1;if(SRC.el&&!(SRC.el instanceof HTMLVideoElement))uploadSrc();
     $('#err').hidden=true;CTX.lost=false;V.errN=0;
     if(typeof toast==='function')toast('Display recovered');
@@ -4571,7 +4573,7 @@ const CAM_FAMILY={clean:'Color',chrome:'Color',aqua:'Color',solar:'Color',therma
  noir:'Film',lomo:'Film',vintage:'Film',kodak:'Film',fuji:'Film',cinema:'Film',super8:'Film',night:'Film',vhs:'Signal / CRT',crt:'Signal / CRT',
  bubble:'Y2K',lchrome:'Y2K',holo:'Y2K',aero:'Y2K',digicam:'Y2K',webcam:'Y2K',lcd:'Y2K',vapor:'Y2K',vga:'Y2K',gboy:'Pixel',ps1:'Pixel',bayer:'Dither',ign:'Dither',linedith:'Lines',hatch:'Lines',contour:'Lines',wavel:'Lines',sketch:'Lines',stitch:'Pixel',mosaic:'Pixel',lego:'Pixel',ledm:'Pixel',emboss:'Light',tilt:'Light',streak:'Light',longexp:'Time',rgbtear:'Glitch',fish:'Warp',swirl:'Warp',ripple:'Warp',acid:'Color',pop:'Color',halftone:'Print',pixel:'Pixel',ascii:'Glyph',matrix:'Glyph',glitch:'Glitch',mosh:'Glitch',bloom:'Light',dream:'Light',
  prism:'Warp',kaleido:'Warp',mirror:'Warp',liquid:'Warp',paint:'Warp',grid:'Warp',ghost:'Time',tunnel:'Time',slit:'Time'};
-const UFAM_ORDER=['Mine','Source','Subject','Mix','Color','Y2K','Film','Signal / CRT','Dither','Print','Toon','Hardware','Pixel','Glyph','Lines','Glitch','Light','Optical','Blur','Paint','Infinite','Grade','Palette','Warp','Time','Studio','Face'];
+const UFAM_ORDER=['Mine','Alive','Source','Subject','Mix','Color','Y2K','Film','Signal / CRT','Dither','Print','Toon','Hardware','Pixel','Glyph','Lines','Glitch','Light','Optical','Blur','Paint','Infinite','Grade','Palette','Warp','Time','Studio','Face'];
 const camFam=f=>f.face?'Face':(f.custom||f.cat==='custom')?'Mine':CAM_FAMILY[f.id]||'Color';
 const modFam=m=>RAIL_FAMILY[m.id]||m.family;
 const famRank=f=>{const i=UFAM_ORDER.indexOf(f);return i<0?99:i;};

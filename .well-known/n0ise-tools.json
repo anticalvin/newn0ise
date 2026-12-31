@@ -5,7 +5,7 @@
       "name": "canvas.resize",
       "title": "Resize the canvas",
       "group": "Canvas",
-      "summary": "Change the artboard size in pixels (64 to 4096 per side, up to 8 megapixels). Layers keep their centre offsets.",
+      "summary": "Change the artboard size in pixels (64 to 8192 per side, up to 16.7 megapixels). Layers keep their centre offsets.",
       "target": "canvas",
       "params": {
         "type": "object",
@@ -14,13 +14,13 @@
           "width": {
             "type": "integer",
             "minimum": 64,
-            "maximum": 4096,
+            "maximum": 8192,
             "description": "Width in pixels."
           },
           "height": {
             "type": "integer",
             "minimum": 64,
-            "maximum": 4096,
+            "maximum": 8192,
             "description": "Height in pixels."
           }
         }
@@ -2525,7 +2525,7 @@
       "name": "layer.group",
       "title": "Group layers",
       "group": "Layout",
-      "summary": "Put layers in a named group. The group sits where the highest member was; members keep their order.",
+      "summary": "Put layers, or whole groups, in a named group. The group sits where the highest member was; members keep their order.",
       "target": "new",
       "params": {
         "type": "object",

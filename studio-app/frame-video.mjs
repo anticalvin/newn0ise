@@ -8,7 +8,7 @@ import {renderMp4,videoConfig} from './mp4.mjs';
 export const movieFormat = async plan => await videoConfig(plan) ? 'MP4' : 'WebM';
 const pureLayers = new Set(['background','shape','text','image','path','brush','gradient','procedure','procgraph','group','crt','video','chrome','scene','adjustment']);
 const pureNodes = new Set(['time','lfo','keyframe','map','image','noise','pattern','shape','transform','color','blur','threshold','blend','layer','layermask','curves','levels','posterize','lut','composite','ramp','constant','edge','displace','mirror','invert','switch','math','random','output']);
-const pureChain = new Set(['layer','upload','effect','output']);
+const pureChain = new Set(['layer','scene','upload','effect','output']);
 export function framePlan(doc,[width,height],{silentVideo=false}={}) {
   const fps = doc.fps || 30, frames = Math.ceil(doc.duration*fps);
   const reason = (text,layer) => ({reason:text,...(layer ? {layer} : {})});
