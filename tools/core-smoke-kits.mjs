@@ -43,3 +43,8 @@ for(const id of ['scenic-drive','sand-drive']){
  ex({cmd:'level.stop'});await wait(100);if(a.lv.rt)return 'runtime survived Stop';if(JSON.stringify(ex({cmd:'level.save'}).doc.ents)!==before)return 'Stop did not restore recipe';
 }
 return true}`);
+
+t('kits: authored interior lighting and spotlight save reopen undo and reset','/core.html?start=blank',`async()=>{${H}
+const old=a.env.p.interiorLight||0;if(old!==0)return 'blank interior not reset';let q=ex({cmd:'environment.set',interiorLight:1});if(!q.ok||a.env.p.interiorLight!==1||a.env.sun.intensity!==0)return 'interior practicals '+JSON.stringify(q);ex({cmd:'undo'});if(a.env.p.interiorLight!==0)return 'undo interior';ex({cmd:'redo'});if(a.env.p.interiorLight!==1)return 'redo interior';
+const q2=ex({cmd:'entity.create',prefab:'light.spot',position:[1,0,-3],parameters:{intensity:44,height:2.9,angle:30,tilt:18,range:9,shadow:true}});if(!q2.ok)return 'spot '+q2.msg;const spot=[...a.entities.recs.values()].find(r=>r.prefab==='light.spot');if(!spot)return 'missing spot';const save=ex({cmd:'level.save'}).doc;if(save.env.interiorLight!==1)return 'not saved';const reload=ex({cmd:'level.load',doc:save});if(!reload.ok||a.env.p.interiorLight!==1)return 'reload '+reload.msg;const s=[...a.entities.recs.values()].find(r=>r.prefab==='light.spot');if(!s||s.parameters.tilt!==18)return 'lost spot controls';
+const legacy=structuredClone(save);delete legacy.env.interiorLight;const r=ex({cmd:'level.load',doc:legacy});if(!r.ok||a.env.p.interiorLight!==0)return 'legacy level retained prior interior setting';return true}`);

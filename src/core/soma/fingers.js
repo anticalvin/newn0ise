@@ -6,6 +6,7 @@
 //   support : the off hand around the fore-end (long guns) or over the weapon hand (pistols)
 // Finger indices follow MakeHuman: 1 thumb, 2 index, 3 middle, 4 ring, 5 pinky; joints 1..3 from the knuckle out. Angles are radians of curl about the hand's across axis.
 const POSE = {
+  tray: { c: [[0.04, 0.08, 0.05], [0.02, 0.04, 0.03], [0.02, 0.04, 0.03], [0.03, 0.05, 0.03], [0.04, 0.06, 0.04]], s: [0.03, -0.015, 0, 0.015, 0.03] },
   relaxed: { c: [[0.12, 0.22, 0.18], [0.28, 0.36, 0.24], [0.4, 0.46, 0.28], [0.52, 0.52, 0.32], [0.62, 0.58, 0.36]], s: [0.0, -0.02, 0, 0.03, 0.07] },
   fist:    { c: [[0.35, 0.55, 0.45], [1.25, 1.45, 0.95], [1.3, 1.5, 0.95], [1.3, 1.5, 0.95], [1.25, 1.45, 0.9]], s: [0, 0, 0, 0, 0] },
   grip:    { c: [[0.3, 0.38, 0.3], [0.5, 0.62, 0.3], [0.95, 1.25, 0.85], [1.0, 1.3, 0.88], [1.0, 1.25, 0.85]], s: [0, 0.02, 0, 0, 0.02] },
@@ -23,6 +24,15 @@ export function fingerStep(ch, side, dt) {
   const i = side === 'R' ? 0 : 1, hold = Math.max(0, Math.min(1, ch.rig ? ch.rig[i] || 0 : 0)), main = (ch.handedness === 'right') === (side === 'R'), gun = ch.gun, aim = ch.aimW || 0;
   const long = gun && /rifle|shotgun|repeater|smg/.test(ch.gunKind || '');
   const gripW = gun ? (main ? 1 : sstep(Math.min(aim, ch.supW ?? 1) * 1.4 - 0.1)) : 0, fistW = gun && main ? 0 : sstep(hold * 1.2 - 0.1) * (1 - gripW), gripP = main ? POSE.grip : long ? POSE.fore : POSE.support;
+  // A flat object rests on the two open palms. Curling the relaxed fingers
+  // up through its closed lid is not a grip. Only this civilian support pose
+  // takes the fingers out of the ordinary animation.
+  if (ch.carryGrips?.[side]?.w > .01) {
+    for (let f=0; f<5; f++) { const k=1-Math.exp(-dt*24);
+      for(let j=0;j<3;j++) st.curl[f*3+j] += (POSE.tray.c[f][j]-st.curl[f*3+j])*k;
+      st.spread[f]+=(POSE.tray.s[f]-st.spread[f])*k;
+    } return st;
+  }
   st.t += dt;
   for (let f = 0; f < 5; f++) {
     for (let j = 0; j < 3; j++) {

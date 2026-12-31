@@ -207,7 +207,7 @@ export function roadIndex(tile, height) {
     const cls = CLASSES[r.c]; if (!cls || !cls.car || cls.w < 4 || r.tunnel === 'yes' || r.tunnel === 'building_passage') continue;
     const hw = carriageWidth(r) / 2, bridge = r.bridge && r.bridge !== 'no', dv = height ? deckVerts(r) : null, vy = i => dv ? dv[i / 2] : height ? height(r.p[i] / 10, r.p[i + 1] / 10) : 0;
     for (let i = 0; i + 3 < r.p.length; i += 2) {
-      const sg = { ax: r.p[i] / 10, az: r.p[i + 1] / 10, bx: r.p[i + 2] / 10, bz: r.p[i + 3] / 10, hw, id: r.id, bridge, ya: vy(i), yb: vy(i + 2), lyr: Number(r.layer) || (bridge || r.deck ? 1 : 0), walk: !bridge && laneInfo(r).sidewalk !== 'none' };
+      const sg = { ax: r.p[i] / 10, az: r.p[i + 1] / 10, bx: r.p[i + 2] / 10, bz: r.p[i + 3] / 10, hw, id: r.id, r, aEnd:i===0, bEnd:i+4===r.p.length, bridge, ya: vy(i), yb: vy(i + 2), lyr: Number(r.layer) || (bridge || r.deck ? 1 : 0), walk: !bridge && laneInfo(r).sidewalk !== 'none' };
       for (let cx = Math.floor((Math.min(sg.ax, sg.bx) - hw - 3) / C); cx <= Math.floor((Math.max(sg.ax, sg.bx) + hw + 3) / C); cx++) for (let cz = Math.floor((Math.min(sg.az, sg.bz) - hw - 3) / C); cz <= Math.floor((Math.max(sg.az, sg.bz) + hw + 3) / C); cz++) { const k = cx + ',' + cz; (cells.get(k) || cells.set(k, []).get(k)).push(sg); }
     }
   }
@@ -220,9 +220,34 @@ export function roadIndex(tile, height) {
     return Infinity;
   },
   /* is (x, z) inside another carriageway on the SAME level (bridges and decks count; a road passing above or below does not)? Used to stop paint and barriers where two roads merge or overlap. */
-  coverSame(x, z, margin, skipId, lyr, y) {
+  coverSame(x, z, margin, skipId, lyr, y, continuation = null) {
     const l = cells.get(Math.floor(x / C) + ',' + Math.floor(z / C)); if (!l) return false;
-    for (const g of l) { if (g.id === skipId || (y === undefined && Math.abs(g.lyr - lyr) >= 1)) continue; const dx = g.bx - g.ax, dz = g.bz - g.az, L2 = dx * dx + dz * dz || 1, t = Math.max(0, Math.min(1, ((x - g.ax) * dx + (z - g.az) * dz) / L2)); if (y !== undefined && Math.abs(g.ya + (g.yb - g.ya) * t - y) > 1.6) continue; if (Math.hypot(x - (g.ax + dx * t), z - (g.az + dz * t)) < g.hw + margin) return true; }
+    for (const g of l) { if (g.id === skipId || (y === undefined && Math.abs(g.lyr - lyr) >= 1)) continue; const dx = g.bx - g.ax, dz = g.bz - g.az, L2 = dx * dx + dz * dz || 1, t = Math.max(0, Math.min(1, ((x - g.ax) * dx + (z - g.az) * dz) / L2)); let clearance=1.6;
+      // A fork with a common, co-height motorway node is one envelope
+      // until the ribbons physically separate. The baked heights may
+      // differ before the two plan footprints stop overlapping; do not
+      // place an isolated high-side rail across the still-joining ramp.
+      if(continuation&&/^(motorway|trunk)(_link)?$/.test(continuation.c)&&/^(motorway|trunk)(_link)?$/.test(g.r.c)){
+        const p=continuation.p,q=g.r.p;
+        for(const i of [0,p.length-2])for(const j of [0,q.length-2]){
+          if(Math.abs(p[i]-q[j])+Math.abs(p[i+1]-q[j+1])>.01||Math.hypot(x-p[i]/10,z-p[i+1]/10)>90)continue;
+          const h=(r,k)=>r.deck?(k?r.deck.at(-1):r.deck[0])/100:height?height(r.p[k]/10,r.p[k+1]/10):0;
+          if(Math.abs(h(continuation,i)-h(g.r,j))<.35)clearance=2.4;
+        }
+      }
+      if (y !== undefined && Math.abs(g.ya+(g.yb-g.ya)*t-y)>clearance)continue;let m=margin;
+      // A same-width, straight-through continuation ends at the same node.
+      // Its rounded coverage cap must not clear a gap in both border rails.
+      // Only relax the artificial margin; actual asphalt still clips a rail.
+      if(continuation&&Math.abs(g.hw-carriageWidth(continuation)/2)<.36){
+        const p=continuation.p,last=p.length-2;
+        for(const [X,Z,live,gx,gz] of [[p[0],p[1],g.aEnd,g.ax,g.az],[p[0],p[1],g.bEnd,g.bx,g.bz],[p[last],p[last+1],g.aEnd,g.ax,g.az],[p[last],p[last+1],g.bEnd,g.bx,g.bz]]){
+          if(!live||Math.abs(X/10-gx)+Math.abs(Z/10-gz)>.015)continue;
+          const j=X===p[0]&&Z===p[1]?2:last-2,ux=p[j]/10-gx,uz=p[j+1]/10-gz,vx=g.aEnd&&gx===g.ax&&gz===g.az?dx:-dx,vz=g.aEnd&&gx===g.ax&&gz===g.az?dz:-dz;
+          if((ux*vx+uz*vz)/Math.max(1e-5,Math.hypot(ux,uz)*Math.sqrt(L2))<-.94){m=Math.min(m,.03);break;}
+        }
+      }
+      if (Math.hypot(x - (g.ax + dx * t), z - (g.az + dz * t)) < g.hw + m) return true; }
     return false;
   },
   /* is there a carriageway over (x, z) lower than y? */
@@ -282,14 +307,22 @@ export function* layRoads(tile, height, closed, decks, paved = null) {
       for (let i = 0; i < sub.length - 1;) { if (!ok[i] || !ok[i + 1]) { i++; continue; } let j = i + 1; while (j + 1 < sub.length && ok[j + 1]) j++; ribbon(a, cut(sub, i, j), ys.slice(i, j + 1), width, 0, col, H ? 0.015 : 0.06, H, floor); i = j + 1;   /* a path is worn into the ground, not laid on top of it */ }
       continue;
     }
-    const start = a.p.length, firstIndex=a.i.length; if (deck) for (const e of [0, 1]) { const i = e ? sub.length - 1 : 0, [tx, tz] = tangent(sub, i), [x, z] = sub[i], h = width / 2, k = Math.round(x * 5) + ',' + Math.round(z * 5); (joins.get(k) || joins.set(k, []).get(k)).push({ a, r, x, z, y: ys[i] + .035, col, c: [[x - tz * h, z + tx * h], [x + tz * h, z - tx * h]] }); }
+    const start = a.p.length, firstIndex=a.i.length;
     // Narrower strips follow the crossfall instead of cutting through a crown.
     const strips=H&&cls.car ? Math.ceil(width/4.5) : 1;
     for(let i=0;i<strips;i++) ribbon(a,sub,ys,width/strips,width*((i+.5)/strips-.5),col,.04+up,H,floor);
     /* a crossing is one surface of its own: the strip that runs on beneath it sinks out of sight, so its worn edges never show through on a slope */
     if (H && cls.w >= 4) for (let v = start; v < a.p.length; v += 3) a.p[v + 1] -= under(zone.outside(a.p[v], a.p[v + 2]));
+    // Save actual exterior cross-section corners *after* ribbon/floor and
+    // crossing shaping. A merge fan built from estimated centre heights
+    // could leave visible cracks or invisible support at an angled join.
+    if(deck||bridge||/^(motorway|trunk)(_link)?$/.test(r.c))for(const e of [0,1]){
+      const i=e?sub.length-1:0,[x,z]=sub[i],left=start+i*6,right=start+(strips-1)*sub.length*6+i*6+3,c=[a.p.slice(left,left+3),a.p.slice(right,right+3)],y=(c[0][1]+c[1][1])*.5,k=Math.round(x*5)+','+Math.round(z*5);
+      (joins.get(k)||joins.set(k,[]).get(k)).push({a,r,x,z,y,col,c});
+    }
     const cobble = ['sett','cobblestone','paving_stones'].includes(r.surface);
     (a.bands ||= []).push([start,a.p.length,Math.max(1,info.lanes),r.dirt?FINISH.gravel:Number(cobble),strips]);
+    if(bridge&&!deck)decks?.add(a,firstIndex,r);
     if(deck) {
       decks?.add(a,firstIndex,r);
       if(bridge) {
@@ -322,7 +355,7 @@ export function* layRoads(tile, height, closed, decks, paved = null) {
       }
       // paint and barriers are laid in runs and stop where another carriageway on the same level overlaps (a slip road merging, two ways sharing a bridge), so lines never cross each other
       const lyr = Number(r.layer) || (bridge || deck ? 1 : 0);
-      const free = (x, z, y, m = -.2) => !inCircle(x, z) && !ix.coverSame(x, z, m, r.id, lyr, y);
+      const free = (x, z, y, m = -.2) => !inCircle(x, z) && !ix.coverSame(x, z, m, r.id, lyr, y, m===SOLID?r:null);
       /* the whole way between two stations is clear, not only its ends: a narrow slip road can lie between them */
       const SOLID = .42, open2 = (i, off, m) => { const p = sub[i], q = sub[i + 1], [dx, dz] = tangent(sub, i), n = Math.ceil(Math.hypot(q[0] - p[0], q[1] - p[1]) / 1.6); for (let k = 1; k < n; k++) { const u = k / n; if (!free(p[0] + (q[0] - p[0]) * u - dz * off, p[1] + (q[1] - p[1]) * u + dx * off, ys[i] + (ys[i + 1] - ys[i]) * u, m)) return false; } return true; };
       const clipped = (off, fn, m) => {
@@ -346,7 +379,7 @@ export function* layRoads(tile, height, closed, decks, paved = null) {
           if (!deck && passes) steady(open);
           clipped(off, (sb, yb, i0) => { for (let i = 0; i < sb.length - 1;) { if (open[i0 + i] || open[i0 + i + 1]) { i++; continue; } let j = i + 1; while (j + 1 < sb.length && !open[i0 + j + 1]) j++; const s2 = cut(sb, i, j), y2 = yb.slice(i, j + 1);
             if (i === 0) { const p = reach(i0, i0 - 1, off); if (p) { s2.unshift([p[0], p[1]]); y2.unshift(p[2]); } } if (j === sb.length - 1) { const p = reach(i0 + j, i0 + j + 1, off); if (p) { s2.push([p[0], p[1]]); y2.push(p[2]); } } { let L = 0; for (let m = 1; m < s2.length; m++) L += Math.hypot(s2[m][0] - s2[m - 1][0], s2[m][1] - s2[m - 1][1]); if (L < 4) { i = j; continue; } }   // a stump of barrier on its own guards nothing
-            if (r.c === 'motorway' || bridge || r.c === 'motorway_link') { finish(a,FINISH.barrier,()=>barrier(a, s2, y2, off, H, floor)); if (decks) { const F = footing(s2, y2, off, H, floor); (decks.paint ||= []).push(s2.map((q, m) => { const [tx, tz] = tangent(s2, m); return [q[0] - tz * off, q[1] + tx * off, F[m]]; })); } } else finish(a,FINISH.guardrail,()=>guardrail(a, s2, y2, off, H, floor)); decks?.wall(s2, y2, off); i = j; } }, SOLID); } }
+            if (r.c === 'motorway' || bridge || r.c === 'motorway_link') { finish(a,FINISH.barrier,()=>barrier(a, s2, y2, off, H, floor)); if (decks) { const F = footing(s2, y2, off, H, floor); (decks.paint ||= []).push(s2.map((q, m) => { const [tx, tz] = tangent(s2, m); return [q[0] - tz * off, q[1] + tx * off, F[m]]; })); } } else finish(a,FINISH.guardrail,()=>guardrail(a, s2, y2, off, H, floor)); decks?.wall(s2, footing(s2,y2,off,H,floor), off); i = j; } }, SOLID); } }
       if (/^(motorway|trunk)(_link)?$/.test(r.c)) { /* painted above */ } else if(cls.w>=6 && !cobble && !r.dirt){
         const arterial=MAJOR.has(r.c)||r.c==='tertiary',lanesW=laneWidth(r),bay=bayWidth(r)>0;
         const lanes=info.source==='mapped'?info.lanes:info.oneway?info.lanes:2;
@@ -367,10 +400,10 @@ export function* layRoads(tile, height, closed, decks, paved = null) {
   roadEnds(tile, height, out, decks);
   // Raised roads meet at every angle and width: a fan of asphalt between the corners of their ends closes the slivers you would see through, or drop through.
   for (const l of joins.values()) for (const top of l) { if (top.done) continue; const g = l.filter(o => !o.done && Math.abs(o.y - top.y) < .5); for (const o of g) o.done = true; if (g.length < 2) continue;
-    const { a, x, z, y, col, r } = top, ring = g.flatMap(o => o.c.map(c => [c[0], c[1], o.y])).sort((p, q) => Math.atan2(p[1] - z, p[0] - x) - Math.atan2(q[1] - z, q[0] - x)), at = a.p.length / 3, first = a.i.length, start = a.p.length;
+    const { a, x, z, y, col, r } = top, ring = g.flatMap(o => o.c.map(c => [c[0], c[2], c[1]])).sort((p, q) => Math.atan2(p[1] - z, p[0] - x) - Math.atan2(q[1] - z, q[0] - x)), at = a.p.length / 3, first = a.i.length, start = a.p.length;
     a.p.push(x, y - .012, z); a.c.push(col.r, col.g, col.b); for (const c of ring) { a.p.push(c[0], c[2] - .012, c[1]); a.c.push(col.r, col.g, col.b); }
     for (let i = 0; i < ring.length; i++) { const p = ring[i], q = ring[(i + 1) % ring.length], turn = (p[0] - x) * (q[1] - z) - (p[1] - z) * (q[0] - x); if (turn > .02) a.i.push(at, at + 1 + (i + 1) % ring.length, at + 1 + i); }
-    if (a.i.length > first) { (a.bands ||= []).push([start, a.p.length, 1, 0, 0]); decks?.add(a, first, r); } }
+    if (a.i.length > first) { (a.bands ||= []).push([start, a.p.length, 1, 0, 0]); decks?.add(a, first, {id:r.id,ids:g.map(o=>o.r.id)}); } }
   return out;
 }
 /* A junction is a vertex shared by three or more drivable road segments (counting both sides of a through road). What is laid there is in junctions.js. */

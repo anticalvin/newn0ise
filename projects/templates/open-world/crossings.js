@@ -2,6 +2,7 @@
 // Under a deck, the building stops below it. On the ground, the street gets a way through: open to the sky if the building is low, an archway if there are floors to carry over it.
 // Records keep their id and footprint; `solids` (ground walls), `top` (roof height when capped) and `parts` are worked out here at load and never saved.
 import { CLASSES, carriageWidth, deckVerts } from './roads.js';
+import { ringDistance } from './footprint-distance.js';
 
 export const ARCH = 5.4, SLAB = 1.5, LOW = 2.4;   // metres: clear height of an archway, deck depth plus a gap, least building worth keeping under a deck
 const area = p => { let a = 0; for (let i = 0, j = p.length - 2; i < p.length; j = i, i += 2) a += p[j] * p[i + 1] - p[i] * p[j + 1]; return a / 2; };
@@ -46,6 +47,25 @@ export function clearRoads(data, height, skip = () => false) {
       const edge = carriageWidth(r) / 2; if (L > 8 && (!over || dv)) for (const off of [edge - .3, edge * .55, -edge * .55, .3 - edge]) for (let k = 0; k <= n; k++) {
         const x = ax + dx * k / n - uy * off * 10, y = ay + dy * k / n + ux * off * 10; for (const q of cells.get(Math.floor(x / 500) + ',' + Math.floor(y / 500)) || []) { const b = q.b; if (x <= q.x0 || x >= q.x1 || y <= q.y0 || y >= q.y1 || seen.has(b) || b.k === 'roof' || !within(b.p, x, y)) continue; const w = sides.get(b) || { cuts: new Map(), g: null }; sides.set(b, w); if (over) { w.g ??= groundUnder(b.p, height); if (w.g + b.h < dv[i / 2] + (dv[i / 2 + 1] - dv[i / 2]) * k / n - SLAB) continue; }
           const o = 6, h = edge * 10 + 4; w.cuts.set(r.id + '/' + i, [ax - ux * o - uy * h, ay - uy * o + ux * h, ax + dx + ux * o - uy * h, ay + dy + uy * o + ux * h, ax + dx + ux * o + uy * h, ay + dy + uy * o - ux * h, ax - ux * o + uy * h, ay - uy * o - ux * h]); } }
+      // An earlier baked road cut can leave a very short corner between the sampled
+      // lane probes. Check only these known cut, simple ground-level footprints.
+      // This preserves mapped stations, bridges, named landmarks and untouched outlines.
+      if (!over && L > 8) {
+        const w = edge * 10, nearby = new Set();
+        for (let x = Math.floor((Math.min(ax, ax+dx)-w)/500); x <= Math.floor((Math.max(ax, ax+dx)+w)/500); x++)
+          for (let y = Math.floor((Math.min(ay, ay+dy)-w)/500); y <= Math.floor((Math.max(ay, ay+dy)+w)/500); y++)
+            for (const q of cells.get(x+','+y)||[]) nearby.add(q.b);
+        for (const b of nearby) {
+          if (!b.cut || b.k === 'roof' || b.k === 'train_station' || b.parts?.length || b.mh || seen.has(b)) continue;
+          const d = ringDistance(b.p, ax, ay, ax+dx, ay+dy);
+          if (d < .1 || d >= w-.5) continue;
+          const o=6,h=w+4, quad=[ax-ux*o-uy*h,ay-uy*o+ux*h,ax+dx+ux*o-uy*h,ay+dy+uy*o+ux*h,ax+dx+ux*o+uy*h,ay+dy+uy*o-ux*h,ax-ux*o+uy*h,ay-uy*o-ux*h];
+          // The finite rectangle (not a rounded segment end) must truly clip the polygon,
+          // and only a residual corner: at least 90% of its area must remain.
+          const v=sides.get(b)||{cuts:new Map()}, all=[...v.cuts.values(),quad], rem=all.reduce((rings,q)=>without(rings,q),[b.p]),A=Math.abs(area(b.p)),remain=rem.reduce((sum,p)=>sum+Math.abs(area(p)),0);
+          if(remain>=A*.9 && remain<A-1){sides.set(b,v);v.cuts.set(r.id+'/'+i,quad);}
+        }
+      }
       for (const [b, e] of seen) {
         const h = hits.get(b) || { len: 0, deck: Infinity, cuts: [] }; hits.set(b, h); h.len += (e.hi - e.lo + 1) * L / n / 10;
         if (over) { if (dv) h.deck = Math.min(h.deck, dv[i / 2] + (dv[i / 2 + 1] - dv[i / 2]) * e.lo / n, dv[i / 2] + (dv[i / 2 + 1] - dv[i / 2]) * e.hi / n); continue; }

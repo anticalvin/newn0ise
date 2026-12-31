@@ -4,6 +4,8 @@ import { paintShelfLabel, loadShelfAtlas } from './package-art.js';
 // café tables outside cafés and restaurants, fuel forecourts beside the road. Display names are original fictional identities; signage is text-only pending individually authored artwork.
 // Geometry is small and per tile; textures are disposed with the tile.
 import { shopGlass } from './shopdepth.js';
+import { shopHours } from './shop-hours.js';
+import { ShopShutters } from './shop-shutters.js';
 import { treats } from './hospitals.js';
 import { drawStation } from './forecourt.js';
 import { kit } from './stalls.js';
@@ -166,7 +168,7 @@ export class Places {
      H(x,z) tile-local ground. roadNear(x,z) -> {x,z,yaw} nearest drivable road in tile-local metres, or null. */
   build(...a) { const g = this.open(...a); let r; do r = g.next(); while (!r.done); return r.value; }
   /* the same a few shops at a time, for the loader */
-  *open(t, H, roadNear, free = null, pavement = null) {
+  *open(t, H, roadNear, free = null, pavement = null, hour = 12, visit = null) {
     t.doors = []; t.seats = []; t.pumps = []; const g = new THREE.Group(); g.name = 'places'; const disp = []; g.userData.disp = disp; let n = 0;
     const add = (geo, mat, x, y, z, sx, sy, sz, yaw = 0) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.scale.set(sx, sy, sz); m.rotation.y = yaw; m.castShadow = true; m.receiveShadow = true; g.add(m); return m; };
     const data = t.data, access=frontageRoads(data), ix=roadIndex(data,H), clear=(x,z)=>!ix.coverSame(x,z,.28,null,0,H(x,z)), cent = data._cent || (data._cent = data.buildings.map(b => { let cx = 0, cz = 0; const p = b.p; for (let i = 0; i < p.length; i += 2) { cx += p[i]; cz += p[i + 1]; } return [cx / (p.length / 2) / 10, cz / (p.length / 2) / 10]; }));
@@ -174,7 +176,7 @@ export class Places {
     const named = (data.pois || []).map(p => isBankKind(p.k) ? { ...p, n: bankName(p.n) } : cashDisplayAllowed(p.k) && chained(p.n) ? { ...p, k: 'shop:second_hand', n: cashConfusersName(p.n) } : { ...p, n: displayBusinessName(p.k, p.n) });
     const pois = named.filter(p => p.k === 'amenity:fuel' || (p.n && (p.k.startsWith('shop:') || /^amenity:(restaurant|cafe|fast_food|bar|pub|bank|pharmacy|ice_cream|nightclub|cinema|theatre|library|post_office|taxi|bus_station|clinic|dentist|doctors|gym|car_wash|community_centre|police|hospital|school|kindergarten|university|college|fire_station|townhall|courthouse|place_of_worship)$/.test(p.k) || /^(tourism:(hotel|guest_house|hostel|motel|museum)|craft:(winery|brewery))$/.test(p.k)))).sort((a, b) => PRIORITY(a.k) - PRIORITY(b.k));
     const atlas = document.createElement('canvas'); atlas.width = AW * COLS; atlas.height = AH * Math.max(1, Math.ceil(Math.min(MAX_SIGNS, pois.length) / COLS)); const taken = new Map(), fr = boxes(), wp = [], wu = [], wi = [], wl = [], ws = [], wa = []; const ctx = atlas.getContext('2d');
-    const sp = [], su = [], si = [], ap = [], ac = [], ai = [], tables = []; let slot = 0;
+    const sp = [], su = [], si = [], ap = [], ac = [], ai = [], tables = [], shutters = []; let slot = 0;
     const quad = (P, U, I, c, ux, uz, nx, nz, hw, y0, y1, uv) => { const b = P.length / 3; P.push(c[0] - ux * hw + nx * 0.02, y0, c[1] - uz * hw + nz * 0.02, c[0] + ux * hw + nx * 0.02, y0, c[1] + uz * hw + nz * 0.02, c[0] + ux * hw + nx * 0.02, y1, c[1] + uz * hw + nz * 0.02, c[0] - ux * hw + nx * 0.02, y1, c[1] - uz * hw + nz * 0.02); if (U) U.push(uv[0], uv[1], uv[2], uv[1], uv[2], uv[3], uv[0], uv[3]); I.push(b, b + 1, b + 2, b, b + 2, b + 3); };
     /* cash machines first, on a bit of wall of their own by the bank, the pumps or the supermarket; with no wall, on the pavement (bank.js) */
     t.atms = []; for (const poi of named) { if (!hosts(poi) || t.atms.length > 11) continue; const x = poi.x / 10, z = poi.z / 10, i = Math.floor(h2(poi.id, 71) * 4); if (t.atms.some(a => Math.hypot(a.x - t.ox - x, a.z - t.oz - z) < 45)) continue; const n = isBankKind(poi.k) ? bankName(poi.n) : poi.n || (poi.k === 'amenity:fuel' ? 'the petrol station' : poi.k === 'amenity:bank' ? 'the bank' : 'the shop'), f = shopWall(data, cent, x, z, 40, free, roadNear, 2.6, taken, access, clear);
@@ -188,8 +190,9 @@ export class Places {
       if (slot >= MAX_SIGNS) continue;
       if (/^shop:/.test(k) && t.stations?.some(s => s.shop && Math.hypot(s.shop.x - x, s.shop.z - z) < Math.max(s.shop.hx, s.shop.hz) + 3)) continue;   // the station's own shop carries its name board
       const f = shopWall(data, cent, x, z, 34, free, roadNear, Math.min(9, 4.2 + poi.n.length * 0.2), taken, access, clear, k === 'amenity:place_of_worship'); if (!f) continue;
-      t.doors.push({ id: poi.id, k, n: poi.n, x: t.ox + f.px + f.nx * 1.4, z: t.oz + f.pz + f.nz * 1.4, yaw: Math.atan2(f.nx, f.nz), w: k === 'amenity:place_of_worship' || treats(poi) ? 0 : f.w }); if (k === 'amenity:place_of_worship' || treats(poi)) { n++; continue; }   // a door you can be sent to, not a shopfront
+      const hours=shopHours(poi), door={ id: poi.id, k, n: poi.n, hours, x: t.ox + f.px + f.nx * 1.4, z: t.oz + f.pz + f.nz * 1.4, yaw: Math.atan2(f.nx, f.nz), w: k === 'amenity:place_of_worship' || treats(poi) ? 0 : f.w }; t.doors.push(door); if (k === 'amenity:place_of_worship' || treats(poi)) { n++; continue; }   // a door you can be sent to, not a shopfront
       const fallback = isBankKind(k) ? bankStyle(poi.n) : STYLE[k] || generic(k), brand = fictionalBrandStyle(poi.n), art = retailIdentityStyle(poi.n,k) || wave2RetailIdentityStyle(poi.n,k) || wave3RetailIdentityStyle(poi.n,k), st = brand || art ? { ...fallback, ...brand, ...art, awn: fallback.awn == null ? null : art?.awn ?? brand?.awn ?? fallback.awn } : fallback, w = f.w, H1 = e => H(f.px + f.nx * 1.2 + f.ux * e * w / 2, f.pz + f.nz * 1.2 + f.uz * e * w / 2), y0 = Math.max(H1(-1), H1(0), H1(1)), low = y0 - Math.min(H1(-1), H1(0), H1(1)) + .25;
+      if(hours&&door.w)shutters.push({id:door.id,k,n:door.n,hours,x:f.px,y:y0,z:f.pz,yaw:door.yaw,w});
       // sign: its own cell of the atlas, a quad on the facade facing out (u runs left to right as seen from the street)
       const col = slot % COLS, row = Math.floor(slot / COLS), px = col * AW, py = row * AH; slot++;
       drawSign(ctx, px, py, poi.n, st);
@@ -215,6 +218,7 @@ export class Places {
     if (wi.length) { const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(wp, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(wu, 2)); geo.setAttribute('place', new THREE.Float32BufferAttribute(wl, 2)); geo.setAttribute('shop', new THREE.Float32BufferAttribute(ws, 4)); geo.setAttribute('along', new THREE.Float32BufferAttribute(wa, 2)); geo.setIndex(wi); geo.computeVertexNormals(); const m = new THREE.Mesh(geo, this.mats.room ||= shopGlass(rooms())); m.name = 'shop-windows'; m.receiveShadow = true; g.add(m); disp.push(geo); const fg = fr.done(), fm = new THREE.Mesh(fg, this.mats.awning); fm.name = 'shopfronts'; fm.castShadow = fm.receiveShadow = true; g.add(fm); disp.push(fg); }
     if (ai.length) { const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(ap, 3)); geo.setAttribute('color', new THREE.Float32BufferAttribute(ac, 3)); geo.setIndex(ai); geo.computeVertexNormals(); const m = new THREE.Mesh(geo, this.mats.awning); m.castShadow = true; m.material.side = THREE.DoubleSide; g.add(m); disp.push(geo); }
     if (tables.length) { const geo = tableGeo(), im = new THREE.InstancedMesh(geo, this.mats.table, tables.length), M = new THREE.Matrix4(); tables.forEach(([x,y,z,yaw],i)=>im.setMatrixAt(i,M.makeRotationY(yaw).setPosition(x,y,z))); im.castShadow = true; g.add(im); disp.push(im); }
+    const roller=new ShopShutters(shutters,hour,visit);g.userData.shutters=roller;if(roller.n){g.add(roller.group);disp.push(roller);}
     g.userData.count = n; return n ? g : null;
   }
   awnMat(col) { // kept for callers outside build

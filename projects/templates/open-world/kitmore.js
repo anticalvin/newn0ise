@@ -91,7 +91,30 @@ const M = {
 };
 export const MORE = Object.keys(M);
 /* one of them as plain arrays, the way the packed kit gives its models: { p, n, c, i, b } */
-export function make(name) { const k = kit(); M[name](k); return packed(k); }
+// Explicit material assignments for native procedural parts. These lists
+// follow the authoring order above, never infer semantics from vertex pigment.
+// Mixed glass, foliage, flames and signage stay untouched.
+const P=FIXTURE.PAINT,A=FIXTURE.METAL,R=FIXTURE.RECESS,C=FIXTURE.MASONRY,W=FIXTURE.WOOD,H=FIXTURE.WOOD_H,D=FIXTURE.PLASTIC,F=FIXTURE.FABRIC,B=FIXTURE.CARDBOARD;
+const all=(n)=>()=>n;
+const MATERIALS={
+  skip:i=>i<17?(i===8||i===9||i===15||i===16?A:P):i===17?C:B,
+  jojo:i=>i===0?C:i===9?A:D,
+  pipes:i=>i>=36?H:i%3===0?C:R,
+  firedrum:i=>i<3?A:0,speaker:i=>[W,F,D,F,D,A][i]||0,
+  domino:i=>i===0?H:i===1?P:0,cone:i=>i===0?R:D,
+  standlamp:i=>[P,A,F,0][i]||0,shed:i=>i<16?P:i===16?A:0,
+  trampoline:i=>i===0?F:i===1?D:A,picnic:all(H),woodpile:all(H),
+  backdoor:i=>[P,P,P,C,0,A][i]||0,kennel:i=>[W,H,H,R,A][i]||0,
+  bags:all(D),cartons:all(B),downpipe:i=>i===5?C:i===0||i===4?D:A,
+  'downpipe-up':i=>i===0?D:A,gasbottles:i=>i===8?C:i===2||i===5||i===6||i===7?A:P,
+  firewood:all(H),wallpots:i=>i%11===0?H:i%11<3?A:i%11%2===1?C:0,
+  washbasin:i=>i<7?C:i<9?A:0,dish:i=>i===1?P:A,
+  wallline:i=>i<2?A:i<5?D:F,dumpster:i=>i===5||i===6?D:i>=7&&i<=10?R:P,
+  fireescape:all(A),aircon:i=>[P,R,A,A,D][i]||0,mattress:all(F),
+  oldfridge:i=>[P,R,A,A,0,0][i]||0,birdbath:i=>i<3?C:0,
+  wallladder:all(W),wallstep:all(H),paintedline:i=>i<2?A:i===2?D:F
+};
+export function make(name) { const k = kit(); M[name](k); const sem=MATERIALS[name];if(sem)for(let i=0;i<k.parts.length;i++){const part=k.parts[i],tag=sem(i);if(tag&&!part.userData.fixture)part.userData.fixture=tag;}return packed(k); }
 function packed(k) {
   const g = k.done(), p = g.attributes.position.array, n = g.attributes.normal.array, q = g.attributes.color.array, N = p.length / 3, c = new Uint16Array(N * 3), i = new Uint16Array(N), b = [1e9, 1e9, 1e9, -1e9, -1e9, -1e9];
   for (let j = 0; j < N; j++) { i[j] = j; for (let a = 0; a < 3; a++) { c[j * 3 + a] = Math.round(q[j * 3 + a] * 65535); b[a] = Math.min(b[a], p[j * 3 + a]); b[a + 3] = Math.max(b[a + 3], p[j * 3 + a]); } } const finish=k.parts.some(q=>q.userData.fixture)?new Uint8Array(N):null;if(finish){let at=0;for(const q of k.parts){const count=q.attributes.position.count;finish.fill(q.userData.fixture||0,at,at+count);at+=count;}}return { p, n, c, i, b,...(finish?{finish}:{}) };

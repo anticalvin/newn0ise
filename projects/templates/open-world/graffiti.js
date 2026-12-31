@@ -5,6 +5,7 @@ import {gameStorage} from '../../../src/core/game-storage.js';
 import * as THREE from 'three';
 import { h1 } from './stalls.js';
 import { glassOf } from './buildings.js';
+import { clipWallArt } from './wallart.js';
 
 const G = Object.fromEntries(Object.entries({
   A: '0,1 .5,0 1,1|.2,.64 .82,.6', B: '.1,0 .1,1|.1,0 .82,.08 .8,.42 .15,.48 .98,.58 .9,.95 .1,1', C: '.95,.15 .5,0 .05,.3 .05,.7 .5,1 .95,.85', D: '.1,0 .1,1|.1,0 .7,.06 1,.5 .7,.94 .1,1', E: '.95,0 .1,.02 .08,.98 .95,1|.1,.5 .75,.48',
@@ -91,6 +92,18 @@ export const CAPS = [['skinny', .03], ['fat', .085], ['roller', .19]], REACH = 5
 export const spreadAt = (cap, d) => CAPS[cap][1] * (1 + Math.round(Math.max(0, d - 1.4) * 2) * .11);
 /* a wall is painted in squares of canvas this big, so a long wall costs only what you cover */
 export const SQ = { w: 4.4, h: 3.3, px: 232 };
+// User paint survives a missing host in storage but is never displayed as a floating board.
+// Three samples along the actual section verify a real face at the saved location.
+export function livePaintSupported(q,records) {
+  const s=q.s,tx=(s.b[0]-s.a[0])/s.L,tz=(s.b[1]-s.a[1])/s.L;
+  if(!Number.isFinite(tx+tz)||!(q.w>0))return false;
+  for(const offset of [-.43,0,.43]) {
+    const x=q.wx+tx*q.w*offset,z=q.wz+tz*q.w*offset,d={x:-s.n[0],y:0,z:-s.n[1]},o={x:x+s.n[0]*.22,y:s.y+Math.min(SQ.h*.5,1.1),z:z+s.n[1]*.22};
+    const hit=wallHit(records,o,d,.42);
+    if(!hit||hit.d<.12||Math.abs(hit.nx*s.n[0]+hit.nz*s.n[1])<.97)return false;
+  }
+  return true;
+}
 export const cellsOf = (u, r) => { const a = Math.floor((u - r) / SQ.w), b = Math.floor((u + r) / SQ.w); return a === b ? [a] : [a, b]; };
 
 /* The road's own concrete: names all along the safety barriers of a highway, on both faces, and big letters on the walls that hold up a ramp. Same records as walls(). paint: lines of [x, z, foot]; sides: [ax, az, bx, bz, foot, top, yaw]. */
@@ -150,8 +163,8 @@ export class Graffiti {
   /* the square of canvas at (wall, column): made or fetched, its saved strokes replayed once */
   square(key, s) {
     let q = this.live.get(key); if (q) return q; const cv = document.createElement('canvas'), w = Math.min(SQ.w, s.L - s.c * SQ.w); cv.width = Math.max(8, Math.round(w * SQ.px)); cv.height = SQ.h * SQ.px; const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8;
-    const m = new THREE.Mesh(new THREE.PlaneGeometry(w, SQ.h), new THREE.MeshStandardMaterial({ map: tex, transparent: true, depthWrite: false, roughness: .6, polygonOffset: true, polygonOffsetFactor: -5, polygonOffsetUnits: -5 })); m.renderOrder = 2; m.receiveShadow = true;
-    const tx = (s.b[0] - s.a[0]) / s.L, tz = (s.b[1] - s.a[1]) / s.L, mid = s.c * SQ.w + w / 2; q = { s, cv, x: cv.getContext('2d'), tex, m, wx: s.a[0] + tx * mid + s.n[0] * .06, wz: s.a[1] + tz * mid + s.n[1] * .06, flip: tx * s.n[1] - tz * s.n[0] > 0, w }; m.rotation.y = Math.atan2(s.n[0], s.n[1]); this.group.add(m); this.live.set(key, q); this.redraw(q); return q;
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(w, SQ.h), clipWallArt(new THREE.MeshStandardMaterial({ map: tex, transparent: true, depthWrite: false, roughness: .6, polygonOffset: true, polygonOffsetFactor: -5, polygonOffsetUnits: -5 }), this.w.homes?.hole)); m.renderOrder = 2; m.receiveShadow = true;
+    const tx = (s.b[0] - s.a[0]) / s.L, tz = (s.b[1] - s.a[1]) / s.L, mid = s.c * SQ.w + w / 2; q = { s, cv, x: cv.getContext('2d'), tex, m, wx: s.a[0] + tx * mid + s.n[0] * .06, wz: s.a[1] + tz * mid + s.n[1] * .06, flip: tx * s.n[1] - tz * s.n[0] > 0, w }; m.rotation.y = Math.atan2(s.n[0], s.n[1]); m.visible=false; this.group.add(m); this.live.set(key, q); this.redraw(q); return q;
   }
   redraw(q) { q.x.clearRect(0, 0, q.cv.width, q.cv.height); for (const o of q.s.o) for (let i = 3; i < o.length; i += 2) this.dab(q, o[0], o[1], o[2] + i, o[i], o[i + 1]); q.tex.needsUpdate = true; }
   dab(q, c, R, seed, X, Y) {
@@ -167,7 +180,7 @@ export class Graffiti {
   stamp(wall, hit, u, y, R, run) {
     for (const c of cellsOf(u, R)) { if (c < 0 || c * SQ.w >= hit.L) continue; const key = wall + '|' + c; let s = this.saved[key]; if (!s) { const m = Math.min(hit.L, (c + .5) * SQ.w) / hit.L; s = this.saved[key] = { r: this.w.regionKey, a: [hit.ax, hit.az].map(v => +v.toFixed(2)), b: [hit.bx, hit.bz].map(v => +v.toFixed(2)), n: [+hit.nx.toFixed(4), +hit.nz.toFixed(4)], L: +hit.L.toFixed(2), y: +(this.w.heightAt(hit.ax + (hit.bx - hit.ax) * m + hit.nx * .3, hit.az + (hit.bz - hit.az) * m + hit.nz * .3)).toFixed(2), c, o: [] }; }
       const q = this.square(key, s), across = u - c * SQ.w, X = Math.round((q.flip ? q.w - across : across) * SQ.px), Y = Math.round((SQ.h - (y - s.y)) * SQ.px); if (Y < 0 || Y > q.cv.height) continue; const rad = run ? -Math.round(30 + Math.random() * 110) : Math.round(R * SQ.px); let o = s.o[s.o.length - 1]; if (!o || o.n !== this.stroke || o[1] !== rad || o[0] !== this.colour) { o = [this.colour, rad, Math.floor(Math.random() * 90000)]; Object.defineProperty(o, 'n', { value: this.stroke }); s.o.push(o); }
-      o.push(X, Y); this.dab(q, o[0], o[1], o[2] + o.length - 2, X, Y); q.tex.needsUpdate = true; this.dirty = true; }
+      o.push(X, Y); this.dab(q, o[0], o[1], o[2] + o.length - 2, X, Y); q.tex.needsUpdate = true; q.m.visible=true; this.dirty = true; }
   }
   undo() { const n = this.stroke; if (!n) return true; let hit = false; for (const [k, s] of Object.entries(this.saved)) { const k0 = s.o.length; s.o = s.o.filter(o => o.n !== n); if (s.o.length !== k0) { hit = true; const q = this.live.get(k); if (q) this.redraw(q); if (!s.o.length) delete this.saved[k]; } } this.stroke = hit ? n - 1 : 0; this.last = null; this.dirty = true; return true; }
   save() { if (!this.dirty) return; this.dirty = false; const ks = Object.keys(this.saved); let n = ks.reduce((a, k) => a + this.saved[k].o.reduce((b, o) => b + o.length, 0), 0); for (const k of ks) { if (n < LIMIT) break; if (this.live.has(k)) continue; n -= this.saved[k].o.reduce((b, o) => b + o.length, 0); delete this.saved[k]; } try { gameStorage.setItem(KEY, JSON.stringify(this.saved)); } catch { /* full or private: the paint stays for this visit */ } }
@@ -190,6 +203,7 @@ export class Graffiti {
     if (this.dots) { const P = this.dots.geometry.attributes.position; for (let i = 0; i < 120; i++) if (this.dl[i] > 0) { this.dl[i] -= dt; if (this.dl[i] <= 0) P.setXYZ(i, 0, -9999, 0); else P.setXYZ(i, P.getX(i) + this.dv[i * 3] * dt, P.getY(i) + this.dv[i * 3 + 1] * dt, P.getZ(i) + this.dv[i * 3 + 2] * dt); } P.needsUpdate = true; }
     for (const q of this.live.values()) q.m.position.set(q.wx - ox, q.s.y + SQ.h / 2, q.wz - oz);
     if ((this.t -= dt) > 0) return; this.t = .7; const f = w.focus(); if (w.regionKey) for (const [k, s] of Object.entries(this.saved)) if (s.r === w.regionKey && !this.live.has(k) && this.live.size < 36 && Math.hypot(s.a[0] - f.x, s.a[1] - f.z) < 120) this.square(k, s);
+    for (const q of this.live.values()) { const radius=q.w/2+1; q.m.visible=q.s.r===w.regionKey && livePaintSupported(q,[...w.bi.near(q.wx,q.wz,radius),...boxWalls(w.stage?.boxes(q.wx,q.wz,radius)||[])]); }
     for (const [k, q] of this.live) if (q.s.r !== w.regionKey || Math.hypot(q.wx - f.x, q.wz - f.z) > 160) { this.group.remove(q.m); q.m.geometry.dispose(); q.m.material.dispose(); q.tex.dispose(); this.live.delete(k); }
   }
   clear() { this.save(); this.noise(''); for (const k of [...this.sets.keys()]) this.drop({ key: k }); for (const q of this.live.values()) { this.group.remove(q.m); q.m.geometry.dispose(); q.m.material.dispose(); q.tex.dispose(); } this.live.clear(); this.group.removeFromParent(); }

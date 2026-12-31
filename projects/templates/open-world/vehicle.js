@@ -38,6 +38,7 @@ export class Car {
   update(dt, throttle, steerIn, brake, w) {
     if (this.off) throttle = 0;   // the engine is not running (theft.js)
     if (this.air) { throttle = 0; brake = false; }   // wheels off the ground: nothing to push against, and nothing to steer with
+    const ground=(x,z,y,contact)=>w.groundAt(x,z,y,this.roadWay,contact);
     const road = w.venues?.trackAt(this.x, this.z) || w.roadAt(this.x, this.z), onRoad = !!road && road.d < road.edge.cls.w / 2 + 2.5; this.onRoad = onRoad;
     const loose = onRoad && (road.edge.c === 'track' || /^(gravel|unpaved|dirt|ground|sand|fine_gravel)$/.test(road.edge.r?.surface));
     const sand = loose ? road.edge.r?.surface === 'sand' : !onRoad && w.surface?.nameAt(this.x, this.z) === 'beach';
@@ -91,12 +92,13 @@ export class Car {
       for (const off of this.bike ? [.65,-.65] : [1.5, -1.5]) { const r = w.resolve(nx + hx * off, nz + hz * off, this.bike ? .39 : 1.0, null); if (r.moved) { const ex = r.x - (nx + hx * off), ez = r.z - (nz + hz * off); c = true; end += off; nx += ex; nz += ez; px += ex; pz += ez; } }
       if (c && steps > 1 && Math.abs(px * mx + pz * mz) > .8 * Math.hypot(px, pz) * Math.hypot(mx, mz)) break;   // met it nearly square: this is as far as it goes
     }
-    if (w.groundAt(nx, nz, this.y) < -0.9) { nx = this.x; nz = this.z; this.speed *= -0.25; this.lat *= 0.4; w.onImpact?.(); }
+    if (ground(nx, nz, this.y) < -0.9) { nx = this.x; nz = this.z; this.speed *= -0.25; this.lat *= 0.4; w.onImpact?.(); }
     else { const n = Math.hypot(px, pz); if (n > 1e-4) this.strike(px / n, pz / n, hx, hz, lx, lz, w, end); }
     this.x = nx; this.z = nz;
     // suspension: four wheel samples give ride height, pitch and roll, smoothed so kerbs and hills feel like springs
     const fx = hx * 1.35, fz = hz * 1.35, rx = hz * 0.95, rz = -hx * 0.95;
-    const hc = w.groundAt(this.x, this.z, this.y), wheel = (x, z, d) => { const h = w.groundAt(this.x + x, this.z + z, this.y); return Math.abs(h - hc) > d * 1.15 ? hc : h; };   // a wheel over the edge of a wall or a high road hangs level: it does not tip the car after it
+    const E=road?.edge,aligned=E?.a&&E?.b&&Math.abs((E.b.x-E.a.x)*hx+(E.b.z-E.a.z)*hz)/(Math.hypot(E.b.x-E.a.x,E.b.z-E.a.z)||1)>.78;
+    const contact={candidate:!this.air&&aligned&&road.d<Math.max(1.2,E.cls.w*.45)?E.r?.id??E.way:null},hc=ground(this.x,this.z,this.y,contact);this.roadWay=contact.way??null;const wheel = (x, z, d) => { const h = ground(this.x + x, this.z + z, this.y); return Math.abs(h - hc) > d * 1.15 ? hc : h; };   // a wheel over the edge of a wall or a high road hangs level: it does not tip the car after it
     const hf = wheel(fx, fz, 1.35), hb = wheel(-fx, -fz, 1.35), hl = wheel(-rx, -rz, .95), hr = wheel(rx, rz, .95);
     // ride height never sinks into the road: the body follows the highest of the centre and the axle averages at once going up (a stiff spring), and settles
     // down smoothly (no jumping off crests into the ground). The old 5-sample average lagged behind on climbs and dipped below crests, so the car sank through.
@@ -104,13 +106,13 @@ export class Car {
     const py = this.y;
     if (this.air) {   // airborne off a lip: ballistic, nose follows the flight path, wheels back on the ground at touchdown
       this.vy -= 14 * dt; this.y += this.vy * dt; this.airT = (this.airT || 0) + dt;
-      if (this.y <= ty) { const run = Math.max(2, Math.abs(this.speed) * .12), sg = Math.sign(this.speed) || 1, slope = (w.groundAt(this.x + hx * run * sg, this.z + hz * run * sg, ty + .6) - ty) / run * Math.abs(this.speed), hard = Math.max(0, slope - this.vy); this.y = ty;  this.air = false; this.landed = { hard, t: this.airT }; this.rise = Math.max(slope, (ty - w.groundAt(this.x - hx * 2 * sg, this.z - hz * 2 * sg, ty)) / 2 * Math.abs(this.speed)); this.susV = (this.susV || 0) - Math.min(3.2, hard * .34); if (hard > 2.5) w.onImpact?.(Math.min(1, hard / 15)); if (hard > 11) this.speed *= .86; this.vy = 0; this.pitch *= 0.5; }
+      if (this.y <= ty) { const run = Math.max(2, Math.abs(this.speed) * .12), sg = Math.sign(this.speed) || 1, slope = (ground(this.x + hx * run * sg, this.z + hz * run * sg, ty + .6) - ty) / run * Math.abs(this.speed), hard = Math.max(0, slope - this.vy); this.y = ty;  this.air = false; this.landed = { hard, t: this.airT }; this.rise = Math.max(slope, (ty - ground(this.x - hx * 2 * sg, this.z - hz * 2 * sg, ty)) / 2 * Math.abs(this.speed)); this.susV = (this.susV || 0) - Math.min(3.2, hard * .34); if (hard > 2.5) w.onImpact?.(Math.min(1, hard / 15)); if (hard > 11) this.speed *= .86; this.vy = 0; this.pitch *= 0.5; }
       else this.pitch += (-Math.atan2(this.vy, Math.max(5, Math.abs(this.speed))) * 0.6 - this.pitch) * (1 - Math.exp(-5 * dt));
     } else {
     if (ty > this.y) this.y = Math.max(ty - 0.02, this.y + (ty - this.y) * (1 - Math.exp(-45 * dt))); else this.y += (ty - this.y) * sk;
     // The road ahead against the path the car would fly from here: when the ground drops faster than gravity can follow, the wheels leave it. A crest, a ramp, a hump or a kerb taken too fast.
     const v = Math.abs(this.speed), t = .12, run = v * t * (Math.sign(this.speed) || 1); let up = 0, gone = false;
-    if (v > 6) { const sg = Math.sign(this.speed), b = Math.min(2, Math.abs(run)), back = w.groundAt(this.x - hx * b * sg, this.z - hz * b * sg, this.y), soon = w.groundAt(this.x + hx * run * .35, this.z + hz * run * .35, this.y), next = w.groundAt(this.x + hx * run, this.z + hz * run, this.y); up = Math.min((hc - back) / b * v, v * .5); this.susV = (this.susV || 0) + clamp((up - (this.rise || 0)) * .16, -.3, .3); gone = next < hc + up * t - .5 * 14 * t * t - .07 && soon < hc + up * t * .35 - .02 && (up > 1.5 || hc - next > .5) || this.y - ty > .5; }
+    if (v > 6) { const sg = Math.sign(this.speed), b = Math.min(2, Math.abs(run)), back = ground(this.x - hx * b * sg, this.z - hz * b * sg, this.y), soon = ground(this.x + hx * run * .35, this.z + hz * run * .35, this.y), next = ground(this.x + hx * run, this.z + hz * run, this.y); up = Math.min((hc - back) / b * v, v * .5); this.susV = (this.susV || 0) + clamp((up - (this.rise || 0)) * .16, -.3, .3); gone = next < hc + up * t - .5 * 14 * t * t - .07 && soon < hc + up * t * .35 - .02 && (up > 1.5 || hc - next > .5) || this.y - ty > .5; }
     if (gone) { this.air = true; this.airT = 0; this.vy = Math.max(0, up, Math.min(this.rise || 0, v * .5)); this.y = Math.max(this.y, ty); } this.rise = up;
     }
     if (!this.air) {   // squat under power, dive under braking; lean into the bend

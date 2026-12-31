@@ -92,7 +92,20 @@ export class BuilderChars {
     return root;
   }
   /* one builder, one body at a time: two looks built at once overwrite each other, and you come out wearing a stranger */
-  makeTemplate(look, name) { const job = (this.queue || Promise.resolve()).then(() => this.makeNow(look, name)); this.queue = job.catch(() => {}); return job; }
+  makeTemplate(look, name) {
+    const original=look, carry=(name==='you'||name==='reference')&&this.a.myCarryBag;
+    if(carry)look=carry(look);
+    const injected=!!carry&&!(Array.isArray(original.extras)?original.extras:[]).some(e=>['crossbody','sling','backpack','duffel'].includes(e?.id))&&(Array.isArray(look.extras)?look.extras:[]).some(e=>['crossbody','duffel'].includes(e?.id));
+    const job=(this.queue||Promise.resolve()).then(()=>this.makeNow(look,name)).then(T=>{
+      if(injected){
+        // The in-game bag is not a change to the saved Character Builder look.
+        T.look=original;T.mzCarryInjected=true;
+        T.root.traverse(n=>{if(n.isMesh&&/^Extra(?:\.metal)?\.(?:crossbody|duffel)\./.test(n.name)){n.userData.mzCarryInjected=true;n.visible=this.a.myCarryBag===carry&&n.name.includes('.'+(carry.style?.()||'crossbody')+'.');}});
+      }
+      return T;
+    });
+    this.queue=job.catch(()=>{});return job;
+  }
   async makeNow(look, name) {
     const h = this.h, t0 = performance.now(), mine = !name.startsWith('npc'); if (h.portrait) { h.portrait.inkRes = mine ? 2048 : 1024; h.portrait.fuzz = mine ? lowTier() ? .45 : 1 : lowTier() ? 0 : .22; } h.load(look); await h.apply(); await h.outfit(); for (let i = 0; missing(h.root, look).length; i++) { if (i > 2) { if (!name.startsWith('npc')) break; throw new Error('these clothes did not load: ' + missing(h.root, look).join(', ')); } await new Promise(r => setTimeout(r, 700 * (i + 1))); await h.outfit(); } await h.groom?.()?.settled(true);   /* hair that is grown, not loaded, comes last: without waiting, a body was copied bald, or in the hair of whoever was made before */ const v = h.validate(); if (!v.ok) throw new Error('look failed the rig check: ' + v.errs[0]);
     if (!name.startsWith('npc')) await h.skinLayers?.bake().catch(() => {});   /* your own skin is finished before it is copied: tone, tattoos and scars are in the map, the rest is drawn by the shader */
@@ -135,7 +148,7 @@ export class BuilderChars {
     if (!actor || !actor.character || actor.modelAsset === 'builder' && !over || actor.trying) return false;
     const drv = instantiate(T, actor.character); drv.group.name = 'builderChar'; drv.group.userData.whole = true; const flash = [];
     drv.group.traverse(n => { if (n.isMesh) { n.material = Array.isArray(n.material) ? n.material.map(x => cloneMaterial(THREE, x)) : cloneMaterial(THREE, n.material); alive(n); n.castShadow = casts(n); if (/cornea/i.test(n.name)) (drv.shine ||= []).push(n); for (const mt of [].concat(n.material)) if (mt.emissive) flash.push({ m: mt, e: mt.emissive.clone() }); } });
-    drv.flash = flash; actor.builderT = T; if (actor.character?.root) { const bag = !!T.look?.extras?.some(e => e.id === 'sling' || e.id === 'crossbody'); actor.character.root.traverse(n => { if (n.name === 'worn sling' || n.name === 'worn pack') n.visible = !bag; }); }   // one bag is enough
+    drv.flash = flash; actor.builderT = T; if (actor.character?.root) { const bag = T.mzCarryInjected || !!T.look?.extras?.some(e => ['sling','crossbody','backpack','duffel'].includes(e.id)); actor.character.root.traverse(n => { if (n.name === 'worn sling' || n.name === 'worn pack' || n.name === 'worn duffel') n.visible = !bag; }); }   // one bag is enough
     if (!user) { this.dye(actor, drv.group, T); this.lift(drv.group); } else drv.group.traverse(n => { if (n.isMesh && n.userData.kind === 'clothes') for (const m of [].concat(n.material)) if (m.color && m.map && !(m.cloth?.clLift?.value > 1.01)) { const v = Math.max(m.color.r, m.color.g, m.color.b, .001); if (v < .3) m.color.multiplyScalar(Math.min(4, Math.sqrt(.3 / v))); } });   /* the cloth has a colour of its own under the dye: twice dark is black */ actor.trying = { drv, user, t: this.t };
     if (this.a.shaderWarm?.on) drv.group.userData.ready = () => this.wear(actor, drv); else this.wear(actor, drv); return true;
   }

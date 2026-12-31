@@ -1,8 +1,10 @@
+import {periodSaloon,periodWheelParts} from './period-wheel.js';
 // Procedural car models: three original bodies (coupe, compact, utility) built from a side profile with real wheel arches, a tapered glass greenhouse, lamps,
 // door panels that hinge, an interior with seats and a steering wheel, and wheels with tyre, rim, spokes, disc and caliper. Everything a game needs is returned as
 // named anchors (seats, doors, exit points, lamps) so physics, entry/exit, lights and the camera all read the SAME model; nothing is guessed from a bounding box.
 // Frame: +z is forward, +x is the driver's right, y up, origin at the chassis centre; the ground is GROUND metres below at rest.
 import * as THREE from 'three';
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { applySurfaceDetail } from './surface-detail.js';
 import { mergeGeometries, toCreasedNormals } from 'three/addons/utils/BufferGeometryUtils.js';
 
@@ -163,7 +165,8 @@ export function cutDoorOpenings(g, p, rect) {
 export function buildCarModel(profile = 'coupe', color) {
   const p = VEHICLES[profile] || VEHICLES.coupe, root = new THREE.Group(), body = new THREE.Group(); root.add(body); root.name = 'car:' + profile;
   const paint = carPaint(color || p.color), glass = new THREE.MeshPhysicalMaterial({ color: 0x0e1a20, roughness: 0.04, metalness: 0.7, transparent: true, opacity: 0.72, side: THREE.DoubleSide, depthWrite: false, envMapIntensity: 1.4 });
-  const black = mat(0x15181a, 0.8), chrome = mat(0xb3b8b6, 0.22, 0.9), trim = mat(0x232628, 0.6, 0.2);
+  if(periodSaloon(p)||p.modern==='minibus'){glass.opacity=p.modern==='minibus'?.43:.52;glass.metalness=.16;glass.roughness=.085;glass.color.setHex(0x34434a);}
+  const black = applySurfaceDetail(mat(0x15181a,.8),'vinyl'), chrome = applySurfaceDetail(mat(0xb3b8b6,.22,.9),'carAlloy'), trim = applySurfaceDetail(mat(0x232628,.6,.2),'vinyl'), cloth=applySurfaceDetail(mat(0x3a3a3c,.9),'upholstery');
   const grp = (name, kind, parent = body) => { const g = new THREE.Group(); g.name = name; g.userData.part = kind; parent.add(g); return g; };
   const parts = [], dentMeshes = [], skin = p.modern ? modernSkin(p, p.modern) : null, down = g => g.translate(0, GROUND, 0), lowG = skin ? down(skin.paint(0)) : p.loft ? loftBody(p) : lowerBody(p), { rest: restG, hood: hoodG, hinge: hoodHinge } = skin ? { rest: lowG, hood: down(skin.paint(3)), hinge: [skin.hood[1], Y(skin.hood[0])] } : splitHood(lowG, p);
   const boot = skin ? { rest: restG } : splitHood(restG,p,true), hinge = grp('boot','boot');
@@ -197,19 +200,22 @@ export function buildCarModel(profile = 'coupe', color) {
   }
   if (!skin) box(gb * 2 - 0.1, 0.03, 0.05, black, 0, yt - 0.015, zf, body);   // windscreen header
   // interior: tub, seats, dash, steering wheel
-  const seatZ = (z0 + z1) / 2 + 0.05;
+  const cabDoor=doorRect(p),seatZ = p.modern==='minibus'?(cabDoor.z0+cabDoor.z1)/2+.10:(z0+z1)/2+0.05;
   box(p.W * 0.78, 0.1, z1 - z0 - 0.2, black, 0, Y(p.belt - 0.8), (z0 + z1) / 2, body);
   const seats = [];
-  for (const sx of [-1, 1]) { const s = new THREE.Group(); box(0.46, 0.12, 0.5, mat(0x3a3a3c, 0.9), 0, 0, 0, s); box(0.46, 0.55, 0.1, mat(0x3a3a3c, 0.9), 0, 0.3, -0.22, s).rotation.x = -0.18; s.position.set(sx * 0.4, Y(p.belt - 0.43), seatZ - 0.15); body.add(s); seats.push(s); }
+  for (const sx of [-1, 1]) { const s = new THREE.Group(); box(0.46, 0.12, 0.5, cloth, 0, 0, 0, s); box(0.46, 0.55, 0.1, cloth, 0, 0.3, -0.22, s).rotation.x = -0.18; s.position.set(sx * 0.4, Y(p.belt - 0.43), seatZ - 0.15); body.add(s); seats.push(s); }
+  if(p.modern==='minibus'){for(const z of [-.26,-1.08,-1.90]){for(const x of [-.52,0,.52]){const s=new THREE.Group();s.name='rear passenger upholstery';box(.45,.12,.44,cloth,0,0,0,s);box(.45,.49,.085,cloth,0,.25,-.22,s).rotation.x=-.08;box(.10,.24,.10,trim,0,-.14,-.08,s);s.position.set(x,Y(p.belt-.46),z);body.add(s);}}}
   box(p.W * 0.8, 0.18, 0.36, black, 0, Y(p.belt - 0.02), z1 - 0.28, body);
   const wheelS = new THREE.Mesh(new THREE.TorusGeometry(0.17, 0.018, 8, 20), black); wheelS.position.set(-0.4, Y(p.belt + 0.02), z1 - 0.62); wheelS.rotation.x = -1.1; body.add(wheelS);
   // lamps, grille, plates, exhaust
   const hlM = new THREE.MeshStandardMaterial({ color: 0xe9f2ff, emissive: 0xcfe6ff, emissiveIntensity: 0.15, roughness: 0.2 }), tlM = new THREE.MeshStandardMaterial({ color: 0x8a1a14, emissive: 0xff2210, emissiveIntensity: 0.25, roughness: 0.3 });
   const heads = [], tails = [], inks = {};
-  const later = []; if (skin) skin.fittings((w, h, d, x, y, z, c, ry, role) => { const m = c == null ? paint : c === 0xf1f3ea ? hlM : c === 0xb3241b ? tlM : c === 0xe3e1d2 && w > .4 ? null : mat(c, c === 0x8f989c ? .15 : .6, c === 0x8f989c ? .9 : 0); if (!m) return; const o = role === 'round' ? new THREE.Mesh(new THREE.CylinderGeometry(w / 2, w / 2, d, 20).rotateX(Math.PI / 2), m) : box(w, h, d, m, x, Y(y), z, body); if (role === 'round') { o.position.set(x, Y(y), z); body.add(o); role = ''; } o.rotation.y = ry || 0; if (m === hlM) heads.push(o); if (m === tlM) tails.push(o); if (role) later.push([o, Math.sign(x)]); }, (t, c, role) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(t, 3)); g.translate(0, GROUND, 0); g.computeVertexNormals(); g.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(t.length / 3 * 2), 2)); const o = new THREE.Mesh(g, c == null ? paint : c === 0xf1f3ea ? hlM : c === 0xb3241b ? tlM : inks[c] ||= mat(c, c === 0xb9bdbb ? .25 : .55, c === 0xb9bdbb ? .9 : 0)); body.add(o); if (o.material === hlM) heads.push(o); if (o.material === tlM) tails.push(o); if (role === 'door') later.push([o, Math.sign(t[0])]); });
-  else if (p.loft) { for (const [w, h, d, x, y, z, c] of [...faceParts(p), ...extras(p)]) for (const sx of x ? [-1, 1] : [1]) { const lamp = c === 0xf1f3ea, red = c === 0xb3241b, m = c == null ? paint : lamp ? hlM : red ? tlM : mat(c, c === 0xb9bdbb ? 0.25 : 0.6, c === 0xb9bdbb ? 0.9 : 0); let o; if (lamp && p.loft === 'saloon') { o = new THREE.Mesh(new THREE.CylinderGeometry(w / 2, w / 2, d, 18).rotateX(Math.PI / 2), m); o.position.set(sx * x, Y(y), z); body.add(o); } else o = box(w, h, d, m, sx * x, Y(y), z, body); if (lamp) heads.push(o); if (red) tails.push(o); }
+  // Rounded outer optical capsule; round lamps use a shallow convex cover, not a flat disc.
+  const lens = (w,h,d,m,x,y,z,round=false) => { const g=round?new THREE.SphereGeometry(1,20,8).scale(w/2,h/2,d/2):new RoundedBoxGeometry(w,h,d,2,Math.min(w,h,d)*.25);const o=new THREE.Mesh(g,m);o.name='optical lens';o.position.set(x,y,z);body.add(o);return o; }; if(periodSaloon(p)){hlM.color.setHex(0xaebbc4);hlM.emissiveIntensity=.04;}
+  const later = []; if (skin) skin.fittings((w, h, d, x, y, z, c, ry, role) => { const m = c == null ? paint : c === 0xf1f3ea ? hlM : c === 0xb3241b ? tlM : c === 0xe3e1d2 && w > .4 ? null : mat(c, c === 0x8f989c ? .15 : .6, c === 0x8f989c ? .9 : 0); if (!m) return; const optical=m===hlM||m===tlM;const o = optical?lens(w,h,d,m,x,Y(y),z,role==='round'):role === 'round' ? new THREE.Mesh(new THREE.CylinderGeometry(w / 2, w / 2, d, 20).rotateX(Math.PI / 2), m) : box(w, h, d, m, x, Y(y), z, body); if (role === 'round') { if(!optical){o.position.set(x, Y(y), z); body.add(o);} role = ''; } o.rotation.y = ry || 0; if (m === hlM) heads.push(o); if (m === tlM) tails.push(o); if (role) later.push([o, Math.sign(x)]); }, (t, c, role) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(t, 3)); g.translate(0, GROUND, 0); g.computeVertexNormals(); g.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(t.length / 3 * 2), 2)); const o = new THREE.Mesh(g, c == null ? paint : c === 0xf1f3ea ? hlM : c === 0xb3241b ? tlM : inks[c] ||= mat(c, c === 0xb9bdbb ? .25 : .55, c === 0xb9bdbb ? .9 : 0)); body.add(o); if (o.material === hlM) heads.push(o); if (o.material === tlM) tails.push(o); if (role === 'door') later.push([o, Math.sign(t[0])]); });
+  else if (p.loft) { for (const [w, h, d, x, y, z, c] of [...faceParts(p), ...extras(p)]) for (const sx of x ? [-1, 1] : [1]) { const lamp = c === 0xf1f3ea, red = c === 0xb3241b, m = c == null ? paint : lamp ? hlM : red ? tlM : mat(c, c === 0xb9bdbb ? 0.25 : 0.6, c === 0xb9bdbb ? 0.9 : 0); let o; if(lamp||red)o=lens(w,h,d,m,sx*x,Y(y),z,lamp&&p.loft==='saloon');else o = box(w, h, d, m, sx * x, Y(y), z, body); if (lamp) heads.push(o); if (red) tails.push(o); }
     if (p.loft === 'minibus') for (const f of [0.24, 0.47, 0.7]) for (const sx of [-1, 1]) bar([sx * (ga + 0.004), yb, z0 + (z1 - z0) * f], [sx * (gb + 0.004), yt, zr + (zf - zr) * f], 0.08, 0.05, paint); if (p.loft === 'bakkie') box(p.W - 0.3, 0.04, hl + z0 - 0.15, trim, 0, Y(0.62), (-hl + z0) / 2, body); }
-  else for (const sx of [-1, 1]) { heads.push(box(p.W * 0.22, 0.1, 0.06, hlM, sx * p.W * 0.33, Y(p.belt - 0.18), hl + 0.0, body)); tails.push(box(p.W * 0.26, 0.09, 0.05, tlM, sx * p.W * 0.31, Y(p.belt - 0.22), -hl - 0.01, body)); box(0.07, 0.07, 0.3, chrome, sx * p.W * 0.3, Y(0.3), -hl + 0.05, body).rotation.x = Math.PI / 2; }
+  else for (const sx of [-1, 1]) { heads.push(lens(p.W*.22,.1,.06,hlM,sx*p.W*.33,Y(p.belt-.18),hl));tails.push(lens(p.W*.26,.09,.05,tlM,sx*p.W*.31,Y(p.belt-.22),-hl-.01)); box(0.07, 0.07, 0.3, chrome, sx * p.W * 0.3, Y(0.3), -hl + 0.05, body).rotation.x = Math.PI / 2; }
   if (!p.loft) box(p.W * 0.42, 0.15, 0.04, black, 0, Y(p.belt - 0.3), hl + 0.0, body); const bF = grp('bumper front', 'bumper'), bR = grp('bumper rear', 'bumper'); if (!skin) dentMeshes.push(box(p.W * 0.9, 0.12, 0.14, black, 0, Y(0.25), hl - 0.02, bF), box(p.W * 0.9, 0.12, 0.14, black, 0, Y(0.25), -hl + 0.02, bR));
   let plateAt = skin ? 0.42 : 0.5; const words = plateText(plates.region, plates.next ?? ++plates.n * .377), face = new THREE.CanvasTexture(drawPlate(document.createElement('canvas'), words)); plates.next = null; face.colorSpace = THREE.SRGBColorSpace; face.anisotropy = 8; const plateMat = new THREE.MeshStandardMaterial({ map: face, roughness: 0.5 }), plate = (z, s) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(0.52, 0.112), plateMat); m.position.set(0, Y(s < 0 && skin ? 0.66 : plateAt), z + s * (skin ? 0.03 : 0.012)); if (s < 0) m.rotation.y = Math.PI; body.add(m); };
   if (skin?.plates) { plateAt = skin.plates[0][0]; plate(skin.plates[0][1], 1); plateAt = skin.plates[1][0]; plate(skin.plates[1][1], -1); } else { plate(hl + 0.0, 1); plate(-hl - 0.0, -1); }
@@ -217,7 +223,7 @@ export function buildCarModel(profile = 'coupe', color) {
   if (p.spoiler) { const sp = grp('spoiler', 'spoiler'); hinge.attach(sp); dentMeshes.push(box(p.W * 0.74, 0.05, 0.3, paint, 0, Y(belt0(p) + 0.18), -hl + 0.28, sp)); for (const sx of [-1, 1]) box(0.05, 0.18, 0.12, black, sx * p.W * 0.28, Y(belt0(p) + 0.08), -hl + 0.28, sp); }
   if (p.rack) for (const sx of [-1, 1]) box(0.04, 0.05, z1 - z0 - 0.9, chrome, sx * p.W * 0.33, Y(p.H + 0.06), (z0 + z1) / 2 - 0.2, body);
   // side skirts, door shut lines and handles: small things that make the flank read as a car
-  if (!skin) for (const sx of [-1, 1]) { box(0.05, 0.1, p.wb - 0.5, black, sx * (p.W / 2 - 0.02), Y(0.27), 0, body); box(0.012, p.belt - 0.5, 0.012, black, sx * (p.W / 2 + 0.085), Y((p.belt + 0.4) / 2), z0 + 0.12, body); box(0.012, p.belt - 0.5, 0.012, black, sx * (p.W / 2 + 0.085), Y((p.belt + 0.4) / 2), z1 - 0.28, body); }
+  if (!skin) for (const sx of [-1, 1]) { box(0.05, 0.1, p.wb - 0.5, black, sx * (p.W / 2 - 0.02), Y(0.27), 0, body); /* The hinged panel itself defines the shut line; no floating strips. */ }
   if (!skin) box(p.W * 0.86, 0.04, 0.16, black, 0, Y(0.2), hl + 0.0, bF);   // front splitter
   // doors: a paint panel on each side that swings on its front edge. Right-hand drive like Cape Town: the driver sits on the -x side (the car's right when facing +z).
   const doors = [], glassMeshes=[gh];
@@ -262,18 +268,19 @@ export function buildCarModel(profile = 'coupe', color) {
     body.add(piv); doors.push({ pivot: piv, side: sx, open: 0, target: 0, len: dl, hang: 0 });
   }
   // wheels (front pair first, left then right), each a steering pivot holding [tyre, rim group, disc]: a pivot's children are [0]=tyre [1]=rim, as geo/vehicle.js expects
-  const wheels = [], tyreG = new THREE.CylinderGeometry(p.wr, p.wr, 0.24, 28).rotateZ(Math.PI / 2), tyreM = mat(0x121314, 0.92), rimG = new THREE.CylinderGeometry(p.wr * 0.68, p.wr * 0.68, 0.25, 20).rotateZ(Math.PI / 2), discG = new THREE.CylinderGeometry(p.wr * 0.55, p.wr * 0.55, 0.03, 20).rotateZ(Math.PI / 2), disc = mat(0x6d7270, 0.4, 0.8), cal = mat(0xa52a22, 0.5, 0.2);
-  const spokeG = new THREE.BoxGeometry(0.255, 0.05, p.wr * 1.18);
+  const wheels = [], discG = new THREE.CylinderGeometry(p.wr * .55,p.wr * .55,.03,20).rotateZ(Math.PI/2),disc=mat(0x6d7270,.4,.8),cal=mat(0xa52a22,.5,.2);
+  const periodMats=new Map(),period=periodSaloon(p),wheelMaterial=(c,k)=>{const key=k+':'+c;if(!periodMats.has(key))periodMats.set(key,applySurfaceDetail(mat(c,k==='tyre'?.92:.36,k==='tyre'?0:.65),k==='tyre'?'tyre':'carAlloy'));return periodMats.get(key);};
   for (const z of [p.wb / 2, -p.wb / 2]) for (const sx of [-1, 1]) {
-    const piv = new THREE.Group(), tyre = new THREE.Mesh(tyreG, tyreM), rim = new THREE.Group(); tyre.castShadow = true; rim.add(new THREE.Mesh(rimG, chrome)); for (let j = 0; j < 5; j++) { const sp = new THREE.Mesh(spokeG, black); sp.rotation.x = j * Math.PI / 5; sp.position.x = 0.0; rim.add(sp); }
+    const piv=new THREE.Group(),rim=new THREE.Group();let tyre;
+    {for(const part of periodWheelParts(p.wr,sx,true,period)){const o=new THREE.Mesh(part.g,wheelMaterial(part.color,part.kind));o.castShadow=o.receiveShadow=true;if(part.kind==='tyre')tyre=o;else rim.add(o);}}
     piv.add(tyre, rim); const dsk = new THREE.Mesh(discG, disc); dsk.position.x = sx * -0.03; piv.add(dsk); const cl = box(0.06, 0.12, 0.18, cal, sx * -0.07, 0.0, p.wr * 0.4, piv); void cl;
     piv.position.set(sx * p.track / 2, GROUND + p.wr, z); root.add(piv); wheels.push({ pivot: piv, tyre, rim, front: z > 0, side: sx, rest: [sx * p.track / 2, -0.12, z] });
   }
   root.userData = { paint, wheels: wheels.map(w => w.pivot), profile };
   const out = {
     root, body, paint, glass, wheels, doors, dentMeshes, glassMeshes, hood: { pivot: hoodPiv, hang: 0 }, hoodHinge, lights: { heads, tails, hlM, tlM }, dims: p, seats,
-    anchors: { seat: [-0.4, p.belt - 0.43 + 0.06 - 0.45 + GROUND, seatZ - 0.05], doorD: [-(p.W / 2 + 0.55), GROUND + 0.9, seatZ + 0.1], doorP: [p.W / 2 + 0.55, GROUND + 0.9, seatZ + 0.1], exitD: [-(p.W / 2 + 0.95), GROUND, seatZ + 0.1], exitP: [p.W / 2 + 0.95, GROUND, seatZ + 0.1], headL: [-p.W * 0.33, GROUND + p.belt - 0.18, hl], headR: [p.W * 0.33, GROUND + p.belt - 0.18, hl] },
-    setLamps(head, brake, reverse) { hlM.emissiveIntensity = head ? 2.4 : 0.15; tlM.emissiveIntensity = brake ? 3.2 : head ? 0.9 : 0.25; },
+    anchors: { seat: [-0.4, p.belt - 0.43 + 0.06 - 0.45 + GROUND, seatZ - 0.05], doorD: [-(p.W / 2 + 0.55), GROUND + 0.9, seatZ + 0.1], doorP: [p.W / 2 + 0.55, GROUND + 0.9, seatZ + 0.1], exitD: [-(p.W / 2 + 0.95), GROUND, seatZ + 0.1], exitP: [p.W / 2 + 0.95, GROUND, seatZ + 0.1], headL: periodSaloon(p)?[-p.W*.5*.69,GROUND+.686,hl+.065]:[-p.W*.33,GROUND+p.belt-.18,hl], headR: periodSaloon(p)?[p.W*.5*.69,GROUND+.686,hl+.065]:[p.W*.33,GROUND+p.belt-.18,hl] },
+    setLamps(head, brake, reverse) { hlM.emissiveIntensity = head ? (period?2:2.4) : (period?.04:.15); tlM.emissiveIntensity = brake ? 3.2 : head ? 0.9 : 0.25; },
     trunk:{pivot:hinge,target:0},
     togglePanel(index) {
       const panel=index===2 ? this.trunk : doors[index];
@@ -284,7 +291,7 @@ export function buildCarModel(profile = 'coupe', color) {
     update(dt) {
       hinge.rotation.x+=(out.trunk.target*1.14-hinge.rotation.x)*(1-Math.exp(-7*dt)); if(p.tailgate)for(const o of hinge.children)o.rotation.x=-2.3*hinge.rotation.x;   // a tailgate folds down and back, a boot lid lifts
       for (const d of doors) { d.open += (d.target - d.open) * (1 - Math.exp(-9 * dt)); d.pivot.rotation.y = -d.side * (d.open + d.hang * 0.55); } },
-    dispose() { root.traverse(o => { if (o.geometry && !o.geometry.userData.shared) o.geometry.dispose(); }); [paint, glass, black, chrome, trim].forEach(m => m.dispose()); },
+    dispose() { root.traverse(o => { if (o.geometry && !o.geometry.userData.shared) o.geometry.dispose(); }); [paint, glass, black, chrome, trim,cloth,...periodMats.values()].forEach(m => m.dispose()); },
   };
   return out;
 }

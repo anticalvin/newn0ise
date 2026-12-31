@@ -1,3 +1,4 @@
+import {interiorDiffuseBudget} from '../core/interior-lighting.js';
 // Small, testable quality and lighting policy. No browser/GPU dependencies.
 const clamp=(n,a,b)=>Math.min(b,Math.max(a,n));
 export function roomRenderBudget({width,height,dpr,mobile,quality}){
@@ -25,4 +26,12 @@ export function roomLightingProfile({day,quality,lamp,ceiling}){
   exposure:(1.3-.5*d)*(high?.86-.035*night:.86+.045*night),
   environment:(high?.42:.58)+(high?.36:.26)*d,
   warmFraction:clamp(warmth*1.6+night*.22,0,1)};
+}
+
+// Keep the prior explicit legacy and exterior/gameplay mood. Interior has one diffuse
+// budget for the sky hemisphere and compensating fill; window spill follows the
+// actual animated opening, practicals remain actual point/spotlights.
+export function roomMotivatedProfile({day,quality,lamp,ceiling,aperture=1,skyHemi=.42,spill=.6,enabled=true}){
+ const p=roomLightingProfile({day,quality,lamp,ceiling});if(!enabled)return {...p,skyHemi,spill};
+ const b=interiorDiffuseBudget({day,quality,lamp,ceiling,aperture});return {...p,fill:b.fill,skyHemi:b.sky,spill:spill*b.spill,environment:p.environment*b.environment};
 }

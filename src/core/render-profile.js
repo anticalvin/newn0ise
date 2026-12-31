@@ -1,3 +1,4 @@
+import {cityFinish} from './edge-finish.js';
 import { scaleFog } from './atmosphere-profile.js';
 // A common render budget/capability policy, not a common art style.
 // Core/streamed views use the existing HDR post composer; Neural-Net keeps Paint's own
@@ -24,19 +25,19 @@ export function blankLook(p,env){
  const sun=dir?{dir,k:.35*day*n((up+.02)/.16,0)*(1-cloud*.65)}:null;
  // Short-range foreground is almost untouched. Warm low sun and cool, thin distance haze are independent of the scene material palette.
  const air=dir?{sun:dir,light:[.34+.46*gold,.35+.23*gold,.37+.05*gold],haze:[.18+.10*gold,.24+.03*gold,.31-.04*gold],density:(.00044+.00024*gold)*(.75+.25*cloud),floor:0,height:90-35*gold,shafts:.28*day*(.6+.4*gold)*(1-cloud*.6)}:null;
- return {...d,photographic:true,ao:.89,aoRadius:.82,bounce:.57,sun,air:scaleFog(air,env?.p),strength:.135,threshold:1.45,radius:.66,vignette:.07,crisp:.12,grade:{gain:[1.018,1,.986],shade:[.993,1,1.018],sat:1.035,contrast:1.035},samples:p.aa};
+ return {...d,photographic:true,ao:.89,aoRadius:.82,bounce:.57,sun,air:scaleFog(air,env?.p),strength:.135,threshold:1.45,radius:.66,vignette:.07,crisp:.12,edgeSafe:true,grade:{gain:[1.018,1,.986],shade:[.993,1,1.018],sat:1.035,contrast:1.035},samples:p.aa};
 }
 const oldLean={ao:0,mirror:0,lens:null,sun:null,bounce:0,crisp:0,clouds:null};
-export function streamedLook(base,p){
+export function streamedLook(base,p,context={}){
  if(p.legacy)return p.full?{}:{...oldLean};
  // The streamed world owns region-specific grade, weather, camera lens and day/night exposure.
  // Clamp the screen-space finish, not the authored/source object.
  const d=direction(base.air?.sun),air=d&&Number.isFinite(base.air.density)?{...base.air,sun:d,density:n(base.air.density,0,0,.01),floor:n(base.air.floor,0,-100000,100000),height:n(base.air.height,120,1,2000),light:vec(base.air.light,[.34,.35,.37]),haze:vec(base.air.haze,[.18,.24,.31]),shafts:n(base.air.shafts,0,0,p.full?(p.reduced?.3:.62):.12)}:null;
  const strength=n(base.strength,.3,0,.30);
- const common={photographic:true,strength:strength*.60,threshold:n(base.threshold,1.35,.72,3),radius:n(base.radius,.72,.35,.76),grain:p.reduced?0:n(base.grain,0,0,.0035),vignette:n(base.vignette,.12,0,.14),air,samples:p.aa};
+ const grade=cityFinish(base.grade,context);const common={...(grade?{grade}:{}),edgeSafe:true,photographic:true,strength:strength*.60,threshold:n(base.threshold,1.35,.72,3),radius:n(base.radius,.72,.35,.76),grain:p.reduced?0:n(base.grain,0,0,.0035),vignette:n(base.vignette,.12,0,.14),air,samples:p.aa};
  if(!p.full)return {...common,...oldLean};
  const sd=direction(base.sun?.dir),sun=sd?{dir:sd,k:n(base.sun.k,0,0,.7)}:null;
- return {...common,sun,ao:n(base.ao,.85,0,.91),aoRadius:.84,bounce:n(base.bounce,.8,0,.85),crisp:n(base.crisp,.25,0,.22),lens:p.reduced?null:base.lens?{...base.lens,focus:n(base.lens.focus,2,.1,2000),amount:n(base.lens.amount,0,0,.55)}:null};
+ return {...common,sun,ao:n(base.ao,.85,0,.91),aoRadius:.84,bounce:n(base.bounce,.8,0,.85),crisp:n(base.crisp,.18,0,.16),lens:p.reduced?null:base.lens?{...base.lens,focus:n(base.lens.focus,2,.1,2000),amount:n(base.lens.amount,0,0,.55)}:null};
 }
 // Paint's style values are intentionally not replaced; only natural styles get a calibrated light/glow finish.
 // Explicit print/etching/console/underwater styles keep their authored shading and grid patterns.
