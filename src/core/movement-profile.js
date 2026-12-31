@@ -16,7 +16,8 @@ const profile=(over={})=>Object.freeze({version:1,...defaults,...over});
 export const MOVEMENT_PRESETS=Object.freeze({
   balanced:profile(),
   responsive:profile({walk:1.8,jog:4,run:6.6,accel:42,decel:48,airAccel:14,jump:7.4,camFollow:.06,camFollowY:.10,camRot:37,camZoom:14,distance:4.8,shake:.45}),
-  deliberate:profile({walk:1.5,jog:2.9,run:5.2,accel:20,decel:24,airAccel:8,jump:6.6,camFollow:.13,camFollowY:.24,camRot:23,distance:5.5,shake:.65})
+  deliberate:profile({walk:1.5,jog:2.9,run:5.2,accel:20,decel:24,airAccel:8,jump:6.6,camFollow:.13,camFollowY:.24,camRot:23,distance:5.5,shake:.65}),
+  parkour:profile({jog:4.6,run:8.4,accel:46,decel:52,airAccel:19,jump:8.6,coyote:.16,jbuf:.18})
 });
 export function checkMovement(value) {
   if(value==null)return null;

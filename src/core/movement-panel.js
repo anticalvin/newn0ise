@@ -4,7 +4,7 @@ const GROUPS=[['Pace',['walk','jog','run','accel','decel','airAccel']],['Jump',[
 export function movementPanel(app,host){
   const result=app.core.exec({cmd:'movement.get'}),stored=result.profile,selected=stored||MOVEMENT_PRESETS.balanced;
   host.innerHTML=`<summary>Player movement &amp; camera</summary><p>Author the native Blank player, with the existing gait, balance, ground contacts and Human or Basic body. Test unarmed walking, sprinting, stairs, jumping and crouch directly in Play.</p>
-    <label class="ws-field"><span>Controller preset</span><select data-move-preset><option value="legacy">Legacy · engine Tune</option><option value="balanced">Balanced</option><option value="responsive">Responsive</option><option value="deliberate">Deliberate</option><option value="custom">Custom</option></select></label>
+    <label class="ws-field"><span>Controller preset</span><select data-move-preset><option value="legacy">Legacy · engine Tune</option><option value="balanced">Balanced</option><option value="responsive">Responsive</option><option value="deliberate">Deliberate</option><option value="parkour">Parkour</option><option value="custom">Custom</option></select></label>
     ${GROUPS.map(([title,keys])=>`<h4>${title}</h4>${keys.map(key=>{const [name,min,max,step]=MOVEMENT_FIELDS[key];return `<label class="ws-field"><span>${name}</span><input data-move-field="${key}" type="number" min="${min}" max="${max}" step="${step}"></label>`;}).join('')}`).join('')}
     <button class="ws-detail-action" type="button" data-move-apply>Apply controller</button>
     <p data-move-status role="status">Profile applies to local unarmed Blank locomotion; vehicles, city, combat and imported controllers keep their native settings.</p>`;

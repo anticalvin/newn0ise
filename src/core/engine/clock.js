@@ -10,10 +10,10 @@ export class FixedStepper {
     this.reset();
   }
 
-  advance(dt) {
-    this.acc += Math.max(0, Math.min(dt, this.maxFrame));
+  advance(dt, {maxFrame=this.maxFrame,maxSteps=this.maxSteps}={}) {
+    this.acc += Math.max(0, Math.min(dt, maxFrame));
     const available = Math.floor((this.acc + EPSILON) / FIXED);
-    const steps = Math.min(available, this.maxSteps);
+    const steps = Math.min(available,maxSteps);
     for (let i = 0; i < steps; i++) {
       this.tick(this.t, this.t + FIXED, i);
       this.t += FIXED;
@@ -32,4 +32,16 @@ export class FixedStepper {
   }
 
   reset() { this.acc = 0; this.t = 0; this.dropped = 0; this.steps = 0; }
+}
+
+// Four ticks cover 15 Hz. Keep older hosts on their tested 2-tick budget.
+export const LEGACY_CLOCK_BUDGET=Object.freeze({maxFrame:.05,maxSteps:2});
+export function gameplayClock(tick) {
+  return new FixedStepper(tick,{maxFrame:.5,maxSteps:4});
+}
+// Consume elapsed time only when the local fixed-step preview owns simulation.
+// Presentation remains capped independently, and a stalled frame never replays
+// more than four ticks of latched input.
+export function advanceGameplay(clock,elapsed,presentationDt,timeScale,localPreview) {
+  return clock.advance((localPreview?elapsed:presentationDt)*timeScale,localPreview?undefined:LEGACY_CLOCK_BUDGET);
 }

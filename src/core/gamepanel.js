@@ -1,3 +1,4 @@
+import {canAuthorMovement} from './movement-profile.js';
 import {movementPanel} from './movement-panel.js';
 // Build, test and package the same level without switching to the console.
 import {missionAssetPanel} from './mission-asset-panel.js';
@@ -8,6 +9,8 @@ export function gamePanel(app, host) {
   const count = type => records.filter(r => r.prefab === type).length;
   host.innerHTML = `<section class="ws-detail-section game-publish">
     <h4>Game settings</h4>
+    ${!records.length&&canAuthorMovement(app)?`<button type="button" class="ws-detail-action" data-skyline>Build Skyline Run</button>
+      <p>Editable parkour course · bank 12 coins in 75s. Applies Parkour movement and game settings. Undo to restore.</p>`:''}
     <label class="ws-field"><span>Title</span><input maxlength="90" data-game-name></label>
     <label class="ws-field"><span>Player</span><select data-game-camera><option value="default">Third person</option><option value="fps">First person</option></select></label>
     <label class="ws-field"><span>Weapons · third person</span><select data-game-arms><option value="all">All of them</option><option value="none">Pickups only</option></select></label>
@@ -36,6 +39,13 @@ export function gamePanel(app, host) {
     <p>Desktop browser · Procedural characters. Test custom assets offline before sharing.</p>
     </section>`;
   const q = s => host.querySelector(s);
+  const skyline=q('[data-skyline]');
+  if(skyline)skyline.onclick=()=>{
+    if(app.entities.recs.size||!canAuthorMovement(app))return;
+    const r=app.core.exec({cmd:'level.start',id:'skyline-run'});
+    app.ui.toast(r.warnings?.[0]||r.msg,4500);
+    if(host.isConnected)gamePanel(app,host);
+  };
   const cars = records.filter(r=>r.prefab==='vehicle.car');
   if (cars.length) {
     const vehicle=q('[data-car]'), body=q('[data-body]'), note=q('[data-car-status]');
