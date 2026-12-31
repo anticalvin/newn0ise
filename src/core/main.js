@@ -1,3 +1,4 @@
+import {applyInteriorSpotBudget} from './interior-spots.js';
 import {openCreatorWorkspace} from './creator-workspace.js';
 import {BLANK_HANDOFF,readBlankHandoff} from './creator-body.js';
 import {WalkView,walkViewActive} from './walk-view.js';
@@ -83,6 +84,7 @@ import { LightPool } from './lightpool.js';
 import { Seats } from './vehicleseat.js';
 import { createVehicleLab } from './vlab.js';
 import { createMechPanel } from './mechpanel.js';
+import { SpeedOptics } from './speed-optics.js';
 import { DriveFx } from './drivefx.js';
 import { NightLook } from './nightlook.js';
 import { Intro } from './intro.js';
@@ -243,7 +245,7 @@ const app = {
       this._birds?.dispose(); this._birds = null;
       this.exitArena(); this.grab && this.grab.release(); terrain.generate(seed, preset); this.name = BIOME_ENV[preset] ? preset[0].toUpperCase() + preset.slice(1) : preset === 'blank' ? (island ? 'Blank island' : 'Blank level') : 'COAST_001';
       palms.items = []; palms.rebuild(); [...boulders.items].forEach(b => boulders.remove(b)); this.combat.clearEnemies(); entities.clear(); this.clearWorlds(); this.setPreset(preset);
-      env.set({...FOG_DEFAULTS,...(BIOME_ENV[preset] ? BIOME_ENV[preset] : preset === 'blank' ? { time: 11, cloud: 0.3, wind: 0.35, windAng: 0, sea: 0.45, tide: 0 } : { time: 17.4, cloud: 0.38, wind: 0.55, windAng: 0, sea: 0.55, tide: 0 }) });
+      env.set({...FOG_DEFAULTS,interiorLight:0,...(BIOME_ENV[preset] ? BIOME_ENV[preset] : preset === 'blank' ? { time: 11, cloud: 0.3, wind: 0.35, windAng: 0, sea: 0.45, tide: 0 } : { time: 17.4, cloud: 0.38, wind: 0.55, windAng: 0, sea: 0.55, tide: 0 }) });
       if (preset === 'blank' && !island) this.enterLevel();
       if (preset === 'coast') this.populateCoast();
       this.spawn = this.defaultSpawn(); player.respawn(this.spawn[0], this.spawn[1], this.spawn[2]); player.inv = 0; if (preset === 'coast') this.populateLife(); sand.clear(); terrain.stamps = 0; terrain.prints.fill(0); terrain.dirtyF = true;
@@ -517,11 +519,11 @@ const renderPolicyFor=route=>renderPolicy({route,mode:app.renderProfile,quality:
 let appliedShadowLevel=null;const applyShadowBudget=p=>{if(appliedShadowLevel!==p.shadowLevel){app.env.shadow.level(p.shadowLevel);appliedShadowLevel=p.shadowLevel;}};
 /* Streamed scenery retains its own weather and grade; the shared finish is a per-frame budget, not a persistent look edit. */
 const drawNativePhoto=p=>{if(p.legacy)return renderer.render(scene,camera);const old=renderer.toneMapping;renderer.toneMapping=THREE.NeutralToneMapping;try{renderer.render(scene,camera);}finally{renderer.toneMapping=old;}};
-const drawWorld=()=>{
+const speedOptics=new SpeedOptics();const drawWorld=(dt)=>{
  const p=renderPolicyFor('streamed');applyShadowBudget(p);const post=app.post.on&&p.compose,vol=app.env.sky.material.uniforms.uVol;
  if(vol)vol.value=post&&p.full&&app.post.clouds?1:0;
  PHOTO_SURFACE.value=p.legacy?0:1;
- if(!post)drawNativePhoto(p);else {const settings=streamedLook(app.post,p);if(p.legacy&&p.full)app.post.render();else app.post.renderWith(settings);}
+ if(!post){speedOptics.clear();drawNativePhoto(p);}else {const settings=streamedLook(app.post,p,{region:app.geo?.regionKey,day:app.env.day,interior:app.env.nightInterior});settings.speedCue=speedOptics.sample({car:app.geo?.driving?app.geo.car:null,route:app.geo,position:app.geo?.car,policy:p,dt,blocked:!!(app.perfLevel||app.geo?.switching||app.geo?.shell?.paused||app.geo?.play?.panel||app.phone.open||ui.modalOpen())});if(p.legacy&&p.full)app.post.renderWith({speedCue:0});else app.post.renderWith(settings);}
 };
 setTimeout(() => { if (qual !== 'low') propModels(app); }, 0);   // street props start loading at boot (a few hundred KB), the city picks them up when it builds
 new MutationObserver(() => setQuality(document.documentElement.dataset.quality)).observe(document.documentElement, { attributes: true, attributeFilter: ['data-quality'] });
@@ -601,7 +603,7 @@ function frame(now) {
   if (app.phone.open) { inp.mx = inp.mz = inp.lx = inp.ly = 0; inp.jump = false; inp.run = false; input.clearEdges(); }   // the phone has your hands: only its screen answers
   if (app.gamemode && app.gamemode.wheelOn) { inp.lx = inp.ly = 0; inp.mx = inp.mz = 0; inp.jump = false; }   // the open weapon wheel owns the stick and the mouse: nothing aims or walks behind it
   if (inp.lx || inp.ly) { const ks = app.aimv.armed() && app.aimv.view === 'tp' ? AIM_SENS[app.aimv.state] : 1; app.orbit(inp.lx * 200 * ks, inp.ly * 200 * ks); }
-  const layer = { inp, now, input, render: () => { onlinePeers?.update(dt); onlineMissionMarker?.update(dt); app.phone.cameraApply(camera); (app.shaderWarm ||= new Warm(app)).start(); app.shaderWarm.update(); drawWorld(); app.phone.afterRender(); }, after: () => tele.tick(now) };
+  const layer = { inp, now, input, render: () => { onlinePeers?.update(dt); onlineMissionMarker?.update(dt); app.phone.cameraApply(camera); (app.shaderWarm ||= new Warm(app)).start(); app.shaderWarm.update(); drawWorld(dt); app.phone.afterRender(); }, after: () => tele.tick(now) };
   if (app.engine.present('input', dt, layer)) { app.hud.gameplay.hide(); app.phone.update(dt); app.phone.render(); tele.tick(now); return; }
   if (app.engine.frame('input', dt, layer)) return;
   // movement relative to the camera; the edit camera pans with the same keys
@@ -652,7 +654,8 @@ function frame(now) {
   if (sand.mesh.visible) sand.update(dt, camera, explore ? player.pos : c.target, env, water.level);
   if (app.geo?.switching && app.geo.driving) { app.phone.render(); tele.tick(now); return; }   // the ground is being swapped under a moving car: keep the last picture up instead of an empty world
   app.film.frame(dt, camera);
-  if (!app.shooter.render()) {const p=renderPolicyFor('blank');applyShadowBudget(p);if (app.post.on) {if(p.legacy||app.film.spec)app.post.render();else app.post.renderWith({photographic:true});} else if (app.fine && FINE()) {app.post.renderWith(p.legacy?LOOK:blankLook(p,app.env),p.legacy?{}:{toneMapping:FILM});} else if(app.film.spec)renderer.render(scene,camera);else drawNativePhoto(p); app.phone.afterRender(); app.capture.afterRender(); } app.phone.render(); if (rust.view) rust.drawView(camera, terrain, grass, water.level, shared.uTime.value); tele.tick(now);
+  if(app.level&&!app.geo?.active)applyInteriorSpotBudget(app,camera,renderPolicyFor('blank'));
+  if (!app.shooter.render()) {const p=renderPolicyFor('blank');applyShadowBudget(p);const speedCue=speedOptics.sample({car:app.driving,route:app.lv.rt,policy:p,dt,blocked:!!app.perfLevel||app.mode!=='explore'||!!(app.phone.open||ui.modalOpen()||ui.xmbPause||app.film.spec)});if (app.post.on) {if(p.legacy||app.film.spec)app.post.renderWith({speedCue:0});else app.post.renderWith({photographic:true,speedCue,edgeSafe:true});} else if (app.fine && FINE()) {app.post.renderWith({...p.legacy?LOOK:blankLook(p,app.env),speedCue},p.legacy?{}:{toneMapping:FILM});} else if(app.film.spec)renderer.render(scene,camera);else drawNativePhoto(p); app.phone.afterRender(); app.capture.afterRender(); } app.phone.render(); if (rust.view) rust.drawView(camera, terrain, grass, water.level, shared.uTime.value); tele.tick(now);
 }
 requestAnimationFrame(frame);
 { const bq = new URLSearchParams(location.search).get('bench'); if (bq) import('./bench.js').then(m => { app.bench = new m.Bench(app, rust, { seconds: +bq > 1 ? +bq : 20 }); }); }

@@ -4,7 +4,11 @@
 export const DETAIL_PROFILES = Object.freeze({
   asphalt: Object.freeze({scale: 37, grain: .27, rough: .30, relief: .008, space: 'world', shape: 'stone'}),
   brushed: Object.freeze({scale: 36, grain: .08, rough: .18, relief: .0016, space: 'world', shape: 'brushed'}),
-  lacquer: Object.freeze({scale: 115, grain: .035, rough: .21, relief: .00032, space: 'object', shape: 'flake'}),
+  lacquer: Object.freeze({scale: 115, grain: .025, rough: .10, relief: .00012, space: 'object', shape: 'flake'}),
+  tyre: Object.freeze({scale: 92, grain: .12, rough: .14, relief: .0006, space: 'object', shape: 'stone'}),
+  vinyl: Object.freeze({scale: 148, grain: .12, rough: .18, relief: .00042, space: 'object', shape: 'stone'}),
+  upholstery: Object.freeze({scale: 192, grain: .17, rough: .12, relief: .00055, space: 'object', shape: 'weave'}),
+  carAlloy: Object.freeze({scale: 110, grain: .065, rough: .13, relief: .00012, space: 'object', shape: 'brushed'}),
 });
 export function surfaceDetailEnabled() {
   return globalThis.document?.documentElement?.dataset.quality !== 'low';
@@ -39,6 +43,7 @@ function install(shader,p) {
       n0DPos=n0Dp.xyz;n0DAxis=n0Dn;`);
   const shape = p.shape==='stone' ? 'n0DN(n0T)*.63+n0DN(n0T*2.1+13.)*.37'
     : p.shape==='brushed' ? 'n0DN(n0T*vec2(.13,3.0))*.77+n0DN(n0T*.51+7.)*.23'
+    : p.shape==='weave' ? '(.5+.22*sin(n0T.x*6.283)*sin(n0T.y*6.283)+.18*(n0DN(n0T)-.5))'
     : 'n0DN(n0T)*.72+n0DN(n0T*1.7+43.)*.28';
   const spatial = p.shape==='brushed' ? 'n0T*vec2(.13,3.)' : 'n0T*2.1';
   shader.fragmentShader=shader.fragmentShader.replace('#include <common>', '#include <common>\n'+GLSL)

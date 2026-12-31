@@ -15,5 +15,11 @@ test('streamed grass respects explicit cultivation markers and roads, rebases wi
 });
 test('Film/Neural-Net authored grass and Elm compile within preserved triangle budget',()=>{
  const s={ground:{shape:'flat',material:'grass',size:60},things:[{kit:'grass',scatter:{count:120,area:[20,20],clear:[[0,0,6,20]],variants:3}}]};const f=compile(s);assert.ok(f.counts.triangles>0);
- const w=resolve('elm');assert.equal(w.address,'CH 51');const e=compile(w.spec());assert.equal(e.counts.triangles,2369258);
+ const w=resolve('elm');assert.equal(w.address,'CH 51');const spec=w.spec();
+ // The fleet's dimensional lamps, rims and bodywork intentionally change four parked cars.
+ // Measured against the previous release: non-car scene 2,309,490 unchanged; cars +2,944.
+ const nonCar=compile({...spec,things:spec.things.filter(t=>t.kit!=='car')});
+ assert.equal(nonCar.counts.triangles,2309490);
+ const e=compile(spec);assert.equal(e.counts.triangles-nonCar.counts.triangles,62712);
+ assert.equal(e.counts.triangles,2369258+2944);
 });

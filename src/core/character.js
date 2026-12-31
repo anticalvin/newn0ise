@@ -457,7 +457,7 @@ export class Character {
       this.plantY = (this.plantY || 0) + (want - (this.plantY || 0)) * Math.min(1, dt * (s.act === 'dodge' ? 75 : 30)); if (Math.abs(this.plantY) > 1e-4) this.body.position.y -= this.plantY; }
     poseWeapon(this, dt, s);
     // hands on a ledge, a wall or a rail: s.hands = { w, R, L } in scene metres
-    { const h = s.hands, hw = h ? h.w : 0; this.handW = h ? hw : (this.handW || 0) * Math.exp(-14 * dt); if (h && !this.gun) { if (h.R) reachTo(this, this.armR, h.R, hw); if (h.L) reachTo(this, this.armL, h.L, hw); } }
+    { const h = s.hands, hw = h ? h.w : 0; this.carryGrips = !this.gun && h?.carry || null; this.handW = h ? hw : (this.handW || 0) * Math.exp(-14 * dt); if (h && !this.gun) { if (h.R) reachTo(this, this.armR, h.R, hw); if (h.L) reachTo(this, this.armL, h.L, hw); } }
     if (!this.gun || (this.aimW || 0) < 0.002) armsAvoidTorso(this);   // an arm never passes through the trunk (soma/limbs.js); with a gun the pose solver calls it before the item is oriented
     void prevPh;
     /* looking at somebody without turning the body: the head goes first and the chest follows a little */

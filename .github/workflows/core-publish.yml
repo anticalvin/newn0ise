@@ -16,7 +16,7 @@ permissions: { contents: read }
 jobs:
   lantern-relay:
     runs-on: ubuntu-24.04
-    timeout-minutes: 25
+    timeout-minutes: 35
     steps:
       - uses: actions/checkout@v4.2.2
       - uses: actions/setup-node@v4.4.0
@@ -30,3 +30,4 @@ jobs:
         env:
           N0_CREATOR_HUMAN: "1"
       - run: node tools/core-xmb-navigation-browser.mjs
+      - run: node tools/core-smoke.mjs "period-visual:" "authored interior lighting" "creator-road:"

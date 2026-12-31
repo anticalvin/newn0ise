@@ -3,6 +3,7 @@
 // Pure: node tests it. belongings.js puts it in the world and life.js keeps the save. The market is fiction inside the game: no network, no real money.
 import { h1 } from './stalls.js';
 import { FOOD } from './daily-rules.js';
+import {isCargoAt} from './cargo-key.js';
 
 /* id: [name, kind, value in rand, shape, colour, what it is, clothing style] */
 export const GOODS = {
@@ -47,31 +48,33 @@ export class Goods {
   constructor(data = {}) { this.d = data; data.n ??= 1; data.clock ??= 0; data.items = (Array.isArray(data.items) ? data.items : []).filter(i => i && (GOODS[i.def] || FOOD[i.def]) && typeof i.at === 'string' && i.id); data.list = (Array.isArray(data.list) ? data.list : []).filter(l => l && l.id); data.took ||= {}; for (const it of data.items) if (it.at === 'hand' || it.at === 'market' && !data.list.some(l => l.item === it.id && l.state === 'active')) it.at = 'bag'; for (const l of data.list) if (l.state === 'active' && !this.get(l.item)) l.state = 'cancelled'; const top = Math.max(0, ...data.items.map(i => i.id), ...data.list.map(l => l.id)); if (data.n <= top) data.n = top + 1; }
   get items() { return this.d.items; }
   get(id) { return this.d.items.find(i => i.id === +id) || null; }
-  in(at) { return this.d.items.filter(i => i.at === at); }
+  in(at) { if(at==='car'&&this.carKey)at=this.carKey();return at?this.d.items.filter(i => i.at === at):[]; }
+  get carAt(){return this.carKey?this.carKey():'car';}
+  cargoReach(it){return !isCargoAt(it?.at)||(!this.carKey||(it.at===this.carAt&&!!this.carAccess?.()));}
   get bags() { return Math.max(0, Math.min(BAGS.length, Math.floor(this.d.bags) || 0)); }
   get size() { return BAG + MORE * this.bags; }
   get room() { return this.size - this.in('bag').length; }
-  /* what is in the boot, and whether one more thing goes in. cap: the car you have now (haul.js keeps it). It all moves with you to the next car, and what is too much for a small one stays until you take it out */
+  /* Legacy callers without a binding still use car; live MZANZI scopes it to an explicit vehicle id. Overflow is preserved, never truncated. */
   get load() { return this.in('car').reduce((n, i) => n + bulk(i.def), 0); }
-  fits(def) { return this.load + bulk(def) <= this.boot; }
+  fits(def) { return !!this.carAt && this.load + bulk(def) <= this.boot; }
   /* the boot of the car you have right now, not of the one you last stood next to */
   get boot() { return this.car?.() ?? this.cap ?? bootOf(); }
   /* a new thing. Food joins its stack. Null when the bag is full, and then nothing has changed. */
   add(def, o = {}) {
-    const food = !!FOOD[def], at = o.at || 'bag'; if (!food && !GOODS[def]) return null; const have = food && this.d.items.find(i => i.def === def && i.at === at); if (have) { have.q += o.q || 1; return have; } if (at === 'bag' && this.room < 1 && !(food && o.keep) || at === 'car' && !this.fits(def)) return null;
+    const food = !!FOOD[def], want=o.at||'bag', at=want==='car'?this.carAt:want; if (!at||!food && !GOODS[def]||this.carKey&&isCargoAt(at)&&(at!==this.carAt||!this.carAccess?.())) return null; const have = food && this.d.items.find(i => i.def === def && i.at === at); if (have) { have.q += o.q || 1; return have; } if (at === 'bag' && this.room < 1 && !(food && o.keep) || isCargoAt(at) && !this.fits(def)) return null;
     const it = { id: this.d.n++, def, at, q: food ? o.q || 1 : 1, by: o.by || 'found', t: +this.d.clock.toFixed(2) }; if (!food) { it.cond = o.cond ?? 2; if (o.place) it.place = o.place; } this.d.items.push(it); return it;
   }
   /* one of a stack, or the thing itself, is used up */
-  use(id) { const it = this.get(id); if (!it || it.at === 'market') return false; if (--it.q <= 0) this.d.items.splice(this.d.items.indexOf(it), 1); return true; }
+  use(id) { const it = this.get(id); if (!it || it.at === 'market'||this.carKey&&isCargoAt(it.at)) return false; if (--it.q <= 0) this.d.items.splice(this.d.items.indexOf(it), 1); return true; }
   food(at = 'bag') { return this.d.items.filter(i => FOOD[i.def] && i.at === at); }
   /* why it cannot be done, in words, or '' when it can */
   why(it, what, v) {
-    if (!it) return 'You no longer have it'; const food = !!FOOD[it.def]; if (it.at === 'market') return what === 'unlist' ? '' : 'It is listed on Stoep Market'; if (what === 'unlist') return 'It is not listed';
+    if (!it) return 'You no longer have it'; if(!this.cargoReach(it))return it.at==='car'?'Unassigned old boot cargo — open your current boot to recover it':'Open the boot of that vehicle first'; const food = !!FOOD[it.def]; if(this.carKey&&isCargoAt(it.at)&&what!=='bag'&&what!=='car')return 'Take it out of the boot first'; if (it.at === 'market') return what === 'unlist' ? '' : 'It is listed on Stoep Market'; if (what === 'unlist') return 'It is not listed';
     if (what === 'sell') return food ? 'Stoep Market does not take food' : it.at === 'worn' ? 'You are wearing it' : this.active().length >= LISTINGS ? `${LISTINGS} things are listed already` : ''; if (what === 'show') return food ? 'Food goes in the fridge' : it.at === 'worn' ? 'You are wearing it' : this.freeShelf() < 0 ? 'The shelf is full' : '';
-    if (what === 'wear') return GOODS[it.def]?.[6] ? '' : 'It is not clothing'; if (what === 'bag') return it.at === 'bag' ? 'It is in your bag' : this.room < 1 ? 'Your bag is full' : ''; if (what === 'car') return food ? 'Food stays with you' : it.at === 'car' ? 'It is in the car' : it.at === 'worn' ? 'You are wearing it' : !this.fits(it.def) ? 'It does not fit in the car' : ''; if (what === 'home') return it.at === 'home' ? 'It is at home' : it.at === 'worn' ? 'You are wearing it' : ''; if (what === 'drop') return it.at === 'worn' ? 'You are wearing it' : ''; return '';
+    if (what === 'wear') return GOODS[it.def]?.[6] ? '' : 'It is not clothing'; if (what === 'bag') return it.at === 'bag' ? 'It is in your bag' : this.room < 1 ? 'Your bag is full' : ''; if (what === 'car') return this.carKey&&!this.carAccess?.()?'Open this vehicle’s boot first':!this.carKey&&food ? 'Food stays with you' : it.at === this.carAt ? 'It is in the car' : it.at === 'worn' ? 'You are wearing it' : !this.fits(it.def) ? 'It does not fit in the car' : ''; if (what === 'home') return it.at === 'home' ? 'It is at home' : it.at === 'worn' ? 'You are wearing it' : ''; if (what === 'drop') return it.at === 'worn' ? 'You are wearing it' : ''; return '';
   }
   freeShelf() { for (let i = 0; i < SHELVES; i++) if (!this.in('shelf:' + i).length) return i; return -1; }
-  move(id, to) { const it = this.get(id); if (!it) return false; if (to === 'shelf') { if (this.why(it, 'show')) return false; it.at = 'shelf:' + this.freeShelf(); return true; } if (to === 'worn') { if (this.why(it, 'wear')) return false; const on = this.in('worn')[0]; if (on === it) return true; if (on) on.at = it.at === 'bag' ? 'bag' : 'home'; it.at = 'worn'; return true; } if (this.why(it, to)) return false; it.at = to; return true; }
+  move(id, to) { const it = this.get(id); if (!it) return false; if (to === 'shelf') { if (this.why(it, 'show')) return false; it.at = 'shelf:' + this.freeShelf(); return true; } if (to === 'worn') { if (this.why(it, 'wear')) return false; const on = this.in('worn')[0]; if (on === it) return true; if (on) on.at = it.at === 'bag' ? 'bag' : 'home'; it.at = 'worn'; return true; } if (this.why(it, to)) return false; if(to==='car'){if(!this.carAt)return false;it.at=this.carAt;}else{if(this.carKey&&isCargoAt(to))return false;it.at=to;}return true; }
   takeOff() { const on = this.in('worn')[0]; if (on) on.at = this.room > 0 ? 'bag' : 'home'; return on || null; }
   drop(id) { const it = this.get(id); if (!it || this.why(it, 'drop')) return false; this.d.items.splice(this.d.items.indexOf(it), 1); return true; }
 

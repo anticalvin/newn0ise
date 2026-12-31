@@ -1,3 +1,4 @@
+import {TrafficOccupants} from './vehicle-occupants.js';
 // Living-world simulation in three tiers. Actors are persistent records {id, kind, edge keys, t, dir, speed}; their identity never depends on what is loaded.
 //  near   (< 160 m)  stepped every frame, cars keep distance to the car ahead
 //  medium (< 650 m)  stepped at 4 Hz and interpolated between steps
@@ -456,8 +457,10 @@ export class Sim {
     const M = new THREE.Matrix4(), q = new THREE.Quaternion(), p = new THREE.Vector3(), s = new THREE.Vector3(1, 1, 1), up = new THREE.Vector3(0, 1, 0), c = new THREE.Color();
     let nc=0,np=0,ns=0;this.frame=(this.frame||0)+1;const seen=viewTest(camera);this.sight=(x,z,d)=>seen(x-ox,camera?camera.position.y-1:0,z-oz,d);
     for(const batch of Object.values(this.fleet))batch.count=0; const X=this.extras; if(X){X.tick();X.begin();}
+    const occupancy=this.occupancy ||= new TrafficOccupants(this.group,globalThis.matchMedia?.('(pointer:coarse)').matches?2:4);
     const ring = { car: new Uint16Array(48), ped: new Uint16Array(48) }, drawn = a => !(a.gone || a.tier === 'far' || a.tier === 'unknown' || (a.x === 0 && a.z === 0)), far = a => Math.hypot(a.x - this.fx, a.z - this.fz); /* only what the camera can see counts against the budget: somebody behind you takes nobody's place */
     for (const a of this.actors.values()) if (drawn(a) && (!a.rig || a.rig.plain) && seen(a.x - ox, camera ? camera.position.y - 1 : 0, a.z - oz, far(a))) ring[a.kind === 'car' ? 'car' : 'ped'][Math.min(47, Math.floor(far(a) / 20))]++; const cut = { car: reach(ring.car, 320), ped: reach(ring.ped, 640) };
+    occupancy.begin([...this.actors.values()].filter(a=>a.kind==='car'&&drawn(a)&&!a.loose&&far(a)<(occupancy.live.has(a.id)?36:32)&&seen(a.x-ox,camera?camera.position.y-1:0,a.z-oz,far(a))).sort((a,b)=>(far(a)-(occupancy.live.has(a.id)?3:0))-(far(b)-(occupancy.live.has(b.id)?3:0))||String(a.id).localeCompare(String(b.id))).map(a=>a.id));
     /* nearest first: the last band only gets the places that are left, always for the same people */
     for (const last of cut.car < Infinity || cut.ped < Infinity ? [false, true] : [false]) for (const a of this.actors.values()) {
       const away = far(a), edge = cut[a.kind === 'car' ? 'car' : 'ped']; if (!drawn(a) || (last ? away < edge || away >= edge + 20 : away >= edge)) continue;
@@ -466,13 +469,15 @@ export class Sim {
       if(LK){
         if(a.loose)continue;
         if(nc++>=320)continue;
+        const color=a.vc==='taxi'?c.setHex(0xf3eee1):LK.color?c.setHSL(...LK.color):c.setHSL(a.hue,a.hue>.6?.05:.45,a.hue>.6?.55:.4);
+        if(occupancy.use(a,p,q,color))continue;
         const batch=away>110?this.fleet.distant:this.fleet[a.vc];
         batch.setMatrixAt(batch.count,M);
-        batch.setColorAt(batch.count++,a.vc==='taxi'?c.setHex(0xf3eee1):LK.color?c.setHSL(...LK.color):c.setHSL(a.hue,a.hue>.6?.05:.45,a.hue>.6?.55:.4));
+        batch.setColorAt(batch.count++,color);
       }
       else { if (a.rig && !R || np + ns >= 640) continue; tread(a, x, z, this.time); a.dx = x; a.dy = p.y; a.dz = z; a.drawn = this.frame; const B = X && this.bodyOf(a), lot = B ? X.slot(B.i, away) : null; if (lot) { this.person(0, x - ox, p.y, z - oz, a, M, q, p, s, up, c, { lot, i: B.i }); continue; } const slim = away > 60; this.person(slim ? ns++ : np++, x - ox, p.y, z - oz, a, M, q, p, s, up, c, slim ? this.slim : this.parts); }
     }
-    X?.done(); for (const m of Object.values(this.parts)) m.count = np; for (const m of Object.values(this.slim)) m.count = ns; this.renderLamps(ox, oz, height); this.stopSigns.update(this.time, this.fx, this.fz, ox, oz, height); this.kit.update(this.time, this.fx, this.fz, ox, oz, height);
+    occupancy.end(); X?.done(); for (const m of Object.values(this.parts)) m.count = np; for (const m of Object.values(this.slim)) m.count = ns; this.renderLamps(ox, oz, height); this.stopSigns.update(this.time, this.fx, this.fz, ox, oz, height); this.kit.update(this.time, this.fx, this.fz, ox, oz, height);
     for (const m of [...Object.values(this.fleet), ...Object.values(this.parts), ...Object.values(this.slim)]) { m.visible = m.count > 0; if (!m.visible) continue; for (const [at, n] of [[m.instanceMatrix, 16], [m.instanceColor, 3]]) if (at) { at.clearUpdateRanges(); at.addUpdateRange(0, m.count * n); at.needsUpdate = true; } }
   }
   renderLamps(ox, oz, height) {
@@ -537,5 +542,5 @@ export class Sim {
   serialize() { return [...this.actors.values()].filter(a => !a.id.startsWith('home#')).map(a => ({ id: a.id, k: a.kind, ak: a.ak, bk: a.bk, t: +a.t.toFixed(4), d: a.dir, s: +a.speed.toFixed(3), r: a.seed, h: +a.hue.toFixed(3), ...(a.purse ? { p: 1 } : 0), ...(a.hp > 0 && a.hp < 100 ? { hp: Math.round(a.hp) } : 0) })); }
   load(list) { for (const a of list || []) this.actors.set(a.id, { id: a.id, kind: a.k, ak: a.ak, bk: a.bk, t: a.t, dir: a.d, speed: a.s, seed: a.r, hue: a.h, x: 0, z: 0, px: 0, pz: 0, yaw: 0, tier: 'far', last: 0, acc: 0, tile: a.id.split('#')[0], ...(a.p ? { purse: true } : 0), ...(a.hp ? { hp: a.hp } : 0) }); }   // whose wallet you already have stays without one
   inspect() { return { ...this.stats, total: this.actors.size, sample: [...this.actors.values()].slice(0, 5).map(a => ({ id: a.id, kind: a.kind, shift:a.shift, tier: a.tier, edge: a.ak + '>' + a.bk })) }; }
-  dispose() { for (const m of [this.poles, this.cases, this.heads]) { m.geometry.dispose(); m.material.dispose(); } for (const m of [...Object.values(this.fleet),...Object.values(this.parts),...Object.values(this.slim)]) { m.geometry.dispose(); m.material.dispose(); } }
+  dispose() { this.occupancy?.dispose(); for (const m of [this.poles, this.cases, this.heads]) { m.geometry.dispose(); m.material.dispose(); } for (const m of [...Object.values(this.fleet),...Object.values(this.parts),...Object.values(this.slim)]) { m.geometry.dispose(); m.material.dispose(); } }
 }

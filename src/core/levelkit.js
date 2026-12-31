@@ -1,3 +1,4 @@
+import {SPOT_ITEM,registerInteriorSpot} from './interior-spots.js';
 // Level kit: the prefabs a blank level is built from, registered as ordinary Core entity prefabs (so they validate, save, undo and import like everything else).
 // build.* shapes (block, pillar, ramp, cylinder, sphere) fill the gaps next to Core's own build.wall / build.floor / build.stairs; prop.* become dynamic bodies in Play,
 // pickup.* are collectables, actor.* are fighters, spawn.player is the start, vehicle.car is the drivable car, light.point is a light.
@@ -64,7 +65,7 @@ export const LEVEL_ITEMS = [
   ['actor.brawler', 'Brawler', 'Characters', {}], ['actor.heavy', 'Heavy', 'Characters', {}], ['actor.dummy', 'Training dummy', 'Characters', {}],
   ...HOME_ITEMS, ...RACE_ITEMS, ...NEON_ITEMS, ['interact.door', 'Door', 'Interactive', {}], ['interact.chair', 'Chair', 'Interactive', {}], ['interact.drink', 'Drink', 'Interactive', {}], ['interact.parcel', 'Parcel', 'Interactive', {}],
   ['nav.link', 'Navigation link', 'Navigation', { delta: [0, 0, 3], kind: 'jump' }],
-  ['spawn.player', 'Player start', 'Gameplay', {}], ['logic.zone', 'Trigger zone', 'Gameplay', {}], ['logic.mission', 'Mission', 'Gameplay', {}], ['vehicle.car', 'Car', 'Gameplay', { color: '#c0392b' }], ['light.point', 'Point light', 'Gameplay', { color: '#ffd9a0', intensity: 24 }],
+  ['spawn.player', 'Player start', 'Gameplay', {}], ['logic.zone', 'Trigger zone', 'Gameplay', {}], ['logic.mission', 'Mission', 'Gameplay', {}], ['vehicle.car', 'Car', 'Gameplay', { color: '#c0392b' }], ['light.point', 'Point light', 'Gameplay', { color: '#ffd9a0', intensity: 24 }],SPOT_ITEM,
 ];
 export const kindOf = id => id.split('.')[1];
 export const LEVEL_PREFABS = new Set(LEVEL_ITEMS.map(i => i[0]));
@@ -102,6 +103,7 @@ function shapeColliders(o, d, size) {
 }
 
 export function registerLevelKit(E, { vec3, bad }) {
+  registerInteriorSpot(E);
   for (const [id, d] of Object.entries(SHAPES)) E.register(id, {
     label: d.n, category: 'Build', components: ['model', 'collider'],
     schema: [field('size', 'vec3', { min: 0.1, max: 120, default: d.size, label: 'Size', step: 0.25 }), field('color', 'color', { default: d.color, label: 'Colour' }), field('finish', 'enum', { options: FINISHES, default: 'grid', label: 'Finish' })],
@@ -148,8 +150,8 @@ export function registerLevelKit(E, { vec3, bad }) {
     { label: 'Navigation link', category: 'Navigation', components: ['navlink'], schema: [field('delta', 'vec3', { min: -12, max: 12, default: [0, 0, 3], label: 'To (offset)' }), field('kind', 'enum', { options: ['jump', 'climb', 'drop'], default: 'jump', label: 'Kind' }), field('bidirectional', 'bool', { default: true, label: 'Both ways' })] });
   simple('spawn.player', () => { const m = new THREE.MeshBasicMaterial({ color: 0x7fe0c8, transparent: true, opacity: 0.55 }), g = new THREE.Group(), c = new THREE.Mesh(new THREE.CylinderGeometry(0.4, 0.4, 1.7, 20, 1, true), m), a = new THREE.Mesh(new THREE.ConeGeometry(0.28, 0.7, 4).rotateX(Math.PI / 2), m); c.position.y = 0.85; a.position.set(0, 0.2, 0.9); g.add(c, a); return g; }, { label: 'Player start', category: 'Gameplay', components: ['spawner'] });
   simple('vehicle.car', (r, c) => { const m = carMesh(r.parameters.color, r.parameters.model); m.position.y = 0.8; return m; }, { label: 'Car', category: 'Gameplay', components: ['model', 'vehicle', 'rigidbody'],
-    schema: [field('color', 'color', { default: '#c0392b', label: 'Colour' }), field('assetId','string',{default:'',label:'Vehicle GLB · Game tab'}), field('model', 'enum', { default: 'coupe', options: ['coupe', 'compact', 'utility'], label: 'Model' })],
+    schema: [field('color', 'color', { default: '#c0392b', label: 'Colour' }), field('assetId','string',{default:'',label:'Vehicle GLB · Game tab'}), field('model', 'enum', { default: 'coupe', options: ['coupe', 'compact', 'utility', 'saloon', 'minibus'], label: 'Model' })],
     affordances: () => [{ type: 'enter', anchor: [-1.05, 0.6, 0.3], reach: 2.7 }] });
-  simple('light.point', r => { const g = new THREE.Group(), s = new THREE.Mesh(new THREE.SphereGeometry(0.2, 12, 8), new THREE.MeshBasicMaterial({ color: r.parameters.color })); s.position.y = 2.5; g.add(s); const l = new THREE.PointLight(r.parameters.color, +r.parameters.intensity || 24, 22, 2); l.position.y = 2.5; l.userData.placed = l.intensity; g.add(l); return g; },
+  simple('light.point', r => { const g = new THREE.Group(), s = new THREE.Mesh(new THREE.SphereGeometry(0.2, 12, 8), new THREE.MeshBasicMaterial({ color: r.parameters.color })); s.position.y = 2.5; g.add(s); const l = new THREE.PointLight(r.parameters.color, Number.isFinite(+r.parameters.intensity)?+r.parameters.intensity:24, 22, 2); l.position.y = 2.5; l.userData.placed = l.intensity; g.add(l); return g; },
     { label: 'Point light', category: 'Gameplay', components: ['light'], schema: [field('color', 'color', { default: '#ffd9a0', label: 'Colour' }), field('intensity', 'number', { min: 0, max: 400, step: 4, default: 24, label: 'Intensity' })] });
 }

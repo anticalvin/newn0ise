@@ -10,6 +10,8 @@ export function gamePanel(app, host) {
     <label class="ws-field"><span>First-person loadout</span><select data-game-weapon><option value="">Pickups only</option><option value="pistol">Pistol</option><option value="rifle">Rifle</option><option value="shotgun">Shotgun</option></select></label>
     <label class="ws-field"><span>SOMA balance · third person</span><select data-soma><option value="regular">Regular · 70 kg</option><option value="light">Light · 54 kg</option><option value="heavy">Heavy · 94 kg</option></select></label>
     <label class="ws-field"><span>Ground</span><select data-ground><option value="grid">Workshop grid</option><option value="grass">Grass</option><option value="dirt">Dirt</option><option value="sand">Sand</option><option value="reactive-sand">Reactive sand · wheel ruts</option><option value="snow">Snow</option><option value="concrete">Concrete</option><option value="asphalt">Asphalt</option><option value="wet">Wet asphalt · ray reflections</option></select></label>
+    <label class="ws-field"><span>Lighting</span><select data-interior-light><option value="0">Exterior sky</option><option value="0.62">Interior daylight</option><option value="1">Interior practicals</option></select></label>
+    <p>Interior reduces the broad sky fill. Add Spot lights and actual walls/openings to motivate light.</p>
     <p>Wet reflections trace up to 40 unrotated blocks or pillars.</p>
     <p>${records.length} objects · ${count('logic.mission')} missions · ${count('spawn.player') || 'No'} player starts</p>
     <details data-vehicle hidden><summary>Drive an imported GLB</summary>
@@ -59,10 +61,12 @@ export function gamePanel(app, host) {
   const ground = q('[data-ground]');
   ground.value = app.levelSurface;
   ground.onchange = () => change('Level surface',app.levelSurface,ground.value,value => app.setLevelSurface(value));
+  const lighting=q('[data-interior-light]');const currentLight=app.env.p.interiorLight||0;lighting.value=currentLight<.31?'0':currentLight<.81?'0.62':'1';lighting.onchange=()=>change('Interior lighting',app.env.p.interiorLight||0,+lighting.value,value=>app.env.set({interiorLight:value}));
   title.value = app.name;
   title.onchange = () => {
     change('Game title',app.name,title.value.trim() || app.name,value => { app.name=value; app.ui.brand(); });
-    title.value = app.name;
+    const lighting=q('[data-interior-light]');const currentLight=app.env.p.interiorLight||0;lighting.value=currentLight<.31?'0':currentLight<.81?'0.62':'1';lighting.onchange=()=>change('Interior lighting',app.env.p.interiorLight||0,+lighting.value,value=>app.env.set({interiorLight:value}));
+  title.value = app.name;
   };
   soma.value = level.profile || 'regular';
   soma.onchange = () => change('SOMA balance',level.profile,soma.value,value => { level.profile=value; });

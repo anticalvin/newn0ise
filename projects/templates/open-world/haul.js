@@ -57,9 +57,9 @@ export class Haul {
   }
   removeDrop(q) { if (!q) return; q.mesh.removeFromParent(); q.mesh.traverse(o => o.geometry?.dispose()); }
   /* into the car: from now on it is one of your things, and Stoep Market will sell it */
-  load() { const o = this.on, w = this.w; if (!o) return; this.on = null; o.mesh.removeFromParent(); const G = this.l.daily.goods, boot = this.nearCar(), to = { by: 'took', cond: 2, place: w.shell.place?.() }, it = boot && G.add(o.def, { ...to, at: 'car' }) || (o.def === 'laptop' || !boot) && G.add(o.def, to) || null; if (!it) { this.on = o; this.l.group.add(o.mesh); w.say(boot ? `The boot is full: ${G.load} of ${G.cap}. Sell something, or come back with a bigger car` : 'Your bag is full. Put something in the car first', 3400); return; } const J = this.done || this.job; if (J) { J.worth += GOODS[o.def][2]; J.n++; J.big++; if (this.done) J.wait = .8; } this.stats.big++; w.a.fx?.play?.('door', .9); w.a.hap?.(); w.say(`${GOODS[o.def][0]} ${it.at === 'bag' ? 'in your bag' : `in the boot, ${G.load} of ${G.cap}`} · sell it on Stoep Market`, 3400); this.l.event = 'in:big'; this.l.save(); }
+  load() { const o = this.on, w = this.w; if (!o) return; this.on = null; o.mesh.removeFromParent(); const G = this.l.daily.goods, boot = this.nearCar(), to = { by: 'took', cond: 2, place: w.shell.place?.() }, it = boot && (this.l.cargo?this.l.cargo.storeNew(o.def,to):G.add(o.def, { ...to, at: 'car' })) || (o.def === 'laptop' || !boot) && G.add(o.def, to) || null; if (!it) { this.on = o; this.l.group.add(o.mesh); w.say(boot ? `The boot is full: ${G.load} of ${G.boot}. Sell something, or come back with a bigger car` : 'Your bag is full. Put something in the car first', 3400); return; } const J = this.done || this.job; if (J) { J.worth += GOODS[o.def][2]; J.n++; J.big++; if (this.done) J.wait = .8; } this.stats.big++; w.a.fx?.play?.('door', .9); w.a.hap?.(); w.say(`${GOODS[o.def][0]} ${it.at === 'bag' ? 'in your bag' : `in the boot, ${G.load} of ${G.boot}`} · sell it on Stoep Market`, 3400); this.l.event = 'in:big'; this.l.save(); }
   /* is the car you drive right here, or are you in it? */
-  nearCar(r = 3.8) { const w = this.w, c = w.car, me = w.walker; this.l.daily.goods.car ||= () => bootOf(w.car.clsId); return w.driving || !w.home && c.root.visible && Math.hypot(c.x - me.x, c.z - me.z) < r; }
+  nearCar(r = 3.8) { if(this.l.cargo)return this.l.cargo.access(); const w = this.w, c = w.car, me = w.walker; this.l.daily.goods.car ||= () => bootOf(w.car.clsId); return w.driving || !w.home && c.root.visible && Math.hypot(c.x - me.x, c.z - me.z) < r; }
   /* E while your arms are full, or beside something you put down */
   aim() {
     const w = this.w, me = w.walker; if (w.driving) return null;
@@ -87,9 +87,31 @@ export class Haul {
       this.lying = index < 0 ? list.pop() : list.splice(index,1)[0];
     }
     if (!o) return; o.t += dt; if (w.driving) { this.load(); if (this.on) this.drop(); return; } if (w.ko?.down || w.swimming || me.swimming || P.hp < o.hp - 1 || w.brawl.weapon !== 'fists') return this.drop(P.hp < o.hp - 1); o.hp = P.hp;
-    const m = o.mesh, bob = Math.sin(o.t * 9) * Math.min(1, me.speed / 2) * .012; if (w.home && !w.a.character.root.visible) { const c = w.a.camera, f = this.v ||= new THREE.Vector3(); c.getWorldDirection(f); const l = Math.hypot(f.x, f.z) || 1, X = f.x / l, Z = f.z / l; const lap = o.def === 'laptop', far = lap ? .56 : .82; m.position.set(c.position.x + X * far, c.position.y - (lap ? .4 : 1.14) + bob, c.position.z + Z * far); m.rotation.y = Math.atan2(X, Z); } else { const Y = w.eyes?.turn(me.yaw) ?? me.yaw, far = w.home ? .56 : .48; m.position.set(me.x - w.origin.x + Math.sin(Y) * far, me.y + (GRIP[o.def]?.[0] || .82) + (w.home ? .12 : 0) + bob, me.z - w.origin.z + Math.cos(Y) * far); m.rotation.set(0, Y, GRIP[o.def]?.[3] || 0); }
+    if (o.def === 'laptop') { this.laptopPose(); return; }
+    const m = o.mesh, bob = Math.sin(o.t * 9) * Math.min(1, me.speed / 2) * .012; if (w.home && !w.a.character.root.visible) { const c = w.a.camera, f = this.v ||= new THREE.Vector3(); c.getWorldDirection(f); const l = Math.hypot(f.x, f.z) || 1, X = f.x / l, Z = f.z / l; const far = .82; m.position.set(c.position.x + X * far, c.position.y - 1.14 + bob, c.position.z + Z * far); m.rotation.y = Math.atan2(X, Z); } else { const Y = w.eyes?.turn(me.yaw) ?? me.yaw, far = w.home ? .56 : .48; m.position.set(me.x - w.origin.x + Math.sin(Y) * far, me.y + (GRIP[o.def]?.[0] || .82) + (w.home ? .12 : 0) + bob, me.z - w.origin.z + Math.cos(Y) * far); m.rotation.set(0, Y, GRIP[o.def]?.[3] || 0); }
   }
+  // The laptop is rigidly shared by both palms; never put a camera-facing
+  // copy in front of a body that isn't being drawn. Because charState runs
+  // after the current player position is applied, targets and item agree.
+  laptopPose() {
+    const o=this.on,ch=this.w.a.character;if(o?.def!=='laptop'||!ch?.root)return null;
+    const m=o.mesh,r=ch.root,point=this.lp||(this.lp=new THREE.Vector3());
+    r.updateWorldMatrix(true,false);point.set(0,1.43,.47);r.localToWorld(point);
+    m.position.copy(m.parent.worldToLocal(point));m.rotation.set(0,r.rotation.y,0);
+    m.updateWorldMatrix(true,false);return m;
+  }
+  late() { const o=this.on,ch=this.w.a.character;if(o?.def==='laptop')o.mesh.visible=!!(ch?.root.visible&&(!this.w.eyes?.hid||ch.carryGrips&&(!ch.model||ch.model.boneOf?.('hand.R')&&ch.model.boneOf?.('hand.L')))); }
   /* where the hands go, in scene metres: under both sides of it */
-  hands() { const o = this.on; if (!o) return null; const [, half, up] = GRIP[o.def] || [0, .27, .16], m = o.mesh, c = Math.cos(m.rotation.y), s = Math.sin(m.rotation.y), at = k => ({ x: m.position.x + c * k - s * .04, y: m.position.y + up, z: m.position.z - s * k - c * .04 }); return { w: 1, R: at(-half), L: at(half) }; }
+  hands() { const o = this.on; if (!o) return null;
+    if(o.def==='laptop'){
+      const m=this.laptopPose();if(!m)return null;
+      const q=m.getWorldQuaternion(new THREE.Quaternion()),up=new THREE.Vector3(0,1,0).applyQuaternion(q);
+      const at=s=>m.localToWorld(new THREE.Vector3(s*.14,0,-.035)),R=at(-1),L=at(1),centre=p=>p.clone().addScaledVector(up,-.046);
+      // Hold each side from outside, with the fingertips angled slightly down
+      // under the laptop rather than pointed through its thin lid.
+      const grip=s=>{const f=new THREE.Vector3(-s,-.72,.18).normalize().applyQuaternion(q),n=up.clone().addScaledVector(f,-up.dot(f)).normalize();return {w:1,p:m.localToWorld(new THREE.Vector3(s*.169,-.027,-.035)),f,n};};
+      return {w:1,R:centre(R),L:centre(L),carry:{R:grip(-1),L:grip(1)}};
+    }
+    const [, half, up] = GRIP[o.def] || [0, .27, .16], m = o.mesh, c = Math.cos(m.rotation.y), s = Math.sin(m.rotation.y), at = k => ({ x: m.position.x + c * k - s * .04, y: m.position.y + up, z: m.position.z - s * k - c * .04 }); return { w: 1, R: at(-half), L: at(half) }; }
   page(row) { const m = this.me, L = level(m.clean || 0), next = STEPS[L + 1]; return m.jobs ? '<h4>Houses</h4>' + row(RANK[L], `${m.clean || 0} clean of ${m.jobs}${next ? `, ${next - (m.clean || 0)} more to move up` : ''}`, 'Best R ' + Math.round(m.best || 0)) : ''; }
 }

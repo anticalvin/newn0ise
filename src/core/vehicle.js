@@ -147,7 +147,10 @@ export class Car {
       const absLimit = hb > 0.05 && !front ? Infinity : (Math.abs(s.kappa) > pk * 1.5 ? 0.45 : 1.02) * fmax * rad * (TUNE.carAbs ? 1 : 4), absB = Math.min(tbr, absLimit); if (tbr > absB + 1) { absOn = 1; tbr = absB; } if (lock) tbr = Math.max(tbr, 4000);
       const denom = IW / dt + rad * rad * K / vref; let on = net, wNew;
       if (tbr > 0) { if (sg !== 0) { on = net - sg * tbr; wNew = omega0 + on / denom; if (Math.sign(wNew) !== sg) wNew = 0; } else { wNew = Math.abs(net) <= tbr ? 0 : omega0 + (net - Math.sign(net) * tbr) / denom; } } else wNew = omega0 + net / denom;
-      if (tbr === 0 && drvT === 0) wNew -= Math.sign(wNew) * Math.min(Math.abs(wNew), 0.015 * fz * rad / IW * dt);   // rolling resistance
+      // Rolling resistance is a torque on the implicitly solved wheel, not an extra explicit
+      // velocity kick after the solve. An explicit kick made high-load undriven wheels behave
+      // like applied brakes at walking speed (especially the minibus).
+      if (tbr === 0 && drvT === 0) wNew -= Math.sign(wNew) * Math.min(Math.abs(wNew), 0.015 * fz * rad / denom);
       s.omega = wNew; o.r += s.omega * dt;
       const kap = (wNew * rad - vx) / vref, sxn = kap / pk, snn = Math.hypot(sxn, sy) + 1e-6, Dn = snn < 1 ? Math.sin(Math.PI / 2 * snn) : 0.82 + 0.18 / Math.pow(snn, 1.5); let fx = fmax * Dn * sxn / snn, fy = -fmax * Dn * sy / snn;
       // a contact patch cannot push harder than it takes to stop the sideways slide in one step

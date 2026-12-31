@@ -1,6 +1,7 @@
 // Who is in the shop you walk into: somebody at the till, and a few people at the shelves or the tables. They come with the shop and go with it, only in opening hours.
 // counters() and post() are pure: they read the shop's own solid boxes, so any shop layout gets its cashier behind its own counter.
 import { h1 } from './stalls.js';
+import { isShopOpen } from './shop-hours.js';
 const HANDS = 26;
 /* what a mapped shop sells, from its tag or its name; '' lets the building's own number decide */
 export const sells = (tag = '', name = '') => { const t = (tag + ' ' + name).toLowerCase(); return /cloth|shoe|boutique|fashion|tailor|sport|jean|wear/.test(t) ? 'clothes' : /hardware|doityourself|paint|car_parts|tyre|build|tool|electr|trade/.test(t) ? 'tools' : /chemist|pharmac|cosmetic|beauty|medical|optic/.test(t) ? 'chemist' : /supermarket|convenience|grocer|butcher|bakery|greengrocer|deli|alcohol|bottle|liquor|spaza|spar\b|checkers|foods?\b|mart\b/.test(t) ? 'food' : ''; };
@@ -31,10 +32,10 @@ export class ShopFolk {
   constructor(w) { this.w = w; this.ids = []; this.shop = null; this.robbed = new Map(); this.stats = { opened: 0, held: 0 }; }
   /* the shop's solid parts, turned into its own metres */
   boxes() { const w = this.w, f = w.storeFrame, c = Math.cos(f.yaw), s = Math.sin(f.yaw); return w.storeBoxes().map(b => { const x = b.c[0] + w.origin.x - f.cx, z = b.c[2] + w.origin.z - f.cz, q = b.q ? 2 * Math.atan2(b.q[1], b.q[3]) - f.yaw : 0, a = Math.abs(Math.cos(q)), e = Math.abs(Math.sin(q)); return { x: x * c - z * s, z: x * s + z * c, hx: b.h[0] * a + b.h[2] * e, hz: b.h[0] * e + b.h[2] * a, y0: b.c[1] - b.h[1] - f.y, y1: b.c[1] + b.h[1] - f.y }; }); }
-  get open() { const h = this.w.a.env.p.time, k = this.w.store?.kind; return k === 'restaurant' || k === 'cafe' ? h >= 7 && h < 23 : k === 'home' || k === 'flats' || k === 'warehouse' ? false : h >= 7 && h < 21; }
+  get open() { const S=this.w.store; return !!S&&!['home','flats','warehouse'].includes(S.kind)&&isShopOpen(S,this.w.a.env.p.time); }
   come() {
     this.go(); const w = this.w, S = w.store, f = w.storeFrame; if (!w.storeActive || !f || !this.open) return; const l = this.boxes(), seed = Math.abs(S.id) % 99991, till = post(l, f), n = Math.min(5, 1 + Math.floor(f.w * f.d / 55 + h1(seed, Math.floor(w.a.env.p.time / 3), 915) * 2)), eat = /restaurant|cafe/.test(S.kind || '');
-    if (till) this.put(0, till, 'clerk', seed); browsers(l, f, seed + Math.floor(w.a.env.p.time), eat ? 1 : n, till ? [till] : []).forEach((o, i) => this.put(i + 1, o, 'shopper', seed)); this.shop = S.id; this.stats.opened++;
+    if (till) this.put(0, till, 'clerk', seed); browsers(l, f, seed + Math.floor(w.a.env.p.time), eat ? 1 : w.a.env.p.time<6||w.a.env.p.time>=22?Math.min(n,1):n, till ? [till] : []).forEach((o, i) => this.put(i + 1, o, 'shopper', seed)); this.shop = S.id; this.stats.opened++;
   }
   put(i, o, role, seed) {
     const w = this.w, f = w.storeFrame, c = Math.cos(f.yaw), s = Math.sin(f.yaw), x = f.cx + o.x * c + o.z * s, z = f.cz - o.x * s + o.z * c, id = 'home#shop' + this.w.store.id + '/' + i, yaw = f.yaw + o.yaw, r = h1(seed, i, 917);

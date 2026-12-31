@@ -1,4 +1,5 @@
 // Mechanics: a real drive-in room beside the street. The roller door goes up as you come, you drive in, and the bench opens: repair first, then a respray (colour, finish, wrap, wheels, glass), or leave the car and take another. Every mechanic can fetch any car you keep.
+import {validCargoId,cargoAt} from './cargo-key.js';
 import { hallWalls } from './hallwall.js';
 import * as THREE from 'three';
 import { kit, sign } from './stalls.js';
@@ -39,19 +40,19 @@ export class Garages {
   get kept() { const m = this.l.data.me; if (!Array.isArray(m.garage)) m.garage = []; return m.garage = m.garage.filter(r => r && Object.hasOwn(VEHICLE_CLASSES, r.cls)).slice(0, KEEP); }
   sig() { const c = this.w.car; return c.clsId + '|' + c.bodyMat.color.getHex(); }
   get lent() { return this.l.data.me.lent === this.sig(); }
-  record() { const c = this.w.car, h = c.harm; return { cls: c.clsId, colour: c.bodyMat.color.getHex(), style: clean(c.style), hp: h ? Math.round(h.hp) : 100, toe: h?.toe || 0, power: c.power ?? 1, taken: !!c.taken, fuel: this.l.data.me.fuel ?? .6 }; }
-  put(r) { const c = this.w.car, D = this.l.daily; c.setClass(r.cls); c.taken = !!r.taken; c.bodyMat.color.setHex(r.colour); applyStyle(c, { ...clean(r.style), colour: null }); if (r.hp < 100 || r.toe) { c.harm = { hp: r.hp, toe: r.toe }; c.power = r.power; } c.off = false; D.sig = c.clsId + '|' + Math.round((c.hue || 0) * 500); this.l.data.me.fuel = Math.max(.05, Math.min(1, r.fuel ?? .6)); this.w.stuck = 0; this.w.nearK = null; }
+  record() { const c = this.w.car, h = c.harm; return { cls: c.clsId, cargoId:validCargoId(c.cargoId)?c.cargoId:null, colour: c.bodyMat.color.getHex(), style: clean(c.style), hp: h ? Math.round(h.hp) : 100, toe: h?.toe || 0, power: c.power ?? 1, taken: !!c.taken, fuel: this.l.data.me.fuel ?? .6 }; }
+  put(r) { const c = this.w.car, D = this.l.daily; c.setClass(r.cls); c.cargoId=validCargoId(r.cargoId)?r.cargoId:null; c.taken = !!r.taken; c.bodyMat.color.setHex(r.colour); applyStyle(c, { ...clean(r.style), colour: null }); if (r.hp < 100 || r.toe) { c.harm = { hp: r.hp, toe: r.toe }; c.power = r.power; } c.off = false; D.sig = c.clsId + '|' + Math.round((c.hue || 0) * 500); this.l.data.me.fuel = Math.max(.05, Math.min(1, r.fuel ?? .6)); this.w.stuck = 0; this.w.nearK = null; }
   /* the car goes to the back and you get a loan car, so you are never left without one */
   /* cars sold here in the last twenty minutes: the market fills up */
   get lately() { const m = this.l.data.me, t = Date.now(); return (m.sales = (Array.isArray(m.sales) ? m.sales : []).filter(x => x <= t && t - x < 12e5)).length; }
   offer(r = this.record()) { return worth(r.cls, r.hp, r.taken, this.lately); }
   sell(i = -1) {
-    const K = this.kept, own = i < 0, r = own ? this.record() : K[i]; if (!r) return ''; if (own && this.lent) return 'This one is the shop’s'; if (own && this.w.police?.stars) return 'Not with the police behind you'; const n = this.offer(r); if (!n) return 'I can’t sell a marked car on'; this.l.data.me.sales.push(Date.now());
+    const K = this.kept, own = i < 0, r = own ? this.record() : K[i]; if (!r) return ''; if(validCargoId(r.cargoId)&&this.l.daily?.goods?.items?.some(i=>i.at===cargoAt(r.cargoId)))return 'Empty this vehicle’s boot before selling it'; if (own && this.lent) return 'This one is the shop’s'; if (own && this.w.police?.stars) return 'Not with the police behind you'; const n = this.offer(r); if (!n) return 'I can’t sell a marked car on'; this.l.data.me.sales.push(Date.now());
     if (own) this.loan(); else K.splice(i, 1); this.l.pay(n); this.l.event = 'carsold'; return 'Sold for R ' + num(n) + (own ? '. Take the loan car' : '');
   }
   loan() { this.put({ cls: Object.hasOwn(VEHICLE_CLASSES, 'hatch') ? 'hatch' : Object.keys(VEHICLE_CLASSES)[0], colour: 0xd9d6cc, style: null, hp: 100, toe: 0, power: 1, fuel: .5 }); this.l.data.me.lent = this.sig(); }
   store() { const K = this.kept; if (this.lent) return 'This one is the shop’s'; if (K.length >= KEEP) return 'The back is full'; K.push(this.record()); this.loan(); return 'Stored. This loan car is yours until you fetch one'; }
-  take(i) { const K = this.kept, r = K[i]; if (!r) return ''; if (this.lent) K.splice(i, 1); else K[i] = this.record(); this.l.data.me.lent = null; this.put(r); return 'Here is your ' + this.w.car.cls.name; }
+  take(i) { const K = this.kept, r = K[i]; if (!r) return ''; if (this.lent || (validCargoId(r.cargoId) && r.cargoId===this.w.car.cargoId)) K.splice(i, 1); else K[i] = this.record(); this.l.data.me.lent = null; this.put(r); return 'Here is your ' + this.w.car.cls.name; }
   /* on foot at the counter: hear what they do, or have a car brought to the bay */
   counter(s) { this.foot = s; const K = this.kept; this.w.shell.talk('Mechanic', s.name, K.length ? 'Drive in for a repair or a respray. Or I can bring one of yours round now.' : 'Drive in and I will look at it. Repairs, paint, and I buy cars too. There is room at the back if you want to leave one.', [...K.map((r, i) => ['life:spray:fetch:' + i, 'Bring the ' + VEHICLE_CLASSES[r.cls].name, r.hp < 100 ? 'Needs work' : 'Ready']), ['close', 'Not now']], K.length + ' of ' + KEEP + ' kept'); }
   fetch(i) { const s = this.foot, w = this.w, c = w.car; if (!s || !this.kept[i] || w.driving) return; w.play.close(); const m = this.take(i), o = at(s, 0, -.7); Object.assign(c, { x: o.x, z: o.z, yaw: s.yaw, speed: 0, lat: 0, spin: 0, steer: 0, air: false }); c.y = w.groundAt(o.x, o.z, s.y); c.rest((x, z) => w.groundAt(x, z, s.y)); c.root.visible = true; c.apply(w.origin.x, w.origin.z); const p = at(s, 2.6, 3.4); Object.assign(w.walker, { x: p.x, z: p.z, vx: 0, vz: 0 }); this.l.save(); w.save(); w.say(m + ' · in the bay', 3200); }

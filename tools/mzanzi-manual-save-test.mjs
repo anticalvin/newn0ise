@@ -76,10 +76,10 @@ test('unserializable / missing / inactive / Online / authoring states make no wr
  }
 });
 test('temporary ride uses owned vehicle snapshot and does not overwrite independent Core slots',()=>{
- const {world,store,before}=fixture();world.life.rides.prev={x:101,z:102,y:3,yaw:0,hue:.2};world.a.save.use('slot:other'); // same API, intentionally dirty current other slot afterwards.
+ const {world,store,before}=fixture();world.life.rides.prev={x:101,z:102,y:3,yaw:0,hue:.2,cargoId:'11111111-1111-4111-8111-111111111111'};world.a.save.use('slot:other'); // same API, intentionally dirty current other slot afterwards.
  world.a.save.set('wallet',999);const other=store.getItem('n0.save.slot:other');store.writes=[];
  assert.equal(world.manualSave().ok,true);
- assert.deepEqual(Storage.load().car,{x:101,z:102,y:3,yaw:0,hue:.2,driving:false});assert.equal(store.getItem('n0.save.slot:other'),other);assert.ok(world.a.save.dirty);
+ assert.deepEqual(Storage.load().car,{x:101,z:102,y:3,yaw:0,hue:.2,cargoId:'11111111-1111-4111-8111-111111111111',driving:false});assert.equal(store.getItem('n0.save.slot:other'),other);assert.ok(world.a.save.dirty);
  assert.ok(!store.writes.some(w=>w[0].startsWith('n0.save.')));
 });
 test('existing autosave still writes world and dispatch and reports a dispatch failure accurately',()=>{

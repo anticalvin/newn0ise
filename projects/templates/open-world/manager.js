@@ -1,3 +1,4 @@
+import {validCargoId} from './cargo-key.js';
 import { scaleFog } from '../../../src/core/atmosphere-profile.js';
 import { FILM } from '../../../src/core/filmtone.js';
 import { mappedBusinessFields, sourceBusinessName, displayBuildingName } from './business-display.js';
@@ -20,6 +21,7 @@ import { Lakes } from './lakes.js';
 import { Contact, past, overhead, raised } from './contact.js';
 import { lightCars } from './carfinish.js';
 import {board,finishDoor,poseDoor} from './boarding.js';
+import {posePlayerInCar,releasePlayerCar} from './vehicle-occupants.js';
 import {frontages,yards} from './yards.js';
 import {StreetPlay} from './streetplay.js';
 import {CapeLife} from './cape.js';
@@ -29,10 +31,11 @@ import { Flair } from './flair.js';
 import { Onlookers } from './onlookers.js';
 import { Wits } from './wits.js';
 import { ShopFolk, eats, sells } from './shopfolk.js';
+import { shopHours, isShopOpen } from './shop-hours.js';
 import { Lives } from './lives.js';
 import { Icons, TRUE_HEIGHT, hidden, solids, taken } from './icons.js';
 import { Touring } from './touring.js';
-import { Decks, level, StreetFloor } from './decks.js';
+import { Decks, level, StreetFloor, nearbyDeckTiles, roadTileReady } from './decks.js';
 import { quays } from './quays.js';
 import { Ramps } from './ramps.js';
 import { Horizon } from './horizon.js';
@@ -93,6 +96,7 @@ import { Clutter } from './clutter.js';
 import { Stage, FIRM } from './stage.js';
 import { working } from './wear.js'; import { Graffiti } from './graffiti.js'; import { Papers } from './papers.js'; import { WallArt } from './wallart.js'; import { Ball } from './ball.js';
 import { fillSteps, joinEdge } from './infill.js';
+import { clearGeneratedPlots } from './infill-clearance.js';
 import { Smash } from './smash.js';
 import { Glass } from './glass.js';
 import { Cover } from './cover.js';
@@ -234,7 +238,7 @@ export class GeoWorld {
   tilePending(x, z) {
     if (!this.region) return false;
     const T = this.T || 1000, k = Math.floor(x / T) + '_' + Math.floor(z / T); if (!this.hasTile(k)) return !this.land.ready(x, z);
-    const t = this.tiles.get(k); return !(t && t.hf);
+    const t = this.tiles.get(k); return !roadTileReady(t);
   }
   /* a square with streets of its own: a city tile, or anywhere in the country with something mapped on it */
   hasTile(k) { if (this.region?.tiles[k]) return true; if (!this.land.on) return false; const [x, z] = k.split('_'); return this.land.has(+x, +z); }
@@ -276,21 +280,19 @@ export class GeoWorld {
     if(actor.kind!=='ped'||Math.hypot(x-this.walker.x,z-this.walker.z)>130)return base;
     return this.pavement(x,z,base);
   }
-  deckAt(x,z,h,last,way){
-    const t=this.tileAt(x,z);if(!t?.decks)return h;
-    const all=[[t.decks,x-t.ox,z-t.oz]],T=this.T,E=14;   // a road's edge reaches past the border of its square
-    for(const [dx,dz] of [[x-t.ox<E?-E:x-t.ox>T-E?E:0,0],[0,z-t.oz<E?-E:z-t.oz>T-E?E:0]]){if(!dx&&!dz)continue;const n=this.tileAt(x+dx,z+dz);if(n&&n!==t&&n.decks)all.push([n.decks,x-n.ox,z-n.oz]);}
-    return level(all,h,last,way);
+  deckAt(x,z,h,last,way,prefer,contact){
+    const all=nearbyDeckTiles(this.tiles,this.T,x,z).map(t=>[t.decks,x-t.ox,z-t.oz]);
+    return level(all,h,last,way,prefer,contact);
   }
-  groundAt(x, z, last) {
+  groundAt(x, z, last, prefer=null, contact=null) {
     const cb = this.summit?.cable?.at; if (cb && Math.hypot(x - cb.x, z - cb.z) < 2.6) return cb.y + .06;   // the floor of the cable car you ride
     const hm = this.home; if ((hm?.lobby || hm?.visit) && hm.groundAt && Math.abs(x - this.walker.x) < 3 && Math.abs(z - this.walker.z) < 3) return hm.groundAt(x, z);   // indoors the hill outside does not count
     let h = Math.max(this.heightAt(x, z), -1.2); const up = this.homes?.step(x, z, h); if (up != null) h = up; h += this.sim?.kit?.rise(x, z) || 0; const fl = this.stage?.floor(x, z, Number.isFinite(last) ? last : undefined); if (fl != null && fl > h) h = fl; const f = this.storeFrame, wet = this.freshAt(x, z); if (wet !== null && h < wet - 1.6) h = wet - 1.6;   // deep enough to swim or to lose a car in; diving reads the real bed
     if (!this.tileAt(x, z)) { const rs = this.wilds.surface(x, z); if (rs !== undefined && rs > h - 1.5) h = rs; }   // on a national road: the ribbon's own profile, so wheels sit on the asphalt
     if (f && this.storeActive) { const dx = x - f.cx, dz = z - f.cz, c = Math.cos(f.yaw), s = Math.sin(f.yaw), lx = dx * c - dz * s, lz = dx * s + dz * c; if (Math.abs(lx) < f.w / 2 && Math.abs(lz) < f.d / 2 && f.y > h) h = f.up ? f.y + upstairs(f.up, lx, lz, (last ?? this.walker.y) - f.y) : f.y; }
     const sf = this.life?.stalls.inside(x, z); if (sf && sf.y > h) h = sf.y; const mf = this.clutter?.floorAt(x, z); if (mf != null && mf > h) h = mf;
-    const dk = Number.isFinite(last) ? this.deckAt(x,z,h,last) : h, rp = this.ramps.list.length ? this.ramps.at(x, z, Number.isFinite(last) ? last : h) : null;
-    const vd = this.venues.deckAt(x, z, Number.isFinite(last) ? last : undefined), top = rp != null && rp > dk ? rp : dk, best = vd != null && vd > top ? vd : top; if (this.roofs.map.size && last > best + 1) { const r = this.roofs.at(x, z, last); if (r > best) return r; } return best;
+    const dk = Number.isFinite(last) ? this.deckAt(x,z,h,last,undefined,prefer,contact) : h, rp = this.ramps.list.length ? this.ramps.at(x, z, Number.isFinite(last) ? last : h) : null;
+    const vd = this.venues.deckAt(x, z, Number.isFinite(last) ? last : undefined), top = rp != null && rp > dk ? rp : dk, best = vd != null && vd > top ? vd : top; if (this.roofs.map.size && last > best + 1) { const r = this.roofs.at(x, z, last); if (r > best){if(contact)contact.way=null;return r;} } if(contact&&best>dk+.16)contact.way=null;return best;
   }
   // Outdoor pedestrian support only: use actual shallow authored pavement top triangles,
   // not guardrail sides, elevated decks, roofs, shops or the vehicle floor.
@@ -319,8 +321,8 @@ export class GeoWorld {
   }
   walls(x, z, rad, skip) {
     const leg = this.pylons.push(x, z, rad), r = this.bi.resolve(leg ? leg.x : x, leg ? leg.z : z, rad, this.storeActive && this.store ? this.store.id : skip, this.driving ? this.car.y : this.walker.y); if (leg) r.moved = true;
-    const wt=this.tileAt(r.x,r.z),wall=wt?.decks?.push(r.x-wt.ox,r.z-wt.oz,this.driving?this.car.y:this.walker.y,rad);
-    if(wall){r.x=wall[0]+wt.ox;r.z=wall[1]+wt.oz;r.moved=true;}
+    for(const wt of nearbyDeckTiles(this.tiles,this.T,r.x,r.z)){const wall=wt.decks.push(r.x-wt.ox,r.z-wt.oz,this.driving?this.car.y:this.walker.y,rad);
+      if(wall){r.x=wall[0]+wt.ox;r.z=wall[1]+wt.oz;r.moved=true;}}
     const kiosk=this.play.contracts.collider;
     if(kiosk){
       const hit=boxPush(r.x,r.z,rad,kiosk,this.walker.y);
@@ -356,7 +358,8 @@ export class GeoWorld {
       if (saved && saved.actors && saved.actors[this.regionKey]) this.sim.load(saved.actors[this.regionKey]);
       this.drawEdits();
       if (saved && saved.time != null) a.env.set({ time: saved.time });
-      if (saved && saved.car && this.region && !o.mzanziArrival) { Object.assign(this.car, { x: saved.car.x, z: saved.car.z, y: saved.car.y ?? this.heightAt(saved.car.x,saved.car.z), yaw: saved.car.yaw }); if (saved.car.cls) this.car.setClass(saved.car.cls); this.car.setHue(saved.car.hue ?? 0.58); if (Number.isFinite(saved.car.col)) this.car.bodyMat.color.setHex(saved.car.col); if (saved.car.style) applyStyle(this.car, saved.car.style); }
+      if (saved && saved.car && this.region && !o.mzanziArrival) { Object.assign(this.car, { x: saved.car.x, z: saved.car.z, y: saved.car.y ?? this.heightAt(saved.car.x,saved.car.z), yaw: saved.car.yaw }); if (saved.car.cls) this.car.setClass(saved.car.cls); this.car.cargoId=validCargoId(saved.car.cargoId)?saved.car.cargoId:null; this.car.setHue(saved.car.hue ?? 0.58); if (Number.isFinite(saved.car.col)) this.car.bodyMat.color.setHex(saved.car.col); if (saved.car.style) applyStyle(this.car, saved.car.style); }
+      if(o.mzanziArrival)this.car.cargoId=null;
       if (saved && saved.yaw != null && !o.mzanziArrival) this.walker.yaw = saved.yaw;
       this.driving = !!(saved && saved.car && saved.car.driving && this.region && !atHome && !o.mzanziArrival); this.toKerb = atHome && !!saved; this.toBed = base ? 40 : 0;
       if (!saved && !this.profile) a.cam.yaw = this.walker.yaw + Math.PI + .19;
@@ -580,34 +583,36 @@ export class GeoWorld {
     const T=d.size,ox=d.tx*T,oz=d.tz*T,out=new Map();
     const cand = new Map();
     /* only real shops and places to eat are drawn as walk-in buildings. Offices, warehouses, flats and houses all have an inside of their own behind their front door (indoors.js), with a reception, a lift and rooms, not an empty hall */
-    for(const b of d.buildings){ const kind=eats(b.am,sourceBusinessName(b)); if(kind)cand.set(b.id,{b,name:displayBuildingName(b,'amenity:'+kind),kind}); }
-     for (const b of d.buildings) if (b.shop && /supermarket|convenience|general|kiosk|clothes|bakery/.test(b.shop) || b.am === 'marketplace' || b.am === 'fuel' || /\b(?:kwik|super)?spar\b/i.test(sourceBusinessName(b))) cand.set(b.id, { b, name: displayBuildingName(b,'shop:convenience') });
+    for(const b of d.buildings){ const kind=eats(b.am,sourceBusinessName(b)); if(kind)cand.set(b.id,{b,name:displayBuildingName(b,'amenity:'+kind),kind,k:'amenity:'+(b.am||kind)}); }
+     for (const b of d.buildings) if (b.shop && /supermarket|convenience|general|kiosk|clothes|bakery/.test(b.shop) || b.am === 'marketplace' || b.am === 'fuel' || /\b(?:kwik|super)?spar\b/i.test(sourceBusinessName(b))) cand.set(b.id, { b, name: displayBuildingName(b,'shop:convenience'),k:b.am==='fuel'?'amenity:fuel':'shop:'+(b.shop||'convenience') });
       for (const p of d.pois) { if (!/^(shop:(supermarket|convenience|general|kiosk|bakery|clothes)|amenity:(fuel|restaurant|cafe))/.test(p.k) && !/\b(?:kwik|super)?spar\b/i.test(sourceBusinessName(p))) continue;
-        const px = ox + p.x / 10, pz = oz + p.z / 10; for (const b of d.buildings) { if (!pointIn(px - ox, pz - oz, b.p)) continue; cand.set(b.id, { b, name: p.n || displayBuildingName(b,p.k),kind:/^amenity:(restaurant|cafe|fast_food)$/.test(p.k)?eats(p.k.split(':')[1]):null }); } }
-      for (const { b, name, kind } of cand.values()) { const pts = b.p.map(v => v / 10), n = pts.length / 2; if (n < 4) continue; let cx = 0, cz = 0; for (let k = 0; k < n; k++) { cx += pts[k * 2]; cz += pts[k * 2 + 1]; } cx = cx / n + ox; cz = cz / n + oz;
+        const px = ox + p.x / 10, pz = oz + p.z / 10; for (const b of d.buildings) { if (!pointIn(px - ox, pz - oz, b.p)) continue; cand.set(b.id, { b, poi:p, k:p.k, name: p.n || displayBuildingName(b,p.k),kind:/^amenity:(restaurant|cafe|fast_food)$/.test(p.k)?eats(p.k.split(':')[1]):null }); } }
+      for (const { b, name, kind, k, poi } of cand.values()) { const pts = b.p.map(v => v / 10), n = pts.length / 2; if (n < 4) continue; let cx = 0, cz = 0; for (let k = 0; k < n; k++) { cx += pts[k * 2]; cz += pts[k * 2 + 1]; } cx = cx / n + ox; cz = cz / n + oz;
         const area = polyArea(pts); if (area < 60 || area > 1500 || b.k==='roof' || b.h>13 || this.landmarks.has(b.id)) continue; let lo = 1e9, hi = -1e9; for (let k = 0; k < n; k++) { const hh = hf.at(Math.min(T, Math.max(0, pts[k * 2])), Math.min(T, Math.max(0, pts[k * 2 + 1]))); lo = Math.min(lo, hh); hi = Math.max(hi, hh); }
         if(hi-lo>2.8)continue;
         const obb=roomIn(pts,orientedBox(pts));
         if(kind && (Math.min(obb.w,obb.d)<8 || Math.max(obb.w,obb.d)<11 || hi-lo>1.3))continue;
         cx = obb.x + ox; cz = obb.z + oz; const st = b.station && t?.stations?.find(s => s.id === b.station);
-        out.set(b.id,{id:b.id,kind,face:st?{x:st.x+ox,z:st.z+oz}:null,livery:st?liveryOf(st.name)?.[0]:undefined,height:b.h,name:name||kind||'Store',cx,cz,ox,oz,obb,area,shop:b.shop||'shop'});
+        out.set(b.id,{id:b.id,poiId:poi?.id,k,hours:shopHours({...poi,id:poi?.id??b.id,k,n:name,kind,station:!!st||b.am==='fuel'}),kind,face:st?{x:st.x+ox,z:st.z+oz}:null,livery:st?liveryOf(st.name)?.[0]:undefined,height:b.h,name:name||kind||'Store',cx,cz,ox,oz,obb,area,shop:b.shop||'shop'});
       }
     return out;
   }
   async pickStore(){
     this.store=null;
   }
-  nearestStore(x,z,limit=Infinity){
+  nearestStore(x,z,limit=Infinity,openOnly=false){
     let best;
     for(const t of this.tiles.values())for(const shop of t.shops?.values()||[]){
       const d=Math.hypot(shop.cx-x,shop.cz-z);
-      if(!shop.failed && d<limit){best=shop;limit=d;}
+      if(!shop.failed && d<limit && (!openOnly || isShopOpen(shop,this.a.env.p.time))){best=shop;limit=d;}
     }
     return best;
   }
-  activateStore() {
+  // A loaded visit can finish or exit after closing; no new entry from street.
+  activeShopVisit() { return this.storeActive && this.inStore(.1) ? this.store.poiId??this.store.id : null; }
+  activateStore(resumeInside=false) {
     const a = this.a, S = this.store; propModels(a);   // real chairs, tables and sofas, fetched the first time a shop is near
-    if (!S || this.storeActive || !a.entities.prefabs.has('retail.convenience')) return;
+    if (!S || this.storeActive || (!resumeInside&&!isShopOpen(S,a.env.p.time)) || !a.entities.prefabs.has('retail.convenience')) return;
     this.rebase(S.cx, S.cz);                                   // the store sits at the scene origin, well inside the entity registry's ±1000 m
     const road = this.graph.nearest(S.cx, S.cz, 80, true), to = S.face || road, yaw = squareTo(S.obb, to ? Math.atan2(to.x - S.cx, to.z - S.cz) : 0);
     const deep = Math.abs(Math.cos(yaw - (Math.PI / 2 - S.obb.a))) > .7, W = deep ? S.obb.d : S.obb.w, D = deep ? S.obb.w : S.obb.d;   // the room fills the real walls: width along the front, depth behind it
@@ -724,6 +729,8 @@ export class GeoWorld {
     if(!hf.metro) hf.enableDetail(t.ox, t.oz, this.summit.detail); else if (data.heights?.fine && this.wilds.crag(hf, data.heights, t.ox, t.oz)) hf.metro = false; yield;
     // the cities' own files have no railway: it comes from the country data, so a train there runs on rails too
     if (!data.country && this.land.on && !this.profile) { const rails = this.land.railsIn(t.tx, t.tz, (x, z) => x >= t.ox && z >= t.oz && x <= t.ox + this.T && z <= t.oz + this.T ? at(x - t.ox, z - t.oz) : this.heightAt(x, z)); if (rails.length) { data = { ...data, rails }; const near = rails.map(r => { const p = []; for (let i = 0; i < r.p.length; i += 2) p.push([r.p[i] / 10, r.p[i + 1] / 10]); return { p, w: 2.6 }; }); data.hard = { bands: [...(data.hard?.bands || []), ...near], polys: data.hard?.polys || [] }; } yield; }
+    // Railways for detailed cities are attached above, after infill. Reject only generated plots now, before mesh/collision/mask registration.
+    data = clearGeneratedPlots(data); yield;
     if (data.quay) data = { ...data, hard: { bands: data.hard?.bands || [], polys: [...(data.hard?.polys || []), data.quay.map(v => v / 10)] } };
     t.mask = landMask(data); yield;
     this.surface.T = this.T; this.surface.addTile(t.key, { ...data, hard: join(this.venues.hard(t.ox, t.oz, this.T), data.hard) }, t.ox, t.oz); yield;
@@ -841,14 +848,15 @@ export class GeoWorld {
     // real places: named storefronts and fuel forecourts from the tile's OSM POIs (places.js)
     if (this.placesOn !== false) { const ox = t.ox, oz = t.oz, roadNear = (x, z) => { const r = this.graph.nearest(x + ox, z + oz, 70, true); return r ? { x: r.x - ox, z: r.z - oz, yaw: Math.atan2(r.edge.b.x - r.edge.a.x, r.edge.b.z - r.edge.a.z) } : null; };
       const G = this.places.open(t, F, roadNear, (x, z) => !this.bi.inside(x + ox, z + oz),
-        (x,z)=>this.surface.classAt(x+ox,z+oz)===SURF.PAVEMENT && this.graph.clearOfRoads(x+ox,z+oz,.28)); let r; while (!(r = G.next()).done) { yield; if (t.props !== g) return; } t.places = r.value; if (t.places) g.add(t.places); }
+        (x,z)=>this.surface.classAt(x+ox,z+oz)===SURF.PAVEMENT && this.graph.clearOfRoads(x+ox,z+oz,.28),this.a.env.p.time,this.activeShopVisit()); let r; while (!(r = G.next()).done) { yield; if (t.props !== g) return; } t.places = r.value; if (t.places) g.add(t.places); }
     yield; if (t.props !== g) return;
     (this.steeples ||= new Steeples(this)).build(t, H); yield; if (t.props !== g) return;
     if (this.surfaceOn && this.clutterOn !== false) { yield* (this.stage ||= new Stage(this, new URL('data/world/za/', document.baseURI).href)).plan(t, F); if (t.props !== g) return; for (const _ of (this.clutter ||= new Clutter(this)).lay(t, F)) { yield; if (t.props !== g) return; } yield; if (t.props !== g) return; this.graffiti.build(t, H); this.papers.build(t, F); } t.lived = g; yield; if (t.props !== g) return; if (this.surfaceOn && t.data.country && !t.data.town) (this.fences ||= new Fences(this)).build(t, H);
   }
   /* walls, roads and ground all read the same darkness, so lamps light every one of them */
   get dark() { return Math.max(1 - this.a.env.day, .78 * (this.a.env.gloom || 0)); }
-  nightfall() { const n = this.dark; GROUND.uNight.value = n; for (const t of this.tiles.values()) for (const m of t.mats || []) m.userData.u.uNight.value = n; }
+  nightfall() { const n = this.dark; GROUND.uNight.value = n; for (const t of this.tiles.values()) for (const m of t.mats || []) m.userData.u.uNight.value = n; this.updateShopShutters(); }
+  updateShopShutters(){const h=this.a.env.p.time,v=this.activeShopVisit();for(const t of this.tiles.values())t.places?.userData.shutters?.update(h,v);}
   /* every street lamp of a tile: the light map its materials read, and a glowing bulb you can see from across the city */
   lightTile(t, lamps) {
     if (t.lampTex || !lamps.length) return; t.lampTex = lampMap(lamps, this.T, t.glow); for (const m of t.mats) m.userData.u.uLamp.value = t.lampTex;
@@ -1028,8 +1036,10 @@ export class GeoWorld {
     }
     if (!this.knocked) {
     const boating=this.launch.root.visible;
+    if(!this.driving||this.god||this.ko.rescue.hidden||this.indoors.stations.hidden||this.tour.mode)releasePlayerCar(this);
     a.character.root.visible = !this.driving && !this.god && !this.ko.rescue.hidden && !this.indoors.stations.hidden;
     if (this.tour.mode) this.tour.draw(a.character,dt);
+    else if(this.driving&&!this.boarding&&!this.god&&!this.ko.rescue.hidden&&!this.indoors.stations.hidden){posePlayerInCar(this,dt);}
     else if(boating){
       const hull=this.launch.root;
       hull.position.set(px,w.y,pz);
@@ -1091,6 +1101,7 @@ export class GeoWorld {
     if(!this.driving&&!this.god&&this.eyes.place(cam))own=this.eyes.k>.35; this.eyes.bare(own); if (this.talkcam.place(cam, dt)) { own = false; this.eyes.bare(false); } else this.life.night.lean(cam);
     this.life.daily.inFront();
     if(!this.shell.tv.focused)this.play.camera(cam,dt,inp);
+    this.life.haul.late();
     this.sea.position.set(cam.position.x, -0.4, cam.position.z); this.seaOrg?.value.set(cam.position.x + this.origin.x, cam.position.z + this.origin.z); this.afloat.update(Math.min(dt, .05)); this.ocean.update(dt, cam);
     if (this.ready && !this.god) { this.brawl.update(dt); this.graffiti.update(dt); this.ball.update(dt); (this.smash ||= new Smash(this)).update(Math.min(dt, .05)); (this.cover ||= new Cover(this)).update(Math.min(dt, .05)); (this.panes ||= new Glass(this)).update(dt); }
     this.brawl.closeView(cam);
@@ -1168,19 +1179,25 @@ export class GeoWorld {
     if(this.home || this.god || this.tour.mode)return;
     const {x,z}=this.walker;
     if(this.storeActive){
-      const near=Math.hypot(x-this.store.cx,z-this.store.cz), next=!this.driving && near<23 && !this.inStore(.8) && this.nearestStore(x,z,near-2.5);   // next door opens as soon as you are out of this one and nearer to it
-      if(!this.driving && near<23 && !next)return;
+      const near=Math.hypot(x-this.store.cx,z-this.store.cz), inside=this.inStore(.8), open=isShopOpen(this.store,this.a.env.p.time), next=!this.driving && near<23 && !inside && this.nearestStore(x,z,near-2.5,true);
+      if(!this.driving && near<23 && !next && (open||inside)){this.updateShopShutters();return;}
       this.deactivateStore();
     }
-    if(this.driving)return;
-    const shop=this.nearestStore(x,z,19);
-    if(shop){this.store=shop;this.activateStore();}
+    if(this.driving){this.updateShopShutters();return;}
+    // Old saves can spawn inside a building at night. Restore that interior for
+    // an exit only, rather than trapping the saved player in an opaque footprint.
+    const saved=this.nearestStore(x,z,19), record=saved&&!isShopOpen(saved,this.a.env.p.time)&&this.bi.inside(x,z);
+    const resume=!!(record&&record.id===saved.id);
+    const shop=resume?saved:this.nearestStore(x,z,19,true);
+    if(shop){this.store=shop;this.activateStore(resume);}
+    this.updateShopShutters();
   }
   panel(){
     const c=this.car,w=this.walker,dx=w.x-c.x,dz=w.z-c.z;
     if(this.driving||this.home||!c.root.visible||Math.hypot(dx,dz,w.y-c.y)>4)return this.say('Stand beside the door or boot');
     const i=dx*Math.sin(c.yaw)+dz*Math.cos(c.yaw)<-1.35?2:dx*Math.cos(c.yaw)-dz*Math.sin(c.yaw)<0?0:1;
     this.closeDoor=0;
+    if(i===2&&this.life.cargo){const m=c.mesh.userData.model;if(m.trunk.target){m.trunk.target=0;this.say('Boot closed');return;}return this.life.cargo.open();}
     this.say((i===2?'Boot':'Door')+(c.mesh.userData.model.togglePanel(i)?' open':' closed'));
   }
   interact() {
@@ -1221,7 +1238,7 @@ export class GeoWorld {
   saveEntry() {
     if (!this.active || !this.ready) return null;
     const ll = this.tour.mode === 'plane' && !this.tour.item?.ground ? this.latLon(this.tour.startPoint.x,this.tour.startPoint.z) : this.home ? this.latLon(this.home.returnTo.x,this.home.returnTo.z) : this.latLon(), actors = {}; if (this.regionKey) actors[this.regionKey] = this.sim.serialize(); const prev = Storage.load(); if (prev && prev.actors) for (const k of Object.keys(prev.actors)) if (!actors[k]) actors[k] = prev.actors[k];
-    return Storage.entry({ v: 1, upstairs:!!this.home && !this.home.lobby && !this.home.small, region: this.regionKey, lat: ll.lat, lon: ll.lon, yaw: this.walker.yaw, time: this.a.env.p.time, car: (P => P ? { x: P.x, z: P.z, y: P.y, yaw: P.yaw, hue: P.hue, cls: P.cls, col: P.col, style: P.style, driving: false } : { x: this.car.x, z: this.car.z, y:this.car.y, yaw: this.car.yaw, hue: this.car.hue, cls: this.car.clsId, col: this.car.bodyMat.color.getHex(), style: this.car.style, driving: this.driving })(this.life.rides.prev), actors, edits: this.edits, broken:this.broken, storeStates: this.storeActive ? {...this.storeStates,[this.store.id]:this.a.entities.get('geo.store').state} : this.storeStates });
+    return Storage.entry({ v: 1, upstairs:!!this.home && !this.home.lobby && !this.home.small, region: this.regionKey, lat: ll.lat, lon: ll.lon, yaw: this.walker.yaw, time: this.a.env.p.time, car: (P => P ? { x: P.x, z: P.z, y: P.y, yaw: P.yaw, hue: P.hue, cls: P.cls, cargoId:validCargoId(P.cargoId)?P.cargoId:null, col: P.col, style: P.style, driving: false } : { x: this.car.x, z: this.car.z, y:this.car.y, yaw: this.car.yaw, hue: this.car.hue, cls: this.car.clsId, cargoId:validCargoId(this.car.cargoId)?this.car.cargoId:null, col: this.car.bodyMat.color.getHex(), style: this.car.style, driving: this.driving })(this.life.rides.prev), actors, edits: this.edits, broken:this.broken, storeStates: this.storeActive ? {...this.storeStates,[this.store.id]:this.a.entities.get('geo.store').state} : this.storeStates });
   }
 
   save() {

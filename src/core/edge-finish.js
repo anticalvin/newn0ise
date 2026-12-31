@@ -1,0 +1,10 @@
+// Cinematic detail recovery without a high-contrast silhouette halo. Existing legacy
+// treatment stays available. Reject high relative contrast and never exceed local extrema.
+const luma=c=>.2126*c[0]+.7152*c[1]+.0722*c[2];
+const unit=x=>Math.min(1,Math.max(0,x));const smooth=(a,b,x)=>{const t=unit((x-a)/(b-a));return t*t*(3-2*t);};
+export function edgeDetail(center,neighbours,amount){const lo=center.map((x,i)=>Math.min(x,...neighbours.map(v=>v[i]))),hi=center.map((x,i)=>Math.max(x,...neighbours.map(v=>v[i]))),range=Math.max(...hi.map((x,i)=>(x-lo[i])/Math.max(.04,x+lo[i]))),gate=1-smooth(.12,.42,range);return center.map((x,i)=>Math.min(hi[i],Math.max(lo[i],x+amount*gate*(x-neighbours.reduce((s,v)=>s+v[i],0)/4))));}
+export const EDGE_GLSL=`vec3 n0Detail(vec3 c,vec3 a,vec3 b,vec3 e,vec3 f,float amt,bool safeDetail){vec3 lo=min(c,min(min(a,b),min(e,f))),hi=max(c,max(max(a,b),max(e,f)));if(!safeDetail)return clamp(c+(c*4.-a-b-e-f)*amt*.25,lo,hi+.04*hi);vec3 rel=(hi-lo)/max(vec3(.04),hi+lo);float k=1.-smoothstep(.12,.42,max(rel.r,max(rel.g,rel.b)));return clamp(c+(c-(a+b+e+f)*.25)*amt*k,lo,hi);}`;
+// A daylight-only photographic finish layered over the existing real regional identity.
+// Normalise each RGB multiplier's luminance so the signature is colour, not exposure.
+const CITY={capetown:{gain:[.976,1.006,1.035],shade:[.970,1.010,1.048],sat:.99,contrast:.975},johannesburg:{gain:[1.028,.995,.966],shade:[1.022,.994,.975],sat:.985,contrast:.975},durban:{gain:[1.026,1.012,.974],shade:[.981,1.022,1.013],sat:.955,contrast:.977}};
+export function cityFinish(grade,{region,day,interior}={}){const f=Object.hasOwn(CITY,region)?CITY[region]:null;const rgb=v=>Array.isArray(v)&&v.length===3&&v.every(Number.isFinite);if(!f||interior||!grade||!rgb(grade.gain)||!rgb(grade.shade)||!Number.isFinite(grade.sat)||!Number.isFinite(grade.contrast)||!Number.isFinite(day)||day<=.08)return undefined;const w=smooth(.08,.85,day),t=(v,scale)=>v.map((x,i)=>x*(1+w*(scale[i]/luma(scale)-1)));return {...grade,gain:t(grade.gain,f.gain),shade:t(grade.shade,f.shade),sat:grade.sat*(1+w*(f.sat-1)),contrast:grade.contrast*(1+w*(f.contrast-1))};}

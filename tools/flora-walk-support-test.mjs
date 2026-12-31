@@ -10,7 +10,7 @@ const {Decks}=await import('../projects/templates/open-world/decks.js');
 const {roadGeometries,toGeometry}=await import('../projects/templates/open-world/roads.js');
 function fixture(tile,flora=null){
  const w=Object.create(GeoWorld.prototype),l=Object.create(Life.prototype);
- Object.assign(w,{walker:new Walker(),driving:false,life:l,T:1000,tileAt:()=>tile,nearN:0,heightAt:tile.hf.at,freshAt:()=>null,origin:{x:0,z:0},sim:{cells:null,kit:{rise:()=>0}},bi:{resolve:(x,z)=>({x,z,moved:false})},pylons:{push:()=>null},play:{contracts:{}},roofs:{map:new Map(),grip:()=>null,brink:()=>null},ramps:{list:[]},venues:{deckAt:()=>null,moor:{boxes:()=>[]}},car:{root:{visible:false}},home:null,flora});
+ Object.assign(w,{walker:new Walker(),driving:false,life:l,T:1000,tiles:new Map([[Math.floor(tile.ox/1000)+'_'+Math.floor(tile.oz/1000),tile]]),tileAt:()=>tile,nearN:0,heightAt:tile.hf.at,freshAt:()=>null,origin:{x:0,z:0},sim:{cells:null,kit:{rise:()=>0}},bi:{resolve:(x,z)=>({x,z,moved:false})},pylons:{push:()=>null},play:{contracts:{}},roofs:{map:new Map(),grip:()=>null,brink:()=>null},ramps:{list:[]},venues:{deckAt:()=>null,moor:{boxes:()=>[]}},car:{root:{visible:false}},home:null,flora});
  Object.assign(l,{w,stalls:{boxes:()=>[],inside:()=>null},bank:{boxes:()=>[]}});return w;
 }
 function mesh(fl,name,matrix){const m=new THREE.InstancedMesh(fl.S[name].geo,fl.stone,1);m.userData.species=name;m.setMatrixAt(0,matrix);return m;}

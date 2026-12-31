@@ -1,3 +1,4 @@
+import {interiorScales,INTERIOR_LIGHT_DEFAULT} from './interior-lighting.js';
 import { FOG_DEFAULTS, fogSettings } from './atmosphere-profile.js';
 import { nightSky } from './local-lights.js';
 import {atmosphereState,skyLatitude} from './atmosphere-state.js';
@@ -78,7 +79,7 @@ function skyMaterial(shared, disc) {
 export class Environment {
   constructor(renderer, scene, shared) {
     this.renderer = renderer; this.scene = scene; this.shared = shared;
-    this.p = { time: 17.4, cloud: 0.38, wind: 0.55, windAng: 0, sea: 0.55, tide: 0.0, ...FOG_DEFAULTS };
+    this.p = { time: 17.4, cloud: 0.38, wind: 0.55, windAng: 0, sea: 0.55, tide: 0.0, interiorLight:INTERIOR_LIGHT_DEFAULT, ...FOG_DEFAULTS };
     this.sun = new THREE.DirectionalLight(0xffffff, 3);
     this.sun.castShadow = true;
     const sc = this.sun.shadow.camera; sc.left = -80; sc.right = 80; sc.top = 80; sc.bottom = -80; sc.near = 20; sc.far = 520;
@@ -125,6 +126,9 @@ export class Environment {
     if (!this.fogHeld) this.scene.fog.density = (0.0009 + 0.0007 * p.cloud + 0.0009 * Math.max(0, p.sea - 0.9)) * p.fogAmount;   // the streamed world keeps its own, far thinner haze: this one, for a single frame twice a second, was the strobing over the city
     const gr = this.grade; if (gr) { this.hemi.intensity *= gr.hemi; this.scene.environmentIntensity *= gr.env; this.sun.intensity *= gr.sun; }   // per-world grade: a city is lit with a little less fill so façades and ground keep their shadows
     if (this.inner) this.hemi.intensity = Math.max(this.hemi.intensity, this.inner); else if (this.glow) this.hemi.intensity += this.glow * (1 - this.day);   // inside a room its lamps light the people in it   // town light bounced off the sky and the streets: nights you can still see in
+    // Deliberate authored interior profile. Does not change the streamed city or the
+    // separate Film/Neural-Net lighting. Zero is the previous exterior exactly.
+    if(!this.sky.material.uniforms.uCape.value&&this.p.interiorLight>0){const L=interiorScales(this.p.interiorLight);this.hemi.intensity*=L.hemi;this.scene.environmentIntensity*=L.environment;this.sun.intensity*=L.sun;}
     this.envDirty = true; this.envAt = performance.now() + 200;
   }
   update(dt, cam, focus) {

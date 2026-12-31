@@ -70,6 +70,19 @@ function part(k) {
   else if (k === 'pack') { const g = soft(.29, .43, .16, .06).translate(0, .06, -.2), p = g.attributes.position; for (let i = 0; i < p.count; i++) if (p.getY(i) > .1 && p.getZ(i) < -.2) p.setZ(i, p.getZ(i) + (p.getY(i) - .1) * .22); g.computeVertexNormals(); b.add(g, W); b.add(soft(.22, .18, .07, .03).translate(0, -.03, -.285), D); b.add(soft(.2, .02, .012, .005).translate(0, .03, -.318), 0x55585c); b.add(new THREE.TorusGeometry(.03, .007, 5, 10, Math.PI).translate(0, .265, -.17), D);
     for (const s of [-1, 1]) band(b, [[.09, .22, -.15], [.092, .305, -.1], [.095, .33, -.02], [.1, .322, .05], [.108, .26, .13], [.118, .14, .178], [.14, .02, .165], [.175, -.07, .08], [.165, -.09, -.03], [.12, -.1, -.13]].map(([x, y, z]) => [x * s, y, z]), .048, D); }
   else if (k === 'sling') { b.add(soft(.1, .22, .3, .04).translate(.21, -.2, .03), W); b.add(soft(.03, .13, .29, .012).translate(.262, -.15, .03), D); band(b, [[.21, -.1, .12], [.15, .0, .175], [.05, .13, .185], [-.04, .24, .15], [-.09, .325, .04], [-.085, .32, -.05], [-.02, .22, -.125], [.08, .08, -.14], [.17, -.04, -.12], [.21, -.1, -.06]], .042, D); }
+  else if(k==='duffel'){
+    // Substantial rounded travel holdall with side gussets, webbing, twin grab handles and zip.
+    const cx=.25,cy=-.23,cz=.09;
+    b.add(soft(.16,.24,.37,.065).translate(cx,cy,cz),W);
+    for(const z of [-.12,.12]){
+      b.add(soft(.175,.246,.027,.013).translate(cx,cy,cz+z),D);
+      band(b,[[cx-.055,cy+.09,cz+z],[cx-.025,cy+.19,cz+z],[cx+.048,cy+.19,cz+z],[cx+.065,cy+.09,cz+z]],.023,0x666666,true);
+    }
+    b.add(soft(.012,.012,.26,.005).translate(cx,cy+.122,cz),0x777777);
+    b.add(soft(.03,.013,.04,.004).translate(cx,cy+.133,cz+.06),0xd0d0d0);
+    b.add(soft(.025,.14,.215,.012).translate(cx+.084,cy-.015,cz),D);
+    band(b,[[.21,-.1,.18],[.14,0,.175],[.05,.13,.185],[-.04,.24,.15],[-.09,.325,.04],[-.085,.32,-.05],[-.02,.22,-.125],[.08,.08,-.14],[.17,-.04,-.12],[.21,-.10,-.07]],.05,D);
+  }
   else if (k === 'tote') { const g = soft(.09, .34, .32, .03), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const t = (.17 - p.getY(i)) / .34; p.setX(i, p.getX(i) * (.45 + t * .85)); p.setZ(i, p.getZ(i) * (1 - t * .1)); } g.computeVertexNormals(); b.add(g.translate(0, -.33, .02), W); for (const x of [-.018, .018]) band(b, [[x, -.17, .1], [x * .5, -.06, .06], [0, -.015, .02], [x * .5, -.06, -.02], [x, -.17, -.06]], .022, D, true); }
   else if (k === 'medic') { b.add(new THREE.CylinderGeometry(.205, .215, .4, 16, 1, true).scale(1, 1, .74).translate(0, .1, 0), 0xc9dc3a); for (const y of [.02, .14]) b.add(new THREE.CylinderGeometry(.212, .214, .045, 16, 1, true).scale(1, 1, .75).translate(0, y, 0), 0xe9ecee); b.add(new THREE.CylinderGeometry(.213, .215, .1, 16, 1, true).scale(1, 1, .752).translate(0, .22, 0), 0x1f6b5a); }
   else if (k === 'vest') { b.add(new THREE.CylinderGeometry(.205, .215, .4, 16, 1, true).scale(1, 1, .74).translate(0, .1, 0), 0xe8701c); b.add(new THREE.CylinderGeometry(.212, .214, .05, 16, 1, true).scale(1, 1, .75).translate(0, .05, 0), 0xe9ecd8); }
@@ -92,3 +105,11 @@ export function campShape() {
 /* people who live outside, and what they say. Kind, dry, and they see everything. */
 export const ROUGH = ['Twenty years I fixed lifts. Everything goes down eventually.', 'You have a good face. Tired, but good.', 'The library lets me read until five. After that I read people.', 'Cold one tonight. The wind comes round that corner like it pays rent.', 'I know every car on this street and which ones lie about it.', 'My daughter is in Gqeberha. She thinks I am still at the depot.'];
 export const NAMES = ['Oom Frans', 'Bra Joe', 'Sis Dolly', 'Mister Abrahams', 'Uncle Vuyo', 'Auntie Grace', 'Ntate Sam', 'Tannie Bets'];
+
+/* The inventory's existing sling on the basic procedural chest. Shared native
+   geometry/material, never disposed by the temporary wearer. A real fitted
+   Character Builder bag replaces it once the skinned model arrives. */
+export function makeCarrySling(chest,style='crossbody') {
+  const g=new THREE.Group();g.name='mz-carried-bag';g.userData.equipment=true;const m=new THREE.Mesh(part(style==='duffel'?'duffel':'sling'),tinted(style==='duffel'?0x34434b:0x3c3028));
+  m.name=style==='duffel'?'worn duffel':'worn sling';m.castShadow=m.receiveShadow=true;m.userData.shared=true;g.add(m);chest.add(g);return g;
+}

@@ -240,7 +240,7 @@ export function instantiate(T, ch) {
   const procQ = (node, out) => { const m4 = new M().multiplyMatrices(rinv, node.matrixWorld); return out.setFromRotationMatrix(new M().extractRotation(m4)); };
   // A hand on a gun (weaponpose.js): the palm faces the grip and the fingers lie along the barrel. gW: where the wrist has to be, gQ: the turn from rest, both in root space; gK: how much.
   const gW = new V(), gQ = new Q(), gF = new V(), gN = new V(), gX = new V(), gM = new M(), gI = new Q(); let gK = 0;
-  const hold = sd => { const P = ch.grips?.[sd], A = handAx[sd]; if (!P || !A || !(P.w > .01)) return false; gK = Math.min(1, P.w); gI.copy(rootQ).invert(); gF.copy(P.f).applyQuaternion(gI).normalize(); gN.copy(P.n).applyQuaternion(gI); gN.addScaledVector(gF, -gN.dot(gF)).normalize();
+  const hold = sd => { const P = ch.carryGrips?.[sd] || ch.grips?.[sd], A = handAx[sd]; if (!P || !A || !(P.w > .01)) return false; gK = Math.min(1, P.w); gI.copy(rootQ).invert(); gF.copy(P.f).applyQuaternion(gI).normalize(); gN.copy(P.n).applyQuaternion(gI); gN.addScaledVector(gF, -gN.dot(gF)).normalize();
     gQ.setFromRotationMatrix(gM.makeBasis(gF, gN, gX.crossVectors(gF, gN))); gM.makeBasis(A.f, A.n, gX.crossVectors(A.f, A.n)); gQ.multiply(gI.setFromRotationMatrix(gM).invert()); gW.copy(P.p).applyMatrix4(rinv).addScaledVector(gF, -A.palm).addScaledVector(gN, -.028); return true; };
   drv.sync = () => {
     ch.root.updateMatrixWorld(); rinv.copy(ch.root.matrixWorld).invert(); ch.root.matrixWorld.decompose(tmp, rootQ, d1);
