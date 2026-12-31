@@ -4,6 +4,12 @@ A shared place inside the internet, on n0ise Core. You choose a body, walk into 
 
 ![The Held Moon](neural-net/held-moon.jpg)
 
+You arrive in **the Open City**: a town where every building is a page people are reading on Wikipedia today, and every one can be walked into. See [the Open City](neural-net/OPEN-CITY.md). Sulphur Street and everything below is still there, through the doors on the sea wall.
+
+![The Open City](neural-net/open-city.jpg)
+
+![Inside a page](neural-net/open-city-page.jpg)
+
 ## Play
 
 Alone: open `neural-net.html` anywhere. The page says you are alone, and you are: the residents are labelled as residents and nobody pretends to be a player.
@@ -27,6 +33,8 @@ It prints the address to open. `--port`, `--origin https://site` (allow another 
 | WASD, mouse, Shift, Space, C | move, look, run, jump or swim up, sink |
 | E, Q | use, sip |
 | F, held | the Navigator: the place shows its structure, and every way out says where it goes |
+| /, or Look up | walk to any page on Wikipedia |
+| Space in the air, held | glide (in the Open City) |
 | G | leave your body and be a light; again to take it back |
 | 1 to 4 | wave, dance, nod, point |
 | Enter, Tab | talk to this place, open the dial |

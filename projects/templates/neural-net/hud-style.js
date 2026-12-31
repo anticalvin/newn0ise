@@ -277,7 +277,7 @@ export const HUD_STYLE = `
 .nn-pad .nn-acts{position:absolute;right:max(14px,env(safe-area-inset-right));bottom:max(20px,env(safe-area-inset-bottom));display:grid;grid-template-columns:repeat(2,62px);gap:9px;pointer-events:none}
 .nn-pad .nn-acts button{width:62px;height:56px;padding:0;text-align:center;font-size:12px;font-weight:650;touch-action:none;user-select:none;-webkit-user-select:none;background:#121d29af;border:1px solid #c5e0e64a;border-radius:16px}
 .nn.touch .nn-help{display:none!important}
-.nn.touch .nn-notes{bottom:170px;max-width:65vw}
+.nn.touch .nn-notes{bottom:292px;max-width:65vw}
 .nn.touch .nn-prompt{bottom:194px;pointer-events:auto;min-height:44px;padding:8px 14px}
 .nn.touch .nn-prompt kbd{display:none}
 .nn.touch .nn-chat{bottom:172px}

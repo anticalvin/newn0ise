@@ -14,6 +14,7 @@ import { residenceAddress, residenceManifest } from './residences.js';
 import { DISTRICTS, LOCALS, lit } from './districts.js';
 import { attachFrontier } from './frontier.js';
 import { attachLiminal, liminalAddress, liminalRecipe } from './liminal.js';
+import { OPEN_CITY, pageAddress, pageManifest } from './citymap.js';
 import { SYMBOLS, SHAPES as S, hash, dice, leads } from './symbols.js';
 const PI = Math.PI, { sin, cos, floor, max, min } = Math, TAU = PI * 2;
 const at = (t, x, z, y = 0, o = {}) => ({ ...t, at: [x, y, z], ...o }), kit = (k, x, z, o = {}, y = 0) => ({ kit: k, at: [x, y, z], ...o }), cyl = (r, h, material, x, y, z, o = {}) => ({ shape: 'cylinder', size: [r * 2, h, r * 2], material, at: [x, y, z], ...o }), box = (w, h, d, material, x, y, z, o = {}) => ({ shape: 'box', size: [w, h, d], material, at: [x, y, z], ...o });
@@ -28,11 +29,14 @@ const lampRow = (n, x, z0, gap, o) => [...Array(n)].map((_, i) => kit('streetlam
 const LINES = [['Second Moon', -8.95, 3.3, -24, 90], ['Eastern District', -8.95, 3.3, -4, 90], ['The Exchange', -8.95, 3.3, 16, 90], ['Elm Close', 8.95, 3.3, -24, -90], ['Overhead', 8.95, 3.3, -4, -90], ['Long Moon', 8.95, 3.3, 16, -90], ['Sulphur Street', 0, 3.3, 40, 180], ['Archive', 0, 3.3, -40, 0]];
 // ---------- places somebody thought about ----------
 export const AUTHORED = {
+  // The first thing anybody sees: a harbour town whose buildings are the pages people are reading and changing. Its plan is citybowl.js and it is put up by citybuild.js, not by a film scene.
+  city: OPEN_CITY,
+
   // The line under the bay. Everything permanent has a platform, so nothing that matters can be lost.
   railway: make('railway', { name: 'Bay Line', address: 'CH 09', layer: 'The Surface', about: 'departure', bounds: [-9.4, 9.4, -41, 41], high: 6, anchors: { street: [0, 36, PI], moon: [-6, -24, PI / 2], elm: [6, -24, -PI / 2], east: [-6, -4, PI / 2], over: [6, -4, -PI / 2], exchange: [-6, 16, PI / 2], long: [6, 16, -PI / 2], archive: [0, -37, 0] },
     links: { street: door(0, 40.4, PI, ['street', 'stairs'], 'Up to Sulphur Street', { w: 2.2 }), moon: door(-8.9, -24, PI / 2, ['moon', 'start'], 'Second Moon', { w: 2, h: 2.4 }), east: door(-8.9, -4, PI / 2, ['east', 'start'], 'Eastern District', { w: 2, h: 2.4 }), exchange: door(-8.9, 16, PI / 2, ['exchange', 'start'], 'The Exchange', { w: 2, h: 2.4 }), elm: door(8.9, -24, -PI / 2, ['elm', 'start'], 'Elm Close', { w: 2, h: 2.4 }), over: door(8.9, -4, -PI / 2, ['over', 'start'], 'Overhead', { w: 2, h: 2.4 }), long: door(8.9, 16, -PI / 2, ['long', 'start'], 'Long Moon', { w: 2, h: 2.4 }), archive: door(0, -40.4, 0, ['archive', 'start'], 'The Archive', { w: 2.2 }), road: sym(4.6, -33, ['road', 'start'], 'Night bus: the Long Road', { reach: 2 }), tele: sym(-4.6, -33, ['tvs', 'start'], 'Night bus: Television District', { reach: 2 }) }, glass: [['bars', 0, 4.3, -0.62, 180, 1.9, 1.4, 0], ['tide', -8.98, 2.2, 32.6, 90, 2.2, 1.6, 0], ['swarm', 8.98, 2.2, 32.6, -90, 2.2, 1.6, 0], ['vines', -8.98, 2.2, 4.4, 90, 2.2, 1.6, 0], ['coral', 8.98, 2.2, 4.4, -90, 2.2, 1.6, 0]],
     things: { b0: { at: [-1, 8], seat: [0.46, PI / 2 * 0], label: 'Sit' }, b1: { at: [-1, -14], seat: [0.46, 0], label: 'Sit' }, clock: { at: [0, 0], label: 'Read the departure board', reach: 3 } },
-    signs: LINES.map(l => [...l, 0.34]), look: { style: 'deep', ink: '#06141a', gain: [0.9, 1.04, 1.1], vig: [0.2, 0.38, 0.5] }, sound: 'deep', fish: 40, lanes: true,
+    signs: LINES.map(l => [...l, 0.34]), look: { style: 'photo', ink: '#06141a', gain: [0.9, 1.04, 1.1], vig: [0.2, 0.38, 0.5] , grain: 0.3}, sound: 'deep', fish: 40, lanes: true,
     spec: () => { const things = [box(18.6, 0.4, 86, 'floortiles', 0, -0.37, 0)], sign = ([, x, , z, turn]) => { things.push(box(3, 0.5, 0.08, 'blackplastic', x, 3.05, z, { turn })); };
       for (const s of [-1, 1]) { for (const z of [-34, -14, 6, 26]) things.push(box(0.5, 3.4, 16.4, 'metrotiles', s * 9.3, 0, z === -34 ? -33.8 : z === 26 ? 27.6 : z)); for (let z = -39; z <= 39; z += 6.5) things.push({ shape: 'torus', size: [19.3, 0.5, 19.3], material: 'iron', turn: [90, 0, 0], at: [0, 0.3, z] }); for (let i = 0; i < 6; i++) things.push(kit('streetlamp', s * 3.4, -35 + i * 14, { style: 'classic', scale: 0.62, glow: 1 })); for (const z of [-24, -4, 16]) things.push({ kit: 'train', at: [s * 11.2, -0.3, z], scale: 0.98, color: s > 0 ? '#1f4f5a' : '#7a2a2a' }); }
       things.push({ shape: 'cylinder', size: [19, 88, 19], material: { from: 'glass', color: '#8fc4c8' }, turn: [90, 0, 0], at: [0, 0.3, -44], shadow: false }); LINES.forEach(sign);
@@ -45,7 +49,7 @@ export const AUTHORED = {
   moon: make('moon', { name: 'Second Moon', address: 'CH 14', about: 'home, moved', bounds: [-70, 70, -70, 70], round: 68, high: 60, laws: { g: 0.18, jump: 1.15 }, anchors: { start: [0, 34, PI], crater: [-30, -30, 0.8] },
     links: { back: door(0, 39, PI, ['railway', 'moon'], 'Bay Line'), tv: { kind: 'tv', at: [0, -4.6], y: 0.7, w: 2.4, h: 1.7, yaw: 0, to: ['garden', 'tv'], label: 'Watch the other moon', how: 'portal', touch: false }, ladder: sym(-34, -36, ['still', 'start'], 'Climb up out of the light') },
     things: { sofa: { at: [0, 2.4], seat: [0.46, PI], label: 'Sit' }, rock: { at: [22, -14], item: 'pebble', label: 'Pick up a warm stone' }, oak: { at: [-22, 4], label: 'Listen to the tree', reach: 9 } }, pick: { rock: ['pebble', [22, 0.5, -14]] },
-    look: { style: 'painted', gain: [1.04, 1, 0.96], ink: '#0a0a12', vig: [0.35, 0.33, 0.45] }, sound: 'moon',
+    look: { style: 'photo', gain: [1.04, 1, 0.96], ink: '#0a0a12', vig: [0.35, 0.33, 0.45] }, sound: 'moon',
     spec: () => ({ place: { is: 'moonbase', people: 1 }, time: 'afternoon', weather: 'space', things: [ // the room
       { shape: 'box', size: [11, 0.16, 9.4], material: 'oak', at: [0, 0.02, 0] }, kit('rug', 0, 0, { scale: 2 }, 0.2), at(S.wall(11, 3.1, 0.18, 'plaster'), 0, -5.2, 0), at(S.wall(0.18, 3.1, 4.4, 'plaster'), -5.5, -3, 0), box(2.8, 0.5, 0.7, 'darkwood', 0, 0.16, -4.8), { ...S.frame(2.4, 1.7, 'blackplastic', ''), at: [0, 0.7, -4.72] }, kit('sofa', 0, 2.4, { turn: 180 }, 0.18), kit('chair', -3.2, 0.6, { turn: 110, color: '#b0402c' }, 0.18), kit('lamp', 3.4, 2, { glow: 1 }, 0.18), kit('bookshelf', -4.6, -4.6, {}, 0.18), kit('plant', 4.6, -4.2, { scale: 1.3 }, 0.18), kit('table', 0, -0.2, { scale: 0.7 }, 0.18), kit('person', 3, -1.2, { pose: 'sit', outfit: 'shirt', seed: 12, turn: -60 }, 0.16), kit('chair', 3, -1.2, { turn: -60 }, 0.18), at(S.frame(1.8, 1.8, 'whitepaint', { from: 'glass', color: '#9fc6d8' }), -2.9, -5.05, 1),
       // the oak, still in air
@@ -111,7 +115,7 @@ export const AUTHORED = {
     spec: elmSpec }),
 
   // Sixteen blocks that do not always stand in the same order.
-  east: make('east', { name: 'Eastern District', address: 'CH 60', layer: 'The Surface', about: 'rearrangement', bounds: [-56, 56, -56, 62], high: 50, anchors: { start: [0, 52, PI] }, links: { back: door(0, 59, PI, ['railway', 'east'], 'Bay Line'), hatch: sym(0, 0, ['undernet', 'leak'], 'Open the hatch', { needs: 'hatch' }) }, things: { notice: { at: [5, 50], label: 'Read the notice', act: 'notice', reach: 3 } }, look: { style: 'painted', gain: [1.04, 1, 0.94], ink: '#160c18', light: .75, environment: .68, bounce: .58, paint: 1.25 }, sound: 'city', grid: { n: 4, cell: 26 },
+  east: make('east', { name: 'Eastern District', address: 'CH 60', layer: 'The Surface', about: 'rearrangement', bounds: [-56, 56, -56, 62], high: 50, anchors: { start: [0, 52, PI] }, links: { back: door(0, 59, PI, ['railway', 'east'], 'Bay Line'), hatch: sym(0, 0, ['undernet', 'leak'], 'Open the hatch', { needs: 'hatch' }) }, things: { notice: { at: [5, 50], label: 'Read the notice', act: 'notice', reach: 3 } }, look: { style: 'photo', gain: [1.04, 1, 0.94], ink: '#160c18', light: .75, environment: .68, bounce: .58, paint: 1.25 }, sound: 'city', grid: { n: 4, cell: 26 },
     spec: easternSpec, parts: easternParts }),
 };
 
@@ -227,12 +231,12 @@ const cache = new Map();
 /** The one question everything asks: what is at this address? null when there is nothing. */
 export function resolve(id) {
   if (typeof id !== 'string' || id.length > 60) return null; if (id.startsWith('private:')) return workshops.get(id) || null; if (Object.hasOwn(SECTORS, id)) return SECTORS[id]; if (Object.hasOwn(AUTHORED, id)) return AUTHORED[id]; if (cache.has(id)) return cache.get(id);
-  let w = null; if (id.startsWith('~v2:') || id.startsWith('~liminal:')) w = liminalRecipe(id, make, door, sym); else if (id[0] === '~') { const c = cleanWords(id.slice(1)); if (!c) return null; if ('~' + c !== id) return resolve('~' + c); w = dream(c); } else if (/^home:[a-z0-9]{6,16}$/.test(id)) w = home(id.slice(5)); else if (id.startsWith('pub:')) return published.get(id.slice(4)) || null;
+  let w = null; if (id.startsWith('~w:')) return pageManifest(id); if (id.startsWith('~v2:') || id.startsWith('~liminal:')) w = liminalRecipe(id, make, door, sym); else if (id[0] === '~') { const c = cleanWords(id.slice(1)); if (!c) return null; if ('~' + c !== id) return resolve('~' + c); w = dream(c); } else if (/^home:[a-z0-9]{6,16}$/.test(id)) w = home(id.slice(5)); else if (id.startsWith('pub:')) return published.get(id.slice(4)) || null;
   if (w) { if (cache.size > 400) cache.delete(cache.keys().next().value); cache.set(id, w); } return w;
 }
 finder.find = resolve;
 /** What somebody typed: a name, a channel, or any words. */
-export function dial(text) { const t = String(text ?? '').trim(), low = t.toLowerCase(); if (!t) return null; for (const [id, w] of [...Object.entries(SECTORS), ...Object.entries(AUTHORED), ...[...published].map(([k, v]) => ['pub:' + k, v])]) if (id === low || w.name.toLowerCase() === low || w.address.toLowerCase() === low) return id; if (t.startsWith('~v2:') || t.startsWith('~liminal:')) return liminalAddress(t); const c = cleanWords(t); return c ? (t.startsWith('~') ? '~' + c : liminalAddress(c) || '~' + c) : null; }
+export function dial(text) { const t = String(text ?? '').trim(), low = t.toLowerCase(); if (!t) return null; for (const [id, w] of [...Object.entries(SECTORS), ...Object.entries(AUTHORED), ...[...published].map(([k, v]) => ['pub:' + k, v])]) if (id === low || w.name.toLowerCase() === low || w.address.toLowerCase() === low) return id; if (t.startsWith('~w:')) return pageAddress(t); if (t.startsWith('~v2:') || t.startsWith('~liminal:')) return liminalAddress(t); const c = cleanWords(t); return c ? (t.startsWith('~') ? '~' + c : liminalAddress(c) || '~' + c) : null; }
 export const PERMANENT = [...Object.keys(SECTORS), ...Object.keys(AUTHORED)];
 /** Three addresses near where somebody has been: the next symbols of the places they called, so a session has a thread. Worked out from their own list and from nothing else. */
 export function suggest(seen, here) { const from = [...seen.filter(s => s[0] === '~').slice(-3), ...(here?.[0] === '~' ? [here] : [])].flatMap(s => resolve(s)?.syms || []), base = from.length ? from : ['telephone', 'moon', 'train'], n = hash(seen.join(), here || ''), out = []; for (let i = 0; out.length < 4 && i < 20; i++) { const s = leads(base[(n + i) % base.length], n, i), w = ADJ[hash(n, i) % ADJ.length] + ' ' + s; if (!out.includes(w)) out.push(w); } return out; }
