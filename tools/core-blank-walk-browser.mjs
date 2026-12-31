@@ -1,0 +1,28 @@
+import {createServer} from 'node:http';import {readFile,mkdir} from 'node:fs/promises';import {extname,resolve} from 'node:path';import assert from 'node:assert/strict';import {browser,sleep} from './neural-net-play.mjs';
+const base=process.env.BLANK_ASSET_ROOT||resolve(process.cwd(),'../core-photographic-lighting'),M={'.html':'text/html','.js':'text/javascript','.mjs':'text/javascript','.css':'text/css','.json':'application/json','.svg':'image/svg+xml','.webp':'image/webp','.png':'image/png','.glb':'model/gltf-binary','.wasm':'application/wasm'};
+const s=createServer(async(q,r)=>{const p=decodeURIComponent(q.url.split('?')[0]);if(p.includes('..'))return r.writeHead(404).end();for(const dir of [process.cwd(),base])try{const b=await readFile(dir+(p==='/'?'/core.html':p));return r.writeHead(200,{'content-type':M[extname(p)]||'application/octet-stream'}).end(b);}catch{}r.writeHead(404).end();});
+await new Promise(r=>s.listen(0,'127.0.0.1',r));const b=await browser({software:true,w:1120,h:700});await mkdir('previews',{recursive:true});
+try{const p=await b.page('http://127.0.0.1:'+s.address().port+'/core.html?start=blank','window.n0&&n0.app.phys.ready&&n0.app.level&&!n0.app.ui.modalOpen()');
+const setup=await p.eval(`const a=n0.app;n0.exec({cmd:'session.set',mode:'default',weapons:'none'});a.setMode('explore');a.rig.setView(0,.22,5.2);return {level:a.level,terrain:a.terrain.preset,mode:a.mode,worldGen:a.worldGen,owner:a.session.owner()}`);console.log('native Blank',setup);assert.equal(setup.terrain,'blank');assert.equal(setup.mode,'explore');
+await sleep(600);
+await p.key('w');await sleep(500);await p.key('w',false);await sleep(500);
+const smoke=await p.eval('return {pos:n0.app.player.pos.toArray(),speed:n0.app.player.speed}');console.log('real held keyboard',smoke);
+const result=await p.eval(`const a=n0.app,P=a.player,I=a.input,a0=a.rig; a.hold=true;const step=(n=1)=>{for(let i=0;i<n;i++){a.fixedStep({},false);P.render(1,1/60);}};
+const put=(x,z)=>{P.respawn(x,z,Math.PI,0);P.onGround=true;P.prev.copy(P.pos);P.rpos.copy(P.pos);a.phys.teleport(P);I.mv.x=I.mv.y=0;I.mv.run=I.mv.walk=false;I.jumpHeld=false;I.clearEdges();a0.setView(0,.22,5.2);step(15);};
+put(0,0);I.mv.y=1;const speeds=[];for(let i=0;i<45;i++){step();speeds.push(P.speed);}I.mv.y=0;step(30);const stopped=P.speed;
+const mk=(x,y,z,w,h,d)=>{const r=n0.exec({cmd:'entity.create',prefab:'build.block',position:[x,y,z],parameters:{size:[w,h,d]}});if(!r.ok)throw Error(r.msg);return r;};
+mk(0,0,-4,3,2,.25);await new Promise(r=>setTimeout(r,250));a.refreshColliders();step(10);put(0,0);I.mv.y=1;step(120);const wall={z:P.pos.z,speed:P.speed,vel:P.vel.length(),gait:P.character.gait?.f.map(f=>f.mode)};I.mv.y=0;step(30);
+put(8,0);I.edge.jump=true;I.jumpHeld=true;let launches=0,max=0,last=0;for(let i=0;i<150;i++){step();if(last<=0&&P.vel.y>1)launches++;last=P.vel.y;max=Math.max(max,P.pos.y);}I.jumpHeld=false;const jump={launches,max,landed:P.onGround,y:P.pos.y};
+for(let i=0;i<4;i++)mk(16,0,-2-i*.75,3,.18*(i+1),.75);await new Promise(r=>setTimeout(r,250));a.refreshColliders();step(10);put(16,0);I.mv.y=1;I.mv.walk=true;let stairs=0;for(let i=0;i<220;i++){step();stairs=Math.max(stairs,P.pos.y);}I.mv.y=0;I.mv.walk=false;step(30);
+put(25,0);I.mv.x=1;step(55);const turn=P.yaw;I.mv.x=0;step(20);a.hold=false;return {speeds:[speeds[0],speeds[6],speeds[30]],stopped,wall,jump,stairs,turn,realRig:!!P.character.model,model:P.modelAsset,gait:!!P.character.gait};`);
+console.log('physical held fixed-step validation',result);
+assert.ok(result.speeds[0]<.7&&result.speeds[2]>2.8);assert.ok(result.stopped<.12);assert.ok(result.wall.speed<.2&&result.wall.z>-4.1);assert.equal(result.jump.launches,1);assert.ok(result.jump.max>.6&&result.jump.landed);assert.ok(result.stairs>.45);assert.ok(result.gait);
+await p.shot('previews/blank-native-walk.jpg');
+await p.eval(`const a=n0.app; await a.shooter.enter({loadout:[]});return true`);await p.until('n0.app.walkView?.active',12000);
+const fp=await p.eval(`const a=n0.app,P=a.player,view=a.walkView,eye=a.camera.position.y-P.rpos.y;const old=a.shooter.lp;a.orbit(0,30);const pitch=a.shooter.lp;return {eye,pitchChange:pitch-old,visible:view.visible,model:P.modelAsset,root:P.root.visible}`);console.log('unarmed first person',fp);assert.ok(fp.eye>1.3&&fp.eye<1.75);assert.ok(fp.pitchChange<-.1);
+await p.key('Control');await p.until('n0.app.player.isLow',10000);await p.until('n0.app.camera.position.y-n0.app.player.rpos.y<1',10000);const crouch=await p.eval('return {eye:n0.app.camera.position.y-n0.app.player.rpos.y,low:n0.app.player.isLow}');await p.key('Control',false);assert.ok(crouch.low&&crouch.eye<1.0);console.log('crouch eye',crouch);
+await p.eval(`const a=n0.app;const I=a.input,real=navigator.getGamepads,buttons=Array.from({length:18},()=>({value:0})),gp={connected:true,id:'fixture pad',index:0,axes:[0,0,0,0],buttons};Object.defineProperty(navigator,'getGamepads',{configurable:true,value:()=>[gp]});I.clearEdges();I.poll(1/60);buttons[0].value=1;I.poll(1/60);const first=I.take('jump'),held=I.jumpHeld;I.poll(1/60);const repeat=I.take('jump');buttons[0].value=0;I.poll(1/60);const released=!I.jumpHeld;Object.defineProperty(navigator,'getGamepads',{configurable:true,value:real});if(!first||!held||repeat||!released)throw Error('pad edge '+JSON.stringify({first,held,repeat,released}));return true`);
+await p.shot('previews/blank-native-first-person.jpg');
+await p.eval('n0.app.shooter.exit()');await p.until('!n0.app.walkView?.active&&n0.app.player.root.visible');
+console.log('PASS real Blank native stairs/jump/wall, camera/crouch, and emulated pad fixed edge; page returned to visible avatar');
+}finally{await b.close();s.close();}

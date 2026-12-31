@@ -18,6 +18,16 @@
 | **Playable worlds** | [Core](https://n0ise.art/core) | **Desktop-web beta.** Build, direct, test, save and package games. Try Blank, a template, or streamed South Africa; capabilities differ by route. |
 | **Explore** | [Room](https://n0ise.art/?room) · [Orchard OS](https://n0ise.art/desktop) | Explore an interactive desktop-web room or launch the tools in a windowed workspace. Neither is a native macOS app. |
 
+## Core · real-time engine showcase
+
+| The Archive · early-web atmosphere | First Light Reservoir · calibrated photographic light |
+| --- | --- |
+| [![A shadowed vaulted gallery with warm practical lighting, reflective floors and a dark central runner.](docs/media/core-showcase/archive.jpg)](docs/media/core-showcase/early-web-before-after.jpg) | [![An open-air reservoir with monumental bronze sculptures, textured paving, water and long directional shadows.](docs/media/core-showcase/first-light-reservoir.jpg)](docs/media/core-showcase/reservoir-before-after.jpg) |
+
+These are **actual browser-engine frames**, not AI-generated concept art. The Archive uses a deliberately early-CGI raster profile; First Light Reservoir uses calibrated exposure, material response and directional shadowing. Both are authored Neural-Net worlds built on Core/FilmKit. Select an image for its matched-camera comparison. The engine also has an independent offline path tracer (see below); these realtime frames are not presented as full path tracing.
+
+[More visual proof and reproducible techniques](docs/media/core-showcase/README.md) · [Open Core](https://n0ise.art/core.html) · [Neural-Net](https://n0ise.art/neural-net.html)
+
 ## Worlds and film · rendered by n0ise
 
 [![The word n0ise in polished gold letters on a studio floor with a bench, chrome and glass spheres and a red ball.](docs/media/film/n0ise-gold.jpg)](docs/FILM.md)

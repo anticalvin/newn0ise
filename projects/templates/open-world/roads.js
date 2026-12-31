@@ -346,7 +346,7 @@ export function* layRoads(tile, height, closed, decks, paved = null) {
           if (!deck && passes) steady(open);
           clipped(off, (sb, yb, i0) => { for (let i = 0; i < sb.length - 1;) { if (open[i0 + i] || open[i0 + i + 1]) { i++; continue; } let j = i + 1; while (j + 1 < sb.length && !open[i0 + j + 1]) j++; const s2 = cut(sb, i, j), y2 = yb.slice(i, j + 1);
             if (i === 0) { const p = reach(i0, i0 - 1, off); if (p) { s2.unshift([p[0], p[1]]); y2.unshift(p[2]); } } if (j === sb.length - 1) { const p = reach(i0 + j, i0 + j + 1, off); if (p) { s2.push([p[0], p[1]]); y2.push(p[2]); } } { let L = 0; for (let m = 1; m < s2.length; m++) L += Math.hypot(s2[m][0] - s2[m - 1][0], s2[m][1] - s2[m - 1][1]); if (L < 4) { i = j; continue; } }   // a stump of barrier on its own guards nothing
-            if (r.c === 'motorway' || bridge || r.c === 'motorway_link') { barrier(a, s2, y2, off, H, floor); if (decks) { const F = footing(s2, y2, off, H, floor); (decks.paint ||= []).push(s2.map((q, m) => { const [tx, tz] = tangent(s2, m); return [q[0] - tz * off, q[1] + tx * off, F[m]]; })); } } else guardrail(a, s2, y2, off, H, floor); decks?.wall(s2, y2, off); i = j; } }, SOLID); } }
+            if (r.c === 'motorway' || bridge || r.c === 'motorway_link') { finish(a,FINISH.barrier,()=>barrier(a, s2, y2, off, H, floor)); if (decks) { const F = footing(s2, y2, off, H, floor); (decks.paint ||= []).push(s2.map((q, m) => { const [tx, tz] = tangent(s2, m); return [q[0] - tz * off, q[1] + tx * off, F[m]]; })); } } else finish(a,FINISH.guardrail,()=>guardrail(a, s2, y2, off, H, floor)); decks?.wall(s2, y2, off); i = j; } }, SOLID); } }
       if (/^(motorway|trunk)(_link)?$/.test(r.c)) { /* painted above */ } else if(cls.w>=6 && !cobble && !r.dirt){
         const arterial=MAJOR.has(r.c)||r.c==='tertiary',lanesW=laneWidth(r),bay=bayWidth(r)>0;
         const lanes=info.source==='mapped'?info.lanes:info.oneway?info.lanes:2;
@@ -453,7 +453,7 @@ function roadEnds(tile, height, out, decks) {
 }
 export const acc = () => ({ p: [], c: [], i: [] });
 /* What a stretch of ribbon is made of, for the road shader (finish.js): the third number of aRoad. */
-export const FINISH = { tar: 0, cobble: 1, paver: 2, gravel: 3, paint: 4, kerb: 6 };
+export const FINISH = { tar: 0, cobble: 1, paver: 2, gravel: 3, paint: 4, kerb: 6, barrier: 7, guardrail: 8 };
 /* everything `draw` adds to `a` gets this finish; bare tar has no lanes and so no wheel tracks */
 export function finish(a, kind, draw) { const s = a.p.length; draw(); if (a.p.length > s) (a.bands ||= []).push([s, a.p.length, kind === FINISH.tar ? .01 : 0, kind, 0]); }
 const paint = (a, draw) => finish(a, FINISH.paint, draw);

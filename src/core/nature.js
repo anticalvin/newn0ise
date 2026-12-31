@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { patchStandard } from './glsl.js';
 import { makeNoise, mulberry32, clamp, smooth } from './util.js';
+import { grassBlade } from './grass-blades.js';
 import { rust } from './rustcore.js';
 
 function leafTexture() {
@@ -15,12 +16,27 @@ function leafTexture() {
   }
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t;
 }
+let grassImpostor;
 function bladeTexture() {
-  const c = document.createElement('canvas'); c.width = 64; c.height = 64; const g = c.getContext('2d');
-  const r = mulberry32(7); g.fillStyle = '#8fb458';
-  for (let k = 0; k < 15; k++) { const x = 8 + r() * 48, h = 28 + r() * 34, lean = (r() - 0.5) * 22;
-    g.beginPath(); g.moveTo(x - 2.4, 64); g.quadraticCurveTo(x + lean * 0.3, 64 - h * 0.6, x + lean, 64 - h); g.quadraticCurveTo(x + lean * 0.3 + 1, 64 - h * 0.6, x + 2.4, 64); g.fill(); }
-  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+  if(grassImpostor)return grassImpostor;
+  const c=document.createElement('canvas');c.width=256;c.height=256;const g=c.getContext('2d'),rnd=mulberry32(7);
+  // 48 differently curved silhouettes with root-to-tip pigment. Same three
+  // crossed cards and instance budget as before, not alpha-blended rectangles.
+  for(let k=0;k<48;k++){
+    const b=grassBlade(rnd,{height:1,spread:.45,width:.011,lean:.35,index:k});
+    const hue=k%7===5?45+rnd()*17:70+rnd()*28,light=38+rnd()*13;
+    const q=t=>{const v=b.curve(t,0);return [128+v[0]*205,247-v[1]*220];};
+    const base=q(0),top=q(1),grad=g.createLinearGradient(...base,...top);
+    grad.addColorStop(0,`hsl(${hue} 28% ${light*.50}%)`);grad.addColorStop(.42,`hsl(${hue} 39% ${light*.85}%)`);grad.addColorStop(1,`hsl(${hue+4} 43% ${light}%)`);
+    // Project each ribbon consistently as a silhouette, rather than its
+    // arbitrary 3D orientation which could make it disappear edge-on.
+    const W=1.1+rnd()*1.4;
+    g.fillStyle=grad;g.beginPath();
+    for(let j=0;j<=8;j++){const t=j/8,[x,y]=q(t),w=W*(1-t*t);if(!j)g.moveTo(x-w,y);else g.lineTo(x-w,y);}
+    for(let j=8;j>=0;j--){const t=j/8,[x,y]=q(t);g.lineTo(x+W*(1-t*t),y);}
+    g.closePath();g.fill();
+  }
+  const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=4;grassImpostor=t;return t;
 }
 
 function buildPalmGeometry() {
@@ -94,15 +110,16 @@ export class Grass {
     this.terrain = terrain; this.max = max;
     const g = new THREE.BufferGeometry(), P = [], U = [], I = [], C = [];
     for (let q = 0; q < 3; q++) { const a = q * Math.PI / 3, cx = Math.cos(a) * 0.5, cz = Math.sin(a) * 0.5, b = P.length / 3;
-      P.push(-cx, 0, -cz, cx, 0, cz, -cx, 0.85, -cz, cx, 0.85, cz); U.push(0, 0, 1, 0, 0, 1, 1, 1); C.push(0.35, 0.4, 0.2, 0.35, 0.4, 0.2, 1, 1, 1, 1, 1, 1);
+      P.push(-cx, 0, -cz, cx, 0, cz, -cx, 0.85, -cz, cx, 0.85, cz); U.push(0, 0, 1, 0, 0, 1, 1, 1); C.push(0.72, 0.72, 0.68, 0.72, 0.72, 0.68, 1, 1, 1, 1, 1, 1);
       I.push(b, b + 1, b + 2, b + 1, b + 3, b + 2); }
     g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2));
     g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); g.setIndex(I); g.computeVertexNormals();
+    const no=g.attributes.normal;for(let i=0;i<no.count;i++){const v=new THREE.Vector3(no.getX(i)*.33,.94,no.getZ(i)*.33).normalize();no.setXYZ(i,v.x,v.y,v.z);}
     const sway = `float n0g = position.y; vec4 n0ip = instanceMatrix * vec4(0.,0.,0.,1.);
       transformed.x += sin(uTime * 2.0 + n0ip.x * 0.7 + n0ip.z * 0.5) * 0.12 * n0g * (0.3 + uWind);
       transformed.z += cos(uTime * 1.7 + n0ip.z * 0.6) * 0.09 * n0g * (0.3 + uWind);`;
     const mat = patchStandard(new THREE.MeshStandardMaterial({ vertexColors: true, map: bladeTexture(), alphaTest: 0.5, side: THREE.DoubleSide, roughness: 1 }), shared,
-      { vHead: 'uniform float uTime; uniform float uWind;', vAfter: sway }, 'grass');
+      { vHead: 'uniform float uTime; uniform float uWind;', vAfter: sway, fNormal: 'normal = normalize(vNormal);' }, 'grass-v2');
     this.mesh = new THREE.InstancedMesh(g, mat, max); this.mesh.count = 0; this.mesh.frustumCulled = false; this.mesh.receiveShadow = true;
     this.mesh.setColorAt(0, new THREE.Color(1, 1, 1));
   }

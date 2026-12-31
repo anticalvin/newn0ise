@@ -31,7 +31,7 @@ export class CamRig {
   update(dt, c) {
     const A = this.a, cam = A.camera; this.t += dt; this.lookIdle += dt; this.adopt();
     // targets
-    if (c.explore) {
+    if (c.explore && !c.viewLock) {
       if (c.lock) { const dx = c.lock.x - c.player.x, dz = c.lock.z - c.player.z, d = Math.hypot(dx, dz) || 1; const want = Math.atan2(-dx, -dz); this.tYaw += wrap(want - this.tYaw) * (1 - Math.exp(-3.5 * dt)); this.tPitch += (0.3 + Math.min(0.15, d * 0.01) - this.tPitch) * (1 - Math.exp(-2 * dt)); this.tDist += (clamp(5.6 + d * 0.28, 5.2, 9) - this.tDist) * (1 - Math.exp(-2 * dt)); }
       else if (this.lookIdle > 1.1 && c.speed > 2.2 && !c.combat) { const want = Math.atan2(-c.vel.x, -c.vel.z), diff = wrap(want - this.tYaw), w = sstep((Math.cos(diff) + 0.1) / 0.6) * sstep((this.lookIdle - 1.1) / 0.8); this.tYaw += diff * w * Math.min(1, dt * (0.7 + 0.14 * Math.min(6, c.speed))); }   // eases in, so the view never snatches when the mouse rests
     }

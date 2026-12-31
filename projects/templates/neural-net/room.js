@@ -6,6 +6,7 @@ import { createBout, DT } from './boxing.js';
 import { resolve, dial, hatchOpen, DEFRAG, HOME } from './worlds.js';
 import { hash } from './symbols.js';
 import { Sim } from './sim.js';
+import {createRankedArcade} from './arcade-ranked-room.js';
 
 const num = (v, d = 0) => (typeof v === 'number' && Number.isFinite(v) ? v : d), r2 = v => Math.round(v * 100) / 100, own = (o, k) => typeof k === 'string' && Object.hasOwn(o, k);
 export const cleanText = (s, n) => Array.from(String(s ?? '').normalize('NFC').replace(/[\p{C}\p{Zl}\p{Zp}]/gu, ' ').replace(/\s+/g, ' ').trim()).slice(0, n).join('');
@@ -31,6 +32,7 @@ export function createRoom(o = {}) {
   const save = p => { if (p.key) store.set('p:' + p.key, profile(p)); };
   const tell = (p, m) => { try { p.send(m); } catch { /* the socket is closing; leave() follows */ } };
   const all = (m, sector) => { for (const p of players.values()) if (!sector || p.sector === sector) tell(p, m); };
+  const ranked=createRankedArcade({clock,store,random:o.rankRandom,ownerOf:o.rankOwner,resolve,tell,all,safeName:name=>safeText(cleanText(name,LIMITS.name))});
   sim = new Sim({ clock, tell, all, keep: p => { save(p); saveWorld(); }, traces: world.traces || [], kept: world.kept || [] }); const simView = p => tell(p, sim.view(p));
   // where somebody is, is theirs to tell: in rooms and in places made of typed words, only the people who are there or travelling with them are told
   const pub = (p, q) => ({ id: p.id, name: p.name, avatar: p.avatar, tint: p.tint, sector: p === q || p.sector === q.sector || (p.party && p.party === q.party) || !(at(p.sector).private || at(p.sector).made) ? p.sector : null, party: p.party, wins: p.wins });
@@ -159,7 +161,8 @@ export function createRoom(o = {}) {
     // a recording: your own words, played by a body that says it is a recording. Off unless its owner turned it on
     echo(p, m) { world.echoes = world.echoes.filter(e => e.id !== p.pid); p.echo = null; if (m.on && p.key) { p.echo = safeText(cleanText(m.text, LIMITS.say)); world.echoes.push({ id: p.pid, name: p.name, avatar: p.avatar === 'mine' ? 'human' : p.avatar, tint: p.tint, text: p.echo }); if (world.echoes.length > 200) world.echoes.shift(); } saveWorld(); save(p); you(p); all(worldView()); },
     report(p, m) { const q = players.get(m.id); if (!q || q === p) return; const list = store.get('reports') || []; list.push({ at: clock(), by: p.pid, about: q.pid, name: q.name, why: cleanText(m.why, 80), said: q.lately || [] }); store.set('reports', list.slice(-200)); say(p, 'Reported, with the last things ' + q.name + ' said. You will not see their words any more.'); },
-    forget(p) { if (p.key) { store.set('p:' + p.key, null); store.set('h:' + p.pid, null); } world.echoes = world.echoes.filter(e => e.id !== p.pid); world.cabinet = world.cabinet.filter(c => c.key !== p.key); world.eclipse = new Set(world.cabinet.map(c => c.item)).size >= 3; saveWorld(); p.key = null; tell(p, { k: 'forgotten' }); all(worldView()); room.leave(p.id); },
+    arcade(p,m) { ranked.message(p,m); },
+    forget(p) { ranked.forget(p); if (p.key) { store.set('p:' + p.key, null); store.set('h:' + p.pid, null); } world.echoes = world.echoes.filter(e => e.id !== p.pid); world.cabinet = world.cabinet.filter(c => c.key !== p.key); world.eclipse = new Set(world.cabinet.map(c => c.item)).size >= 3; saveWorld(); p.key = null; tell(p, { k: 'forgotten' }); all(worldView()); room.leave(p.id); },
     home(p) { if (fighting(p)) return; const from = p.sector; put(p, 'street', 'start'); tell(p, { k: 'travel', from, link: null, sector: 'street', x: r2(p.x), z: r2(p.z), yaw: r2(p.yaw), epoch: p.epoch }); simView(p); all({ k: 'gone', ids: [p.id] }, from); roster(); },
     // a place high up catches whoever falls off it and puts them back where they came in
     fell(p) { if (!at(p.sector).fall || fighting(p)) return; put(p, p.sector, 'start'); tell(p, { k: 'place', top: 1, x: r2(p.x), z: r2(p.z), yaw: r2(p.yaw), epoch: p.epoch }); },
@@ -183,16 +186,16 @@ export function createRoom(o = {}) {
       const p = { id, key, tab, send, name: cleanText(hello.name, LIMITS.name) || was.name || 'Visitor ' + seq, avatar: own(AVATARS, hello.avatar) ? hello.avatar : own(AVATARS, was.avatar) ? was.avatar : 'human', look: cleanLook(hello.look) || cleanLook(was.look), echo: typeof was.echo === 'string' ? was.echo : null, pid: key ? o.pid || publicId(key) : 'guest' + String(seq).padStart(4, '0'), tint: TINTS.includes(hello.tint) ? hello.tint : was.tint || TINTS[seq % TINTS.length],
         items, wins: num(was.wins), losses: num(was.losses), seen: Array.isArray(was.seen) ? was.seen.filter(s => resolve(s)) : [], x: 0, y: 0, z: 0, yaw: 0, v: 0, seat: null, hold: null, party: back ? back.party : null, stay: false, sim: { coins: Math.max(0, num(was.sim?.coins)), rep: Math.max(0, num(was.sim?.rep)), job: was.sim?.job && Number.isInteger(was.sim.job.to) ? was.sim.job : null }, asks: new Map(), budget: LIMITS.slack, talk: 4, epoch: 1, away: 0, msgs: 0 };
       if (p.avatar === 'mine' && !p.look) p.avatar = 'human'; players.set(id, p); if (back) { put(p, back.sector, null); p.x = back.x; p.z = back.z; p.yaw = back.yaw; } else put(p, o.privateStart || 'street', 'start', players.size - 1);
-      tell(p, { k: 'welcome', id, name: p.name, sector: p.sector, x: r2(p.x), z: r2(p.z), yaw: r2(p.yaw), epoch: p.epoch, guest: !key && !!hello.key }); you(p); tell(p, worldView()); for (const q of players.values()) if (q.look && q !== p) tell(p, { k: 'look', id: q.id, look: q.look }); if (p.look) all({ k: 'look', id, look: p.look }); rooms(p); simView(p); roster(); save(p); return id;
+      tell(p, { k: 'welcome', id, name: p.name, sector: p.sector, x: r2(p.x), z: r2(p.z), yaw: r2(p.yaw), epoch: p.epoch, guest: !key && !!hello.key, rankedArcade: ranked.enabled && !!key }); you(p); tell(p, worldView()); for (const q of players.values()) if (q.look && q !== p) tell(p, { k: 'look', id: q.id, look: q.look }); if (p.look) all({ k: 'look', id, look: p.look }); rooms(p); simView(p); roster(); save(p); return id;
     },
     /** Somebody's rooms changed elsewhere: tell whoever is standing in them. */
     refresh(id) { for (const q of players.values()) if (q.sector === 'home:' + id) rooms(q); },
-    leave(id, quiet) { const p = players.get(id); if (!p) return; HANDLE.unbox(p); players.delete(id); save(p); if (p.party) { const rest = [...players.values()].filter(x => x.party === p.party); if (rest.length === 1 && !quiet) rest[0].party = null; } if (!quiet) roster(); },
+    leave(id, quiet) { const p = players.get(id); if (!p) return; ranked.leave(p); HANDLE.unbox(p); players.delete(id); save(p); if (p.party) { const rest = [...players.values()].filter(x => x.party === p.party); if (rest.length === 1 && !quiet) rest[0].party = null; } if (!quiet) roster(); },
     message(id, m) { const p = players.get(id); if (!p || !m || typeof m !== 'object' || !own(HANDLE, m.k)) return; if (++p.msgs > LIMITS.rate * 2) return; HANDLE[m.k](p, m); },
     step(dt) {
       dt = Math.min(0.25, Math.max(0, dt)); world.t += dt;
       for (const p of players.values()) { p.budget = Math.min(LIMITS.slack, p.budget + LIMITS.speed * dt); p.talk = Math.min(4, p.talk + dt * 0.5); p.msgs = Math.max(0, p.msgs - LIMITS.rate * dt); p.away = Math.max(0, p.away - dt); }
-      sim.tick(players.values()); calm = Math.max(0, calm - dt); if (gravT > 0 && (gravT -= dt) <= 0 && world.gravity) { world.gravity = 0; all(worldView()); all({ k: 'note', text: 'Gravity is back to normal.' }); }
+      ranked.tick(players.values()); sim.tick(players.values()); calm = Math.max(0, calm - dt); if (gravT > 0 && (gravT -= dt) <= 0 && world.gravity) { world.gravity = 0; all(worldView()); all({ k: 'note', text: 'Gravity is back to normal.' }); }
       const e = east(); if (e.epoch !== epoch) { const from = epoch; epoch = e.epoch; warned = false; all({ k: 'defrag', from, epoch }); all(worldView()); } else if (!warned && e.left < DEFRAG.warn) { warned = true; all({ k: 'defrag', soon: Math.round(e.left), epoch }); }
       for (const n of people) {
         n.v = 0; n.hush = Math.max(0, (n.hush || 0) - dt); const now = roundOf(n.d, clock()); if (now !== n.on && !(n.hush > 0)) { n.on = now; n.sector = now.sector || n.d.sector; n.i = 0; [n.x, n.z] = now.path[0]; } const path = n.on.path; if (path.length < 2 || n.hush > 0) continue; if (n.wait > 0) { n.wait -= dt; if (n.d.face != null) n.yaw = n.d.face; continue; }

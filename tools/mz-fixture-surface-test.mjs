@@ -7,6 +7,6 @@ test('roof fittings have three physically different surfaces, same cap and no ne
 });
 test('native packed categories preserve tint/labels/geometry and far finish zero',()=>{
  const K=new Kit(''),names=['zinc','clearfence','tyres','patio','facebrick','picket','bookcase'],list=names.map((n,i)=>[n,i*4,0,0,0,0xffffff]),full=weld(K,list,false,0,0),far=weld(K,list,true,0,0);
- const f=full.g.attributes.packedFinish.array;const tags=i=>new Set(f.slice(full.from[i],full.from[i+1]));assert.deepEqual([...tags(0)].sort(),[0,4]);assert.deepEqual([...tags(1)],[4]);assert.deepEqual([...tags(2)],[6]);assert.deepEqual([...tags(3)],[7]);assert.ok(tags(4).has(8)&&tags(4).has(9));assert.deepEqual([...tags(5)],[0]);assert.deepEqual([...tags(6)],[0]);assert.ok(far.g.attributes.packedFinish.array.every(x=>!x));
+ const f=full.g.attributes.packedFinish.array;const tags=i=>new Set(f.slice(full.from[i],full.from[i+1]));assert.deepEqual([...tags(0)].sort((a,b)=>a-b),[0,4,10,11]);assert.deepEqual([...tags(1)],[4]);assert.deepEqual([...tags(2)],[6]);assert.deepEqual([...tags(3)],[7]);assert.ok(tags(4).has(8)&&tags(4).has(9));assert.deepEqual([...tags(5)].sort((a,b)=>a-b),[10,11]);assert.deepEqual([...tags(6)],[0]);assert.ok(far.g.attributes.packedFinish.array.every(x=>!x));
  assert.equal(full.g.attributes.packedFinish.array.byteLength,full.g.attributes.position.count);assert.equal(packedSurface('zinc',1),0);
 });

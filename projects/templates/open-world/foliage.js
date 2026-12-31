@@ -1,6 +1,7 @@
 // Leafed trees, succulents and grass for the streamed world. One procedural leaf atlas and one material: a trunk and a canopy are a single mesh, so a species is still one draw call per tile.
 // Canopies are leaf cards around a dark core with outward normals, so they light like a volume; everything sways in the wind in the vertex shader. Nothing here is a downloaded asset.
 import * as THREE from 'three';
+import { grassBlade } from '../../../src/core/grass-blades.js';
 import { THIN_LEAF_GLSL } from '../../../src/core/surface-detail.js';
 import { pierce } from './ground.js';
 import { mergeGeometries, mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
@@ -26,12 +27,12 @@ const FOLD = 'vec2 rootAt = (modelMatrix * vec4(instanceMatrix[3].xyz, 1.)).xz; 
 /* far: the light trees. Those inside uCut (render-space x, z, radius) are folded away, because the full ones stand there (flora.js near). */
 export function foliageMaterial({ field = false, far = false, low = false, blades = false, eye = null } = {}) {
   const m = new THREE.MeshStandardMaterial({ map: atlas(), vertexColors: true, alphaTest: 0.42, side: THREE.DoubleSide, roughness: 0.86, metalness: 0 });
-  m.customProgramCacheKey = () => 'geo-foliage-10' + (blades ? '-blades' : field ? '-field' : far ? low ? '-far-low' : '-far' : '');
+  m.customProgramCacheKey = () => 'geo-foliage-11' + (blades ? '-blades' : field ? '-field' : far ? low ? '-far-low' : '-far' : '');
   m.onBeforeCompile = sh => { Object.assign(sh.uniforms, windU); if (eye) sh.uniforms.uEye = eye;
     sh.vertexShader = (blades ? 'attribute vec2 aRoot;\n' : '') + 'varying vec4 vStone; attribute float aSway; uniform float uTime, uWindy; uniform vec4 uEye; uniform vec3 uCut;\n' + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
-      ${blades ? 'transformed.xz = aRoot + (transformed.xz - aRoot) * min(1., length(instanceMatrix[1].xyz) * 2.4);' : ''}   // short grass stands up, long grass bends
+      ${blades ? 'transformed.xz = aRoot + (transformed.xz - aRoot) * clamp(length(instanceMatrix[1].xyz) * 2.8, .24, 1.);' : ''}   // short grass stands up, long grass bends
       { vec3 at0 = instanceMatrix[3].xyz; float ph = uTime * 1.35 + at0.x * .13 + at0.z * .17; float sw = max(aSway, 0.) * uWindy * (sin(ph) * .6 + sin(ph * 2.7 + position.y * 1.3 + position.x) * .4);
-        vStone = vec4(mat3(instanceMatrix) * position + fract(at0 * .013) * 40., aSway < -.5 ? 1. : aSway < .01 ? .2 : abs(aSway - .35) < .004 ? .4 : 0.); transformed.x += sw * .16; transformed.z += sw * .09;
+        vStone = vec4(mat3(instanceMatrix) * position + fract(at0 * .013) * 40., aSway < -.5 ? 1. : aSway < .01 ? .2 : abs(aSway - .35) < .004 ? .4 : 0.); transformed.x += sw * ${blades ? '.065 * clamp(length(instanceMatrix[1].xyz) * 3., .22, 1.)' : '.16'}; transformed.z += sw * ${blades ? '.045 * clamp(length(instanceMatrix[1].xyz) * 3., .22, 1.)' : '.09'};
         ${far ? low ? FOLD.replace('uCut.z', 'uCut.z * ' + LOW_NEAR) : FOLD : ''}
         ${field ? 'float d = distance(at0.xz, uEye.xy) / max(uEye.z, 1.); transformed *= 1. - smoothstep(.72, 1., d);' + (blades ? '' : ` transformed *= smoothstep(.09, .25, d);
           /* two crossed cards seen from above are an X on the ground: as you look down on them they turn to face you and lean away, like grass does */
@@ -44,7 +45,7 @@ export function foliageMaterial({ field = false, far = false, low = false, blade
       .replace('#include <opaque_fragment>', `#if NUM_DIR_LIGHTS > 0
   if (vStone.w < .1) { vec3 sL = directionalLights[0].direction, sV = normalize(vViewPosition); outgoingLight += n0LeafScatter(normal,sL,sV,diffuseColor.rgb,directionalLights[0].color); }   // a leaf with the sun behind it glows yellow green
 #endif
-  outgoingLight += diffuseColor.rgb * reflectedLight.directDiffuse * .18;
+  ${field ? '' : 'outgoingLight += diffuseColor.rgb * reflectedLight.directDiffuse * .18;'}
 #include <opaque_fragment>`); };
   return pierce(m);
 }
@@ -167,13 +168,20 @@ export const choose = (list, r) => { let s = 0; for (const e of list) s += e[1];
 
 /* Grass around the player: a wrapping grid of tufts. Moving one cell only rewrites the row that wrapped, so the cost stays flat however far you walk. */
 /* a clump of real blades: thin, bent over, dark at the root, with a seed head on the tall ones */
-function clump() {
-  const P = [], K = [], W = [], O = [], tri = (a, b, c, k, o) => { O.push(...o, ...o, ...o); for (const [v, q] of [[a, k[0]], [b, k[1]], [c, k[2]]]) { P.push(...v); K.push(q, q, q); W.push(v[1] * v[1]); } };
-  for (let b = 0; b < 8; b++) { const a = h2(b, 5) * 6.283, r = .15 * Math.sqrt(h2(b, 6)), H = b === 0 ? 1.45 : .5 + .5 * h2(b, 7), f = h2(b, 8) * 6.283, lean = (b === 0 ? .16 : .22 + .34 * h2(b, 9)) * H, w = b === 0 ? .0035 : .0055 + .004 * h2(b, 10), x = Math.cos(a) * r, z = Math.sin(a) * r, dx = Math.cos(f), dz = Math.sin(f), at = (t, s) => [x + dx * lean * t * t - dz * w * s, H * (t - .12 * t * t), z + dz * lean * t * t + dx * w * s], A = at(0, -1), B = at(0, 1), C = at(.55, -.85), D = at(.55, .85), E = at(1, 0);
-    const o = [x, z]; tri(A, B, C, [.34, .34, .8], o); tri(C, B, D, [.8, .34, .8], o); tri(C, D, E, [.8, .8, 1.], o);
-    if (b === 0) { const L = at(.92, -2.1), R = at(.92, 2.1), T = at(1.1, 0), Q = at(.72, 0); tri(Q, R, L, [1., 1.2, 1.2], o); tri(L, R, T, [1.2, 1.2, 1.3], o); } }
-  const g = new THREE.BufferGeometry(), n = K.length / 3, no = new Float32Array(n * 3); for (let i = 0; i < n; i++) no[i * 3 + 1] = 1;
-  for (const [k, v, s] of [['position', new Float32Array(P), 3], ['normal', no, 3], ['color', new Float32Array(K), 3], ['uv', new Float32Array(n * 2).fill(.1), 2], ['aSway', new Float32Array(W), 1], ['aRoot', new Float32Array(O), 2]]) g.setAttribute(k, new THREE.BufferAttribute(v, s)); return g;
+export function clump() {
+  const P=[], K=[], W=[], O=[], N=[];
+  // 43 triangles per closer, more densely populated clump; no identical seed head.
+  // Narrow, varied blades with smooth three-section bends and biased leaf normals.
+  for(let b=0;b<13;b++){
+    let seed=0;const ribbon=grassBlade(()=>h2(b+917,++seed+49),
+      {height:1,spread:.12,width:.006,lean:.55,index:b});
+    ribbon.triangles((verts,ts)=>{
+      for(let i=0;i<3;i++){P.push(...verts[i]);K.push(...ribbon.color(ts[i]));N.push(...ribbon.normal(ts[i]));W.push(ts[i]*ts[i]);O.push(...ribbon.root);}
+    },b<2?3:2);
+  }
+  const g=new THREE.BufferGeometry(), n=P.length/3;
+  for(const [k,v,s] of [['position',P,3],['normal',N,3],['color',K,3],['uv',new Float32Array(n*2).fill(.1),2],['aSway',W,1],['aRoot',O,2]])g.setAttribute(k,new THREE.Float32BufferAttribute(v,s));
+  return g;
 }
 export class GrassField {
   constructor(n = 116, cell = 0.62, blades = false) {
@@ -190,7 +198,7 @@ export class GrassField {
     const put = (gx, gz) => { const slot = ((gz % n + n) % n) * n + (gx % n + n) % n, r1 = h2(gx, gz), r2 = h2(gx + 911, gz - 377), X = (gx + r1) * s, Z = (gz + r2) * s, patch = h2(Math.floor(gx / 9), Math.floor(gz / 9)) * 0.5 + h2(Math.floor(gx / 3) + 7, Math.floor(gz / 3)) * 0.5, k = w.kind(X, Z); let hgt = 0;
       if (k > 0 && r1 < look.cover * (0.45 + patch * 0.9) * Math.min(1, k + 0.2)) hgt = look.h * (k < 0.5 ? 0.3 : 0.6 + patch * 0.9) * (0.7 + r2 * 0.6);
       if (this.blades) { const soft = Math.min(1, Math.max(0, (this.lump(X, Z) - .3) * 3.2)), full = Math.min(1, look.cover * 1.15) * (k < .5 ? .92 : .35 + .65 * soft); hgt = k > .1 && r1 < full ? look.h * (k < .5 ? .26 : .55 + .75 * soft) * (.65 + r2 * .7) : 0; }
-      const wide = hgt ? (.75 + r2 * .5) * (this.blades ? 1 : Math.min(1, .42 + hgt * 1.1)) : 0, y = hgt ? w.height(X, Z) : 0; im.setMatrixAt(slot, M4.compose(p.set(X - this.ax, y - 0.03, Z - this.az), q.setFromAxisAngle(up, r1 * 6.283), sv.set(wide, hgt, wide))); c.copy(root).lerp(tip, 0.35 + patch * 0.4 + r2 * 0.25); im.setColorAt(slot, c); };
+      const wide = hgt ? (.75 + r2 * .5) * (this.blades ? 1 : Math.min(1, .42 + hgt * 1.1)) : 0, y = hgt ? w.height(X, Z) : 0; im.setMatrixAt(slot, M4.compose(p.set(X - this.ax, y - (this.blades ? .012 : .03), Z - this.az), q.setFromAxisAngle(up, r1 * 6.283), sv.set(wide, hgt, wide))); c.copy(root).lerp(tip, 0.35 + patch * 0.4 + r2 * 0.25); im.setColorAt(slot, c); };
     if (!all && (cx !== px || cz !== pz)) for (let gz = cz - half; gz < cz + half; gz++) for (let gx = cx - half; gx < cx + half; gx++) if (gx < px - half || gx >= px + half || gz < pz - half || gz >= pz + half) put(gx, gz);
     if (this.todo) { const T = this.todo, t0 = performance.now(); do { const k = T.i++, gz = T.from + (k & 1 ? -1 - (k >> 1) : k >> 1); if (gz >= cz - half && gz < cz + half) for (let gx = cx - half; gx < cx + half; gx++) put(gx, gz); } while (T.i < n * 2 && performance.now() - t0 < 1.2); if (T.i >= n * 2) this.todo = null; }
     this.cx = cx; this.cz = cz; im.instanceMatrix.needsUpdate = true; im.instanceColor.needsUpdate = true;

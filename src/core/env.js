@@ -1,5 +1,6 @@
 import { FOG_DEFAULTS, fogSettings } from './atmosphere-profile.js';
 import { nightSky } from './local-lights.js';
+import {atmosphereState,skyLatitude} from './atmosphere-state.js';
 // EnvironmentSystem: ONE state (time, cloud, wind, sea, tide) drives sun, sky, fog, lighting, water and foliage wind.
 import * as THREE from 'three';
 import { NOISE_GLSL, SKY_GLSL, NIGHT_GLSL } from './glsl.js';
@@ -26,8 +27,42 @@ function skyMaterial(shared, disc) {
           float sh=n0cum(q+s.xz*.20,min(1.,h+.22))*.8+n0cum(q+s.xz*.46,min(1.,h+.45))*.5; float lit=exp(-sh*1.75)*(.35+.65*h); float a=1.-exp(-k*.62);
           float storm=smoothstep(.6,1.,uCloud); vec3 c=belly*mix(1.,.34+.34*n0noise(q*.9+4.),storm)*(.62+.5*h)+(sunC*lit+sunC*pow(mu,10.)*.9*exp(-sh))*(1.-.86*storm); acc+=T*a*c; T*=1.-a; if(T<.03) break; }
         float far=smoothstep(.012,mix(.16,.05,smoothstep(.6,1.,uCloud)),up); return vec4(acc,1.-T)*far; }
+      // Thin high ice clouds are separate from the existing kilometre-scale cumulus
+      // volume; low-device cumulus uses seven stable angular samples rather than a
+      // screen-space random seed. No extra render targets or textures.
+      vec4 n0PhotoCirrus(vec3 d){
+        if(d.y<.016||uCloud<.025)return vec4(0.);
+        vec2 q=n0rot*(d.xz/(d.y+.16)*1.12+uCloudOff*.40);
+        float swell=n0fbm(q*.58+vec2(2.7,5.4));vec2 shear=q+vec2(.55*swell,1.1*n0noise(q.yx*.48+4.3));float plume=n0fbm(vec2(shear.x*.72,shear.y*2.4)+vec2(11.,7.)),wave=n0noise(vec2(shear.x*2.2,shear.y*8.5)+plume*2.3);
+        float a=smoothstep(.52,.77,plume*.82+wave*.18)*smoothstep(.28,.60,swell)*smoothstep(.02,.18,d.y)*smoothstep(.03,.33,uCloud)*(1.-smoothstep(.60,.96,uCloud))*.40;
+        float day=smoothstep(-.08,.25,uSun.y),tw=exp(-pow(uSun.y/.20,2.))*smoothstep(-.13,.015,uSun.y),night=1.-smoothstep(-.14,.015,uSun.y),moon=smoothstep(0.,.35,uMoon.y)*uMoonPhase*night;
+        vec3 c=vec3(.72,.84,.94)*day+vec3(.63,.33,.15)*tw+vec3(.022,.038,.066)*moon+uTown*vec3(.018,.010,.005)*night;
+        return vec4(c*a,a);
+      }
+      vec4 n0PhotoCumulus(vec3 d){
+        float up=d.y;if(up<.009||uCloud<.035)return vec4(0.);
+        float day=smoothstep(-.08,.28,uSun.y),low=exp(-pow(uSun.y/.22,2.))*smoothstep(-.15,.05,uSun.y),night=1.-smoothstep(-.15,.02,uSun.y),moon=smoothstep(0.,.45,uMoon.y)*uMoonPhase*night;
+        vec3 key=night>.5?uMoon:uSun,s=normalize(key+vec3(0.,.12,0.));float over=smoothstep(.58,1.,uCloud),dim=(1.-.62*over)*(1.-.45*uGloom),T=1.,m=max(dot(d,key),0.);
+        vec3 sunC=(vec3(1.18,1.12,1.04)*day+vec3(.95,.47,.12)*low+vec3(.024,.039,.070)*moon)*dim;
+        vec3 shade=(vec3(.27,.38,.54)*day+vec3(.095,.06,.085)*low)*(1.-.42*over)*(1.-.35*uGloom)+(vec3(.010,.013,.023)+uTown*vec3(.048,.027,.012))*night;
+        vec3 acc=vec3(0.);float j=uDisc>.5?mix(.16,.84,n0noise(d.xz*92.+d.y*31.)):.5;for(int i=0;i<7;i++){
+          float h=(float(i)+j)/7.;vec2 q=d.xz/(up+.06)*(1.12+h*.36)+uCloudOff*2.6;float k=n0cum(q,h);
+          if(k<.01)continue;float sh=n0cum(q+s.xz*.24,min(1.,h+.23));float lit=exp(-sh*2.1)*(.30+.70*h),a=1.-exp(-k*.84);
+          vec3 c=shade*(.52+.48*h)+sunC*(lit*.82+pow(m,12.)*.30*exp(-sh*1.8));acc+=T*a*c;T*=1.-a;if(T<.025)break;
+        }
+        return vec4(acc,1.-T)*smoothstep(.009,mix(.16,.045,over),up);
+      }
+      vec3 n0PhotoDome(vec3 d){
+        vec3 col=n0PhotoClearSky(d);
+        if(uDisc>.5&&uSun.y<-.07&&d.y>0.)col+=n0PhotoNightDetails(d);
+        col=n0PhotoDisc(d,col,uDisc);
+        vec4 ice=n0PhotoCirrus(d);col=col*(1.-ice.a)+ice.rgb;
+        vec4 cum=uVol>.5?vec4(0.):n0PhotoCumulus(d);col=col*(1.-cum.a)+cum.rgb;
+        return col*mix(1.,.58,uGloom);
+      }
       void main(){ vec3 d=normalize(vDir); gl_FragColor = vec4(n0Sky(d, uCape>0.&&uSun.y<.04?0.:uDisc, 1.0-uCape), 1.0);
-      if(uCape>0.){
+      if(uCape>0.&&uSkyPhoto>.5){gl_FragColor.rgb=n0PhotoDome(d);}
+      else if(uCape>0.){
         float mu=max(dot(d,normalize(uSun)),0.); vec3 col=n0Cape(d,gl_FragColor.rgb);
         if(uDisc>.5) col+=vec3(1.,.86,.66)*smoothstep(.99955,.99985,mu)*34.*smoothstep(-.06,.02,uSun.y);
         float nk=1.-smoothstep(-.17,.0,uSun.y); if(nk>.001){ vec3 n=uDisc>.5?n0Night(d,-uSun):uTown*vec3(.115,.062,.030)*exp(-max(0.,d.y)*6.5); col+=n*nk*smoothstep(-.06,.0,d.y); }
@@ -53,22 +88,26 @@ export class Environment {
     scene.fog = new THREE.FogExp2(0x9aa5ad, 0.0011);
     this.sky = new THREE.Mesh(new THREE.SphereGeometry(1, 48, 24), skyMaterial(shared, 1));
     this.sky.scale.setScalar(4000); this.sky.renderOrder = 100; this.sky.frustumCulled = false; scene.add(this.sky);
-    this.envScene = new THREE.Scene(); this.envScene.add(new THREE.Mesh(new THREE.SphereGeometry(1, 32, 16), skyMaterial(shared, 0)));
+    this.envScene = new THREE.Scene(); this.envDome=new THREE.Mesh(new THREE.SphereGeometry(1,32,16),skyMaterial(shared,0));this.envScene.add(this.envDome);this.skyPhoto=false;this.skyLat=-30;
     this.pmrem = new THREE.PMREMGenerator(renderer);
     this.envDirty = true; this.envAt = 0; this.cloudT = 0;
     this.sunCol = new THREE.Color(); this.lightDir = new THREE.Vector3(); this.day = 1;
     this.set({});
   }
+  setRegionalSky(region,enabled){const lat=skyLatitude(region),on=!!enabled;if(this.skyPhoto===on&&this.skyLat===lat)return;this.skyPhoto=on;this.skyLat=lat;this.set({});}
   set(ch) {
     Object.assign(this.p, ch); Object.assign(this.p, fogSettings(this.p));
     const p = this.p, a = (p.time - 6) / 12 * Math.PI;
-    const sun = new THREE.Vector3(Math.cos(a), Math.sin(a) * 0.9, -0.22 * Math.sin(a)).normalize();
+    const photo=!!(this.skyPhoto&&this.sky.material.uniforms.uCape.value),state=photo?atmosphereState(p.time,this.skyLat):null;
+    const sun=state?new THREE.Vector3(...state.sun):new THREE.Vector3(Math.cos(a),Math.sin(a)*.9,-.22*Math.sin(a)).normalize();
+    this.shared.uSkyPhoto.value=photo?1:0;this.envDome.material.uniforms.uCape.value=photo?1:0;
+    if(state){this.shared.uMoon.value.fromArray(state.moon);this.shared.uMoonPhase.value=state.phase;this.shared.uSkyBasis.value.set(...state.basis);}
     this.shared.uSun.value.copy(sun); this.shared.uCloud.value = p.cloud; this.shared.uWind.value = p.wind;
     const e = sun.y; this.day = smooth(-0.08, 0.22, e);
     const warm = 1 - smooth(0.0, 0.5, e);
     this.sunCol.setRGB(1, lerp(0.95, 0.46, Math.pow(warm, 1.1)), lerp(0.88, 0.16, Math.pow(warm, 1.1)));
-    const moon = e < 0.06;
-    if (moon) { this.lightDir.copy(sun).negate(); this.sun.color.setRGB(0.55, 0.65, 1.0); this.sun.intensity = 1.05 * smooth(0.06, -0.25, e); }
+    const moon=photo?e<-.035:e<.06;
+    if (moon) { if(photo)this.lightDir.copy(this.shared.uMoon.value);else this.lightDir.copy(sun).negate(); this.sun.color.setRGB(0.55, 0.65, 1.0); this.sun.intensity = 1.05 * smooth(0.06, -0.25, e); }
     else { this.lightDir.copy(sun); this.sun.color.copy(this.sunCol); this.sun.intensity = 3.4 * smooth(-0.02, 0.2, e) + 0.0; }
     this.hemi.intensity = 0.82 + 0.03 * this.day; this.hemi.color.setRGB(0.62 + 0.1 * this.day, 0.74 + 0.06 * this.day, 1.0); this.scene.environmentIntensity = 0.12 + .32 * (1-this.day) + 0.7 * this.day * (1 - 0.4 * p.cloud);
     if (!this.grade && !this.sky.material.uniforms.uCape.value) { const k = this.day * (1 - .7 * p.cloud); this.hemi.intensity *= 1 - .42 * k; this.scene.environmentIntensity *= 1 - .12 * k; this.sun.intensity *= 1 + .3 * k; this.hemi.color.lerp(new THREE.Color(1, .96, .9), .45 * k); }   // one strong sun and less fill, so forms and shadows read
@@ -77,7 +116,7 @@ export class Environment {
       const golden = Math.exp(-((e / .34) ** 2)) * smooth(-.1, .1, e), day = this.day, over = smooth(.55, 1, p.cloud);
       this.hemi.intensity = lerp(.46, 1.4 + .45 * golden + .42 * over, Math.max(day, .6 * golden)); this.hemi.color.setRGB(lerp(.62, .60, day), lerp(.74, .76, day), 1); this.hemi.color.lerp(new THREE.Color(1, .94, .86), .75 * day); this.hemi.groundColor.setRGB(1.02, .82, .60);   // sunlit ground throws warm light back up
       this.scene.environmentIntensity = lerp(.27, .56 + .16 * golden + .1 * over, day);
-      if (moon) { this.sun.color.setRGB(.60, .72, 1); this.sun.intensity = .46 * smooth(.06, -.25, e) * (1 - .75 * over); }
+      if (moon) { this.sun.color.setRGB(.60, .72, 1); this.sun.intensity = .46 * smooth(.06, -.25, e) * (1 - .75 * over)*(photo?smooth(0,.28,this.shared.uMoon.value.y)*this.shared.uMoonPhase.value:1); }
       else { this.sun.color.setRGB(1, lerp(.93, .58, golden), lerp(.80, .27, golden)); this.sun.intensity = lerp(5.6, 6.2, golden) * smooth(-.02, .16, e) * (1 - .82 * over); }
       // MZANZI exterior: genuine dark intervals between luminaires, with readable moon/sky.
       if (!this.inner && !this.nightInterior) { const n = nightSky(day); this.hemi.intensity *= n.hemi; this.scene.environmentIntensity *= n.env; if (moon) this.sun.intensity *= n.moon; }

@@ -15,7 +15,7 @@ export const SKY_GLSL = /* glsl */`
 #ifndef TONE_MAPPING
 vec3 toneMapping(vec3 c){ return c; }
 #endif
-uniform vec3 uSun; uniform float uCloud; uniform vec2 uCloudOff;
+uniform vec3 uSun,uMoon; uniform float uCloud,uTown,uSkyPhoto,uMoonPhase; uniform vec2 uCloudOff;
 vec3 n0Sky(vec3 d, float disc, float clouds){
   float sunh = uSun.y;
   float dayAmt = smoothstep(-0.10, 0.28, sunh);
@@ -66,8 +66,29 @@ vec3 n0Sky(vec3 d, float disc, float clouds){
   }
   return col;
 }
+// Scene-linear optical approximation: stronger air-path haze near the horizon, broad
+// Rayleigh blue, forward Mie glare, sunward twilight and the antisolar pink belt.
+// Same clear radiance is used by the streamed dome, PMREM, sea and far-horizon fog.
+vec3 n0PhotoClearSky(vec3 d){
+ float up=clamp(d.y,0.,1.),h=uSun.y,day=smoothstep(-.07,.30,h),tw=exp(-pow((h+.035)/.17,2.))*smoothstep(-.20,.025,h),night=1.-smoothstep(-.20,-.045,h);
+ float mu=dot(normalize(d),uSun),sunward=max(0.,mu),anti=max(0.,-mu),air=exp(-up*4.2),horizon=exp(-up*7.5);
+ vec3 noon=mix(vec3(.063,.167,.390),vec3(.43,.56,.67),air);
+ noon+=vec3(.31,.22,.12)*pow(sunward,9.)*(.4+.6*air)*day;
+ vec3 blue=mix(vec3(.016,.045,.118),vec3(.10,.19,.27),exp(-up*2.6));
+ vec3 belt=vec3(.17,.062,.043)*exp(-pow((up-.075)/.105,2.))*pow(anti,.65);
+ vec3 warm=vec3(.91,.32,.067)*pow(sunward,2.8)*exp(-up*4.2)+vec3(.18,.095,.055)*horizon;
+ vec3 dusk=blue+warm+belt;
+ float m=max(0.,dot(d,uMoon)),moon=night*smoothstep(0.,.25,uMoon.y)*uMoonPhase;
+ vec3 dark=mix(vec3(.004,.008,.019),vec3(.010,.017,.030),exp(-up*4.8));
+ dark+=moon*vec3(.025,.040,.071)*(pow(m,7.)*.35+pow(m,65.)*.8);
+ dark+=uTown*night*(vec3(.065,.031,.012)*exp(-up*7.)+vec3(.009,.007,.006)*exp(-up*1.8))*(1.+.45*uCloud);
+ vec3 col=mix(dusk,noon,day);col=mix(col,dark,night);
+ col+=vec3(.32,.22,.12)*pow(sunward,90.)*tw+vec3(.58,.44,.29)*pow(sunward,2500.)*day;
+ return col;
+}
 // the clear sky of the streamed world, over the base colour: shared by the dome and by what the sea reflects
 vec3 n0Cape(vec3 d, vec3 base){
+  if(uSkyPhoto>.5)return n0PhotoClearSky(d);
   float y=clamp(d.y,0.,1.), day=smoothstep(-.06,.30,uSun.y), low=exp(-pow(max(0.,uSun.y+.02)/.22,2.))*smoothstep(-.20,.02,uSun.y), mu=max(dot(d,normalize(uSun)),0.);
   vec3 noon=mix(vec3(.50,.66,.80),vec3(.050,.165,.46),pow(y,.42));
   vec3 dusk=mix(vec3(1.02,.52,.17),vec3(.72,.56,.36),smoothstep(0.,.16,y)); dusk=mix(dusk,vec3(.27,.41,.47),smoothstep(.08,.34,y)); dusk=mix(dusk,vec3(.075,.17,.32),smoothstep(.28,.85,y)); dusk=mix(dusk*vec3(.66,.74,.84),dusk,.3+.7*mu);
@@ -80,7 +101,7 @@ vec3 n0SkyFog(vec3 d){ return n0Sky(normalize(vec3(d.x, clamp(d.y, 0.0, 0.07), d
 // The night over the streamed world, added to the base colour by the dome only (the sea and the reflections take the plain night, so nothing sparkles on a wave).
 // The Milky Way, stars in three sizes, the Southern Cross with its pointers in the south, a full moon with its seas, and the glow a town puts into the air. uTown 0..1: the brighter the town, the fewer faint stars.
 export const NIGHT_GLSL = /* glsl */`
-uniform float uTown;
+uniform mat3 uSkyBasis;
 vec4 n0starHash(vec3 p){ vec4 q = fract(p.xyzx * vec4(.1031, .1030, .0973, .1099)); q += dot(q, q.wzxy + 33.33); return fract((q.xxyz + q.yzzw) * q.zywx); }
 /* one star at most in each cell of a cube's six faces; never drawn smaller than a pixel, so none of them flickers as you turn */
 vec3 n0stars(vec3 d, float n, float share, float px, float t){
@@ -110,6 +131,40 @@ vec3 n0Night(vec3 d, vec3 moon){
   c += uTown * (vec3(.115, .062, .030) * exp(-up * 6.5) + vec3(.020, .013, .012) * exp(-up * 1.6));
   return c;
 }
+// Procedural stellar field (not a catalog): same equatorial sphere rotates through the
+// fictional day. Rare bright stars, densely distributed faint stars, pixel-footprint
+// attenuation and air/cloud/urban extinction. No fake fixed named constellation.
+vec3 n0PhotoStars(vec3 d,float n,float share,float px,float m0,float span){
+ vec3 a=abs(d);float f;vec2 p;if(a.x>a.y&&a.x>a.z){p=d.yz/a.x;f=d.x>0.?1.:2.;}else if(a.y>a.z){p=d.xz/a.y;f=d.y>0.?3.:4.;}else{p=d.xy/a.z;f=d.z>0.?5.:6.;}
+ p*=n;vec2 id=floor(p);vec4 h=n0starHash(vec3(id,f*17.+n));if(h.x>share)return vec3(0.);
+ vec2 at=.16+.68*h.yz;float sig=clamp(px*.78,.00042,.0038)*n,e=length(fract(p)-at)/max(.001,sig);
+ float mag=m0+span*pow(h.x/max(share,.0001),.58),energy=min(2.2,3.8*exp2(-1.32877*mag)*clamp(pow(.00165/max(px,.0006),2.),.42,1.35));
+ vec3 tint=mix(vec3(.78,.87,1.),vec3(1.,.94,.81),smoothstep(.4,.95,h.w));
+ return tint*energy*exp(-.5*e*e);
+}
+vec3 n0PhotoNightDetails(vec3 d){
+ float up=clamp(d.y,0.,1.),px=max(length(fwidth(d))*.72,.00045),night=1.-smoothstep(-.19,-.08,uSun.y);
+ float air=smoothstep(.015,.24,up),moonK=smoothstep(0.,.35,uMoon.y)*uMoonPhase,nearMoon=max(0.,dot(d,uMoon));
+ float clear=air*night*(1.-.65*smoothstep(.46,.9,uCloud)),faint=clear*(1.-.76*uTown)*(1.-.45*moonK)*(1.-.85*moonK*pow(nearMoon,18.));
+ vec3 q=normalize(uSkyBasis*d);const vec3 gal=vec3(.72,.28,.635);float b=dot(q,gal),band=exp(-b*b*38.);
+ float lane=n0fbm(vec2(atan(q.y,q.x)*5.,b*15.)+11.),puff=n0fbm(vec2(atan(q.y,q.x)*10.,b*31.)-6.);
+ vec3 stars=n0PhotoStars(q,22.,.070,px,-.35,2.8)*clear*(1.-.48*uTown)*(1.-.5*moonK*pow(nearMoon,14.));
+ stars+=n0PhotoStars(q,65.,.048,px,2.0,2.7)*faint;
+ stars+=n0PhotoStars(q.zxy,136.,.016+.023*band,px,3.9,2.6)*faint;
+ vec3 galaxy=vec3(.020,.025,.040)*band*(.30+.90*puff)*(1.-.80*smoothstep(.46,.67,lane))*faint;
+ return stars+galaxy;
+}
+vec3 n0PhotoDisc(vec3 d,vec3 col,float disc){
+ if(disc<.5)return col;
+ float px=max(length(fwidth(d))*.70,.00035),sr=length(cross(d,uSun)),smask=dot(d,uSun)>.999?1.-smoothstep(.00465-px*.7,.00465+px*.7,sr):0.;
+ col+=vec3(1.,.87,.67)*smask*18.*smoothstep(-.015,.025,uSun.y);
+ if(uMoon.y<-.012||dot(d,uMoon)<.999)return col;
+ vec3 mr=normalize(cross(vec3(0.,1.,.001),uMoon)),mu=cross(uMoon,mr);vec2 q=vec2(dot(d,mr),dot(d,mu));float r=length(q),R=.00455,mask=1.-smoothstep(R-px*.7,R+px*.7,r);vec2 v=q/R;
+ vec3 n=normalize(-uMoon*sqrt(max(0.,1.-dot(v,v)))+mr*v.x+mu*v.y);
+ float phase=max(0.,dot(n,uSun)),maria=smoothstep(.40,.68,n0fbm(v*1.65+vec2(3.8,12.))),textureK=mix(1.,.62,maria);
+ vec3 face=vec3(1.20,1.13,.99)*textureK*(.035+1.15*phase);float rise=smoothstep(-.012,.055,uMoon.y);
+ return mix(col,face,mask*rise);
+}
 `;
 
 // Custom fog for MeshStandardMaterial: blend toward the analytic sky colour in the view direction.
@@ -131,18 +186,18 @@ export const FOG_WATER = /* glsl */`
 
 /* the streamed world's far sea: haze turns it into the very sky above it, in whichever direction you look, so the edge of the world is never a grey bar. Call it from onBeforeCompile; `shared` is env.shared. */
 export function meltIntoSky(sh, shared) {
-  shared.uTown ||= { value: 0 }; for (const k of ['uSun', 'uCloud', 'uCloudOff', 'uTime', 'uTown']) sh.uniforms[k] = shared[k];
-  sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\n' + NOISE_GLSL + SKY_GLSL + 'uniform float uTown;').replace('#include <fog_fragment>', `
+  shared.uTown ||= { value: 0 }; for (const k of ['uSun', 'uCloud', 'uCloudOff', 'uTime', 'uTown','uMoon','uMoonPhase','uSkyPhoto']) sh.uniforms[k] = shared[k];
+  sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\n' + NOISE_GLSL + SKY_GLSL).replace('#include <fog_fragment>', `
 #ifdef USE_FOG
   { vec3 wd = normalize(-vViewPosition * mat3(viewMatrix)), sd = normalize(vec3(wd.x, .006, wd.z)); float nk = 1. - smoothstep(-.17, .0, uSun.y), hz = max(1. - exp(-fogDensity * fogDensity * vFogDepth * vFogDepth), smoothstep(-.012, -.0015, wd.y));
-    vec3 far = n0Cape(sd, n0Sky(sd, 0., 0.)) + (vec3(.004, .010, .020) + uTown * vec3(.135, .075, .042)) * nk;
+    vec3 far = n0Cape(sd, n0Sky(sd, 0., 0.)) + (vec3(.004, .010, .020) + uTown * vec3(.135, .075, .042)) * nk*(1.-uSkyPhoto);
     gl_FragColor.rgb = mix(gl_FragColor.rgb, far, hz); }
 #endif`);
 }
 
 export function makeShared() {
   return {
-    uSun: { value: new THREE.Vector3(-1, 0.1, 0) }, uCloud: { value: 0.35 }, uCloudOff: { value: new THREE.Vector2() },
+    uSun: { value: new THREE.Vector3(-1, 0.1, 0) }, uMoon:{value:new THREE.Vector3(1,.1,0)},uMoonPhase:{value:.85},uSkyPhoto:{value:0},uSkyBasis:{value:new THREE.Matrix3()},uTown:{value:0}, uCloud: { value: 0.35 }, uCloudOff: { value: new THREE.Vector2() },
     uTime: { value: 0 }, uWater: { value: 0 }, uSwash: { value: 0.35 }, uWind: { value: 0.5 },
   };
 }

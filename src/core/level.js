@@ -1,3 +1,4 @@
+import {validateRoadRecord,createRoadProvider} from './stream/road-provider.js';
 import { rigVehicle } from './vrig.js';
 import { QuayJob } from './quayjob.js';
 import { setBoard } from './soma/board.js';
@@ -147,7 +148,8 @@ export class Runtime {
 export function createLevel(app) {
   const guns = app.guns = new Guns(app), L = { rt: null, guns, plan: null };
   app.driving = null;
-  L.play = () => { if (app.mode !== 'explore') app.setMode('explore'); };
+  L.checkPlay=()=>{try{validateRoadRecord(app.entities.recs.values(),app);return {ok:true};}catch(e){return {ok:false,msg:e.message};}};
+  L.play = () => {const check=L.checkPlay();if(!check.ok){app.ui.toast(check.msg);return check;}if (app.mode !== 'explore') app.setMode('explore');return {ok:true,msg:'Playing'}; };
   L.stop = () => { if (app.mode !== 'edit') app.setMode('edit'); };
   L.wanted = false;
   L.start = () => { if (L.rt) return; if (!app.phys.ready && !app.phys.failed) { L.wanted = true; return; } L.wanted = false;
@@ -168,7 +170,9 @@ export function createLevel(app) {
     }
     // Don't let suspension rays hit the previous scene during the terrain debounce.
     if (app.phys.ready && app.phys.hfRev !== app.terrain.rev) app.phys.buildHeightfield();
-    L.rt = new Runtime(app); if (app.streaming && !app.streaming.world) app.streaming.attachGeneric(app.terrain.preset || 'world'); for (const o of L.rt.hidden) skipSubtree(o, true); app.refreshColliders?.(); /* the editor's placeholder objects (cars, people, props) are hidden once their live twins exist: keep them out of three's per-frame matrix pass (thousands of nodes) */ if (app.terrain.preset === 'city' && app.cityPlan) { L.rt.cull = new CityCull(app); for (const b of app.boulders.items) if (b.body && !b.held) b.body.sleep(); }   // street props are placed on the ground: start them asleep, otherwise a few hundred awake bodies cost ~10 s of frame time while they "settle" (any contact wakes them)
+    let road=null;try{road=validateRoadRecord(app.entities.recs.values(),app);}catch(e){app.ui.toast(e.message);}
+    L.rt = new Runtime(app);if(road&&app.streaming&&app.phys.ready){const preview=app.entities.rt.get(road.id)?.object;if(preview){preview.visible=false;L.rt.hidden.push(preview);}app.streaming.attach(createRoadProvider(app,road));app.streaming.tick(.016);}
+    if (app.streaming && !app.streaming.world) app.streaming.attachGeneric(app.terrain.preset || 'world'); for (const o of L.rt.hidden) skipSubtree(o, true); app.refreshColliders?.(); /* the editor's placeholder objects (cars, people, props) are hidden once their live twins exist: keep them out of three's per-frame matrix pass (thousands of nodes) */ if (app.terrain.preset === 'city' && app.cityPlan) { L.rt.cull = new CityCull(app); for (const b of app.boulders.items) if (b.body && !b.held) b.body.sleep(); }   // street props are placed on the ground: start them asleep, otherwise a few hundred awake bodies cost ~10 s of frame time while they "settle" (any contact wakes them)
     if (app.terrain.preset === 'city' && app.cityPlan && !app.noTraffic) { const pl = app.cityPlan; L.rt.traffic = new Traffic(app, pl, Math.min(16, 4 + 2 * pl.n)); app.events.on && app.events.on('vehicle.impact', e => { const t = L.rt && L.rt.traffic, c = e && L.rt ? L.rt.cars.find(k => k.id === e.car) : null; if (t && c) t.alarm(c.cp.x, c.cp.z); }); } };
   L.end = () => { L.carLoads = null; L.wanted = false; if (L.rt) { L.rt.dispose(); L.rt = null; } if (app.streaming && app.streaming.world && app.streaming.world.id !== 'testworld') app.streaming.detach(); };
   L.nearCar = () => { const P = app.player; if (!L.rt || !P || !P.alive) return null; for (const c of L.rt.cars) if (Math.hypot(c.cp.x - P.pos.x, c.cp.z - P.pos.z) < 3.4 && Math.abs(c.cp.y - P.pos.y) < 3) return c; return null; };

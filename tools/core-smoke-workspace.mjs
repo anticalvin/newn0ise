@@ -2,24 +2,24 @@
 export const tests=[];const t=(name,url,body)=>tests.push([name,url,body]);
 const W="const wait=ms=>new Promise(r=>setTimeout(r,ms));await wait(600);const q=s=>document.querySelector(s),qa=s=>[...document.querySelectorAll(s)];const click=s=>{const e=typeof s==='string'?q(s):s;if(!e)throw new Error('missing '+s);e.click();};";
 
-t('workspace: mounts once, the XMB start menu opens on Home with every category','/core.html',`async()=>{${W}
+t('workspace: mounts once, the XMB start menu opens on Create with every category','/core.html',`async()=>{${W}
 if(!n0.workspace)return 'workspace not mounted';const again=(await import('/src/core/ui.js?x='+Date.now())).mountWorkspace(n0);if(again!==n0.workspace)return 'mount is not idempotent';
 if(qa('.ws-sidebar').length!==1)return 'duplicate sidebar';if(n0.xmb.state.layer==='boot'){n0.xmb.act('ok');await wait(400);}
 if(!n0.xmb.isOpen||!n0.app.ui.startOpen)return 'start menu not shown on first run';if(qa('#xmb').length!==1)return 'duplicate menu';
-return n0.xmb.categories().join()==='home,create,projects,library,settings,help,play'||'categories '+n0.xmb.categories();}`);
+return n0.xmb.categories().join()==='create,home,projects,library,settings,help,play'||'categories '+n0.xmb.categories();}`);
 
-t('workspace: Create lists Blank level and the four worlds, each one launches','/core.html',`async()=>{${W}
+t('workspace: Create lists Blank and import; demos stay behind Development','/core.html',`async()=>{${W}
 if(n0.xmb.state.layer==='boot'){n0.xmb.act('ok');await wait(400);}
 const demos=n0.xmb.state.cats.find(c=>c.id==='play');
 if(!demos.items.some(i=>i.id==='demo-lock')||demos.items.some(i=>i.id==='ex:world'))return 'development gate';
 const create=n0.xmb.state.cats.find(c=>c.id==='create');const ids=create.items.map(i=>i.id);
-for(const need of ['blank','b:city','b:island','b:desert','b:highlands','first','third','drive','platform','import'])if(!ids.includes(need))return 'Create is missing '+need+' ('+ids+')';
+for(const need of ['blank','import'])if(!ids.includes(need))return 'Create is missing '+need+' ('+ids+')';for(const demo of ['b:city','b:island','b:desert','b:highlands','first','third','drive','platform'])if(ids.includes(demo))return 'Demo escaped Development '+demo;if(!n0.xmb.state.cats.find(c=>c.id==='projects'))return 'My Developments missing';
 return true}`);
 
 t('workspace: create launches Blank, editor shell appears','/core.html',`async()=>{${W}
 if(n0.xmb.state.layer==='boot'){n0.xmb.act('ok');await wait(400);}
-n0.xmb.state.cats.find(c=>c.id==='create').items.find(i=>i.id==='blank').open();await wait(2000);
-if(n0.xmb.isOpen||n0.app.ui.startOpen)return 'menu still open';if(n0.app.name!=='Blank level')return 'scene '+n0.app.name;
+n0.xmb.state.cats.find(c=>c.id==='create').items.find(i=>i.id==='blank').open();await wait(150);if(n0.xmb.state.layer!=='dlg')return 'body chooser did not open';click('#x-dlg-r [data-k="1"]');await wait(2000);
+if(n0.xmb.isOpen||n0.app.ui.startOpen)return 'menu still open';if(n0.app.creatorBody?.mode!=='basic')return 'basic selection not retained';if(n0.app.name!=='Blank level')return 'scene '+n0.app.name;
 if(!q('.ws-sidebar'))return 'no sidebar';if(getComputedStyle(q('.ws-status')).display==='none')return 'no status bar';
 return true}`);
 
@@ -46,7 +46,7 @@ return true}`);
 
 t('workspace: unsaved-change guard on replacing the scene','/core.html?start=island',`async()=>{${W}
 if(n0.workspace.dirty)return 'fresh scene dirty';n0.exec({cmd:'scatter.add',center:[10,10],radius:5,count:3});if(!n0.workspace.dirty)return 'edit not tracked';
-const pal=n0.app.palms.items.length;const again=async()=>{if(!n0.xmb.isOpen){click('#ws-project');await wait(300);}let g=0;while(n0.xmb.categories()[n0.xmb.state.cat]!=='create'&&g++<8)n0.xmb.act(n0.xmb.state.cat<n0.xmb.categories().indexOf('create')?'next':'prev');n0.xmb.state.sel.create=0;if(n0.xmb.currentItem().id!=='blank')throw new Error('first Create item is '+n0.xmb.currentItem().id);n0.xmb.act('ok');await wait(200);};await again();
+const pal=n0.app.palms.items.length;const again=async()=>{if(!n0.xmb.isOpen){click('#ws-project');await wait(300);}let g=0;while(n0.xmb.categories()[n0.xmb.state.cat]!=='create'&&g++<8)n0.xmb.act(n0.xmb.state.cat<n0.xmb.categories().indexOf('create')?'next':'prev');n0.xmb.state.sel.create=0;if(n0.xmb.currentItem().id!=='blank')throw new Error('first Create item is '+n0.xmb.currentItem().id);n0.xmb.act('ok');await wait(150);if(n0.xmb.state.layer!=='dlg')throw Error('body chooser missing');click('#x-dlg-r [data-k="1"]');await wait(200);};await again();
 if(!q('.ws-confirm.on'))return 'no confirm shown';if(n0.app.palms.items.length!==pal)return 'replaced before confirming';
 if(!n0.app.ui.modalOpen())return 'confirm is not modal';click('.ws-confirm [data-r="0"]');await wait(100);if(q('.ws-confirm.on'))return 'cancel left dialog';if(n0.app.palms.items.length!==pal)return 'cancel still replaced the scene';
 await again();click('.ws-confirm [data-r="1"]');await wait(1500);if(n0.app.palms.items.length===pal&&pal>0)return 'accept did not replace';if(n0.workspace.dirty)return 'dirty after new scene';

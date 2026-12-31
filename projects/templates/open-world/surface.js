@@ -181,7 +181,7 @@ export class SurfaceMap {
     /* a boundary that runs across the squares is a staircase, and the shader's halfway line between two steps is a wave. Where only paving and soft ground meet, the steps are smoothed out first, so that line runs straight */
     { const free = new Uint8Array(n * n), ok = c => c === SURF.PLAZA || c === SURF.NONE || c === SURF.GREEN || c === SURF.BEACH || c === SURF.PATH; for (let j = 1; j < n - 1; j++) for (let i = 1; i < n - 1; i++) { const q = j * n + i; let all = true, a = 0, b = 0; for (let y = -n; y <= n && all; y += n) for (let x = -1; x < 2; x++) { const c = g[q + x + y]; if (!ok(c)) { all = false; break; } if (d[(q + x + y) * 4] > 127) a++; else b++; } free[q] = all && a && b ? 1 : 0; }
       for (let k = 0; k < 2; k++) { const was = new Uint8Array(n * n); for (let q = 0; q < n * n; q++) was[q] = d[q * 4]; for (let q = n + 1; q < n * n - n - 1; q++) if (free[q]) d[q * 4] = Math.round((was[q] * 4 + 2 * (was[q - 1] + was[q + 1] + was[q - n] + was[q + n]) + was[q - n - 1] + was[q - n + 1] + was[q + n - 1] + was[q + n + 1]) / 16); } }
-    const f = finishes(g, n, t.rural); for (let q = 0; q < n * n; q++) if (f[q] && !d[q * 4 + 3]) d[q * 4 + 3] = f[q];
+    const f = finishes(g, n, t.rural); for (let q = 0; q < n * n; q++) if (g[q] === SURF.GREEN) d[q * 4 + 3] = 64; else if (f[q] && !d[q * 4 + 3]) d[q * 4 + 3] = f[q];
     return { n, data: d };
   }
   stats() { const out = {}; for (const [k, t] of this.tiles) out[k] = Object.fromEntries([...t.counts].map((c, i) => [SURF_NAME[i], c]).filter(x => x[1])); return out; }

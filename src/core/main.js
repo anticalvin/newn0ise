@@ -1,3 +1,6 @@
+import {openCreatorWorkspace} from './creator-workspace.js';
+import {BLANK_HANDOFF,readBlankHandoff} from './creator-body.js';
+import {WalkView,walkViewActive} from './walk-view.js';
 import { PHOTO_SURFACE } from './photographic.js';
 import { FOG_DEFAULTS } from './atmosphere-profile.js';
 import {useEphemeralGameStorage} from './game-storage.js';
@@ -114,6 +117,8 @@ if(onlineRequested){
 }
 
 
+const creatorRoute=new URLSearchParams(location.search).get('start');
+const creatorScopeReady=openCreatorWorkspace({enabled:!onlineRequested&&!window.__N0_PLAYER__&&(!creatorRoute||['blank','continue','creator-blank','project:blank-level'].includes(creatorRoute))});
 const rustReady = initRust();   // starts fetching and compiling the engine wasm now, in parallel with the rest of boot
 const canvas = document.getElementById('c');
 const startup = window.n0CoreBoot;
@@ -132,6 +137,7 @@ const envChildren = scene.children.slice();   // the sky and lights, kept visibl
 startup?.stage('Loading the engine…');
 await rustReady;   // Rust/WASM kernels (engine/); on failure every system keeps its JS path
 startup?.stage('Setting up the workspace…');
+const creatorWorkspace=await creatorScopeReady;
 const terrain = new Terrain(shared);
 const water = new Water(shared, terrain, env); water.renderer = renderer;
 const palms = new Palms(shared, terrain), grass = new Grass(shared, terrain);
@@ -186,7 +192,7 @@ const app = {
   // ---- whole-scene snapshots (used by scene.new and its undo) ----
   snapshot() {
     return { t: this.snapshotTerrain(), base: terrain.base.slice(), env: { ...env.p }, name: this.name, spawn: [...this.spawn], palms: palms.items.map(p => ({ ...p })), boulders: boulders.items.filter(b => b.kind !== 'model').map(b => [b.p.x, b.p.y, b.p.z, b.r, b.seed, b.kind]), actors: this.combat.enemies().map(e => [e.kind, e.home[0], e.home[1], e.home[2]]),
-      worlds: this.worlds.map(w => ({ name: w.name, at: [...w.at], doc: w.doc })), ents: entities.serialize(), player: [player.pos.x, player.pos.z, player.yaw] };
+      worlds: this.worlds.map(w => ({ name: w.name, at: [...w.at], doc: w.doc })), ents: entities.serialize(), creatorBody:this.creatorBody?structuredClone(this.creatorBody):null, player: [player.pos.x, player.pos.z, player.yaw] };
   },
   restoreScene(s) {
     core.muted = true;
@@ -196,7 +202,7 @@ const app = {
       boulders.items.filter(b => b.kind !== 'model').forEach(b => boulders.remove(b)); s.boulders.forEach(([x, y, z, r, seed, kind]) => boulders.add(x, y, z, r, seed, kind || 'boulder')); this.combat.clearEnemies(); (s.actors || []).forEach(([k, x, z, yw]) => this.combat.add(k, x, z, yw));
       entities.clear(); this.clearWorlds(); s.worlds.forEach(w => { const r = readWorld(w.doc); if (r.ok) this.placeWorld(r.doc, w.at, w.name); });
       entities.load(s.ents || []); this.exitArena(); player.pos.set(s.player[0], 0, s.player[1]); player.yaw = s.player[2]; player.pos.y = player.groundAt(player.pos.x, player.pos.z); player.vel.set(0, 0, 0); phys.teleport(player); this.rig && this.rig.snap();
-      this.afterTerrain(true); sand.clear();
+      this.afterTerrain(true); sand.clear(); this.bchars?.chooseCreator(s.creatorBody||null);
     } finally { core.muted = false; }
     ui.render();
   },
@@ -226,6 +232,7 @@ const app = {
   },
   // preset 'blank' | 'coast': same engine, same tools, same commands
   newScene(preset, seed = 101) { core.backdrop = false;
+    if(this.creatorBody)this.bchars?.chooseCreator(null);
     this.resources && this.resources.load([]); this.prefabs && this.prefabs.load([]); this.geoSets && this.geoSets.load([]);   // a new scene is a new project as far as stable ids go; saved projects bring their registry back on open
     this.economy = new Economy(); this.cityPlan = null;   // a new world starts with its own wallet; a city build sets cityPlan
     const island = preset === 'island'; if (island) preset = 'blank';   // 'island' is the old flat island (kept for tests and the Combat lab); 'blank' is the empty level space
@@ -286,7 +293,7 @@ const app = {
   // ---- editing ----
   undo() { const r = core.undo(); ui.toast(r.msg || 'Undo'); ui.updHist(); },
   redo() { const r = core.redo(); ui.toast(r.msg || 'Redo'); ui.updHist(); },
-  setTool(t) { this.tool = t; if (t !== 'grab' && this.grab) this.grab.release(); }, setMode(m) { if (this.online&&m!=='explore')return; if (m === this.mode) return; const was = this.mode; if (m === 'explore' && this.play) this.play.begin(); this.mode = m; this.session.mode(m); ui.setMode(m); this.grab && this.grab.release(); if (this.lv) { if (m === 'explore') this.lv.start(); else this.lv.end(); }
+  setTool(t) { this.tool = t; if (t !== 'grab' && this.grab) this.grab.release(); }, setMode(m) { if (this.online&&m!=='explore')return; if (m === this.mode) return; if(m==='explore'&&this.lv?.checkPlay){const check=this.lv.checkPlay();if(!check.ok){ui.toast(check.msg);return;}} const was = this.mode; if (m === 'explore' && this.play) this.play.begin(); this.mode = m; this.session.mode(m); ui.setMode(m); this.grab && this.grab.release(); if (this.lv) { if (m === 'explore') this.lv.start(); else this.lv.end(); }
     if (m === 'edit') { this.rig.tDist = 46; this.rig.tPitch = 0.78; this.cam.target.set(player.pos.x, terrain.hAt(player.pos.x, player.pos.z), player.pos.z); }
     else { this.rig.tDist = 5.2; this.rig.tPitch = 0.28; this.input.endBrush(); } ui.pad(this.padMode); if (this.play && was === 'explore' && m === 'edit') this.play.end(); },
   toggleMode() { if (window.__N0_PLAYER__) return; if (this.geo && this.geo.active) return this.geo.swapMode(); this.setMode(this.mode === 'explore' ? 'edit' : 'explore'); },
@@ -296,7 +303,7 @@ const app = {
   zoom(f, at) { const c = this.cam; if (this.geo && this.geo.god) { c.dist = Math.max(40, Math.min(4.2e6, c.dist * f)); return; } const edit = this.mode !== 'explore', lo = edit ? 0.8 : 2.2, hi = edit ? (this.level ? 420 : 220) : 14; if (this.geo && this.geo.active) { c.dist = clamp(c.dist * f, lo, hi); return; }
     if (edit && at) { const rc = new THREE.Raycaster(); rc.setFromCamera(at, camera); const d = rc.ray.direction, o = rc.ray.origin; if (Math.abs(d.y) > 1e-3) { const t = (c.target.y - o.y) / d.y; if (t > 0 && t < 2000) { const px = o.x + d.x * t, pz = o.z + d.z * t, nd = clamp(this.rig.tDist * f, lo, hi), k = 1 - nd / this.rig.tDist, L = this.panLim(); c.target.x = clamp(c.target.x + (px - c.target.x) * k, -L, L); c.target.z = clamp(c.target.z + (pz - c.target.z) * k, -L, L); } } }
     this.rig.zoom(f, lo, hi); },
-  orbit(dx, dy) { const c = this.cam; if (this.geo && this.geo.active) { c.yaw -= dx * 0.005; c.pitch = clamp(c.pitch + dy * 0.005, this.geo.aim?.low() ?? 0.03, 1.45); } else this.rig.orbit(dx, dy); },
+  orbit(dx, dy) { const c = this.cam; if (this.geo && this.geo.active) { c.yaw -= dx * 0.005; c.pitch = clamp(c.pitch + dy * 0.005, this.geo.aim?.low() ?? 0.03, 1.45); } else if(walkViewActive(this)){this.rig.orbit(dx,0);this.shooter.lp=clamp(this.shooter.lp-dy*.005,-1.45,1.45);}else this.rig.orbit(dx, dy); },
   pan(dx, dy) { if (this.mode !== 'edit') return; const c = this.cam, k = c.dist * 0.0016, fx = -Math.sin(c.yaw), fz = -Math.cos(c.yaw), rx = Math.cos(c.yaw), rz = -Math.sin(c.yaw);
     const L = this.panLim(); c.target.x = clamp(c.target.x + (-rx * dx + fx * dy / Math.max(0.35, Math.sin(c.pitch))) * k, -L, L); c.target.z = clamp(c.target.z + (-rz * dx + fz * dy / Math.max(0.35, Math.sin(c.pitch))) * k, -L, L); },
   resetCam() { const yaw = Math.atan2(-Math.sin(player.yaw), -Math.cos(player.yaw)) + Math.PI, pitch = this.mode === 'edit' ? 0.78 : 0.28; if (this.geo && this.geo.active) { this.cam.yaw = yaw; this.cam.pitch = pitch; } else { this.rig.tYaw = yaw; this.rig.tPitch = pitch; } },
@@ -458,7 +465,7 @@ for (const t of [templates.arcade, templates.platformer, templates.topdown, temp
 app.start = start;
 // Direct links run before the desktop workspace patches app.start.
 const launchScene = window.coreLoading || (fn => fn());
-app.resources = new Registry(); app.prefabs = new PrefabLib(); app.play = new PlaySession(app); app.geoSets = new GeoLib(); app.projects = createProjects(app);
+app.creatorWorkspace=creatorWorkspace;app.resources = new Registry(); app.prefabs = new PrefabLib(); app.play = new PlaySession(app); app.geoSets = new GeoLib(); app.projects = createProjects(app);
 app.importer = createImporter(app); if(!onlineSession)app.importer.restore(); app.models = createModels(app); app.assetlink = createAssetLink(app);
 { const q = new URLSearchParams(location.search).get('mcp'); if (q&&!onlineSession) setTimeout(() => connectBridge(app, q.startsWith('ws') ? q : undefined), 800); }
 // Export player: a published HTML sets window.__N0_PLAYER__ ({scene | route, commands}); run it with no editor chrome and no autosave
@@ -487,7 +494,8 @@ if(onlineSession){
     };
   }
   launchScene(async () => { try { for (const m of P.assets || []) { try { app.assets.register({ ...m, url: 'imported/' + m.id + '.glb' }); } catch (e) { console.warn(e.message); } } if (P.project) { if (!await app.openPlayerScene(P.project.startScene)) throw new Error('The project start scene could not be opened.'); } else if (P.scene) await core.load(P.scene); else await start(P.route || 'blank'); for (const c of P.commands || []) core.exec(c); if (!app.engine.keepsMode(P.route)) app.setMode('explore'); document.title = P.name || document.title; app.playerReady = true; } catch (e) { ui.toast('Could not start: ' + (e.message || e)); app.playerError = String(e.message || e); } });
-} else { const sp = new URLSearchParams(location.search), q = sp.get('start'); if (q === 'project:blank-level') { ui.hideStart(); launchScene(() => app.projects.open('blank-level')).then(r => { if (!r.ok) ui.toast(r.msg); }); } else if (q === 'soma' || q === 'breakwater' || q === 'blackwater') { ui.hideStart(); launchScene(() => start(q)); } else if (q === 'leviathan') { ui.hideStart(); launchScene(() => import('./leviathan.js').then(m => app.geo.open(m.leviathanOpts())).then(() => ui.brand())); } else if (q === 'world') { ui.hideStart(); launchScene(() => app.geo.open({ lat: sp.get('lat') ? +sp.get('lat') : undefined, lon: sp.get('lon') ? +sp.get('lon') : undefined, resume: sp.get('resume') === '1', mzanziArrival: sp.get('mzanzi') === '1' && sp.has('lat') && sp.has('lon') }).then(() => ui.brand())); } else if (q === 'blank' || q === 'island' || q === 'coast' || q === 'continue' || q === 'lab' || q === 'vehicles' || q === 'physics' || app.engine.hasRoute(q) || ['city', 'starter', 'sandbox', 'proving', 'photowalk'].includes(q)) { ui.hideStart(); launchScene(() => start(q)); if (q === 'blank' && sp.get('from') === 'map') import('./mapimport.js').then(m => m.importMap(app)).then(r => { ui.say(r.msg, 9000); window.__mapImport = r; ui.render(); ui.updHist(); }).catch(e => ui.say('Map import failed: ' + e.message, 9000)); } else ui.showStart(core.hasSave()); }
+} else { const sp = new URLSearchParams(location.search), q = sp.get('start'); if(q==='creator-blank'){let body=null;try{body=readBlankHandoff(sessionStorage);}catch{}if(body){ui.hideStart();launchScene(async()=>{const r=await app.projects.open('blank-level');if(!r.ok){ui.toast(r.msg);ui.showStart(core.hasSave());return;}app.bchars.chooseCreator(body,{fresh:true});core.dirty();try{sessionStorage.removeItem(BLANK_HANDOFF);}catch{}});}else{ui.showStart(core.hasSave());ui.toast('No recent Character Builder handoff. Create a Blank level to choose a body.');}}
+else if (q === 'project:blank-level') { ui.hideStart(); launchScene(() => app.projects.open('blank-level')).then(r => { if (!r.ok) ui.toast(r.msg); }); } else if (q === 'soma' || q === 'breakwater' || q === 'blackwater') { ui.hideStart(); launchScene(() => start(q)); } else if (q === 'leviathan') { ui.hideStart(); launchScene(() => import('./leviathan.js').then(m => app.geo.open(m.leviathanOpts())).then(() => ui.brand())); } else if (q === 'world') { ui.hideStart(); launchScene(() => app.geo.open({ lat: sp.get('lat') ? +sp.get('lat') : undefined, lon: sp.get('lon') ? +sp.get('lon') : undefined, resume: sp.get('resume') === '1', mzanziArrival: sp.get('mzanzi') === '1' && sp.has('lat') && sp.has('lon') }).then(() => ui.brand())); } else if (q === 'blank' || q === 'island' || q === 'coast' || q === 'continue' || q === 'lab' || q === 'vehicles' || q === 'physics' || app.engine.hasRoute(q) || ['city', 'starter', 'sandbox', 'proving', 'photowalk'].includes(q)) { ui.hideStart(); launchScene(() => start(q)); if (q === 'blank' && sp.get('from') === 'map') import('./mapimport.js').then(m => m.importMap(app)).then(r => { ui.say(r.msg, 9000); window.__mapImport = r; ui.render(); ui.updHist(); }).catch(e => ui.say('Map import failed: ' + e.message, 9000)); } else ui.showStart(core.hasSave()); }
 
 // n0world.html's "Open in Core": core.html?start=blank#from=n0world, the file waits in the hand-off store
 { if (/#from=n0world/.test(location.hash)) { history.replaceState(null, '', location.pathname + location.search); let n = 0; const go = async () => { if (!(app.phys && (app.phys.ready || app.phys.failed)) && n++ < 120) return setTimeout(go, 250); const rec = await takeHandoff(); if (!rec || !rec.blob) { ui.say('Nothing to open. Open the world file again.', 6000); return; } ui.hideStart(); app.importFile(new File([rec.blob], (rec.meta && rec.meta.name) || 'world.n0world')); }; go(); } }
@@ -565,6 +573,7 @@ function fixedStep(inp, modal) { app.session.systems.run(FIX, { inp, modal, expl
 }
 function frame(now) {
   requestAnimationFrame(frame);
+  if(app.creatorWorkspace?.locked){last=now;return;}
   if (ui.xmbOpen && (ui.startOpen || ui.xmbPause) && !app.bench && !app.hold && !app.capture?.waiting) { last = now; return; }
   app.frameId = now; rust.frame(now - last);   // one engine call per frame: frame-time ring and fixed-step clock
   const elapsed = Math.min(.5, (now-last)/1000), dt = Math.min(0.05, elapsed); last = now; shared.uTime.value += dt;
@@ -616,9 +625,10 @@ function frame(now) {
   fx.engine(!!drv, drv ? Math.min(1, Math.max(0, (drv.rpm - 900) / 6100)) : 0, drv ? Math.abs(drv.input.thr) : 0);
   if (drv) { c.target.set(drv.pos.x, drv.pos.y + 1.1, drv.pos.z); app.rig.update(dt, { explore, player: drv.pos, vel: drv.vel, speed: drv.speed, lock: null, combat: false, dodge: false }); }
   else { if (explore) c.target.set(player.rpos.x, player.rpos.y + 1.5 * player.scale, player.rpos.z);
-  app.rig.update(dt, { explore, player: player.pos, vel: player.vel, speed: player.speed, lock: player.lock && player.lock.alive ? player.lock.rpos : null, combat: player.combatT > 0, dodge: player.state === 'dodge' }); }
+  app.rig.update(dt, { explore, viewLock:walkViewActive(app), player: player.pos, vel: player.vel, speed: player.speed, lock: player.lock && player.lock.alive ? player.lock.rpos : null, combat: player.combatT > 0, dodge: player.state === 'dodge' }); }
   app.lv.rt?.soma?.present(camera, dt);
   if (app.shooter.active) app.shooter.cameraUpdate();
+  if(walkViewActive(app))(app.walkView ||= new WalkView(app)).update(dt);else app.walkView?.leave();
   if (app.intro.active) app.intro.apply(camera, dt);
   if (app.sequence.active) app.sequence.apply(camera, dt);   // a playing sequence owns the camera for its length; Direction decides what is on screen
   app.film.camera(camera, dt, inp);

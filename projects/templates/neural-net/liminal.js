@@ -131,7 +131,7 @@ export function attachLiminal(worlds,make,door,sym){
  const line=worlds.railway;
  line.anchors.unsent=[0,30,Math.PI];line.links.unsent=sym(0,26.8,['unsent','start'],'Unsent Concourse',{reach:2.2});
  const prior=line.spec;line.spec=()=>{const s=prior();s.things.push({...token,at:[0,.05,26.8]});return s;};
- worlds.unsent=make('unsent',{name:'Unsent Concourse',address:'DR 01',about:'A station without a timetable',bounds:[-8.4,8.4,-22.8,23.0],high:9,anchors:{start:[0,17.6,P],reservoir:[0,-17,P],interline:[3.7,7,-P/2]},sound:'room',look:{style:'deep',ink:'#162e31',gain:[1,.99,.91],vig:[.12,.20,.33],haze:.0018,light:.48},
+ worlds.unsent=make('unsent',{name:'Unsent Concourse',address:'DR 01',about:'A station without a timetable',bounds:[-8.4,8.4,-22.8,23.0],high:9,anchors:{start:[0,17.6,P],reservoir:[0,-17,P],interline:[3.7,7,-P/2]},sound:'room',look:{style:'web-liminal',ink:'#162e31',gain:[1,.99,.91],vig:[.12,.20,.33],haze:.0018,light:.48},
  links:{line:sym(0,21,['railway','unsent'],'Return to Bay Line',{reach:2}),reservoir:sym(0,-20,['reservoir','start'],'Pass through to First Light',{reach:2}),interline:door(7,7,-P/2,[passageId(0),'start'],'Walk into the Interline',{w:2.8,h:2.9})},
  signs:[['UNSENT',0,4.7,-22.43,0,.65],['No timetable. Leave when ready.',0,3.7,-22.43,0,.29],['BAY LINE',0,3.3,22.43,180,.4],['FIRST LIGHT',0,2.7,-22.43,0,.3],['THE INTERLINE',7,3.35,7,-90,.32]],
  things:Object.fromEntries([-1,1].flatMap(s=>[-11,1,13].map(z=>['seat'+s+'_'+z,{at:[s*5.6,z],seat:[.62,s*P/2],label:'Sit awhile'}]))),spec:concourseSpec});
@@ -214,10 +214,10 @@ const passageIndex = id => {
  if(!match)return null;const n=Number(match[1]);return n<PASSAGE_COUNT?n:null;
 };
 const ARCH=[
- {name:'The empty gallery',floor:'#69556c',wall:'#756585',ceiling:'#c7a2af',trim:'#c6a75d',light:'#f5c47d',rise:4.5,spacing:3.8,style:'print',time:'dusk'},
+ {name:'The empty gallery',floor:'#69556c',wall:'#756585',ceiling:'#c7a2af',trim:'#c6a75d',light:'#f5c47d',rise:4.5,spacing:3.8,style:'web-dream',time:'dusk'},
  {name:'Under the glass',floor:'#486765',wall:'#355b59',ceiling:'#c9ddd2',trim:'#c3ad6d',light:'#b2dfd0',rise:6.6,spacing:5.6,style:'deep',time:'morning'},
- {name:'The service passage',floor:'#605b53',wall:'#4a4541',ceiling:'#b6a98f',trim:'#8f6946',light:'#efb16f',rise:3.2,spacing:2.6,style:'etching',time:'blue hour'},
- {name:'The long blue hour',floor:'#365563',wall:'#273c56',ceiling:'#729bb1',trim:'#98b3b5',light:'#b5d6ff',rise:5.6,spacing:4.8,style:'deep',time:'blue hour'},
+ {name:'The service passage',floor:'#605b53',wall:'#4a4541',ceiling:'#b6a98f',trim:'#8f6946',light:'#efb16f',rise:3.2,spacing:2.6,style:'web-terminal',time:'blue hour'},
+ {name:'The long blue hour',floor:'#365563',wall:'#273c56',ceiling:'#729bb1',trim:'#98b3b5',light:'#b5d6ff',rise:5.6,spacing:4.8,style:'web-liminal',time:'blue hour'},
  {name:'Room for the horizon',floor:'#9b9580',wall:'#7b7866',ceiling:'#d7d3bb',trim:'#966b46',light:'#fff0c4',rise:5.2,spacing:6.0,style:'painted',time:'sunrise'}
 ];
 const passageShape = n => {

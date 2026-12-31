@@ -1,0 +1,21 @@
+import {build} from 'esbuild';import {createServer} from 'node:http';import {readFile,mkdir} from 'node:fs/promises';import {browser} from './neural-net-play.mjs';import assert from 'node:assert/strict';
+const entry=`
+import * as THREE from 'three';
+import {loadSurfaces,GROUND} from './projects/templates/open-world/ground.js';
+import {roadGeometries,toGeometry} from './projects/templates/open-world/roads.js';
+import {tileMaterial} from './projects/templates/open-world/buildings.js';
+import {HeightField,terrainGeometry,landMask} from './projects/templates/open-world/terrain.js';
+const renderer=new THREE.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});renderer.setSize(960,540);renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;document.body.style.margin='0';document.body.append(renderer.domElement);
+const scene=new THREE.Scene();scene.background=new THREE.Color('#9da7ad');scene.add(new THREE.HemisphereLight('#cbdfff','#716451',1.7));const L=new THREE.DirectionalLight('#fff3d8',3);L.position.set(-50,70,-35);scene.add(L);
+if(!await loadSurfaces('/assets/world/surfaces-'))throw Error('texture missing');
+const d=await(await fetch('/johannesburg-tile.json')).json(),hf=new HeightField(d),height=(x,z)=>hf.at(x,z),parts=roadGeometries(d,height,new Set()),M=tileMaterial({polygonOffset:4});M.userData.u.uFade.value=1;
+const terrain=tileMaterial({org:{uOrg:GROUND.uOrg}});terrain.userData.u.uFade.value=1;scene.add(new THREE.Mesh(terrainGeometry(hf,landMask(d),2),terrain));
+let picked=null,best=-1,tri=0,tagged=0;const items=[];for(const a of Object.values(parts)){const g=toGeometry(a);if(!g)continue;const f=g.attributes.aRoad,save=f.array.slice(),p=g.attributes.position,ix=g.index.array;items.push([f,save]);tri+=ix.length/3;for(let i=0;i<ix.length;i+=3){if(f.getZ(ix[i])!==7)continue;tagged++;const A=new THREE.Vector3().fromBufferAttribute(p,ix[i]),B=new THREE.Vector3().fromBufferAttribute(p,ix[i+1]),C=new THREE.Vector3().fromBufferAttribute(p,ix[i+2]),N=B.clone().sub(A).cross(C.clone().sub(A)),area=N.length(),mid=A.clone().add(B).add(C).multiplyScalar(1/3);N.normalize();if(Math.abs(N.y)<.4&&mid.y>height(mid.x,mid.z)+.2&&area>best&&mid.x>40&&mid.x<960&&mid.z>40&&mid.z<960){best=area;picked={mid,N};}}scene.add(new THREE.Mesh(g,M));}
+if(!picked)throw Error('no mapped concrete barrier face');
+const cam=new THREE.PerspectiveCamera(54,960/540,.08,280),at=picked.mid.clone().addScaledVector(picked.N,4.8).add(new THREE.Vector3(0,1.35,0));cam.position.copy(at);cam.lookAt(picked.mid);
+window.witness=on=>{for(const [f,save] of items){for(let i=0;i<f.count;i++){const k=save[i*3+2];if(k>=7)f.setZ(i,on?k:0);}f.needsUpdate=true;}renderer.render(scene,cam);return {tri,tagged,camera:at.toArray(),look:picked.mid.toArray(),normal:picked.N.toArray()};};
+`;
+const bytes=(await build({stdin:{contents:entry,resolveDir:process.cwd()},bundle:true,format:'esm',write:false})).outputFiles[0].contents,files=new Map();for(const p of ['/johannesburg-tile.json','/assets/world/city.webp','/assets/world/surfaces-color.webp','/assets/world/surfaces-relief.webp'])files.set(p,await readFile('.'+p));
+const s=createServer((q,r)=>{if(files.has(q.url))return r.setHeader('Content-Type',q.url.endsWith('.webp')?'image/webp':'application/json').end(files.get(q.url));if(q.url==='/')return r.setHeader('Content-Type','text/html').end('<script type=module src=/entry.js></script>');if(q.url==='/entry.js')return r.setHeader('Content-Type','text/javascript').end(bytes);r.writeHead(404).end();});
+await new Promise(r=>s.listen(0,'127.0.0.1',r));const b=await browser({software:true,w:960,h:540});
+try{await mkdir('previews',{recursive:true});const p=await b.page('http://127.0.0.1:'+s.address().port,'typeof witness==="function"');const a=await p.eval('return witness(false)');await p.shot('previews/road-boundary-before.jpg');const c=await p.eval('return witness(true)');await p.shot('previews/road-boundary-after.jpg');assert.deepEqual(a,c);assert.ok(c.tagged>0);assert.ok(!p.errors.some(e=>/shader|WebGLProgram|GL_INVALID|TypeError/i.test(e)),p.errors.join('\n'));console.log('PASS mapped Johannesburg concrete barrier exact camera and geometry',c);}finally{await b.close();s.close();}

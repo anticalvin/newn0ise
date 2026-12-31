@@ -1,3 +1,6 @@
+import {localWorkspaceKey,workspaceScope} from './creator-workspace.js';
+import {checkCreatorBody} from './creator-body.js';
+import {checkpointRules,checkpointZones,readCheckpointRules} from './checkpoint-authoring.js';
 import { FOG_DEFAULTS, fogSettings } from './atmosphere-profile.js';
 import {isEphemeralGame} from './game-storage.js';
 import { SURFACES } from './levelsurface.js';
@@ -184,6 +187,7 @@ export const COMMANDS = {
   'phone.call': '{from} → ring the phone: an incoming call from that contact (banner, ringtone, answer or decline). Play only.',
   'phone.message': '{from, text} → deliver a message to the phone (stored in the game save).',
   'rules.emit': '{event, data?} → publish an event on the bus (like a trigger would) so rules react to it. Play only.',
+  'mission.checkpoints': '{id, steps:[{zone:entityId,text}]} → author an ordered course from existing Trigger zones using the existing mission rules; refuses custom rules. One undo step.',
   'rules.check': '{rules:[...]|string} → check a rule list without running it. Returns the problems in plain words.',
   'npc.greet': '{} → the player says hello to the nearest NPC in front (Play only). Rude NPCs answer badly; a third hello makes them hostile. Key G.',
   'npc.insult': '{} → the player insults the nearest NPC in front. They turn hostile at once. Key V.',
@@ -374,6 +378,7 @@ export class Core {
           if (m.status === 'active') return { ok: false, code: 'rules.busy', msg: m.title + ' is already running.' };
           m.flags = {}; m.counts = {}; m.obj.clear(); m.fired.clear(); m.timers = []; w.start(m); return { ok: true, msg: 'Started ' + m.title };
         }
+        case 'mission.checkpoints': {try{if(a.play?.playing||a.mode!=='edit')return {ok:false,msg:'Stop Play before editing a course.'};const rec=a.entities.get(String(c.id));if(rec.prefab!=='logic.mission')return {ok:false,msg:'Choose an existing Mission entity.'};if(readCheckpointRules(rec.id,rec.parameters.rules)===null)return {ok:false,msg:'Custom rules are present. They were not replaced.'};const rules=checkpointRules(rec.id,c.steps,checkpointZones(a.entities.recs.values()));return this.entityCmd({cmd:'entity.set',id:rec.id,parameters:{rules:JSON.stringify(rules)}});}catch(e){return {ok:false,msg:e.message,code:'mission.checkpoints'};}}
         case 'rules.check': { let rules = c.rules; if (typeof rules === 'string') { try { rules = parseRules(rules); } catch (e) { return { ok: false, code: 'rules.invalid', msg: e.message, path: 'rules' }; } } const problems = checkRules(rules); return { ok: !problems.length, msg: problems.length ? problems[0] : 'Rules are valid', problems }; }
         case 'hud.configure': { const config = a.hud.configure(c.config); this.dirty(); return { ok: true, config }; }
         case 'hud.state': return { ok: true, config: structuredClone(a.hud.gameplay.config) };
@@ -423,7 +428,7 @@ export class Core {
         }
         case 'soma.state':
         case 'soma.control': return a.lv.rt?.soma?.exec(c) ?? { ok:false, msg:'Start Play in SOMA / 03 first.' };
-        case 'level.play': a.lv.play(); return { ok: true, msg: 'Playing' };
+        case 'level.play': return a.lv.play();
         case 'level.stop': a.lv.stop(); return { ok: true, msg: 'Stopped' };
         case 'level.new': return this.exec({ cmd: 'scene.new', preset: 'blank' });
         case 'level.ground': { if (!a.setLevelSurface) return { ok: false, code: 'level.blank', msg: 'Open a blank level first (level.new).' }; if (!SURFACES.includes(c.kind)) return { ok: false, code: 'level.ground', msg: 'kind must be one of: ' + SURFACES.join(', '), path: 'kind' }; const was = a.levelSurface, set = k => a.setLevelSurface && a.setLevelSurface(k); set(c.kind); this.push({ label: 'level ground', undo: () => set(was), redo: () => set(c.kind) }); return { ok: true, msg: 'Ground: ' + c.kind }; }
@@ -523,7 +528,8 @@ export class Core {
         case 'asset.inspect': return { ok: true, asset: a.assets.inspect(String(c.id)) };
         case 'entity.create': return this.createEntity({ ...c }, 'entity.create');
         case 'entity.set': { const id = String(c.id), before = structuredClone(E.get(id)), patch = { ...c }; delete patch.cmd; delete patch.id; E.set(id, patch); const after = structuredClone(E.get(id));
-          this.push({ label: 'entity.set ' + id, undo: () => { E.set(id, { parent: before.parent, transform: before.transform, parameters: before.parameters, components: before.components, state: before.state, tags: before.tags }); }, redo: () => { E.set(id, { parent: after.parent, transform: after.transform, parameters: after.parameters, components: after.components, state: after.state, tags: after.tags }); } });
+          const componentsFor=(target,other)=>({...Object.fromEntries(Object.keys(other.components).filter(k=>isDataComponent(k)&&!Object.hasOwn(target.components,k)).map(k=>[k,null])),...target.components});
+          this.push({ label: 'entity.set ' + id, undo: () => { E.set(id, { parent: before.parent, transform: before.transform, parameters: before.parameters, components: componentsFor(before,after), state: before.state, tags: before.tags }); }, redo: () => { E.set(id, { parent: after.parent, transform: after.transform, parameters: after.parameters, components: componentsFor(after,before), state: after.state, tags: after.tags }); } });
           return { ok: true, msg: id, entity: E.inspect(id) }; }
         case 'entity.remove': { const gone = E.remove(String(c.id)); this.push({ label: 'entity.remove ' + c.id, undo: () => E.restore(gone), redo: () => { E.remove(gone[0].id); } }); return { ok: true, msg: gone.length + ' removed', removed: gone.map(r => r.id) }; }
         case 'asset.place': {
@@ -634,7 +640,7 @@ export class Core {
       actors: a.combat.enemies().filter(e => !e.fromEntity).map(e => [e.kind, r(e.home[0]), r(e.home[1]), r(e.home[2])]),
       worlds: a.worlds.map(w => ({ name: w.name, at: w.at.map(r), doc: w.doc })), entities: a.play && a.play.snap ? structuredClone(a.play.snap.ents) : a.entities.serialize(), ...(a.prefabs && a.prefabs.defs.size ? { prefabs: a.play && a.play.snap ? a.play.snap.prefabs : a.prefabs.toJSON() } : {}), ...(a.geoSets && a.geoSets.sets.size ? { geo: a.geoSets.toJSON() } : {}), assetsUsed: [...new Set([...a.entities.serialize().filter(e => (e.prefab === 'asset' || e.prefab.startsWith('actor.')) && e.parameters.assetId).map(e => e.parameters.assetId), ...(a.models && a.models.playerModel ? [a.models.playerModel.asset] : [])])],
       economy: a.economy ? a.economy.toJSON() : undefined, city: a.cityPlan ? { seed: a.cityPlan.seed, size: a.cityPlan.n, version: a.cityPlan.version } : undefined,
-      ...(HANDLING.export() ? { mechanics: HANDLING.export() } : {}), ...(DIRECTION.export() ? { direction: DIRECTION.export() } : {}), weapons: WDEF.list().filter(w => !WBUILTIN.includes(w.id)), ...(a.models && a.models.playerModel ? { characters: { player: a.models.playerModel } } : {}), player: [r(a.player.pos.x), r(a.player.pos.z), r(a.player.yaw)] };
+      ...(HANDLING.export() ? { mechanics: HANDLING.export() } : {}), ...(DIRECTION.export() ? { direction: DIRECTION.export() } : {}), weapons: WDEF.list().filter(w => !WBUILTIN.includes(w.id)), ...(a.models && a.models.playerModel ? { characters: { player: a.models.playerModel } } : {}), ...(a.creatorBody?{creatorBody:checkCreatorBody(a.creatorBody)}:{}), player: [r(a.player.pos.x), r(a.player.pos.z), r(a.player.yaw)] };
   }
   async load(d) { this.backdrop = false;
     this.checkScene(d);
@@ -661,11 +667,12 @@ export class Core {
       a.afterTerrain(true); this.hist = []; this.ptr = 0;
     } catch (e) { try { a.restoreScene(before); } catch (e2) { /* keep the original error */ } this.muted = false; throw e; }
     finally { this.muted = false; }
-    this.emit('Loaded'); a.models && a.models.restore(d.characters); if (a.mode === 'explore' && a.lv) a.lv.start();
+    this.emit('Loaded'); if(a.models)await a.models.restore(d.characters); a.bchars?.chooseCreator(d.creatorBody||null); if (a.mode === 'explore' && a.lv) a.lv.start();
   }
   // cheap structural checks that run before anything is replaced
   checkScene(d) {
     if (!d || d.format !== FORMAT || !d.terrain) throw new Error('Not a n0ise Core scene');
+    if(d.creatorBody!=null)checkCreatorBody(d.creatorBody);
     if (d.version > VERSION) throw new Error('This scene was saved by a newer Core (version ' + d.version + ')');
     if ((d.palms || []).length > LIMITS.palms || (d.boulders || []).length > 200) throw new Error('Scene exceeds limits');
     const arr = (k) => d[k] == null || Array.isArray(d[k]);
@@ -676,13 +683,13 @@ export class Core {
     return true;
   }
   // Autosave goes to localStorage when it fits and to IndexedDB (no 5 MB limit) when it does not. Failures are shown, not swallowed.
-  async autosave() {
+  async autosave() { if(workspaceScope().locked)return;
     if (isEphemeralGame() || this.noSave || this.backdrop) return; const doc = await this.serialize(), ui = this.a.ui; let s;
     try { s = JSON.stringify(doc); } catch (e) { ui && ui.toast('Autosave failed: the scene could not be written (' + e.message + ').'); return; }
-    try { localStorage.setItem(KEY, s); try { localStorage.removeItem(KEY + '.idb'); } catch (e) { /* ignore */ } ui && ui.saved(); return; } catch (e) { /* too big for localStorage: fall through to IndexedDB */ }
-    try { await putAutosave(doc); try { localStorage.removeItem(KEY); localStorage.setItem(KEY + '.idb', '1'); } catch (e) { /* the flag is best effort */ } ui && ui.saved(); }
+    try { localStorage.setItem(localWorkspaceKey(KEY), s); try { localStorage.removeItem(localWorkspaceKey(KEY + '.idb')); } catch (e) { /* ignore */ } ui && ui.saved(); return; } catch (e) { /* too big for localStorage: fall through to IndexedDB */ }
+    try { await putAutosave(doc); try { localStorage.removeItem(localWorkspaceKey(KEY)); localStorage.setItem(localWorkspaceKey(KEY + '.idb'), '1'); } catch (e) { /* the flag is best effort */ } ui && ui.saved(); }
     catch (e) { if (!this.saveWarned) { this.saveWarned = true; ui && ui.toast('Autosave failed: ' + (e.message || e) + ' Export the scene to keep your work.'); } }
   }
-  hasSave() { if(isEphemeralGame())return false; try { return !!(localStorage.getItem(KEY) || localStorage.getItem(KEY + '.idb') || localStorage.getItem(OLD_KEY)); } catch (e) { return false; } }
-  async restore() { if(isEphemeralGame())return false; try { let s = localStorage.getItem(KEY) || localStorage.getItem(OLD_KEY), doc = null; if (s) doc = JSON.parse(s); else if (localStorage.getItem(KEY + '.idb')) doc = await getAutosave(); if (!doc) return false; await this.load(doc); return true; } catch (e) { return false; } }
+  hasSave() { if(workspaceScope().locked||isEphemeralGame())return false; try { return !!(localStorage.getItem(localWorkspaceKey(KEY)) || localStorage.getItem(localWorkspaceKey(KEY + '.idb')) || localStorage.getItem(localWorkspaceKey(OLD_KEY))); } catch (e) { return false; } }
+  async restore() { if(workspaceScope().locked||isEphemeralGame())return false; try { let s = localStorage.getItem(localWorkspaceKey(KEY)) || localStorage.getItem(localWorkspaceKey(OLD_KEY)), doc = null; if (s) doc = JSON.parse(s); else if (localStorage.getItem(localWorkspaceKey(KEY + '.idb'))) doc = await getAutosave(); if (!doc) return false; await this.load(doc); return true; } catch (e) { return false; } }
 }

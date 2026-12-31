@@ -1,6 +1,7 @@
 // What the sky over the streamed world is doing: hands the cloud pass (src/core/cloudpass.js) its light, its wind and its height, and works out the tablecloth on Table Mountain from the shape of the mountain.
 // drape() is pure and tested in node: damp air comes in over False Bay, is pushed up the back of the mountain, turns to cloud when it is high enough, and dries out again as it falls down the front.
 import * as THREE from 'three';
+import {opticalCloudLight} from '../../../src/core/atmosphere-state.js';
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), sm = (a, b, v) => { const t = clamp((v - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); }, mix = (a, b, t) => a + (b - a) * t;
 export const DEW = 700;   // metres: above this the south-easter's damp air is cloud
 /* ground(x, z) → metres. Columns run with the wind, from the south (large z) to the north. Returns Float32 rgba: height the air lies at, wetness, thickness, 1 */
@@ -29,6 +30,7 @@ export class Skies {
     S.drift[0] = w.daylight?.x || 0; S.drift[1] = w.daylight?.z || 0; S.origin[0] = w.origin.x; S.origin[1] = w.origin.z;
     const L = [1.62 * day + 1.25 * gold + .10 * night, 1.5 * day + .22 * gold + .125 * night, 1.36 * day - .42 * gold + .18 * night], H = [.40 * day + .16 * gold, .50 * day + .06 * gold, .66 * day + .10 * gold], N = [.012 + .075 * town, .016 + .046 * town, .028 + .030 * town], dim = (1 - .72 * over) * (1 - .5 * gloom);
     for (let i = 0; i < 3; i++) { S.lit[i] = Math.max(.02, L[i]) * dim; S.shade[i] = Math.max(.008, mix(H[i], (H[0] + H[1] + H[2]) / 3, over * .7) * (1 - .46 * over) * (1 - .4 * gloom) + N[i] * night); }
+    if(E.shared.uSkyPhoto?.value>.5){const q=opticalCloudLight({sunY:up,moonY:E.shared.uMoon.value.y,phase:E.shared.uMoonPhase.value,cover:p.cloud,town,gloom});S.lit=q.lit;S.shade=q.shade;}
     S.hole = w.god ? [w.god.x - w.origin.x, w.god.z - w.origin.z, 1500 + (w.a.cam.dist || 0) * 1.6] : null;   // looking down on the city, the clouds stand aside
     const C = S.cloth = this.cape(); if (C) { const want = w.god ? 0 : sm(.36, .8, p.wind) * (1 - .8 * over); this.pour = this.pour === undefined ? want : this.pour + (want - this.pour) * Math.min(1, dt * .12); C.amount = this.pour; }
     w.a.post.clouds = S; if(u)u.value=1;

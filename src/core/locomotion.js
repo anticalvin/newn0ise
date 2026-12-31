@@ -36,3 +36,23 @@ export function jumpAndFall(s, wantJump, held, dt, L = LOCO) {
 
 // facing eases toward the direction of travel, faster when slow
 export function turnToward(yaw, dirx, dirz, speed, dt, L = LOCO) { const ty = Math.atan2(dirx, dirz), rate = 17 - 7 * Math.min(1, speed / L.run); return yaw + wrapAngle(ty - yaw) * (1 - Math.exp(-rate * dt)); }
+
+// Ordinary local Blank walking, deliberately separate from streamed, proving
+// ground, vehicles and authored action states. Native controller/rig remain.
+export function blankWalkRoute(a) {
+  const p=a?.app;
+  return !!(a?.isPlayer&&p?.level&&p.mode==='explore'&&p.terrain?.preset==='blank'&&!p.geo?.active&&!p.worldGen&&!p.lv?.rt?.soma&&!p.driving&&!p.aimv?.armed?.()&&!a.board&&!a.swimming&&!a.fall&&!(a.combatT>.05));
+}
+export function blankWalker(a){return blankWalkRoute(a)&&a.state==='free';}
+export function walkAcceleration(base,moving,speed,run,reverse) {
+  const heft=1-.26*clamp(speed/Math.max(.1,run),0,1);
+  return Math.max(0,base)*(moving?.64:.78)*heft*(reverse&&moving?1.17:1);
+}
+// Measured motion in the support frame. A blocked player may still request
+// motion (push a door/prop) but cannot drive the gait from that intention.
+export function contactTravel(before,after,dt,support=null) {
+  if(!(dt>0)||dt>.25)return {x:0,z:0,speed:0};
+  const x=(after.x-before.x)/dt-(support?.x||0),z=(after.z-before.z)/dt-(support?.z||0);
+  if(!Number.isFinite(x+z)||Math.hypot(x,z)>17)return {x:0,z:0,speed:0};
+  return {x,z,speed:Math.hypot(x,z)};
+}

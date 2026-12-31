@@ -89,6 +89,9 @@ const st = (brush, ink, rows, levels, hatch, dots, wire, sway, sat, bloom, ao, m
 export const STYLES = {
   painted: st(2.4, 1, 0, 0, 0, 0, 0, 0, 1.1, 0.5, 0.75, 0),      // animation cels over a painted background
   gouache: st(4.2, 0.35, 0, 0, 0, 0, 0, 0, 1.16, 0.45, 0.8, 0),
+  'web-terminal': st(0, 0.12, 360, 48, 0, 0, 0, 0, 0.72, 0.12, 0.95, 0.65), // restrained CRT palette
+  'web-liminal': st(0, 0.12, 270, 28, 0, 0, 0, 0, 0.92, 0.10, 0.88, 0), // early CGI / stable raster
+  'web-dream': st(0.45, 0.38, 320, 32, 0, 0.52, 0, 0, 0.90, 0.14, 0.85, 0.18), // printed memory
   architectural: st(0, 0, 0, 0, 0, 0, 0, 0, 1, 0.12, 0.95, 0), // neutral optical finish; no brush or water-view sway
   photo: st(0, 0, 0, 0, 0, 0, 0, 0, 1, 0.8, 1, 0),                 // what Core draws, left alone
   film: st(0.9, 0, 0, 0, 0, 0, 0, 0, 0.86, 1.1, 1, 0),
@@ -102,8 +105,9 @@ export const STYLES = {
   under: st(0, 0, 0, 0, 0, 0, 0.42, 0, 1.1, 0.7, 0.8, 0),           // the same, with the lights still on
   source: st(0, 0, 0, 0, 0, 0, 1, 0, 1, 0.4, 0, 0),                // the structure underneath
 };
+const webMode=name=>name==='web-terminal'?1:name==='web-liminal'?2:name==='web-dream'?3:0;
 const FULL = 'varying vec2 v; void main(){v=uv;gl_Position=vec4(position.xy,0.,1.);}';
-const LOOK_FS = `varying vec2 v; uniform sampler2D a,da,b,bl,bw,gS,gL,gM,gR; uniform vec4 lk; uniform vec2 px; uniform float near,far,ink,t,mixK,mode,grainK,flash,expo,flip; uniform vec3 inkC,paperC,lift,gain,vigC; uniform vec2 focus,photoK; uniform float sat,brushK,bloomK,wideK,motionK; uniform bool plain,rev; uniform vec4 A0,A1,A2,B0,B1,B2,front,scan; uniform mat4 inv; ${noise}
+const LOOK_FS = `varying vec2 v; uniform sampler2D a,da,b,bl,bw,gS,gL,gM,gR; uniform vec4 lk; uniform vec2 px; uniform float near,far,ink,t,mixK,mode,grainK,flash,expo,flip; uniform vec3 inkC,paperC,lift,gain,vigC; uniform vec2 focus,photoK,webK; uniform float sat,brushK,bloomK,wideK,motionK; uniform bool plain,rev; uniform vec4 A0,A1,A2,B0,B1,B2,front,scan; uniform mat4 inv; ${noise}
 ${PHOTO_GLSL}
 float lin(float d){ return rev?near*far/(near+d*(far-near)):near*far/(far-d*(far-near)); }   // Core draws with reversed depth where it can
 vec4 at(vec2 u){ return texture2D(a,u); }
@@ -117,10 +121,10 @@ float ruled(float x,float w){ float f=abs(fract(x)-.5)*2.; float aa=clamp(fwidth
 float hatch(vec2 pix,vec2 dr,float tone){float s1=dot(pix,dr)/5.2,s2=dot(pix,vec2(dr.y,-dr.x))/5.2,s3=(pix.x+pix.y)/4.1;return max(ruled(s1,mix(.02,1.05,clamp(tone*1.06,0.,1.))),max(ruled(s2,mix(.1,1.05,clamp(tone*1.7,0.,1.))),ruled(s3,mix(.2,1.05,clamp(tone*3.,0.,1.)))));}
 void main(){
   vec2 u=v; float ds=texture2D(da,v).r; vec3 P=world(v,ds); vec3 Px=dFdx(P),Py=dFdy(P),N=normalize(cross(Px,Py)+1e-9); float far1=min(distance(P,front.xyz),far*.9)+(nnN(v*9.)-.5)*3.;
-  float k=step(far1,front.w), photo=mix(photoK.x,photoK.y,k), rim=(1.-smoothstep(0.,1.6,abs(far1-front.w)))*step(.01,front.w)*step(front.w,far*.88); vec4 p0=mix(A0,B0,k),p1=mix(A1,B1,k),p2=mix(A2,B2,k);
+  float k=step(far1,front.w), photo=mix(photoK.x,photoK.y,k), web=mix(webK.x,webK.y,k), rim=(1.-smoothstep(0.,1.6,abs(far1-front.w)))*step(.01,front.w)*step(front.w,far*.88); vec4 p0=mix(A0,B0,k),p1=mix(A1,B1,k),p2=mix(A2,B2,k); if(web>.5)p0.z=min(p0.z,max(2.,floor(1./px.y)));
   float sd=min(distance(P,scan.xyz),far*.9), sc=step(sd,scan.w), srim=(1.-smoothstep(0.,1.2,abs(sd-scan.w)))*step(.01,scan.w);
   if(p1.w>0.) u+=vec2(sin(v.y*17.+t*1.3)+sin(v.y*41.-t*2.1)*.4,cos(v.x*13.+t*1.1))*.0022*p1.w*motionK;
-  float asp=px.y/px.x; if(p0.z>1.){ vec2 g=vec2(floor(p0.z*asp),p0.z); u=(floor(u*g)+.5)/g; }
+  float asp=px.y/px.x; if(p0.z>1.){ vec2 g=vec2(max(1.,floor(p0.z*asp)),p0.z); u=(floor(u*g)+.5)/g; }
   vec4 c=at(u); float fig=1.-clamp(c.a*1.25,0.,1.); float d0=texture2D(da,u).r, z=lin(d0);
   vec3 raw=min(c.rgb*expo,vec3(mix(6.,64.,photo))), col=raw; float br=p0.x*brushK; if(br>.05) col=mix(brush(u,br*(1.+.5*smoothstep(8.,60.,z)),photo),raw,smoothstep(.3,.7,fig));
   // contact shade: corners and the undersides of things, from depth alone
@@ -139,8 +143,10 @@ void main(){
   if(p2.w>0.){ float s=max(raw.r-max(raw.g,raw.b)*3.2,0.); vec3 duo=mix(inkC,paperC,smoothstep(.02,.92,l)); duo=mix(duo,vec3(.62,.05,.03),smoothstep(.05,.28,s)); col=mix(col,duo,p2.w); }   // red survives: it is the only colour a plate printer keeps on the bench
   float wire=max(p1.z,sc); if(wire>0.){ vec3 g=abs(fract(P-.5)-.5)/max(fwidth(P),1e-4), n=abs(N); float ln=min(min(n.x>.6?9.:g.x,n.y>.6?9.:g.y),n.z>.6?9.:g.z), grid=(1.-smoothstep(.4,1.5,ln))*(1.-smoothstep(24.,110.,z)); float ed=max(edge,e*.8); vec3 paper=mix(vec3(.02,.034,.08),vec3(.035,.07,.14),n.y)*(1.+fig*2.); vec3 lines=mix(vec3(.25,.6,.75),vec3(.95,.78,.38),fig); if(z>far*.97){grid=0.;ed=0.;paper=vec3(.008,.012,.03);} col=mix(col,film(paper+lines*(ed*2.4+grid*.8)),wire); }
   col=mix(col,vec3(1.,.93,.75),max(rim*.75,srim*.6));
-  float stable=clamp(p1.x+p1.y,0.,1.); float laterConsole=step(360.,p0.z); stable=max(stable,laterConsole); float gr=mix(nnH(v/px+floor(t*12.)*7.3*motionK),nnH(floor(v/px)),max(stable,1.-motionK))-.5, pp=nnN(v/px*.42)-.5; col+=(gr*.02+pp*.009)*grainK*(1.-l*.5)*mix(1.,.14,laterConsole); col=mix(col,vec3(.96,.9,.76),flash); col=srgb(clamp(col,0.,1.));
+  float stable=clamp(p1.x+p1.y,0.,1.); float laterConsole=step(360.,p0.z); stable=max(stable,max(laterConsole,step(.5,web))); float gr=mix(nnH(v/px+floor(t*12.)*7.3*motionK),nnH(floor(v/px)),max(stable,1.-motionK))-.5, pp=nnN(v/px*.42)-.5; col+=(gr*.02+pp*.009)*grainK*(1.-l*.5)*mix(1.,.14,max(laterConsole,step(.5,web))); col=mix(col,vec3(.96,.9,.76),flash); col=srgb(clamp(col,0.,1.));
   if(p0.w>1.&&wire<.5){ vec2 g=p0.z>1.?floor(v*vec2(floor(p0.z*asp),p0.z)):floor(v/px); col=floor(col*p0.w+bayer(g)+.5)/p0.w; }
+  // Subtle static phosphor row only when two physical pixels can resolve a source row.
+  if(web>.5&&web<1.5&&p0.z*2.<=1./px.y) col*=mix(.94,1.,step(.5,mod(floor(v.y*p0.z*2.),2.)));
   if(mode>.5){ // the last picture of the place you left, running down like wax in front of the place you are in
     float n=nnN(vec2(v.x*8.,2.))*.6+nnN(vec2(v.x*29.,7.))*.28, drop=pow(clamp(mixK*1.9-n,0.,1.4),1.7); vec2 m=vec2(v.x+sin(v.y*11.+t*1.7)*.02*mixK,v.y+drop*(.55+.75*v.y)); float ed=m.y+nnN(vec2(v.x*60.,1.))*.03;
     if(ed<1.&&m.y<1.){ vec3 w=texture2D(b,m).rgb; w=mix(w,w*w*1.1+inkC*.4,smoothstep(.93,1.,ed)*step(.01,mixK)); col=mix(col,w,plain?1.-mixK:1.); } }
@@ -153,7 +159,7 @@ export class Paint {
     this.r = renderer; this.pi = new THREE.Matrix4(); this.q = 1; this.fine = true; const rt = () => { const t = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: 4, depthTexture: new THREE.DepthTexture(4, 4, renderer.capabilities.reversedDepthBuffer ? THREE.FloatType : THREE.UnsignedIntType) }); return t; }, small = () => new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, depthBuffer: false });
     this.a = rt(); this.b = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: 2 }); this.s = new THREE.WebGLRenderTarget(4, 4); this.g0 = small(); this.g1 = small(); this.w0 = small(); this.w1 = small(); this.light = new Light(renderer); this.lit = null; this.w = this.h = 0; this.style = 'painted'; this.photoStyles={A:'painted',B:'painted'}; this.renderProfile=displayRenderMode();this.coarseMedia=globalThis.matchMedia?.('(pointer: coarse)');this.reducedMedia=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)'); const P = STYLES.painted;
     this.cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1); this.scene = new THREE.Scene(); const mat = (fragmentShader, uniforms) => new THREE.ShaderMaterial({ vertexShader: FULL, fragmentShader, depthTest: false, depthWrite: false, toneMapped: false, uniforms });
-    this.m = mat(LOOK_FS, { a: { value: this.a.texture }, da: { value: this.a.depthTexture }, b: { value: this.s.texture }, bl: { value: this.g0.texture }, bw: { value: this.w0.texture }, gS: { value: null }, gL: { value: null }, gM: { value: null }, gR: { value: null }, lk: { value: new THREE.Vector4() }, px: { value: new THREE.Vector2() }, near: { value: 0.1 }, far: { value: 300 }, brushK: { value: 1 }, bloomK:{value:1},wideK:{value:1},motionK:{value:1},photoK:{value:new THREE.Vector2()}, ink: { value: 1 }, t: { value: 0 }, mixK: { value: 0 }, mode: { value: 0 }, grainK: { value: 1 }, flash: { value: 0 }, plain: { value: false }, sat: { value: 1 }, expo: { value: 1 }, focus: { value: new THREE.Vector2(0.5, 0.52) }, inkC: { value: C('#0d0612') }, paperC: { value: C('#f2e6c8') }, lift: { value: new THREE.Vector3() }, gain: { value: new THREE.Vector3(1, 1, 1) }, vigC: { value: new THREE.Vector3(0.45, 0.34, 0.5) },
+    this.m = mat(LOOK_FS, { a: { value: this.a.texture }, da: { value: this.a.depthTexture }, b: { value: this.s.texture }, bl: { value: this.g0.texture }, bw: { value: this.w0.texture }, gS: { value: null }, gL: { value: null }, gM: { value: null }, gR: { value: null }, lk: { value: new THREE.Vector4() }, px: { value: new THREE.Vector2() }, near: { value: 0.1 }, far: { value: 300 }, brushK: { value: 1 }, bloomK:{value:1},wideK:{value:1},motionK:{value:1},photoK:{value:new THREE.Vector2()}, webK:{value:new THREE.Vector2()}, ink: { value: 1 }, t: { value: 0 }, mixK: { value: 0 }, mode: { value: 0 }, grainK: { value: 1 }, flash: { value: 0 }, plain: { value: false }, sat: { value: 1 }, expo: { value: 1 }, focus: { value: new THREE.Vector2(0.5, 0.52) }, inkC: { value: C('#0d0612') }, paperC: { value: C('#f2e6c8') }, lift: { value: new THREE.Vector3() }, gain: { value: new THREE.Vector3(1, 1, 1) }, vigC: { value: new THREE.Vector3(0.45, 0.34, 0.5) },
       A0: four(P.a), A1: four(P.b), A2: four(P.c), B0: four(P.a), B1: four(P.b), B2: four(P.c), rev: { value: false }, front: four([0, 0, 0, 0]), scan: four([0, 0, 0, 0]), inv: { value: new THREE.Matrix4() } });
     this.bright = mat(BRIGHT, { a: { value: this.a.texture }, expo: { value: 1 }, photo:{value:0} }); this.blur = mat(BLUR, { a: { value: null }, d: { value: new THREE.Vector2() } }); this.quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), this.m); this.scene.add(this.quad);
   }
@@ -163,7 +169,7 @@ export class Paint {
   put(k, name) { this.photoStyles[k]=name;const s = STYLES[name] || STYLES.painted, u = this.u; u[k + 0].value.set(...s.a); u[k + 1].value.set(...s.b); u[k + 2].value.set(...s.c); }
   set(name) { this.style = name; this.put('A', name); this.put('B', name); this.u.front.value.w = 0; this.sweep = null; }
   // the hand of another place, replaced from a point outward
-  arrive(from, at, seconds = 3.2) { if (!STYLES[from] || from === this.style) return; this.put('A', from); this.put('B', this.style); this.u.front.value.set(at.x, at.y, at.z, 0.01); this.sweep = { t: 0, d: seconds }; }
+  arrive(from, at, seconds = 3.2) { if (!STYLES[from] || from === this.style || (this.reducedMedia?.matches&&(webMode(from)||webMode(this.style)))) return; this.put('A', from); this.put('B', this.style); this.u.front.value.set(at.x, at.y, at.z, 0.01); this.sweep = { t: 0, d: seconds }; }
   // show the bare structure of where you stand, from a point outward, until the next place is ready
   strip(at) { this.put('B', 'source'); this.u.front.value.set(at.x, at.y, at.z, 0.01); this.sweep = { t: 0, d: 5, hold: true }; }
   step(dt) { const s = this.sweep, u = this.u; if (s) { s.t += dt; const k = s.t / s.d; u.front.value.w = 0.01 + 3 * k + 400 * k ** 4; if (k >= 1 && !s.hold) this.set(this.style); } }
@@ -172,7 +178,7 @@ export class Paint {
   // next: {scene, camera} drawn into `b`, which an open door or a television shows (see portal() in places.js)
   render(scene, camera, next) {
     const r = this.r, u = this.u, q = this.quad, policy=renderPolicy({route:'neural-net',mode:this.renderProfile,fine:this.fine,mobile:!!this.coarseMedia?.matches||this.w<500,reduced:!!this.reducedMedia?.matches}),finish=neuralLook(this.lit,this.style,policy), pass = (m, to) => { q.material = m; r.setRenderTarget(to); r.render(this.scene, this.cam); }; if (next) { r.setRenderTarget(this.b); r.clear(); r.render(next.scene, next.camera); } r.setRenderTarget(this.a); r.clear(); r.render(scene, camera);
-    u.bloomK.value=finish.bloom;u.wideK.value=finish.wide;u.motionK.value=finish.motion;u.photoK.value.set(!policy.legacy&&naturalPhotoStyle(this.photoStyles.A)?1:0,!policy.legacy&&naturalPhotoStyle(this.photoStyles.B)?1:0);
+    u.bloomK.value=finish.bloom;u.wideK.value=finish.wide;u.motionK.value=finish.motion;u.webK.value.set(webMode(this.photoStyles.A),webMode(this.photoStyles.B));u.photoK.value.set(!policy.legacy&&naturalPhotoStyle(this.photoStyles.A)?1:0,!policy.legacy&&naturalPhotoStyle(this.photoStyles.B)?1:0);
     if (u.A2.value.y + u.B2.value.y > 0) { this.bright.uniforms.expo.value = u.expo.value;this.bright.uniforms.photo.value=Math.max(u.photoK.value.x,u.photoK.value.y); pass(this.bright, this.g0); const B = this.blur.uniforms, W = this.g0.width, H = this.g0.height; for (const s of [1, 2.4]) { B.a.value = this.g0.texture; B.d.value.set(s / W, 0); pass(this.blur, this.g1); B.a.value = this.g1.texture; B.d.value.set(0, s / H); pass(this.blur, this.g0); } const w = this.w0.width, h = this.w0.height; let src = this.g0.texture; for (const s of finish.wide?[1,1.8,3]:[]) { B.a.value = src; B.d.value.set(s / w, 0); pass(this.blur, this.w1); B.a.value = this.w1.texture; B.d.value.set(0, s / h); pass(this.blur, this.w0); src = this.w0.texture; } }
     u.near.value = camera.near; u.far.value = camera.far; u.rev.value = !!r.capabilities.reversedDepthBuffer; { const h = Math.tan(camera.fov * Math.PI / 360) * camera.near / camera.zoom, w = h * camera.aspect; u.inv.value.multiplyMatrices(camera.matrixWorld, this.pi.makePerspective(-w, w, h, -h, camera.near, camera.far).invert()); } const o = finish.lit, L = this.light; if (o && finish.lighting) { L.run(this.a, camera, { ...o, inv: u.inv.value, expo: u.expo.value, t: u.t.value }); const x = L.out; u.gS.value = x.shade; u.gL.value = x.lamp; u.gM.value = x.mist; u.gR.value = x.shine; u.lk.value.set(o.ao ?? 1, o.bounce ?? 1, o.lampK ?? 1, o.shine ? 1 : 0); } else u.lk.value.set(0, 0, 0, 0); pass(this.m, null);
   }

@@ -33,6 +33,13 @@ export const groundFinish = `
   float grit = texture2D(uGrain,st*.25).r-.5;
   float wear = texture2D(uGrain,st*.025).r-.5;
   #ifdef CAPE_ROAD
+    if(vRoad.z>6.5){
+      // Road buffers intentionally carry up normals for tar. Safety fittings
+      // have real sloped faces; derive the true visible facet for these only.
+      fixFace=normalize(cross(dFdx(vWP),dFdy(vWP))+vec3(0.,1e-9,0.));
+      float q=1.-smoothstep(65.,145.,length(cameraPosition-vWP));
+      fixtureSurface(vRoad.z<7.5?7.:5.,vec3(vWP.x+uOrg.x,vWP.y,vWP.z+uOrg.y),fixFace,q,vec2(0.),diffuseColor.rgb,bumpW,fixR,fixM,fixK);
+    }else{
     vec2 rp = vWP.xz + uOrg;   // region metres: the finish stays put when the world moves its origin, and runs on from tile to tile
     float away = length(cameraPosition-vWP);
     vec2 rx = dFdx(vWP.xz), ry = dFdy(vWP.xz);
@@ -88,6 +95,7 @@ export const groundFinish = `
       }
     }
     if (vRoad.z<5.5) { vec4 cw = castWall(vLocal, vWP.y, away); diffuseColor.rgb = mix(diffuseColor.rgb, cw.rgb, cw.a); bumpW *= 1.-cw.a; }
+    }
   #else
     diffuseColor.rgb *= 1.0 + grit*.68 + wear*.46;
     diffuseColor.rgb *= 1.0+.34*(texture2D(uGrain,st*.005).r-.5);
@@ -196,11 +204,28 @@ ${BOARD_GLSL} if(side&&st!=1){ diffuseColor.rgb=wall*(g.y>hi?.46:g.y<lo?1.02:.68
             float dim=exp(-hit.z*.55); bool lit=(shop?seed>.22:seed>(st==0||st==1?.56:.40)); vec3 lamp=mix(vec3(1.,.70,.38),vec3(.86,.94,1.),step(st==0||st==1?.45:.82,seed2))*(.35+1./(1.+dot(hit-vec3(BW*.5,H-.5,1.7),hit-vec3(BW*.5,H-.5,1.7))));
             vec3 inside=room*(.05+.30*dim)*shade; if(solid) inside=vec3(.030,.040,.046); if(shut){ float slat=.72+.28*smoothstep(-.6,.6,sin(g.y*62.))*(1.-smoothstep(.02,.07,px))+.2*smoothstep(.02,.07,px); inside=mix(vec3(.30,.32,.33),mix(vec3(.16,.24,.30),vec3(.34,.17,.12),sd),.6)*slat*shade; lit=false; }
             // blinds and curtains, most of them half open
-            float drop=lo<0.?0.:lo; if(!shop&&!solid&&st!=8&&seed2>.42){ float cut=mix(drop,min(hi,H),.25+.75*fract(seed*13.)); if(st==2||st==5||st==6? abs(g.x)>wide*(.35+.6*seed) : g.y>cut){ float fold=st==2||st==5||st==6?.86+.14*sin(g.x*46.):.82+.18*step(.35,fract(g.y*14.)); vec3 cl=mix(vec3(.55,.51,.44),vec3(.40,.44,.47),seed)*fold; inside=cl*.55*shade; room=cl; lamp*=.42; } }
+            bool paneCurtain=false; float drop=lo<0.?0.:lo; if(!shop&&!solid&&st!=8&&seed2>.42){ float cut=mix(drop,min(hi,H),.25+.75*fract(seed*13.)); if(st==2||st==5||st==6? abs(g.x)>wide*(.35+.6*seed) : g.y>cut){ float fold=st==2||st==5||st==6?.86+.14*sin(g.x*46.):.82+.18*step(.35,fract(g.y*14.)); vec3 cl=mix(vec3(.55,.51,.44),vec3(.40,.44,.47),seed)*fold; inside=cl*.55*shade; room=cl; lamp*=.42; paneCurtain=true; } }
             float fres=.05+.95*pow(1.-clamp(-dot(V,N),0.,1.),5.); vec3 rf=reflect(V,N); float skyline=texture2D(uGrain,vec2(floor((rf.x*43.+rf.z*31.)*2.)/256.,.35)).r; float sees=smoothstep(-.02,.05,rf.y-.16-.42*skyline);
             float R=clamp((st==1?.30:.03)+fres,0.,.9)*(.16+.84*sees); vec2 ck=uCracks>.5&&!shut&&!solid?crackAt(vWP,along,px):vec2(0.); if(shut){ R=0.; sees=0.; fres=0.; } if(ck.x>.5){ R=0.; fres=0.; inside*=.8; } vec3 tint=st==1?mix(vec3(.52,.66,.72),vec3(.72,.66,.52),step(.7,sd)):vec3(.82,.88,.92);
             vec3 across=vec3(.17,.155,.135)*(.55+.9*skyline)*(1.-.9*uNight); diffuseColor.rgb=mix(mix(inside,tint,R)+across*fres*(1.-sees),frame*shade,ln); glz=.15+.85*sees; glz*=1.-ln; glzMetal=R*(1.-ln); if(ck.x+ck.y>0.){ glz*=1.-ck.x; diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.72,.80,.82)*(.45+.55*shade),ck.y*.75*(1.-ln)); }
             if(lit&&!solid&&uNight>.01){ winLit=uNight*(shop?1.25:1.05)*(1.-.6*R)*(1.-ln); winTint=room*lamp*1.7; }
+            // A glass layer transmits the existing parallax room radiance and
+            // reflects actual sky PMREM via the native dielectric BRDF. Never
+            // apply it to wood doors, opaque shutters, floor slabs or broken panes.
+            if(uPhoto>.5&&uWindowOptics>.5&&!door&&!solid&&!shut&&ck.x<.5){
+              float nearGlass=1.-smoothstep(.075,.23,px); paneF0=st==1?.095:.075; float F=n0PaneFresnel(-dot(V,N),paneF0);
+              paneMask=nearGlass*(1.-ln)*(1.-settle)*(1.-ck.y*.7);
+              paneSky=n0HorizonMask(rf,height);
+              float grime=texture2D(uGrain,vec2(g.x*.72,g.y*.16+seed)).r;
+              paneR=mix(.070,.155,seed2)*mix(1.,1.24,ck.y)+.025*grime;
+              if(nearGlass>.55&&!paneCurtain&&!shop&&st!=8){
+                if(n0RoomFurnish(ro,rd,t,st,seed,seed2,hit,room))inside=room*(.05+.30*exp(-hit.z*.55))*shade;
+              }
+              paneRoom=n0PaneRoom(inside,room,lamp,hit,shade,uNight,lit?1.:0.,F,seed,seed2);
+              // Keep native dielectric reflection independent of wall pigment.
+              // Recess/frame colour and shop signage retain their original paths.
+              diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.025,.032,.036),paneMask);
+            }
           }
         }
       }
