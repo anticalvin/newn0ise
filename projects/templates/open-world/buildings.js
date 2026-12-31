@@ -6,6 +6,7 @@ import { WINDOW_OPTICS, GLASS_OPTICS_GLSL } from '../../../src/core/glazing-opti
 // so near detail costs no extra geometry. Heights come from tags where mapped; the rest are inferred by the importer and flagged hs:"inferred" (never shown as verified).
 import {NIGHT_OCCUPANCY_GLSL} from './night-cycle.js';
 import { grain, groundFinish, facadeFinish } from './finish.js';
+import { kept as lookedAfter } from './precincts.js';
 import { CRACKS, CRACK_GLSL } from './cracks.js';
 import { wearOf, working, landOf, pack } from './wear.js';
 import { roadIndex, carriageWidth, deckVerts } from './roads.js';
@@ -320,7 +321,7 @@ export function buildGeometry(tile, height, filter, opt = {}) {
     while (S.facade.length < S.base.length*4) S.facade.push(0,0,0,0);
     if (!opt.mid && !isPart && !mh && style === 6 && form.shape !== 'flat' && b.h < 9) gear(S, from, gmin, owner.id % 100003);
     if (!opt.mid) { if (!isPart && form.shape === 'flat') { crown(S, xs, zs, top, wc, gmin, sign, style, sd, b.h, bottom); const occupied=plant(S, xs, zs, top, gmin, sd, Math.abs(A), b.h, style,detail); if (!mh && b.h > 2.8 && b.h < 70 && xs.length < 60) rooftop(S, xs, zs, top, gmin, owner.id % 100003, Math.abs(A), style === 6 ? 'home' : /^(apartments|residential|dormitory)$/.test(owner.k) || style === 5 ? 'flats' : 'work',occupied); } if (style === 5 && b.h < 60) balconies(S, xs, zs, gmin, top, wc, sign, sd, bottom); if (!isPart && !mh && opt.pave && style < 6 && b.h > 6.4 && sd < .78 && !/^(hospital|clinic|police)$/.test(b.am || '')) veranda(S, xs, zs, gmin, sign, sd, opt.pave, height, b.h > 17 || style < 2 || style > 3, sells); }
-    { const kept = pack(style, wearOf(owner, style, owner.h, landOf(land, cx * 10, cz * 10))); while (S.style.length < S.base.length*2) S.style.push(kept, sd); for (const q of S.quiet || []) for (let k = 0; k < 4; k++) S.style[(q + k) * 2 + 1] = sd - 2; }   /* a number below zero: no shops in this wall (finish.js) */
+    { const kept = pack(style, wearOf(owner, style, owner.h, landOf(land, cx * 10, cz * 10)) * lookedAfter(tile.region, east, south)); while (S.style.length < S.base.length*2) S.style.push(kept, sd); for (const q of S.quiet || []) for (let k = 0; k < 4; k++) S.style[(q + k) * 2 + 1] = sd - 2; }   /* a number below zero: no shops in this wall (finish.js) */
     if (isPart) parts++;
   };
   for (const b of tile.buildings) {
@@ -368,7 +369,7 @@ export function tileMaterial({ windows = false, side = THREE.FrontSide, rough = 
   const u = { uGrain:{ value:grain() }, uGround: { value: noLamps() }, uFade: { value: 0 }, uDetail: { value: 0 }, uNight: { value: 0 }, uPhoto: PHOTO_SURFACE, ...(windows ? {uWindowOptics:WINDOW_OPTICS} : {}), uLamp: { value: noLamps() }, uSoil, ...GROUND, ...WET, ...(windows ? CRACKS : {}) }; m.userData.u = u;
   if (pit) Object.assign(u, pit); if (hole) Object.assign(u, hole);
   if (org) Object.assign(u, org);   // terrain only: shared uOrg (floating origin) so the world-space grain stays put when the world rebases
-  m.customProgramCacheKey = () => (windows ? 'geo-tile-windows-14' : road ? 'geo-road-7' : 'geo-tile-8') + (pit ? '-pit' : '') + (hole ? '-hole' : '') + (org ? '-grain' : '');   // the closure differs but its source text does not, so say so explicitly
+  m.customProgramCacheKey = () => (windows ? 'geo-tile-windows-15' : road ? 'geo-road-7' : 'geo-tile-8') + (pit ? '-pit' : '') + (hole ? '-hole' : '') + (org ? '-grain' : '');   // the closure differs but its source text does not, so say so explicitly
   m.onBeforeCompile = sh => {
     Object.assign(sh.uniforms, u);
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute float aBase;\nvarying vec3 vWP;\nvarying vec3 vWN;\nvarying float vBase;')
@@ -378,7 +379,7 @@ export function tileMaterial({ windows = false, side = THREE.FrontSide, rough = 
       .replace('#include <common>', '#include <common>\nuniform float uWet; uniform float uRain; uniform float uClock; uniform float uFade; uniform float uDetail; uniform float uNight; uniform float uPhoto; uniform sampler2D uLamp; uniform sampler2D uGround; uniform vec3 uSoil;' + (pit ? '\nuniform vec4 uPit; uniform float uPitYaw;' : '') + (hole ? '\nuniform vec4 uHole; uniform float uHoleYaw; uniform vec2 uHoleY;' : '') + FIELD_GLSL + (windows ? CRACK_GLSL : '') + CITY_GLSL + (windows || road ? FIXTURE_GLSL : '') + (windows ? '\nuniform float uWindowOptics;\n' + GLASS_OPTICS_GLSL + NIGHT_OCCUPANCY_GLSL : '') + (org ? GRAIN_GLSL + SURFACE_GLSL : road ? GRAIN_GLSL + ROAD_GLSL : GRAIN_GLSL) + '\nvarying vec3 vWP; varying vec3 vWN; varying float vBase;')
       .replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\n' + pitCode + 'if(uFade<0.999){ float d=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(0.06711056,0.00583715)))); if(d>uFade) discard; }\nfloat wetPool=0., wetFilm=0., rockUp=0.;\nfloat winLit=0.0, glz=0., glzMetal=0., wetSand=0.; float fixR=.8,fixM=0.,fixK=0.; vec3 fixFace=vec3(0.,1.,0.); vec3 winTint=vec3(1.,.78,.45);' + (windows ? '\nfloat paneMask=0.,paneSky=1.,paneR=.13,paneF0=.04; vec3 paneRoom=vec3(0.);' : ''))
       .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += winLit*winTint*.95;\n{ vec3 lampLight = uNight > .01 ? texture2D(uLamp, vLocal.xz / 1000.).rgb : vec3(0.); lampLight.rg *= mix(vec2(.22), vec2(1.), smoothstep(.12, .62, lampLight.rg)); totalEmissiveRadiance += (diffuseColor.rgb + .012) * (vec3(1., .63, .3) * lampLight.r + vec3(.86, .93, 1.) * lampLight.g' + (windows ? '' : ' + vec3(1., .76, .48) * lampLight.b * .8') + ') * 1.0 * uNight * ' + (windows ? 'exp(-max(0., vWP.y - vBase) * .2)' : '(.6 - .3 * wetFilm - .15 * wetPool)') + '; }');
-    const extra = windows ? 'varying vec4 vFacade; varying vec2 vStyle;' : road ? 'varying vec3 vRoad;' : '';
+    const extra = windows ? 'varying vec4 vFacade; flat varying vec2 vStyle;' : road ? 'varying vec3 vRoad;' : '';
     const attr = windows ? 'attribute vec4 aFacade; attribute vec2 aStyle;' : road ? 'attribute vec3 aRoad;' : '';
     const assign = windows ? 'vFacade=aFacade; vStyle=aStyle;' : road ? 'vRoad=aRoad;' : '';
     const vary = 'varying vec3 vLocal;'+extra+'\n';
@@ -446,11 +447,14 @@ export function tileMaterial({ windows = false, side = THREE.FrontSide, rough = 
 export const fadeIn = (mats, dt, speed = 1.6) => { let done = true; for (const m of mats) { const f = m.userData.u.uFade; if (f.value < 1) { f.value = Math.min(1, f.value + dt * speed); done = false; } } return done; };
 
 /* Footprints in region metres for collision. Spatial hash of 64 m cells; add/remove per tile. */
+/* what is never drawn (a sliver, a slab lower than a step) or hangs over your head (a bridge between two towers, a canopy) may not stop anybody at street level */
+export function unseen(b) { if (b.solids || b.k === 'icon') return false; if (b.parts?.length) return !b.parts.some(q => (q.mh || 0) < 2.2 && q.h > .8); if ((b.mh || 0) >= 2.2) return true; let A = 0; const p = b.p; for (let i = 0; i < p.length; i += 2) { const j = (i + 2) % p.length; A += p[i] * p[j + 1] - p[j] * p[i + 1]; } return Math.abs(A / 200) < (b.post ? .05 : 4) || b.h < .8; }
 export class BuildingIndex {
   constructor() { this.cells = new Map(); this.byTile = new Map(); this.byId = new Map(); }
   addTile(tk, tile, ox, oz) {
     const list = [];
     for (const b of tile.buildings) {
+     if (unseen(b)) continue;
      for (const ring of b.solids || [b.p]) {
       const pts = ring.map((v, i) => v / 10 + (i % 2 ? oz : ox)); let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9;
       for (let i = 0; i < pts.length; i += 2) { x0 = Math.min(x0, pts[i]); x1 = Math.max(x1, pts[i]); z0 = Math.min(z0, pts[i + 1]); z1 = Math.max(z1, pts[i + 1]); }
@@ -469,7 +473,7 @@ export class BuildingIndex {
   resolve(x, z, rad, skip, y = -Infinity) {   // `y`: how high you are; on a deck you are above the roof of what stands under it
     let moved = false;
     for (const rec of this.near(x, z, rad + 2)) {
-      if (rec.id === skip || y > rec.top || y > rec.low || x < rec.x0 - rad || x > rec.x1 + rad || z < rec.z0 - rad || z > rec.z1 + rad) continue;
+      if (rec.ghost || rec.id === skip || y > rec.top || y > rec.low || x < rec.x0 - rad || x > rec.x1 + rad || z < rec.z0 - rad || z > rec.z1 + rad) continue;
       const p = rec.pts; let inside = false, bestD = 1e9, bx = 0, bz = 0;
       for (let i = 0, j = p.length - 2; i < p.length; j = i, i += 2) {
         const xi = p[i], zi = p[i + 1], xj = p[j], zj = p[j + 1];

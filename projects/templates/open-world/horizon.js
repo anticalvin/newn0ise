@@ -66,8 +66,8 @@ export class Horizon {
         // detail relief on high ground, the same function the streamed tiles use (it fades to nothing below 110 m)
         if(!metro&&y>110&&cover<.3)y+=detail(x,z,y,slope);
         landColor(metro?Math.min(y,95):y,slope,KINDS[code]||'',color,x,z);
-        if(cover>.04){const g=color.r*.3+color.g*.59+color.b*.11;color.lerp(tmp.setRGB(g*.9,g*.9,g*.88),Math.min(.55,cover*.7));}   // the ground between buildings
-        add(x,y-1.5,z,cover,code);
+        if(cover>.04){const g=color.r*.3+color.g*.59+color.b*.11;color.lerp(tmp.setRGB(g*.66,g*.66,g*.67),Math.min(.86,cover*1.25));}   // the ground between buildings
+        add(x,y-1.5-Math.min(6.5,cover*13),z,cover,code);   // points here are 80 m apart: under a town the far ground sits lower, or low houses drown in it and only their roofs show, as flat patches of colour
         if(i<n-1&&j<n-1){const a=base+k;idx.push(a,a+n,a+1,a+1,a+n,a+n+1);}
       }
       for(const [x,z,y,height,w,d] of towers.get(key)||[]){

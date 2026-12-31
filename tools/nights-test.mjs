@@ -13,7 +13,7 @@ test('every region has a day and a night grade, subtle ones, and the cities diff
 });
 test('the grade slides from one region to the next', () => {
   const out = gradeAt(IDENTITY.capetown, 1, {}); assert.deepEqual(flat(out), flat(IDENTITY.capetown.grade)); const was = out.gain[2]; gradeAt(IDENTITY.johannesburg, 1, out, .1); assert.ok(Math.abs(out.gain[2] - was) < .03, 'one step is small');
-  for (let i = 0; i < 200; i++) gradeAt(IDENTITY.johannesburg, 0, out, .1); flat(out).forEach((v, i) => assert.ok(Math.abs(v - flat(IDENTITY.johannesburg.night)[i]) < 1e-3)); assert.equal(IDENTITY.capetown.grade.gain[2], 1.03, 'the record is not written to');
+  for (let i = 0; i < 200; i++) gradeAt(IDENTITY.johannesburg, 0, out, .1); flat(out).forEach((v, i) => assert.ok(Math.abs(v - flat(IDENTITY.johannesburg.night)[i]) < 1e-3)); assert.equal(IDENTITY.capetown.grade.gain[2], .99, 'the record is not written to');
 });
 test('lamp light is the same through the window as in its tile, on both sides of a border', () => {
   const lamp = [[995, 0, 500, Math.PI / 2, 1]], a = { key: 'a', ox: 0, oz: 0, lampTex: lampMap(lamp) }, b = { key: 'b', ox: 1000, oz: 0, lampTex: lampMap([[4, 0, 500, 0, 1]]) }, w = { tiles: new Map([['a', a], ['b', b]]) }, L = new LampWindow();

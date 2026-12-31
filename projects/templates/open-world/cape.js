@@ -1,6 +1,8 @@
 // All coordinates below are metres in the Cape Town UTM frame. Models are
 // original approximations. Static details share one instanced batch per site.
 import * as T from 'three';
+import { built } from './builtsurface.js';
+import { stationHall, solidsOf } from './stationhall.js';
 const cream=0xf4e7cc,steel=0x354453,blue=0x15649b,glass=0x183448,red=0xc03526,yellow=0xffb81a;
 const cargo=[0xa33925,0xcabf9c,0x34716e,0x243f66,0xb26c33,0x537993];
 const V=(x,y,z)=>new T.Vector3(x,y,z);
@@ -13,7 +15,7 @@ function batch(group,build){
   };
   build(box);
   if(!boxes.length)return;
-  const mesh=new T.InstancedMesh(new T.BoxGeometry(),new T.MeshStandardMaterial({roughness:.78}),boxes.length);
+  const mesh=new T.InstancedMesh(new T.BoxGeometry(),built(new T.MeshStandardMaterial({roughness:.78})),boxes.length);
   boxes.forEach(([m,c],i)=>{mesh.setMatrixAt(i,m);mesh.setColorAt(i,new T.Color(c));});
   mesh.castShadow=mesh.receiveShadow=true;
   group.add(mesh);
@@ -28,11 +30,11 @@ function sign(group,label,x,y,z,width,yaw=0){
   add(group,panel,x,y,z).rotation.y=yaw;
 }
 function vessel(parent,x,z,yaw,liner=false){
-  const g=add(parent,new T.Group(),x,0,z);g.rotation.y=yaw;
+  const g=add(parent,new T.Group(),x,0,z);g.rotation.y=yaw;g.userData.moves=true;
   const shape=new T.Shape();
   shape.moveTo(-13,-77);shape.lineTo(13,-77);shape.lineTo(15,47);
   shape.quadraticCurveTo(15,66,0,86);shape.quadraticCurveTo(-15,66,-15,47);shape.closePath();
-  const hull=new T.Mesh(new T.ExtrudeGeometry(shape,{depth:10,bevelSize:1,bevelThickness:1}),new T.MeshStandardMaterial({color:liner?cream:glass}));
+  const hull=new T.Mesh(new T.ExtrudeGeometry(shape,{depth:10,bevelSize:1,bevelThickness:1}),built(new T.MeshStandardMaterial({color:liner?cream:0x1c2f40}),{glaze:false,kind:3,panel:[9,2.4]}));
   add(g,hull,0,-3,0).rotation.x=-Math.PI/2;
   batch(g,b=>{
     b(0,1,0,30,1.8,132,liner?blue:red);
@@ -121,21 +123,18 @@ function rail(g,tick,w,data){
         b(s*14,5,0,10,.4,152,blue);
         for(let i=-6;i<=6;i++)b(s*14,2.6,i*12,.44,5,.44,cream);
       }
-      if(central){
-        b(0,5,-76,178,15,45,cream);
-        b(0,14,-76,189,2,52,0x96958c);
-        b(0,4,-99,172,8,1,glass);
-        for(let i=-12;i<=12;i++)b(i*7,5,-102,1,15,1,cream);
-        for(let i=0;i<100;i++)for(let j=0;j<5;j++)
-          b(i*1.7-84,9+j*.84,-99.7,1.64,.79,.3,cargo[(j+Math.round(3+Math.sin(i*.23)*3))%6]);
-      }
     });
-    if(central)sign(station,name,0,11,-103,43,Math.PI);
+    if(central){
+      // the hall stands on the highest ground under it, so the hill never comes up through its floor
+      const c=Math.cos(heading),q=Math.sin(heading);let y=-1e9;for(let u=-88;u<=88;u+=8)for(let v=-126;v<=-54;v+=6)y=Math.max(y,w.heightAt(x+u*c+v*q,z-u*q+v*c));
+      const hall=add(g,new T.Group(),x,y+.02,z);hall.rotation.y=heading;batch(hall,stationHall);
+      g.userData.hall={x,z,y:y+.02,c,s:q};sign(hall,name,0,11.2,-100.4,34,Math.PI);stationHall.dress(hall);
+    }
     for(const s of [-1,1])sign(station,name,s*14,3,22,12,s*Math.PI/2);
   }
   const length=curve.getLength();
   for(let i=0;i<5;i++){
-    const coach=add(g,new T.Group(),0,0,0);
+    const coach=add(g,new T.Group(),0,0,0);coach.userData.moves=true;
     batch(coach,b=>{
       b(0,2,0,3.1,3.4,18.4,cream);b(0,2.45,0,3.2,1.3,18.5,glass);
       b(0,1,0,3.24,.85,18.5,blue);b(0,3.85,0,3,.35,17,steel);
@@ -184,7 +183,7 @@ function beach(g,tick,w){
     const z=-9860+i*105,x=1050+Math.max(0,z+9400)*.56-(i*79)%680;
     const kite=new T.Mesh(new T.TorusGeometry(4.7,1.22,5,18,2.55),new T.MeshStandardMaterial({color:[red,blue,yellow,0x45dab5][i%4]}));
     add(g,kite,x,27,z);
-    const board=add(g,new T.Group(),x,0,z);
+    const board=add(g,new T.Group(),x,0,z);board.userData.moves=true;
     batch(board,b=>{b(0,0,0,.7,.25,3,cream);b(0,.98,0,.52,1.7,.48,steel,0,.22);});
     tick.push(t=>{kite.position.set(x+19*Math.sin(t*.45+i),25+9*Math.cos(t*.36+i),z+15*Math.sin(t*.25+i));kite.rotation.z=.5*Math.sin(t+i);
       board.position.set(x,kite.position.y*.02,kite.position.z+9);});
@@ -207,13 +206,25 @@ export class CapeLife{
       if(!this.live.has(d)&&dist<r){
         const group=new T.Group(),tick=[];
         build(group,tick,w,data);
-        w.group.add(group);this.live.set(d,{group,tick});
+        w.group.add(group);group.position.set(0,0,0);this.live.set(d,{group,tick,solids:solidsOf(group,w),hall:group.userData.hall});
       }
       const site=this.live.get(d);
       if(site){
         site.group.position.set(-w.origin.x,0,-w.origin.z);
         for(const f of site.tick)f(w.sim.time);
       }
+    }
+  }
+  /* the concourse of Cape Town Station has a floor of its own */
+  floor(x,z,h){
+    for(const site of this.live.values()){const f=site.hall;if(!f)continue;const dx=x-f.x,dz=z-f.z,u=dx*f.c-dz*f.s,v=dx*f.s+dz*f.c;if(Math.abs(u)>89)continue;const over=v<-128?-128-v:v>-53.6?v+53.6:0;if(over>16)continue;const y=f.y+.225-Math.ceil(over)*.17;if(y>h)return y;}
+    return null;
+  }
+  /* what stands here stops you: walls, columns, quay cranes. Raised floors and roofs do not */
+  push(r,rad,y){
+    for(const site of this.live.values())for(const s of site.solids.get(Math.floor(r.x/32)+','+Math.floor(r.z/32))||[]){
+      if(y>s.top-.35||y+1.8<s.low)continue;const dx=r.x-s.x,dz=r.z-s.z,u=dx*s.c-dz*s.s,v=dx*s.s+dz*s.c,a=s.hw+rad-Math.abs(u),b=s.hd+rad-Math.abs(v);if(a<=0||b<=0)continue;
+      const U=a<b?u+Math.sign(u||1)*a:u,W=a<b?v:v+Math.sign(v||1)*b;r.x=s.x+U*s.c+W*s.s;r.z=s.z-U*s.s+W*s.c;r.moved=true;
     }
   }
   drop(d){

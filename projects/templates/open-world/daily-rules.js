@@ -16,13 +16,15 @@ export const FOOD = {
   'Biltong': [45, 30, 'stick', 4, 0x4d2018], 'Droëwors': [38, 26, 'stick', 4, 0x5a2a1c], 'Loaf of bread': [18, 20, 'roll', 4, 0xcf9d5b], 'Naartjie': [5, 8, 'round', 2, 0xf08a24], 'Apple': [7, 8, 'round', 3, 0xb5312a], 'Mango': [14, 14, 'round', 3, 0xe39b2d], 'Pineapple': [20, 18, 'can', 4, 0xd9a02f],
   'Braaied mealie': [12, 18, 'roll', 4, 0xe2b33c], 'Sosatie': [28, 32, 'stick', 4, 0x9a5a2c], 'Walkie talkies': [20, 24, 'bowl', 3, 0xc78a45], 'Pap and chakalaka': [30, 36, 'bowl', 4, 0xe08a35], 'Magwinya and polony': [16, 24, 'round', 3, 0xc4733a], 'Peanuts': [10, 12, 'wrap', 3, 0xb98a56], 'Guava': [6, 9, 'round', 2, 0xe3b77c], 'Grapes': [20, 14, 'round', 4, 0x6b3a5e], 'Litchis': [25, 15, 'round', 4, 0xb8434a], 'Avocado': [12, 14, 'round', 3, 0x4e5f2e], 'Tomato': [4, 6, 'round', 2, 0xc63a28], 'Sugar cane': [10, 10, 'stick', 4, 0xa9b26a], 'Mebos': [15, 10, 'stick', 3, 0xc9742e],
   'Filter coffee': [24, 8, 'cup', 3, 0xf2efe8], 'Rooibos': [22, 8, 'cup', 3, 0xb4532a], 'Flat white': [36, 10, 'cup', 3, 0xf2efe8], 'Cold drink': [14, 10, 'can', 3, 0xb7322c], 'Ginger beer': [18, 12, 'can', 3, 0xd8b262], 'Water': [12, 8, 'can', 3, 0x9ec9dc], 'Maas': [22, 18, 'can', 3, 0xf4f1e6], 'Soft serve': [15, 10, 'cup', 3, 0xfaf4e4], 'First aid kit': [120, 200, 'kit', 1, 0xc9322c],
+  'Rusks': [44, 22, 'block', 6, 0xc9965a], 'Fresh milk': [21, 14, 'can', 3, 0xf6f6f2], 'Cheddar block': [68, 30, 'block', 5, 0xf0b32a], 'Eggs': [39, 26, 'block', 4, 0xd9c19a], 'Braai pack': [129, 70, 'bowl', 6, 0x9a3a2f], 'Boerewors coil': [92, 60, 'round', 5, 0x7d3a2c], 'Ice lolly': [12, 8, 'stick', 3, 0xe8447a], 'Frozen samoosas': [74, 48, 'tri', 6, 0xc8873a], 'Fish fingers': [58, 40, 'stick', 5, 0xd9a441], 'Box of oats': [36, 26, 'bowl', 4, 0xd8c39a],
+  'Tin of pilchards': [27, 28, 'can', 3, 0x2f6f9a], 'Baked beans': [17, 22, 'can', 3, 0x2f7f86], 'Tin of chakalaka': [19, 24, 'can', 3, 0xc4331d], 'Slab of chocolate': [24, 16, 'block', 4, 0x5a2a82], 'Bag of chips': [19, 14, 'wrap', 4, 0xb02a62],
   'Moonlight lager': [32, 0, 'can', 3, 0xc9a24a], 'Klipspringer': [58, 0, 'cup', 1, 0x7a3b1e], 'Corner smokes': [45, -6, 'stick', 2, 0xf3efe6], 'Slow Sunday': [90, 0, 'stick', 2, 0xb9a07a], 'Violet hour': [160, 0, 'can', 1, 0x7a4bb8]
 };
 /* how a thing is meant to be had: 'Smoke', 'Drink' or 'Eat' */
 export const verb = n => /smokes|Slow Sunday/.test(n) ? 'Smoke' : DRINK.test(n) ? 'Drink' : 'Eat';
 /* what it does for you, in two words */
 export const gist = (n, h) => h > 0 ? 'Health + ' + h : h < 0 ? 'Health \u2212 ' + -h : 'For the evening';
-export const DRINK = /coffee|Rooibos|white|drink|beer|Water|Maas|lager|Klipspringer|Violet hour/;
+export const DRINK = /coffee|Fresh milk|Rooibos|white|drink|beer|Water|Maas|lager|Klipspringer|Violet hour/;
 const LOCAL = { WC: ['Gatsby', 'Koesister', 'Snoek and chips', 'Bobotie and rice'], EC: ['Umngqusho', 'Pineapple', 'Vetkoek and mince'], NC: ['Skilpadjies', 'Roosterkoek', 'Droëwors'], FS: ['Pap and wors', 'Roosterkoek', 'Vetkoek and mince'], KZN: ['Bunny chow', 'Samoosa', 'Mango'], GP: ['Kota', 'Magwinya', 'Mogodu and dumpling', 'Skop'], NW: ['Pap and wors', 'Skop', 'Magwinya'], MP: ['Mogodu and dumpling', 'Mango', 'Vetkoek and mince'], LP: ['Mopane worms', 'Mogodu and dumpling', 'Mango'] };
 export const localFood = p => LOCAL[p] || LOCAL.GP;
 const SELL = [
