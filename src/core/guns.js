@@ -1,3 +1,4 @@
+import { shotOffset, cone } from './shot-pattern.js';
 // Hitscan weapons for the third-person player: pistol, rifle, shotgun. Shots are traced from the camera through the cursor/reticle (so you hit what you aim at),
 // tested against fighters (stacked spheres) and the Rapier world (blocks, props, cars). Fighters take real hit reactions; dynamic bodies get an impulse.
 import * as THREE from 'three';
@@ -25,6 +26,7 @@ export class Guns {
     this.hud(); preloadGuns();   // seven small glTFs (about 0.5 MB); Horde and the pickups read the same cache
   }
   // the weapon state lives in the Arsenal; these keep the old names for callers
+  get state() { return this.arsenal.state; }
   get inv() { return this.arsenal.ammo; } set inv(v) { this.arsenal.ammo = v; }
   get cur() { return this.arsenal.cur; } set cur(v) { this.arsenal.cur = v; }
   get cd() { return this.arsenal.cd; } set cd(v) { this.arsenal.cd = v; }
@@ -34,6 +36,7 @@ export class Guns {
   addAmmo(n) { this.arsenal.addAmmo(n); this.hud(); }
   equip(kind) { if (kind && !this.inv[kind]) return; if (kind === this.cur) kind = null; this.arsenal.equip(kind); this.sync(); this.hud(); this.a.fx.play('click', 0.8); }
   sync() {
+    this.bloom = 0;
     const P = this.a.player; if (P) { P.character.setGun(this.cur); if (!this.cur) P.aim = false; }
     // the held weapon is a real model (gunmodels.js, CC0 glTF), the same one the first-person view holds; the procedural Horde model is the fallback if it cannot load
     const kind = this.cur; if (!P || !kind) return; const gun = P.character.gun; if (!gun) return; if (gun.userData.model === kind) return; gun.userData.model = kind;
@@ -50,14 +53,19 @@ export class Guns {
     if (!A.phys.ready || !s || this.cd > 0 || this.reloadT > 0 || !P.alive || P.state !== 'free' || (A.aimv && A.aimv.blocked)) return;   // a wall in front of the item: refuse and show it (aimview.js)
     const r = this.arsenal.fire(); if (r === 'empty') { this.want = 0; A.fx.play('empty', 1); this.hud(); return; } if (r !== 'fired') return; this.want = 0;
     A.fx.play(this.cur, 1, P.pos); if (A.aimv) A.aimv.spread = Math.min(12, A.aimv.spread + 5); this.hud();
-    const spread = g.pellets > 1 ? g.spread : g.spread *
-      (P.onGround ? (P.aim ? .32 : 1) : 1.6) * (1 + .65 * (this.recoil || 0));
+    const spread = cone(g.spread, g.spread * (this.bloom || 0), P.aim ? 1 : 0, P.onGround, P.speed, P.crouching);
+    this.bloom = Math.min(1.4, (this.bloom || 0) + .52);
     this.recoil = 1; this.up = 0.9;   // the arms stay up a moment after a shot: no drop and re-raise between shots
     const { o, d: d0 } = A.aimv.solve(g.range, true);
     const muzzle = P.character.muzzleWorld(new THREE.Vector3());
     A.fx.spark(muzzle.x, muzzle.y, muzzle.z, Math.sin(P.ryaw), Math.cos(P.ryaw), 6, [1, 0.85, 0.45], 5);
+    const phase = RND() * Math.PI * 2;
+    const right = new THREE.Vector3().setFromMatrixColumn(A.camera.matrixWorld, 0);
+    const up = new THREE.Vector3().setFromMatrixColumn(A.camera.matrixWorld, 1);
     for (let i = 0; i < g.pellets; i++) {
-      const d = d0.clone().add(new THREE.Vector3((RND() - 0.5) * 2, (RND() - 0.5) * 2, (RND() - 0.5) * 2).multiplyScalar(spread)).normalize(); this.shoot(o, d, g, muzzle, P);
+      const [x, y] = shotOffset(i, g.pellets, phase, RND);
+      const d = d0.clone().addScaledVector(right, x * spread).addScaledVector(up, y * spread).normalize();
+      this.shoot(o, d, g, muzzle, P);
     }
     A.rig.kickView(g.kick * 0.05);   // after the rays: the shot leaves exactly along the reticle, then the view answers it
   }
@@ -98,6 +106,7 @@ export class Guns {
     const A = this.a, P = A.player; if (this.arsenal.step(dt)) this.hud();
     // reload cues: one sound per beat of the choreography (mag out, grab, mag in, slap, rack / shell, pump), played from the player
     if (this.reloadT > 0) { const rl = this.arsenal.reloadProgress, s = this.state, d = GUNS[this.cur], need = s && d ? Math.min(d.mag - s.mag, s.reserve) : 4; const rs = reloadSample(this.reloadStyle(), rl, { prev: this._rp || 0, need: need || 4 }); for (const ev of rs.events) A.fx.play(ev, 0.8, P.pos); this._rp = rl; } else this._rp = 0;
+    this.bloom = Math.max(0, (this.bloom || 0) - dt * 3.4);
     this.recoil = Math.max(0, this.recoil - dt * 8); this.up = Math.max(0, (this.up || 0) - dt);
     if (this.cur && P && P.alive && !A.driving) { const g = GUNS[this.cur]; if (this.fireEdge) { this.want = 0.2; this.wantFor = this.cur; } if ((this.firing && g.auto) || (this.want > 0 && this.wantFor === this.cur)) this.fire(); }   // a click made while the gun is still being drawn or cycling is remembered for 0.2 s, so quick taps are never lost
     this.want = Math.max(0, (this.want || 0) - dt);

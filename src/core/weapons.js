@@ -1,3 +1,4 @@
+import { shotOffset, cone } from './shot-pattern.js';
 // First-person shooting for Core: hitscan weapons with a real viewmodel (drawn in its own pass so it never clips into walls), aim down sights with a
 // reflex red-dot, recoil that kicks the view and settles, bloom on muzzle flash, tracers and the sight, sparks, bullet decals, hit markers, ammo and reload.
 // Targets come from the game layer (app.game.targets): anything with {pos, r, alive, onHit(info)} can be shot. Weapon models are ordinary GLB assets from the catalog,
@@ -113,18 +114,23 @@ export function createShooter(app) {
     if (S.fireCd > 0) return false;
     const fr = arsenal.fire(); if (fr === 'empty') { cuePlay('empty'); refreshHud(); return false; } if (fr !== 'fired') return false;
     S.shots++;
-    let res = null; for (let n = 0; n < (W.pellets || 1); n++) res = pellet(W, n === 0);
+    const phase = RND() * Math.PI * 2, bloom = S.spread;
+    let res = null; for (let n = 0; n < (W.pellets || 1); n++) res = pellet(W, n, phase, bloom);
     refreshHud(); return res;
   }
-  function pellet(W, first) {
+  function pellet(W, index, phase, bloom) {
+    const first = index === 0;
     const dir = fwd().clone(), up = new THREE.Vector3(0, 1, 0), right = new THREE.Vector3().crossVectors(dir, up).normalize(), up2 = new THREE.Vector3().crossVectors(right, dir);
-    const sprd = (W.spread + (first ? S.spread : 0)) * (1 - S.ads * 0.65) * (player.onGround ? 1 : 2.2) * (1 + Math.min(1, player.speed / 6)); const a = RND() * 6.283, r = Math.sqrt(RND()) * sprd; dir.addScaledVector(right, Math.cos(a) * r).addScaledVector(up2, Math.sin(a) * r).normalize();
-    const origin = camera.position.clone(); if (app.glass) app.glass.shoot(origin, dir, W.range, W.pellets > 1 ? 0.12 : 0.2);   // panes along the ray break first (glass.js)
+    const sprd = cone(W.spread, bloom, S.ads, player.onGround, player.speed, player.crouching);
+    const [x, y] = shotOffset(index, W.pellets || 1, phase, RND);
+    dir.addScaledVector(right, x * sprd).addScaledVector(up2, y * sprd).normalize();
+    const origin = camera.position.clone();
     let hit = trace(origin, dir, W.range);
     { const ps = app.boulders.items.filter(b => b.body && !b.held).map(b => b.mesh); if (ps.length) { rc.set(origin, dir); rc.far = hit.t; const ph = rc.intersectObjects(ps, true)[0]; if (ph) { let o = ph.object, pr = null; while (o && !(pr = o.userData.prop)) o = o.parent; if (pr && pr.body) hit = { t: ph.distance, kind: 'prop', prop: pr, point: ph.point.clone(), normal: ph.face ? ph.face.normal.clone().transformDirection(ph.object.matrixWorld) : new THREE.Vector3(0, 1, 0) }; } } } const end = origin.clone().addScaledVector(dir, hit.t); const mp = muzzle.getWorldPosition(new THREE.Vector3());
+    if (app.glass) app.glass.shoot(origin, dir, hit.t, W.pellets > 1 ? 0.12 : 0.2);   // panes along the ray break first (glass.js)
     // tracer starts at the muzzle (as seen through the viewmodel camera, which is the main camera), drawn in the world
     const tr = tracers.find(x => !x.m.visible) || tracers[0]; const from = mp.clone(); tr.t = 0.09; tr.m.visible = true; const len = from.distanceTo(end); tr.m.position.copy(from).add(end).multiplyScalar(0.5); tr.m.scale.set(0.012, 0.012, len); tr.m.lookAt(end);
-    if (first) { S.rpv += W.recoil * 50 * (1 - S.ads * 0.35); recoilKick(rec, Math.min(1.6, 0.35 + W.kick * 7) * (1 - S.ads * 0.3), rig && rig.len > 0.6 ? 1.1 : 1); S.slideT = 0; } S.kick = Math.min(1, S.kick + 1); S.spread = Math.min(W.grow * 6, S.spread + W.grow); S.flashT = 0.05; flash.visible = true; flash.rotation.z = RND() * 6; flash.scale.setScalar(0.8 + RND() * 0.6); flashLight.intensity = 5; worldLight.position.copy(mp); worldLight.intensity = 30;
+    if (first) { S.rpv += W.recoil * 50 * (1 - S.ads * 0.35); recoilKick(rec, Math.min(1.6, 0.35 + W.kick * 7) * (1 - S.ads * 0.3), rig && rig.len > 0.6 ? 1.1 : 1); S.slideT = 0; S.kick = Math.min(1, S.kick + 1); S.spread = Math.min(W.grow * 6, S.spread + W.grow); S.flashT = 0.05; flash.visible = true; flash.rotation.z = RND() * 6; flash.scale.setScalar(0.8 + RND() * 0.6); flashLight.intensity = 5; worldLight.position.copy(mp); worldLight.intensity = 30; }
     if (first) { if (W.synth && app.fx && app.fx.audio) app.fx.play(W.synth, 0.9); else play(W.sound, 0.6, 1); }
     if (hit.kind === 'target') { S.hits++; S.hitT = 0.18; burst(hit.point, 14, 4, [3, 0.9, 0.5], hit.normal); const info = { dmg: W.dmg * (hit.head ? 2 : 1), head: hit.head, point: hit.point, dist: hit.t, weapon: S.wid }; const was = hit.target.alive; hit.target.onHit(info); if (was && !hit.target.alive) { S.killT = 0.3; } hud.hm.classList.toggle('kill', !hit.target.alive); hud.hm.classList.add('on'); play(hit.target.alive ? 'snd-enemy_hurt.ogg' : 'snd-enemy_destroy.ogg', 0.5, 1); }
     else if (hit.kind === 'prop') { const pr = hit.prop, k = Math.min(60, W.dmg * 0.9 * (hit.t > 60 ? 0.6 : 1)); pr.body.applyImpulseAtPoint({ x: dir.x * k, y: dir.y * k + k * 0.08, z: dir.z * k }, { x: hit.point.x, y: hit.point.y, z: hit.point.z }, true); burst(hit.point, 10, 3, [3, 2.4, 1.2], hit.normal); play('snd-enemy_hurt.ogg', 0.2, 1.8); }

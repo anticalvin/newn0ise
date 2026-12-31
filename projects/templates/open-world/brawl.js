@@ -1,3 +1,4 @@
+import { shotOffset } from '../../../src/core/shot-pattern.js';
 // On-foot fighting in the streamed world (South Africa): fists and a pistol, built on Core's shared pieces instead of a second combat system.
 // Punches and kicks are Core's own strikes (src/core/moves.js) with their poses from src/core/character.js;
 // the pistol uses the shared weapon table (weapondata.js) and the one Arsenal state machine (magazine, reserve, reload). Targets are the living-world
@@ -161,8 +162,10 @@ export class Brawl {
       reach.push({a,x,z,base:at?.y??W.actorFloor(x,z,a),parts:a.rig?.fall?Object.entries(a.rig.fall.rig.parts).map(([n,b])=>[n,b.translation()]):null,tall:a.kind==='car'?1.5:a.down>W.sim.time?.45:a.rig?.crouching?1.2:a.still&&/^(sit|bench|ground)$/.test(a.still.pose||'')?1.3:1.75});
     }
     const cov = inn ? null : W.cover, walls = cov?.solids(o.x, o.z, o.x + aim.x * Math.min(90, D.range), o.z + aim.z * Math.min(90, D.range));
+    const phase = Math.random() * Math.PI * 2;
     for (let n = 0; n < (D.pellets || 1); n++) {
-      const turn = Math.random() * 6.283, off = Math.sqrt(Math.random()) * sp, d = aim.clone().addScaledVector(right, Math.cos(turn) * off).addScaledVector(above, Math.sin(turn) * off).normalize();
+      const [xOff, yOff] = shotOffset(n, D.pellets || 1, phase, Math.random);
+      const d = aim.clone().addScaledVector(right, xOff * sp).addScaledVector(above, yOff * sp).normalize();
       let hit = null, hp = null, zone = null, shell = false; const stop = cov?.meets(o, d, start, D.range, walls), far = Math.min(D.range, stop?.t ?? 1e9);
       walk: for (let s = start; s < far; s += 0.2) {
         const x = o.x + d.x * s, y = o.y + d.y * s, z = o.z + d.z * s, g = inn ? inn.H.base : W.groundAt(x, z, y + 1);
