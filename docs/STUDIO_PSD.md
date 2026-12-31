@@ -13,11 +13,11 @@ Test: `node tools/psd-test.mjs` (headless Chrome; builds a PSD, opens it, saves 
 | Layers, order, names | Image layers in the same order. Hidden layers stay hidden. |
 | Opacity (and fill opacity) | Layer opacity (the two are multiplied). |
 | Blend modes | All 27 that Studio has. "Pass through" groups become normal (isolated) groups. Anything else is shown as Normal and reported. |
-| Groups | Studio groups. Studio groups are one level deep, so a group inside a group is merged into the outer one (reported). |
+| Groups | Studio groups. Groups inside groups are kept, up to 10 deep; anything deeper joins the deepest one. |
 | Raster layer masks | Kept as bitmap masks. Disabled masks are left off (reported). |
 | Text | Editable Studio text when it is plain: one font, size and colour, horizontal, not warped. Fonts are replaced by the nearest Studio font, so widths can differ. Mixed-style, vertical or warped text becomes pixels (reported). |
 | Smart objects, shape layers | Pixels, as Photoshop last rendered them. They are not re-editable (reported). |
-| Large files | Larger than 4096 px a side or 8.4 MP: scaled down (reported). The file is first read for structure only; if the layers would not fit the device's memory budget (about 300 MB on phones, 1.1 GB on computers; files over 120 MB / 500 MB are refused), the merged picture opens instead, with a message. |
+| Large files | Larger than 8192 px a side or 16.8 MP: scaled down (reported). The file is first read for structure only; if the layers would not fit the device's memory budget (about 300 MB on phones, 1.1 GB on computers; files over 120 MB / 500 MB are refused), the merged picture opens instead, with a message. |
 | Colour | CMYK, grey, 16 and 32 bit are converted to 8-bit RGB without the colour profile (reported). |
 
 **Not carried over** (the report lists what applied to your file): adjustment layers, layer styles (shadows, strokes, glows), clipping masks, vector masks, 3D and video layers. When any of those affect the look, Photoshop's own merged picture is added as the top layer, **hidden**, so you can switch it on to compare.

@@ -1,3 +1,4 @@
+export const MOVIE = {frames:36000,side:4096,pixels:8912896,fps:120};   // ten minutes at 60 a second, up to 4096 x 2176 (H.264's largest common picture)
 // The bounded frame-stepped path shares the native VP8/WebM encoder with 3D.
 // Live input and history-dependent graphs remain in the real-time recorder.
 // File-backed video seeks through independent decoders only when users ask
@@ -5,15 +6,15 @@
 import {renderSpin} from '../src/turntable-video.js';
 import {renderMp4,videoConfig} from './mp4.mjs';
 export const movieFormat = async plan => await videoConfig(plan) ? 'MP4' : 'WebM';
-const pureLayers = new Set(['background','shape','text','image','path','brush','gradient','procedure','procgraph','group','crt','video']);
+const pureLayers = new Set(['background','shape','text','image','path','brush','gradient','procedure','procgraph','group','crt','video','chrome','scene','adjustment']);
 const pureNodes = new Set(['time','lfo','keyframe','map','image','noise','pattern','shape','transform','color','blur','threshold','blend','layer','layermask','curves','levels','posterize','lut','composite','ramp','constant','edge','displace','mirror','invert','switch','math','random','output']);
-const pureChain = new Set(['layer','upload','effect','output']);
+const pureChain = new Set(['layer','scene','upload','effect','output']);
 export function framePlan(doc,[width,height],{silentVideo=false}={}) {
   const fps = doc.fps || 30, frames = Math.ceil(doc.duration*fps);
-  const reason = text => ({reason:text});
-  if (!Number.isInteger(fps) || fps < 1 || fps > 60 || !Number.isInteger(frames) || frames < 1 || frames > 1800 ||
-      ![width,height].every(v => Number.isInteger(v)&&v>0&&v<=4096) || width*height > 4194304)
-    return reason('The timeline exceeds the frame-by-frame size, duration or frame-rate limit.');
+  const reason = (text,layer) => ({reason:text,...(layer ? {layer} : {})});
+  if (!Number.isInteger(fps) || fps < 1 || fps > MOVIE.fps) return reason(`Frame-by-frame export needs a whole number of frames a second, up to ${MOVIE.fps}. This timeline has ${fps}.`);
+  if (!Number.isInteger(frames) || frames < 1 || frames > MOVIE.frames) return reason(`This timeline is ${frames} frames. Frame-by-frame export goes up to ${MOVIE.frames}.`);
+  if (![width,height].every(v => Number.isInteger(v)&&v>0&&v<=MOVIE.side) || width*height > MOVIE.pixels) return reason(`This artboard is ${width} × ${height}. A movie can be up to 4096 px a side and 8.9 megapixels, which covers 4K. Make a smaller artboard for the movie.`);
   const fileClips = doc.layers.filter(l => l.type==='video' && !String(l.videoId).startsWith('live:'));
   if (silentVideo && fileClips.length > 8)
     return reason('Frame-by-frame file video supports up to eight clip decoders. Use Record live for larger timelines.');
@@ -29,10 +30,12 @@ export function framePlan(doc,[width,height],{silentVideo=false}={}) {
       if (!silentVideo) return reason('File video may carry sound. Use live recording for playback, or Render silent for exact output frames without sound.');
     }
     // Studio's live effects are single passes driven by the timeline clock, so a chain of them renders the same frame every time.
-    if (!pureLayers.has(layer.type) || layer.look || layer.chain?.nodes.some(n => !pureChain.has(n.type)))
-      return reason('This timeline uses a scene, effect or adjustment that requires live recording.');
+    // 3D layers, adjustments and looks are drawn from the timeline clock too. Only a hand-written look that asks for chance or the real clock is not repeatable.
+    if (!pureLayers.has(layer.type) || layer.chain?.nodes.some(n => !pureChain.has(n.type)))
+      return reason(`“${layer.name || layer.type}” uses an effect that only plays live. Hide it or record live.`,layer.id);
+    if (/\b(random|Date|performance|now)\b/.test(layer.look?.code || '')) return reason(`The code look on “${layer.name}” changes by chance, so its frames cannot be repeated. Record live, or use t instead.`,layer.id);
     if (layer.type === 'procgraph' && (!layer.graph || layer.graph.nodes.some(n => !pureNodes.has(n.type))))
-      return reason('This timeline contains a graph with live inputs, history or an unsupported node.');
+      return reason(`The graph “${layer.name || 'layer'}” has a live input or remembers earlier frames, so it only plays live.`,layer.id);
   }
   return {plan:{width,height,fps,frames,seconds:frames/fps,writer:'n0ise Studio'}};
 }

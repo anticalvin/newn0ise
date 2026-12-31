@@ -18,6 +18,7 @@ jobs:
       - run: npm run check:cycles
       - run: npm run check:projects
       - run: npm run check:bundles
+      - run: npm run test:moonshot
       - run: npm run test:room
       # Fast local-first release regressions, no browser or new dependency.
       - run: npm run test:release-focused

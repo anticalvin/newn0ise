@@ -73,7 +73,7 @@ async function encodeSound(sound,signal) {
   return samples.length ? {kind:'audio',scale:rate,delta:1024,channels,bitrate:192000,config:asc,samples,skip:Math.max(0,Math.min(samples.length*1024-sound.length,primed()))} : null;
 }
 /* Returns null when this browser has no H.264 encoder, so the caller can use WebM instead. sound is an AudioBuffer or null. */
-export async function renderMp4({plan,canvas,draw,signal,onFrame = () => {},yieldFrame = () => new Promise(r => setTimeout(r,0)),sound = null,byteLimit = 256*1048576}) {
+export async function renderMp4({plan,canvas,draw,signal,onFrame = () => {},yieldFrame = () => new Promise(r => setTimeout(r,0)),sound = null,byteLimit = (globalThis.matchMedia?.('(pointer:coarse)').matches ? 256 : 1024)*1048576}) {
   const config = await videoConfig(plan); if (!config) return null;
   const samples = []; let avcc = null, error = null, used = 0;
   const check = () => { if (signal?.aborted) throw new DOMException('Export canceled.','AbortError'); if (error) throw error; };

@@ -66,7 +66,7 @@ test('custom canvas dimensions round-trip and reject oversized or fractional sur
   const restored = D.normalize(plain(doc));
   assert.deepEqual(plain(D.dimensions(restored)),[1050,700]);
   assert.equal(D.ratioName(restored),'3:2');
-  assert.throws(() => D.create('custom',false,[4096,4096]),/dimensions/);
+  assert.throws(() => D.create('custom',false,[8192,4096]),/dimensions/);
   assert.throws(() => D.normalize({...plain(doc),size:[1050.5,700]}),/supported/);
 });
 

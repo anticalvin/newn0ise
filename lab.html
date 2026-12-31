@@ -60,7 +60,7 @@
     <button class="pill" type="button" id="random">Randomize parameters</button>
   </div>
   <div class="lab-drawer" id="lab-presets" hidden>
-    <div class="group"><h3>Create</h3><div class="segment compact"><button class="pill" type="button" id="new"><svg><use href="#i-plus"/></svg>New sketch</button><button class="pill" type="button" id="modeForm" title="Write code that makes a real 3D object"><svg><use href="#i-cube"/></svg>3D object</button><button class="pill" type="button" id="duplicate">Duplicate to editor</button></div></div>
+    <div class="group"><h3>Create</h3><div class="segment compact"><button class="pill" type="button" id="new"><svg><use href="#i-plus"/></svg>New sketch</button><button class="pill" type="button" id="newshader" title="Write GLSL that runs on the graphics chip"><svg><use href="#i-plus"/></svg>New shader</button><button class="pill" type="button" id="modeForm" title="Write code that makes a real 3D object"><svg><use href="#i-cube"/></svg>3D object</button><button class="pill" type="button" id="duplicate">Duplicate to editor</button></div></div>
     <div class="group"><h3>Current sketch</h3><div class="segment compact"><select class="pill" id="preset" aria-label="Choose sketch"><option value="flow">Flow field</option><option value="orbit">Orbital study</option><option value="grid">Signal grid</option></select><button class="pill" type="button" id="gallery" aria-label="Open the sketch gallery">Gallery</button><button class="pill" type="button" id="reset">Reset code</button></div></div>
     <div class="group"><h3>Library</h3><div class="segment compact"><select class="pill" id="slots" aria-label="My sketches"><option value="">My sketches</option></select><button class="pill" type="button" id="save">Save</button><button class="pill" type="button" id="saveas">Save as…</button></div></div>
     <div class="group"><h3>Looks <small id="look-count"></small></h3><div id="looks" class="looks"></div></div>
@@ -128,6 +128,7 @@
 </main>
 <script src="src/lab-sketches-more.js"></script>
 <script src="src/lab-sketches-worlds.js"></script>
+<script src="src/lab-shaders.js"></script>
 <script src="src/lab-record.js"></script>
 <script src="src/lab-page.js"></script>
 <script src="ui/library.js"></script><script src="ui/library-panel.js"></script>

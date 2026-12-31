@@ -5,6 +5,7 @@
 import {hull as wrapHull, pointsOf, offsetMesh, remesh as rebuild} from './model/solids.js';
 import {boolean} from './model/csg.js';
 import {sample as patternAt, PATTERNS, faceAxis, longAxis, uvAt} from './model/surfaces.js';
+import {unwrap as flat} from './unwrap.js';
 export const MAX_TRIS = 400000;
 const F = Float64Array, clamp = (v, a, b) => Math.min(b, Math.max(a, v)), AX = {x: 0, y: 1, z: 2};
 export const tris = m => m.T.length / 3;
@@ -393,6 +394,7 @@ export const MODS = {
   grow: {label: 'Offset', group: 'Build', hint: 'Thicker or thinner, rounded', params: [N_('amount', 'Amount', -.2, .2, .002, .03), N_('detail', 'Detail', 12, 60, 1, 26)], run(m, p) { needSolid(m, 'Offset'); const b = bounds(m), r = offsetMesh(kit(m), p.amount * b.d, Math.max(...b.size) / p.detail); if (!r.idx.length) throw new Error('that shrinks it away completely.'); return fromKit(r); }},
   wrap: {label: 'Wrap', group: 'Build', hint: 'Shrink-wrap it tight', params: [], run: m => fromKit(wrapHull(pointsOf(kit(m))))},
   rebuild: {label: 'Rebuild', group: 'Mesh', hint: 'Even mesh, ready to sculpt', params: [N_('detail', 'Detail', 12, 80, 1, 32)], run(m, p) { needSolid(m, 'Rebuild'); return fromKit(rebuild(kit(m), Math.max(...bounds(m).size) / p.detail)); }},
+  unwrap: {label: 'Unwrap', group: 'Mesh', hint: 'Lay the surface out flat for textures', params: [N_('angle', 'Cut edges over', 5, 89, 1, 40), N_('spread', 'Piece size', 20, 85, 1, 62), N_('gap', 'Gap', 0, .04, .001, .006)], run(m, p) { if (tris(m) > 60000) throw new Error('unwrapping needs under 60,000 triangles. Add Simplify before it.'); const r = flat(m, {angle: p.angle, spread: p.spread, margin: p.gap}).mesh; return mesh(m.P, m.T, r.U, m.G); }}
 };
 export const defaults = t => Object.fromEntries(MODS[t].params.map(p => [p.k, p.def]));
 /* a stack from a file, a link or an agent: unknown steps are dropped, numbers are kept in range */

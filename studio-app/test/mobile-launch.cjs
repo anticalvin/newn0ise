@@ -21,7 +21,7 @@ const pause = ms => new Promise(resolve => setTimeout(resolve,ms));
     await tap('[data-format=custom]');
     await page.locator('#launchWidth').fill('-5');
     await tap('#launchCreate');
-    assert.match(await page.locator('#launchStatus').textContent(),/64–4096/,'manual validation keeps an invalid custom canvas in the chooser');
+    assert.match(await page.locator('#launchStatus').textContent(),/64–8192/,'manual validation keeps an invalid custom canvas in the chooser');
     await tap('[data-format=square]');
     await tap('#launchCreate'); await hidden();
     await page.waitForFunction(() => window.n0iseStudio?.project().ratio === 'square');

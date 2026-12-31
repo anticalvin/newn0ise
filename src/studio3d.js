@@ -80,6 +80,8 @@ import {createRender} from './render3d.js';
 import {planDetailPng,flipPngRows} from './detail-png.js';
 import {spinPlan,spinPosition,fitSpinPose,renderSpin} from './turntable-video.js';
 import {installTurntablePanel} from './turntable-panel.js';
+import {createAnimate} from './animate3d.js';
+import {renderMp4} from '../studio-app/mp4.mjs';
 import {createEditMode} from './editmode.js';
 import {createMods,icon as modIcon} from './mods.js';
 import {buildGroup as buildModelGroup} from './model/three.js';
@@ -383,17 +385,25 @@ function registerObject(name,root,kind,{fit=true,size=1.8,meta={},box=null}={}){
 }
 const setEmpty=()=>{const e=$('#empty');if(e)e.hidden=S.objs.length>0||!!S.emptyOff;};
 {const x=document.getElementById('emptyx');if(x)x.addEventListener('click',()=>{S.emptyOff=true;setEmpty();});}
-function removeObj(id){
+function removeObj(id,hard=false){
   const i=S.objs.findIndex(o=>o.id===id);if(i<0)return;
   const o=S.objs[i];
   if(tc.object===o.holder)tc.detach();
   world.remove(o.holder);
-  o.holder.traverse(n=>{if(n.geometry)n.geometry.dispose();if(n.material&&n.material.dispose&&!n.userData._shared){const ms=Array.isArray(n.material)?n.material:[n.material];ms.forEach(m=>{if(m.map)m.map.dispose();m.dispose();});}if(n.dispose&&n.isSplatMesh)n.dispose();});
+  /* a deleted object waits in GONE until undo can no longer reach it, so Delete and Undo add are both reversible */
+  if(!hard&&canRevive(o)){GONE.set(id,{o,i});while(GONE.size>GONE_MAX){const k=GONE.keys().next().value;dropGone(k);}}
+  else disposeObj(o);
   S.objs.splice(i,1);FORM&&FORM.remove(o);
   if(S.rest&&S.rest.id===id)leaveRest();
   if(S.sel===id)S.sel=null;
   setSelBox();setEmpty();
   renderObjList&&renderObjList();refreshInspector&&refreshInspector();bump();markDirty();
+}
+const GONE=new Map(),GONE_MAX=16,canRevive=o=>!restoring&&o.kind!=='viz'&&!(o.meta&&(o.meta.form||o.meta.n0w||o.meta.startDefault||o.meta.spawn))&&S.tab!=='world';
+function dropGone(k){const g=GONE.get(k);GONE.delete(k);if(g)disposeObj(g.o);}
+function reviveObj(id){const g=GONE.get(id);if(!g)return null;GONE.delete(id);world.add(g.o.holder);S.objs.splice(Math.min(g.i,S.objs.length),0,g.o);setEmpty();applyView();return g.o;}
+function disposeObj(o){
+  o.holder.traverse(n=>{if(n.geometry)n.geometry.dispose();if(n.material&&n.material.dispose&&!n.userData._shared){const ms=Array.isArray(n.material)?n.material:[n.material];ms.forEach(m=>{if(m.map)m.map.dispose();m.dispose();});}if(n.dispose&&n.isSplatMesh)n.dispose();});
 }
 function selectObj(id){queueMicrotask(()=>{try{updateFxNote();}catch(e){}});
   if(id!=null&&LGT.sel)LGT.select(null);
@@ -945,11 +955,16 @@ async function addSplat(buf,name){
   m.quaternion.set(1,0,0,0);m.updateMatrix();
   let box=null;try{box=m.getBoundingBox(true).applyMatrix4(m.matrix);}catch(e){}
   if(box&&box.isEmpty())box=null;
-  return registerObject(baseName(name),m,'splat',{box,size:2.2});
+  return registerObject(baseName(name),m,'splat',{box,size:2.2,meta:{src:{name,ext:extOf(name),buf:new Uint8Array(buf.slice(0))}}});
 }
 function is3dgsPly(buf){
   const head=new TextDecoder().decode(new Uint8Array(buf,0,Math.min(buf.byteLength,4096)));
   return head.includes('f_dc_0')||head.includes('scale_0');
+}
+/* one self-contained GLB of a parsed model: geometry, hierarchy, materials, textures and clips. null when the browser cannot write one of its textures */
+async function packGLB(root,name,animations=[]){
+  try{const buf=await new GLTFExporter().parseAsync(root,{binary:true,onlyVisible:false,animations});return {name:String(name||'model').replace(/\.\w+$/,'')+'.glb',ext:'glb',buf:new Uint8Array(buf),packed:true};}
+  catch(e){console.warn('pack model',e);return undefined;}
 }
 async function importOne(f){
   const ext=extOf(f.name),type=f.type||'';
@@ -965,14 +980,14 @@ async function importOne(f){
     const root=g.scene||g.scenes[0];prepMesh(root);
     if(MISSING.size)toast((MISSING.size===1?'A texture file':MISSING.size+' texture files')+' could not be found, so some surfaces are plain: '+[...MISSING].slice(0,3).join(', ')+'. Pick the .gltf, its .bin and the textures folder together.',7000);
     // a .glb is self-contained, so the project embeds the original bytes (a .gltf may point at outside files and can't be)
-    registerObject(baseName(f.name),root,'mesh',{meta:{collide:'mesh',...(ext==='glb'?{src:{name:f.name,ext:'glb',buf:new Uint8Array(buf)}}:{})}});
+    registerObject(baseName(f.name),root,'mesh',{meta:{collide:'mesh',src:ext==='glb'?{name:f.name,ext:'glb',buf:new Uint8Array(buf)}:await packGLB(root,f.name,g.animations)}});
   }else if(ext==='obj'){
     const L=new OBJLoader(manager);
     const mtlName=baseName(f.name)+'.mtl';
     if(fileMap.has(mtlName)){try{const t=await (await fetch(fileMap.get(mtlName))).text();const mats=new MTLLoader(manager).parse(t,'');mats.preload();L.setMaterials(mats);}catch(e){console.warn(e);}}
     const root=L.parse(new TextDecoder().decode(buf));
     root.traverse(o=>{if(o.isMesh&&(!o.material||!o.material.map)&&!fileMap.has(mtlName))o.material=new THREE.MeshStandardMaterial({color:0xcfcac2,roughness:.6});});
-    prepMesh(root);registerObject(baseName(f.name),root,'mesh',{meta:{collide:'mesh'}});
+    prepMesh(root);registerObject(baseName(f.name),root,'mesh',{meta:{collide:'mesh',src:await packGLB(root,f.name)}});
   }else if(ext==='stl'){
     const g=new STLLoader().parse(buf);g.computeVertexNormals();
     const m=new THREE.Mesh(g,new THREE.MeshStandardMaterial({color:g.attributes.color?0xffffff:0xcfcac2,roughness:.55,metalness:.1,vertexColors:!!g.attributes.color}));
@@ -984,7 +999,7 @@ async function importOne(f){
       if(g.index||g.getIndex&&g.getIndex()){g.computeVertexNormals();
         registerObject(baseName(f.name),new THREE.Mesh(g,new THREE.MeshStandardMaterial({color:g.attributes.color?0xffffff:0xcfcac2,roughness:.6,vertexColors:!!g.attributes.color,side:THREE.DoubleSide})),'mesh',{meta:{collide:'mesh',src:{name:f.name,ext:'ply',buf:new Uint8Array(buf)}}});
       }else{
-        registerObject(baseName(f.name),new THREE.Points(g,new THREE.PointsMaterial({size:.012,sizeAttenuation:true,vertexColors:!!g.attributes.color,color:g.attributes.color?0xffffff:0xe8e6e1})),'points',{});
+        registerObject(baseName(f.name),new THREE.Points(g,new THREE.PointsMaterial({size:.012,sizeAttenuation:true,vertexColors:!!g.attributes.color,color:g.attributes.color?0xffffff:0xe8e6e1})),'points',{meta:{src:{name:f.name,ext:'ply',buf:new Uint8Array(buf)}}});
       }
     }
   }else if(['splat','spz','ksplat','sog'].includes(ext)){
@@ -1043,6 +1058,15 @@ canvas.addEventListener('pointerup',e=>{
   if(hits.length){let n=hits[0].object;while(n&&n.userData.objId==null)n=n.parent;if(n)selectObj(n.userData.objId);}
   else if(S.sel!=null)selectObj(null);
 });
+
+/* a finger held on the scene opens a ring of the things you do most (ui/ring.js), on the object under it or on empty space */
+if(window.n0Ring)n0Ring.hold(canvas,(x,y,e)=>{
+  const r=canvas.getBoundingClientRect(),I=n0Ring.icons;ray.setFromCamera(new THREE.Vector2((x-r.left)/r.width*2-1,-((y-r.top)/r.height*2-1)),camera);let n=ray.intersectObjects(inspection.pickables(S.objs),false)[0]?.object;while(n&&n.userData.objId==null)n=n.parent;
+  const o=n&&objById(n.userData.objId);downAt=null;if(o)selectObj(o.id);const was=controls.enabled;controls.enabled=false;
+  const mode=m=>()=>setTool(m),items=o?[{label:'Move',icon:I.move,run:mode('translate')},{label:'Turn',icon:I.turn,run:mode('rotate')},{label:'Size',icon:I.size,run:mode('scale')},{label:'Material',icon:I.brush,run:()=>setTab('mat')},{label:'Sculpt',icon:I.clay,run:()=>{window.__scu.setOn(true);bump();}},{label:'Act it out',icon:I.act,run:()=>{AN3.show(true);AN3.perform();}},{label:'Duplicate',icon:I.copy,run:()=>dupObj(o)},{label:'Delete',icon:I.bin,hot:true,run:()=>{removeObj(o.id);uPush();toast('Deleted “'+o.name+'”. Undo brings it back.',2600);}}]
+    :[{label:'Add a shape',icon:I.cube,run:()=>showPage('add')},{label:'Import',icon:I.image,run:()=>$('#file').click()},{label:'Undo',icon:I.undo,run:()=>undo3()},{label:'Frame all',icon:I.fit,run:()=>frameAll()},{label:'Animate',icon:I.key,run:()=>AN3.show(true)},{label:'Find a tool',icon:I.find,run:()=>PRO.find()}];
+  n0Ring.open(x,y,items,{pointerId:e.pointerId,label:o?o.name:'Scene',done:()=>{controls.enabled=was;}});
+},{when:()=>!tc.dragging&&controls.enabled&&!S.walk&&!(window.__edit&&window.__edit.active)&&!(window.__scu&&window.__scu.on)&&!AN3?.busy&&S.tab!=='draw'&&S.tab!=='world'&&S.tab!=='build'&&!(tc.object&&tc.axis)});
 
 /* ---------- composite (mask + amount) ---------- */
 let compProg=null;
@@ -1291,7 +1315,7 @@ function frame(ts){
     const lift=Math.round(sheet.coverPx());if(lift!==S._lift){S._lift=lift;hudLift.style.transform=`translate3d(0,${-lift}px,0)`;hudLift2.style.transform=`translate3d(0,${-lift}px,0)`;try{bar.style.transform=`translate3d(-50%,${-lift}px,0)`;}catch(e){}}
     if(S.rest)restTick();
     av3Tick(t,dt);
-    animTick(t);
+    animTick(t);if(AN3)AN3.tick();
     controls.autoRotate=S.spin;if(S.spin)bump();
     if(typeof sim!=='undefined')sim.tick(dt);
     if(S.walk)walk.tick(dt);else controls.update(dt);
@@ -2280,7 +2304,7 @@ const STAGE_FR=[.7,.5,.4,.27];
    the object in the open part. Desktop and landscape phones keep the panel beside the scene and cover nothing. */
 const mqFloat=matchMedia('(max-width:599px),(max-width:899px) and (orientation:portrait)');let sheetCover=0;
 const SHEET_FR=[0,.3,.44,.64],sheetH=i=>i?Math.round(clamp(innerHeight*SHEET_FR[i],210,innerHeight-150)):56;
-const sheet={idx:2,coverPx:()=>mqFloat.matches&&!S.walk&&!document.body.matches('[data-sgs],[data-rendering]')&&!$('#stage').classList.contains('expanded')?(document.body.matches('[data-edit],[data-sculpt]')?170:sheetCover):0,setIdx(i){this.idx=clamp(i,0,3);document.documentElement.style.setProperty('--sheet-h',sheetH(this.idx)+'px');document.documentElement.style.setProperty('--stage-fr',STAGE_FR[this.idx]);document.body.dataset.stageIdx=this.idx;}};
+const sheet={idx:2,coverPx:()=>mqFloat.matches&&!S.walk&&!document.body.matches('[data-sgs],[data-rendering]')&&!$('#stage').classList.contains('expanded')?(document.body.matches('[data-anim]')?(AN3?AN3.cover():0):document.body.matches('[data-edit],[data-sculpt]')?170:sheetCover):0,setIdx(i){this.idx=clamp(i,0,3);document.documentElement.style.setProperty('--sheet-h',sheetH(this.idx)+'px');document.documentElement.style.setProperty('--stage-fr',STAGE_FR[this.idx]);document.body.dataset.stageIdx=this.idx;}};
 sheet.setIdx(2);
 {const g=$('#stagegrip'),st=$('#stage');if(g&&st){let y0=0,h0=0,on=false;
   const snap=h=>{const f=h/innerHeight;let b=0;STAGE_FR.forEach((v,i)=>{if(Math.abs(v-f)<Math.abs(STAGE_FR[b]-f))b=i;});return b;};
@@ -3019,6 +3043,7 @@ async function exportDetailPng(){
     detailBusy=false;refreshDetailPng();
   }
 }
+let AN3=null;
 // Render a still pose for each angle into a reusable, independent framebuffer.
 // A stable camera id also lets Three recycle its per-camera glass texture.
 function spinBounds(){
@@ -3066,6 +3091,20 @@ async function captureSpin(settings,signal,onFrame){
     cv.width=cv.height=1;spinRendering=false;lastT=performance.now()/1000;bump();
   }
 }
+/* the Animate movie: the same offscreen pipeline as the turntable, one exact frame at a time, as MP4 where the browser can and WebM where it cannot */
+async function captureAnim(settings,signal,onFrame,poseAt){
+  if(!window.__renderer?.ok||!rt||gl.isContextLost())throw Error('Movie export needs a working WebGL 2 view.');
+  if(detailBusy||stRec.busy||S.exporting||spinRendering)throw Error('Finish the current export first.');
+  const k=settings.edge/Math.max(curW,curH),even=v=>Math.max(2,2*Math.round(v*k/2)),w=even(curW),h=even(curH),frames=Math.round(settings.seconds*settings.fps),plan={width:w,height:h,fps:settings.fps,frames,seconds:frames/settings.fps,writer:'n0ise 3D'},coarse=matchMedia('(pointer:coarse)').matches;
+  const cam0=camera.position.clone(),tgt0=controls.target.clone(),fov0=camera.fov,view=new THREE.PerspectiveCamera(),cv=document.createElement('canvas');cv.width=w;cv.height=h;const ctx=cv.getContext('2d',{alpha:false});if(!ctx)throw Error('The video frame is too large for this device.');
+  const opts={width:w,height:h,samples:4,transmissionScale:Math.min(renderer.transmissionResolutionScale,(coarse?640:1280)/Math.max(w,h))},res={};
+  const image=new ImageData(w,h),draw=i=>{poseAt(i);view.copy(camera,false);view.clearViewOffset();view.aspect=w/h;view.updateProjectionMatrix();view.updateMatrixWorld(true);detailPixels(opts,view,res);ctx.putImageData(image,0,0);};
+  spinRendering=true;const pv=S.view;if(pv!=='shaded'){S.view='shaded';applyView();}
+  try{res.still=colourTarget(w,h,opts.samples);res.out=N0.GLH.mkRT(w,h);res.rgba=new Uint8Array(image.data.buffer);
+    const job={plan,canvas:cv,signal,onFrame,draw,byteLimit:(coarse?160:700)*1048576},mp4=await renderMp4(job),blob=mp4||await renderSpin(job);
+    return {blob,plan,name:'n0ise-animation-'+w+'x'+h+'-'+plan.fps+'fps.'+(mp4?'mp4':'webm')};
+  }finally{if(res.out)N0.GLH.freeRT(res.out);res.still?.dispose();cv.width=cv.height=1;spinRendering=false;if(pv!=='shaded'){S.view=pv;applyView();}camera.position.copy(cam0);controls.target.copy(tgt0);camera.fov=fov0;camera.updateProjectionMatrix();lastT=performance.now()/1000;bump();}
+}
 let liveRecordButton=null;
 const stRec=createRecorder({cap:180,warn:165,
   onState:()=>stRecUI(),onTick:()=>stRecUI(),onWarn:m=>toast(m,4000),onError:e=>toast(String(e&&e.message||e),5000)});
@@ -3088,7 +3127,7 @@ function exportGLB(small,mode='scene'){
   if(!list.length){toast('Nothing exportable. Splats can’t go into a GLB.');return;}
   const warning=glbMaterialWarningText(glbMaterialLimits(list));if(warning&&!confirm(warning))return;
   const prevView=S.view;S.view='shaded';applyView();
-  const g=new THREE.Group(),clone=()=>{list.forEach(o=>g.add(o.holder.clone(true)));};
+  const g=new THREE.Group(),copies=new Map(),clone=()=>{list.forEach(o=>{const q=o.holder.clone(true);copies.set(o,q);if(o.keys)q.name=o.name;g.add(q);});};
   // Ordinary Scene/Selected GLB always uses authored visibility. An explicit
   // inspection export clones only the solo object and its currently inspected
   // branch; the source scene's flags are restored before asynchronous encoding.
@@ -3098,7 +3137,7 @@ function exportGLB(small,mode='scene'){
     let out=res;
     if(small===true){toast('Making the file smaller…',1800);try{out=await optimizeGLB(res);const k=v=>(v.byteLength/1048576).toFixed(2)+' MB';toast('Smaller GLB: '+k(res)+' to '+k(out)+'.',4500);}catch(e){console.warn(e);out=res;toast('Couldn’t optimise (needs a connection the first time). Saved the normal GLB.',5000);}}
     await deliver(new Blob([out],{type:'model/gltf-binary'}),name+(small===true?'-small':'')+'.glb');S.view=prevView;applyView();
-  },err=>{console.error(err);toast('GLB export failed.');S.view=prevView;applyView();},{binary:true,onlyVisible:true});
+  },err=>{console.error(err);toast('GLB export failed.');S.view=prevView;applyView();},{binary:true,onlyVisible:true,animations:AN3?AN3.clips(list,o=>copies.get(o)):[]});
 }
 function exportPLY(o){
   let node=null;o.holder.traverse(n=>{if(!node&&(n.isMesh||n.isPoints)&&n.geometry&&n.geometry.attributes.position)node=n;});
@@ -3339,7 +3378,7 @@ const apprOf=o=>DOC.appearance(o),apprPut=(o,a)=>DOC.putAppearance(o,a);
 // always serialize the material that Shaded uses.
 const nativeObjectMaterial=o=>o?.root?.userData?._mat||o?.root?.material;
 async function projectFiles(){
-  const files={},items=[],skipped=[];let i=0;
+  const files={},items=[],skipped=[],problems=[];let i=0;
   {const so=objById(S.sel);if(so&&so[apprKey()]){try{apprStore(so);}catch(e){}}}
   let worldSeen=false,curO=null;{const _p=items.push.bind(items);items.push=it=>{if(curO&&it&&it.oid==null)it.oid=curO.id;return _p(it);};}
   for(const o of S.objs){curO=o;
@@ -3360,19 +3399,23 @@ async function projectFiles(){
       const sc={};for(const [k,v] of Object.entries(m))if(['number','boolean','string'].includes(typeof v)&&!PSKIP.has(k))sc[k]=v;
       items.push({kind:'relief',id,name:o.name,tr,vis:o.vis,dw:m.dw,dh:m.dh,meta:sc,ap:apprOf(o),phys:m.phys||null});
     }else if(o.kind==='mesh'&&m&&(m.customGeo||MX.changed(o))&&o.root.isMesh&&o.root.geometry){const id='g'+(i++),mx=MX.save(o);files[id+'.geo']=geoToBytes(mx?mx.geometry:o.root.geometry);if(mx)mx.geometry.dispose();items.push({kind:'geo',id,mods:mx?.mods.length?mx.mods:undefined,gen:mx?.gen||undefined,shade:mx&&mx.shade!==32?mx.shade:undefined,rp:o.root.position.lengthSq()>1e-12?o.root.position.toArray():undefined,name:o.name,tr,vis:o.vis,metalness:original?.metalness,roughness:original?.roughness,color:original?.color?original.color.getHex():0xb9b4ac,meta:{op:m.op,from:m.from},ap:apprOf(o),phys:m.phys||null});
+    }else if((o.kind==='splat'||o.kind==='points')&&m&&m.src&&m.src.buf){const id='c'+(i++);files[id+'.'+m.src.ext]=m.src.buf;items.push({kind:'cloud',id,ext:m.src.ext,file:m.src.name,name:o.name,tr,vis:o.vis,ap:apprOf(o)});
     }else if(o.kind==='mesh'&&m&&m.src&&m.src.buf){const id='a'+(i++);files[id+'.'+m.src.ext]=m.src.buf;items.push({kind:'asset',id,ext:m.src.ext,file:m.src.name,name:o.name,tr,vis:o.vis,ap:apprOf(o),phys:m.phys||null,collide:m.collide||null,car:m.car||null,layers:m.layers&&Object.keys(m.layers).length?m.layers:null});
     }else if(o.kind==='mesh'&&m&&Object.hasOwn(PRIMS,m.primitive)&&original?.color)items.push({kind:'prim',primitive:m.primitive,name:o.name,tr,vis:o.vis,color:original.color.getHex(),ap:apprOf(o),phys:(m&&m.phys)||null});
-    else skipped.push(o.name);
+    else{   // anything else that has a surface is baked into the project rather than left out
+      let src=null;const pv=S.view;if(o.root&&o.kind!=='viz'&&o.kind!=='splat'){if(pv!=='shaded'){S.view='shaded';applyView();}src=await packGLB(o.root,o.name);if(pv!=='shaded'){S.view=pv;applyView();}}
+      if(src){const id='a'+(i++);files[id+'.glb']=src.buf;items.push({kind:'asset',id,ext:'glb',file:src.name,name:o.name,tr,vis:o.vis,ap:apprOf(o),phys:m&&m.phys||null,collide:m&&m.collide||null,baked:true});problems.push({name:o.name,what:'saved as a finished model, without its editing controls',lost:false});}
+      else skipped.push(o.name);}
   }
   curO=null;for(const it of items){const o=it.oid!=null?objById(it.oid):null;if(o&&o.meta&&o.meta.pose&&!it.pose)it.pose=o.meta.pose;}
-  for(const it of items){const o=it.oid!=null?objById(it.oid):null;if(o&&o.odd)it.odd={...o.odd};}
+  for(const it of items){const o=it.oid!=null?objById(it.oid):null;if(o&&o.odd)it.odd={...o.odd};if(o&&o.keys)it.keys=o.keys;}
   if(MS)for(const it of items){const o=it.oid!=null?objById(it.oid):null;if(!o||!o.ltex)continue;
-    it.ltex={};for(const [slot,d] of Object.entries(o.ltex)){try{const b=new Uint8Array(await (await fetch(d.url)).arrayBuffer()),f='lt'+it.oid+'_'+slot+'.png';files[f]=b;it.ltex[slot]={name:d.name,rep:d.rep,file:f};}catch(e){console.warn('lab texture save',e);}}}
-  if(MS)for(const it of items){const o=it.oid!=null?objById(it.oid):null;if(!o||!o.paint)continue;try{const r=await MS.paintFiles(o,'pt'+it.oid);if(r){it.paint={meta:r.meta,refs:r.refs};Object.assign(files,r.files);}}catch(e){console.warn('paint save',e);}}
-  const pj={n0ise:'studio',v:1,items,skipped,view:{view:S.view,bg:S.bg,env:S.env,envRot:S.envRot||0,grid:S.grid,fx:S.fx,mask:S.mask},engine:S.engine,light:LGT.state(),sky:{look:SKY.look||null,stack:SKY.stack||null},pseudo:{light:{look:LIGHTO.look||null,stack:LIGHTO.stack||null},ground:{look:GROUNDO.look||null,stack:GROUNDO.stack||null}},cam:cameraPose(),cameraViews:readCameraViews(savedCameraViews),checkpoints:S.checkpoints||[],start:S.start||null,startYaw:S.startYaw||0};
+    it.ltex={};for(const [slot,d] of Object.entries(o.ltex)){try{const b=new Uint8Array(await (await fetch(d.url)).arrayBuffer()),f='lt'+it.oid+'_'+slot+'.png';files[f]=b;it.ltex[slot]={name:d.name,rep:d.rep,file:f};}catch(e){console.warn('lab texture save',e);problems.push({name:o.name,what:'its “'+(d.name||slot)+'” texture could not be read',lost:true});}}}
+  if(MS)for(const it of items){const o=it.oid!=null?objById(it.oid):null;if(!o||!o.paint)continue;try{const r=await MS.paintFiles(o,'pt'+it.oid);if(r){it.paint={meta:r.meta,refs:r.refs};Object.assign(files,r.files);}}catch(e){console.warn('paint save',e);problems.push({name:o.name,what:'its paint could not be read',lost:true});}}
+  const pj={n0ise:'studio',v:1,items,skipped,view:{view:S.view,bg:S.bg,env:S.env,envRot:S.envRot||0,grid:S.grid,fx:S.fx,mask:S.mask},engine:S.engine,light:LGT.state(),sky:{look:SKY.look||null,stack:SKY.stack||null},pseudo:{light:{look:LIGHTO.look||null,stack:LIGHTO.stack||null},ground:{look:GROUNDO.look||null,stack:GROUNDO.stack||null}},cam:cameraPose(),cameraViews:readCameraViews(savedCameraViews),checkpoints:S.checkpoints||[],start:S.start||null,startYaw:S.startYaw||0,film:AN3?AN3.save():undefined};
   if(worldSeen&&NW){try{NW.lightsCache=(await api.run({cmd:'scene'})).lights;}catch(e){}pj.world=NW.exportDoc().doc;}
   files['project.json']=new TextEncoder().encode(JSON.stringify(pj));
-  return {files,skipped,count:items.length+(worldSeen?1:0)};
+  return {files,skipped,problems,count:items.length+(worldSeen?1:0)};
 }
 
 /* ---------- send the selected mesh to Studio as a real layer ----------
@@ -3470,7 +3513,7 @@ async function loadProject(u8){
   // Reject broken headers before touching the user's current scene.
   if(!Array.isArray(pj.items)||pj.items.some(it=>!it||typeof it.kind!=='string'))throw new Error('That project has an invalid object list. Your current scene was not changed.');
   S.checkpoints=Array.isArray(pj.checkpoints)?pj.checkpoints.filter(c=>c&&Array.isArray(c.pos)).map(c=>({id:String(c.id||'cp'+Math.random().toString(36).slice(2,7)),name:String(c.name||'Checkpoint').slice(0,40),pos:c.pos.slice(0,3).map(Number),yaw:+c.yaw||0})):[];if(Array.isArray(pj.start))S.start=pj.start.slice(0,3).map(Number);S.startYaw=+pj.startYaw||0;
-  S.objs.slice().forEach(o=>removeObj(o.id));if(S.rest)leaveRest();
+  S.objs.slice().forEach(o=>removeObj(o.id,true));[...GONE.keys()].forEach(dropGone);if(S.rest)leaveRest();
   async function restoreItem(it){
     let o;
     if(it.kind==='form'){try{if(FORM){o=await FORM.fromItem(it);if(o&&it.ap)apprPut(o,it.ap);if(o&&it.ltex&&MS)for(const [slot,d] of Object.entries(it.ltex)){const u=F[d.file];if(u)MS.applyLab(o,{slot,rep:d.rep,name:d.name},await MS.imgFromUrl(URL.createObjectURL(new Blob([u],{type:'image/png'}))));}if(o&&it.paint&&MS)await MS.paintLoad(o,it.paint,'pt'+it.oid,n=>F[n]);}}catch(e){toast('A generated object in this project couldn’t be rebuilt: '+(e.message||e),6000);}return o;}
@@ -3491,6 +3534,7 @@ async function loadProject(u8){
       try{o=await assetFromBytes(it.name,it.ext,buf,it.file);if(it.layers)KIT.restore(o,it.layers);if(it.collide)o.meta.collide=it.collide;}catch(e){toast('“'+it.name+'” couldn’t be rebuilt: '+(e.message||e),6000);return o;}
     }else if(it.kind==='prim'){const k=it.primitive??it.name;if(!Object.hasOwn(PRIMS,k)){toast('Unknown shape “'+k+'”; skipped “'+it.name+'”.',6000);return o;}o=addPrimitive(k);o.name=it.name||k;nativeObjectMaterial(o)?.color?.setHex(it.color);}
     else if(it.kind==='build'){if(BLD)o=BLD.fromItem(it);}
+    else if(it.kind==='cloud'){const u=F[it.id+'.'+it.ext];if(!u){toast('“'+it.name+'” is missing from this project file.',6000);return null;}try{const n=S.objs.length;await importOne(new File([u],it.file||it.name+'.'+it.ext));if(S.objs.length>n){o=S.objs[S.objs.length-1];o.name=it.name;}}catch(e){toast('“'+it.name+'” couldn’t be rebuilt: '+(e.message||e),6000);return null;}}
     else if(it.kind==='garm'){if(GARM)o=await GARM.fromItem(it);}
     else if(it.kind==='phmodel'){o=await addPhModel(it.id,it.name,{res:it.res,noAuto:true});}
     else if(it.kind==='mannequin'){o=addMannequin(null,true);o.name=it.name||o.name;}
@@ -3504,6 +3548,7 @@ async function loadProject(u8){
     if(it.paint&&MS){try{await MS.paintLoad(o,it.paint,'pt'+it.oid,n=>F[n]);}catch(e){console.warn('paint load',e);}}
     return o;
   }
+  if(AN3)AN3.load(pj.film);
   let loaded=0;const notLoaded=[],fresh=new Map(),odds=[];
   // Rebuild with the actual material attached, even if the currently open
   // editor was displaying a Normal/Depth/Clay/Wire substitute. The native
@@ -3512,7 +3557,7 @@ async function loadProject(u8){
   const priorView=S.view;S.view='shaded';
   try{
     for(const it of pj.items){
-      const o=await restoreItem(it);if(o){loaded++;if(it.oid!=null)fresh.set(it.oid,o.id);if(it.odd)odds.push([o,it.odd]);}else notLoaded.push(it.name||it.kind);
+      const o=await restoreItem(it);if(o){loaded++;if(it.keys&&AN3){const k=AN3.clean(it.keys);if(k)o.keys=k;}if(it.oid!=null)fresh.set(it.oid,o.id);if(it.odd)odds.push([o,it.odd]);}else notLoaded.push(it.name||it.kind);
     }
     /* borrowed shadows point at the objects' new numbers */
     for(const [o,v] of odds){const n={};for(const k of ['shadow','mirror']){if(v[k]==='none')n[k]='none';else if(fresh.has(v[k]))n[k]=fresh.get(v[k]);}if(Object.keys(n).length)o.odd=n;}
@@ -3538,17 +3583,52 @@ WIRE=plug('3d',{targets:()=>[...MX.targets(),...S.objs.filter(o=>o.root&&o.root.
 window.__bvhBench=()=>bvhBench(THREE);window.__optimize=optimizeGLB;window.__n0proj={projectFiles,loadProject,zipStore,assetFromBytes};
 window.__cam={camera,controls};window.__lgt=LGT;window.__n3={api,S,MAT,MATPRESETS,addPrimitive,selectObj,removeObj,objById,THREE,markDirty};
 async function saveProject(){
-  const {files,skipped,count}=await projectFiles();if(!count){toast('Nothing to save yet. Add a photo or a shape first.');return;}
-  await deliver(zipStore(files),'n0ise-3d-project.zip');
-  if(skipped.length)toast('Saved. Not included (imported models): '+skipped.slice(0,3).join(', ')+(skipped.length>3?'…':''),6000);
+  if(!S.objs.length){toast('Nothing to save yet. Add a photo or a shape first.');return;}
+  const {files,skipped,problems}=await projectFiles(),lost=[...skipped.map(n=>'• “'+n+'” cannot be stored in a project'),...problems.filter(p=>p.lost).map(p=>'• “'+p.name+'”: '+p.what)];
+  /* never hand over an incomplete project as if it were whole */
+  if(lost.length&&!confirm('Some of this scene cannot be saved:\n\n'+lost.slice(0,8).join('\n')+(lost.length>8?'\n…':'')+'\n\nSave a partial copy anyway? Your open scene stays as it is.'))return;
+  await deliver(zipStore(files),lost.length?'n0ise-3d-project-partial.zip':'n0ise-3d-project.zip');
+  const baked=problems.filter(p=>!p.lost);if(baked.length)toast('Saved. '+baked.slice(0,2).map(p=>'“'+p.name+'”').join(', ')+(baked.length>2?' and '+(baked.length-2)+' more':'')+' kept as finished models.',5000);
 }
 /* autosave to this browser (IndexedDB), debounced after changes */
 const PDB=()=>new Promise((res,rej)=>{const q=indexedDB.open('n0ise-studio',1);q.onupgradeneeded=()=>q.result.createObjectStore('proj');q.onsuccess=()=>res(q.result);q.onerror=()=>rej(q.error);});
 const idbPut=async(k,v)=>{const db=await PDB();return new Promise((res,rej)=>{const tx=db.transaction('proj','readwrite');tx.objectStore('proj').put(v,k);tx.oncomplete=res;tx.onerror=()=>rej(tx.error);});};
 const idbGet=async k=>{const db=await PDB();return new Promise((res,rej)=>{const r=db.transaction('proj').objectStore('proj').get(k);r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error);});};
 var autoT=0,restoring=false;
+/* Recovery copies. 'last' is the newest scene of any tab; every scene also has its own id with two versions (a, b) written in turn, so another tab or a bad write
+   never replaces the only good copy. The list of scenes is in 'scenes' and is read and written in one transaction. */
+const SCENE_KEEP=8;let sceneId=(()=>{try{return sessionStorage.getItem('n0.3d.scene')||'';}catch(e){return '';}})(),autoBusy=null,autoAgain=false,autoWarned=false;
+const newSceneId=()=>{sceneId='s'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);try{sessionStorage.setItem('n0.3d.scene',sceneId);}catch(e){}return sceneId;};
+if(!sceneId||(()=>{try{return performance.getEntriesByType('navigation')[0]?.type==='navigate'&&location.hash!=='#back';}catch(e){return true;}})())newSceneId();
+const autoState=v=>{document.documentElement.dataset.saved=v;dispatchEvent(new CustomEvent('n0-3d-saved',{detail:v}));};
+async function writeRecovery(rec){
+  const db=await PDB();return new Promise((res,rej)=>{const tx=db.transaction('proj','readwrite'),st=tx.objectStore('proj'),q=st.get('scenes');
+    q.onsuccess=()=>{const list=Array.isArray(q.result)?q.result:[],was=list.find(e=>e.id===sceneId),slot=was&&was.slot==='a'?'b':'a';
+      const keep=[{id:sceneId,slot,t:rec.t,count:rec.count,name:rec.name,prev:was?was.t:0},...list.filter(e=>e.id!==sceneId)];
+      for(const e of keep.splice(SCENE_KEEP)){st.delete('scene:'+e.id+':a');st.delete('scene:'+e.id+':b');}
+      st.put(rec,'scene:'+sceneId+':'+slot);st.put(rec,'last');st.put(keep,'scenes');};
+    tx.oncomplete=()=>{db.close();res();};tx.onerror=tx.onabort=()=>{db.close();rej(tx.error||new Error('storage'));};});
+}
 async function flushAuto(){
-  try{if(restoring||!window.indexedDB||!S.objs.length)return;const {files,count}=await projectFiles();if(!count)return;const b=zipStore(files);await idbPut('last',{t:Date.now(),count,bytes:await b.arrayBuffer()});}catch(e){}}
+  if(restoring||!window.indexedDB||!S.objs.length)return;if(autoBusy){autoAgain=true;return autoBusy;}
+  autoBusy=(async()=>{try{const {files,count,problems,skipped}=await projectFiles();if(!count)return;const b=zipStore(files);
+      await writeRecovery({t:Date.now(),count,name:S.objs[0].name,partial:skipped.length+problems.filter(p=>p.lost).length,bytes:await b.arrayBuffer()});autoWarned=false;autoState('device');}
+    catch(e){console.warn('autosave',e);autoState('failed');if(!autoWarned){autoWarned=true;toast(e&&e.name==='QuotaExceededError'?'This device is out of space, so your scene is not being backed up. Save the project to a file.':'Your scene could not be backed up on this device. Save the project to a file.',8000);}}
+    finally{autoBusy=null;if(autoAgain){autoAgain=false;markDirty();}}})();
+  return autoBusy;
+}
+/* earlier versions of every recent scene, newest first */
+async function recoveryList(){const l=await idbGet('scenes').catch(()=>null);return Array.isArray(l)?l:[];}
+async function openRecovery(id,older){const e=(await recoveryList()).find(x=>x.id===id);if(!e)throw new Error('That copy is gone.');const r=await idbGet('scene:'+id+':'+(older?(e.slot==='a'?'b':'a'):e.slot));if(!r)throw new Error('That copy is gone.');
+  if(S.objs.length)await flushAuto();restoring=true;try{const x=await loadProject(new Uint8Array(r.bytes));sceneId=id;try{sessionStorage.setItem('n0.3d.scene',id);}catch(_){}reportProjectLoad('Restored ',x);}finally{restoring=false;}}
+async function recoverySheet(){
+  const list=await recoveryList(),d=el('dialog','p3f'),top=el('div','p3f-top'),x=el('button','','Close'),box=el('div','p3f-list');d.setAttribute('aria-label','Recovered scenes');x.onclick=()=>d.close();const h=el('b','','Recovered scenes');h.style.cssText='flex:1;align-self:center;padding-left:6px';top.append(h,x);
+  const when=t=>new Date(t).toLocaleString([],{dateStyle:'medium',timeStyle:'short'});
+  for(const e of list)for(const old of e.prev?[0,1]:[0]){const r=el('div','p3f-r'),b=el('button');b.append((e.name||'Scene')+(e.count>1?' and '+(e.count-1)+' more':''),el('small','',(old?'Version before that · ':'')+when(old?e.prev:e.t)));b.onclick=()=>{d.close();openRecovery(e.id,!!old).catch(er=>toast('Couldn’t restore: '+(er.message||er),5000));};r.append(b);box.append(r);}
+  if(!list.length)box.append(el('div','p3f-none','Nothing here yet. Scenes are kept on this device a few seconds after each change.'));
+  d.append(top,box);d.addEventListener('close',()=>d.remove());d.addEventListener('click',e=>{if(e.target===d)d.close();});document.body.append(d);d.showModal();
+}
+window.__recovery={list:recoveryList,open:openRecovery,sheet:recoverySheet,flush:flushAuto};
 function markDirty(){if(restoring||!window.indexedDB)return;clearTimeout(autoT);autoT=setTimeout(flushAuto,4000);}
 /* leaving for another tool (or being backgrounded) must not lose the scene: save now, and remember what was selected and where the camera was, so Back lands on the same view */
 /* object ids are new after a reopen, so the selection is kept as a position in the list */
@@ -3564,25 +3644,27 @@ document.addEventListener('visibilitychange',()=>{if(document.visibilityState===
 addEventListener('pagehide',()=>{clearTimeout(autoT);});
 /* undo and redo for the scene: where things are, whether they show, their colour and their look. Taken after each finished gesture. */
 let WIRE=null;const UH={u:[],r:[],last:null,busy:false};
-const uSnap=()=>JSON.stringify({...DOC.snapScene(),cameraViews:savedCameraViews});
+const uSnap=()=>JSON.stringify({...DOC.snapScene(),cameraViews:savedCameraViews,film:S.film?.cam});
 function uApply(js){
   UH.busy=true;
   try{const d=JSON.parse(js);
     {const keep=new Set(d.objs.map(o=>o.id));S.objs.filter(o=>!keep.has(o.id)).forEach(o=>{removeObj(o.id);try{window.__bool&&window.__bool.restoreOriginals(o.id);}catch(e){}});}
-    for(const od of d.objs){const o=objById(od.id);if(o)DOC.applyObject(o,od);}
+    for(const od of d.objs){const o=objById(od.id)||reviveObj(od.id);if(o)DOC.applyObject(o,od);}
     DOC.applyStage(d.stage,{env:v=>{scene.environmentIntensity=v;},envRot:v=>{S.envRot=v;scene.environmentRotation.y=v*Math.PI/180;}});
-    savedCameraViews=readCameraViews(d.cameraViews);cameraViewPanel?.refresh();
+    savedCameraViews=readCameraViews(d.cameraViews);cameraViewPanel?.refresh();if(d.film&&S.film){S.film.cam=d.film;AN3?.paint();}
     const so=objById(S.sel);if(so)apprLoad(so);
     renderObjList&&renderObjList();refreshInspector&&refreshInspector();try{surfRefresh();if(MS)MS.refresh();}catch(e){}bump();}
   finally{UH.busy=false;UH.last=uSnap();}
 }
-function uPush(){if(UH.busy||S.tab==='world'||(!S.objs.length&&!LGT.rig.length))return;const n=uSnap();
+function uPush(){if(UH.busy||S.tab==='world'||(!S.objs.length&&!LGT.rig.length&&!GONE.size))return;const n=uSnap();
   if(UH.last!=null){const was=JSON.parse(UH.last).objs.map(d=>d.id),now=S.objs.map(o=>o.id);
     /* objects were added: that step can be undone (the added objects are removed again). Removals still just reset the baseline. */
-    if(was.join()!==now.join()){if(now.length>was.length&&was.every(i=>now.includes(i))){UH.u.push(UH.last);if(UH.u.length>50)UH.u.shift();UH.r.length=0;WIRE&&WIRE.changed();}UH.last=n;return;}}
+    if(was.join()!==now.join()){if((now.length>was.length&&was.every(i=>now.includes(i)))||was.every(i=>now.includes(i)||GONE.has(i))){UH.u.push(UH.last);if(UH.u.length>50)UH.u.shift();UH.r.length=0;WIRE&&WIRE.changed();}UH.last=n;return;}}
   else{UH.last=n;return;}if(n===UH.last)return;UH.u.push(UH.last);if(UH.u.length>50)UH.u.shift();UH.r.length=0;WIRE&&WIRE.changed();UH.last=n;}
 function undo3(){if(window.__edit&&window.__edit.active)return window.__edit.undo();if(window.__scu&&window.__scu.on)return window.__scu.undo();if(S.tab==='build'&&BLD)return BLD.undo();if(!UH.u.length){toast('Nothing to undo');return;}UH.r.push(uSnap());uApply(UH.u.pop());toast('Undo');}
-function redo3(){if((window.__edit&&window.__edit.active)||(window.__scu&&window.__scu.on)){toast('Press Done first, then redo.');return;}if(S.tab==='build'&&BLD)return BLD.redo();if(!UH.r.length){toast('Nothing to redo');return;}{const nx=JSON.parse(UH.r[UH.r.length-1]).objs;if(nx.some(d=>!objById(d.id))){UH.r.pop();toast('That step added an object. Add it again to redo.',3000);return;}}UH.u.push(uSnap());uApply(UH.r.pop());toast('Redo');}
+function redo3(){if((window.__edit&&window.__edit.active)||(window.__scu&&window.__scu.on)){toast('Press Done first, then redo.');return;}if(S.tab==='build'&&BLD)return BLD.redo();if(!UH.r.length){toast('Nothing to redo');return;}{const nx=JSON.parse(UH.r[UH.r.length-1]).objs;if(nx.some(d=>!objById(d.id)&&!GONE.has(d.id))){UH.r.pop();toast('That step added an object. Add it again to redo.',3000);return;}}UH.u.push(uSnap());uApply(UH.r.pop());toast('Redo');}
+AN3=window.__anim=createAnimate({THREE,S,camera,controls,canvas,scene,objById,tc,bump,holderBox,deliver,capture:captureAnim,markDirty:()=>markDirty(),toast,uPush:()=>uPush(),rebase:()=>{UH.last=uSnap();},setColor:DOC.setColor,colorOf:DOC.colorOf,setSelBox:()=>setSelBox(),select:id=>selectObj(id),attach:()=>setTool(S.gizmo||'translate'),enter(){if(S.walk)walk.exit?.();if(window.__edit?.active)window.__edit.exit();if(window.__scu?.on)window.__scu.setOn(false);}});
+{const b=el('button','chipb','Animate');b.type='button';b.id='bAnim';b.title='Keyframes, camera moves and performance recording';b.onclick=()=>AN3.show(!AN3.open);$('#hudBL')?.append(b);}
 PRO=window.__pro3d=createPro3D({THREE,S,$,objById,el,btn,sec,chipRow,sliderRow,toast,MX,bump,uPush,markDirty:()=>markDirty(),deliver,holderBox,accelerate,select:id=>selectObj(id),setTab,showPage,addPrimitive,tall:()=>{if(!mqDesk.matches)sheet.setIdx(3);},renderObjList:()=>renderObjList(),shapes:Object.keys(PRIMS),
   useMat:(o,r)=>MS?MS.matLib.use(o,r):toast('Still loading. Try again in a moment.'),dockBefore:$('#panes'),
   tools:{setTool,dup:dupObj,drop:dropObj,remove:id=>removeObj(id),undo:()=>undo3(),redo:()=>redo3(),mesh:()=>{window.__edit.toggle();paintBar();},sculpt:()=>{window.__scu.setOn(true);bump();},scene:()=>sceneTools(),render:()=>renderScene(),glb:()=>exportGLB(),
@@ -3974,6 +4056,7 @@ function chip3(icon,label,fn,on,danger){const b=document.createElement('button')
 function moreChips(o){
   if(o.root&&!o.root.isSkinnedMesh&&(o.kind==='mesh'))chip3('<path d="M5 19c4 0 5-3 5-6 0-4 3-8 9-8-1 3-1 5-3 7 2 0 3 1 3 3-3 0-6 4-14 4z"/>','Sculpt',()=>{window.__scu.setOn(true);bump();});
   chip3('<path d="M4 7h16M4 12h16M4 17h16"/><circle cx="9" cy="7" r="2" fill="#1c1c1e"/><circle cx="15" cy="12" r="2" fill="#1c1c1e"/><circle cx="8" cy="17" r="2" fill="#1c1c1e"/>','Modify',()=>showPage('modify'));
+  chip3('<path d="m12 5 7 7-7 7-7-7z"/><path d="M12 9v6M9 12h6"/>','Animate',()=>AN3.show(true));
   chip3('<path d="M12 4l1.7 5.300L19 11l-5.300 1.700L12 18l-1.700-5.300L5 11l5.300-1.700z"/>','Look',()=>window.__lookPop&&window.__lookPop.open('selected',document.getElementById('menubtn')));
   chip3('<rect x="4" y="4" width="11" height="11" rx="2.500"/><path d="M9 18a2.500 2.500 0 0 0 2.500 2.500H18a2.500 2.500 0 0 0 2.500-2.500v-6.500A2.500 2.500 0 0 0 18 9"/>','Copy',()=>dupObj(o));
   chip3('<path d="M12 4v11M7.500 11l4.500 4.500 4.500-4.500M4 20h16"/>','To floor',()=>dropObj(o));

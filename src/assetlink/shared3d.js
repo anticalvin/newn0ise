@@ -43,7 +43,7 @@ export function createShared(c) {
   X.publish = async (o, { force = false } = {}) => {
     const s = o.meta.shared; if (!force && !dirty(s)) return null;
     const g = o.root.geometry, snap = reg.encodeSnapshot({ pos: g.attributes.position.array, nor: g.attributes.normal.array, uv: g.attributes.uv.array, idx: g.index.array, name: o.name, id: s.id, material: { color: '#ffffff', roughness: 0.88, metalness: 0, map: albedo(s.params.seed).toDataURL('image/jpeg', 0.86), mapFlipY: true } });
-    const rec = await reg.publish({ id: s.id, name: o.name, kind: s.kind, params: { ...s.params }, snapshot: snap });
+    const rec = await reg.publish({ id: s.id, name: o.name, kind: s.kind, params: { ...s.params }, snapshot: snap, expect: s.published ? s.published.rev : undefined });
     s.published = { rev: rec.rev, height: s.params.height, seed: s.params.seed }; refreshInspector(true); return rec;
   };
   X.record = async o => (await X.publish(o)) || (await reg.read(o.meta.shared.id));

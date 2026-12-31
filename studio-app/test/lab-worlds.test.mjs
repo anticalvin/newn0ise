@@ -5,10 +5,11 @@ import {readFileSync} from 'node:fs';
 import {GENERATORS,createDefinition,generateGeometry,geometryBounds} from '../../src/vector-generator.js';
 test('every Lab sketch parses and has its own name in the menu',() => {
   const box={window:{}};vm.createContext(box);
-  for (const f of ['more','worlds']) vm.runInContext(readFileSync(new URL(`../../src/lab-sketches-${f}.js`,import.meta.url),'utf8'),box);
+  for (const f of ['sketches-more','sketches-worlds','shaders']) vm.runInContext(readFileSync(new URL(`../../src/lab-${f}.js`,import.meta.url),'utf8'),box);
   const s=box.window.labMoreSketches,keys=s.groups.flatMap(g => [...g[1]]);
   assert.equal(new Set(keys).size,keys.length);
-  for (const k of keys) { assert.ok(s.labels[k],k); assert.doesNotThrow(() => new Function(s.presets[k]),k); }
+  for (const k of keys) { assert.ok(s.labels[k],k); assert.doesNotThrow(() => new Function(box.window.labShader.is(s.presets[k]) ? box.window.labShader.prepare(s.presets[k]) : s.presets[k]),k); }
+  const S=box.window.labShader; assert.ok(!S.is('function setup() { /* vec3 paint(vec2 p) */ }')); assert.deepEqual(JSON.parse(JSON.stringify(S.sliders('uniform float a; // 0 to 2, 0.5\nuniform float b;'))),[['a',0,2,.01,.5],['b',0,1,.005,.5]]); assert.equal(s.groups[0][1].length,8);
 });
 test('every vector generator draws finite lines inside its frame, at both ends of every control',() => {
   for (const [id,{parameters}] of Object.entries(GENERATORS)) {

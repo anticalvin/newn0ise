@@ -99,7 +99,7 @@
     return !!gpu && selection.length === 1 && l?.visible && !l.locked && (l.type !== 'scene' || gpu.supportedAsset(l.asset));
   }
   /* a layer is on screen when it is visible and, if it is in a group, the group is visible too */
-  const shown = l => l.visible && (!l.group || doc.layers.find(h => h.id === l.group)?.visible !== false);
+  const shown = l => l.visible && StudioDocument.parentsOf(doc.layers,l).every(g => g.visible !== false);
   const visibleSelection = () => selected().filter(l => l.visible && !l.locked);
   const dims = () => dimensions(doc);
   const round = n => Math.round(n*100)/100;
@@ -309,15 +309,15 @@
         list.append(empty);
       }
       for (const l of doc.layers) {
-        const head = l.group ? doc.layers.find(h => h.id === l.group) : null;
-        if (head?.collapsed) continue;   /* members of a collapsed group stay in the document but not in the list */
+        const heads = StudioDocument.parentsOf(doc.layers,l), head = heads[0] || null;
+        if (heads.some(h => h.collapsed)) continue;   /* members of a collapsed group stay in the document but not in the list */
         const {box,button} = row(layerLabel(l),l.type,e => {
           if (e.altKey && (l.type === 'adjustment' || StudioDocument.pictureClippable(l))) { toggleAnyClip(l); return; }   /* Option-click a row or seam: clip it to the layer below, or release it */
           const toggle = e.shiftKey || e.metaKey || e.ctrlKey;
           select(toggle ? toggleId(selection,l.id) : [l.id]);
         },l.id);
         box.dataset.layerId = l.id;
-        if (head) box.classList.add('in-group');
+        if (head) { box.classList.add('in-group'); box.style.setProperty('--depth',Math.min(6,heads.length)); }
         if (l.type === 'adjustment' && l.clip) {
           const st = StudioDocument.clipState(doc.layers,l,doc.time ?? 0), t = doc.layers.find(x => x.id === l.clip);
           box.classList.add('clipped'); box.dataset.clip = st;
@@ -333,7 +333,7 @@
         }
         { const sel = doc.layers.find(x => selection.length === 1 && x.id === selection[0]); if ((sel?.clip || sel?.pictureClip) === l.id) box.classList.add('clip-target'); }
         if (l.type === 'group') {
-          const n = doc.layers.filter(k => k.group === l.id).length, tw = button.querySelector('.thumb');
+          const n = StudioDocument.familyOf(doc.layers,[l.id]).size-1, tw = button.querySelector('.thumb');
           tw.textContent = l.collapsed ? '▸' : '▾'; tw.classList.add('group-toggle'); tw.setAttribute('role','button'); tw.title = (l.collapsed ? 'Expand ' : 'Collapse ')+l.name; tw.setAttribute('aria-expanded',String(!l.collapsed)); tw.tabIndex = 0;
           button.querySelector('.layertext').textContent = l.name+'  ·  '+n;
           tw.onclick = e => { e.stopPropagation(); l.collapsed = !l.collapsed; dirty = true; renderLayers(); };
@@ -412,18 +412,19 @@
 
   studioLayerDrag($('layerlist'),(id,beforeId,toBin) => {
     const picked = selection.includes(id) ? selection : [id];
-    const moving = [...new Set([...picked,...doc.layers.filter(l => l.group && picked.includes(l.group)).map(l => l.id)])];
+    const moving = [...StudioDocument.familyOf(doc.layers,picked)];
     if (toBin) { deleteLayers(picked); return; }
     const kept = doc.layers.filter(l => !moving.includes(l.id));
     const original = doc.layers;
     const target = original.findIndex(l => l.id === beforeId);
     const index = target === -1 ? kept.length : original.slice(0,target).filter(l => !moving.includes(l.id)).length;
     kept.splice(index,0,...original.filter(l => moving.includes(l.id)));
-    /* dropping above a member joins that group; dropping anywhere else leaves it (groups themselves never nest) */
-    const into = original[target]?.group || null, bare = original.filter(l => moving.includes(l.id) && l.type !== 'group' && !picked.every(pid => doc.layers.find(x => x.id === pid)?.type === 'group'));
+    /* dropping above a member joins that group, for layers and for whole groups; dropping anywhere else leaves it */
+    if (moving.includes(beforeId)) return;   /* a group cannot go inside itself */
+    const into = original[target]?.group || null, bare = original.filter(l => picked.includes(l.id) && !picked.includes(l.group));
     const regroup = bare.some(l => (l.group || null) !== into);
     if (kept.every((l,i) => l === original[i]) && !regroup) return;
-    change(() => { for (const l of original) if (moving.includes(l.id) && l.type !== 'group' && !picked.includes(l.group)) { if (into) l.group = into; else delete l.group; } doc.layers = kept; selection = [...picked]; });
+    change(() => { for (const l of bare) { if (into) l.group = into; else delete l.group; } doc.layers = kept; selection = [...picked]; });
   },$('layerBin'));
 
   function canReorder(direction) {
@@ -445,7 +446,7 @@
   }
   /* the one deletion command: toolbar, Delete and Backspace, the layer bin, the context menu and the API all end up here. Locked layers are kept, one undo step restores everything. */
   function deleteLayers(ids = selection) {
-    const withMembers = new Set([...ids,...doc.layers.filter(l => l.group && ids.includes(l.group)).map(l => l.id)]);
+    const withMembers = StudioDocument.familyOf(doc.layers,ids);
     const wanted = doc.layers.filter(l => withMembers.has(l.id));
     if (!wanted.length) return 0;
     n0react('delete');
@@ -715,6 +716,15 @@
     return out;
   }
   /* multi-stop gradient: a live bar, one row per stop (colour, position, remove), add and reverse. Every edit keeps start/end in step so older readers still work. */
+  /* a freeform fill starts from the colours the gradient already had */
+  function freePoints(l) { const s = StudioColourKit.stopsOf(l.gradient), at = t => { const i = Math.min(s.length-1,Math.round(t*(s.length-1))); return s[i].color; }; return [{x:.12,y:.14,color:at(0)},{x:.88,y:.2,color:s.length > 2 ? at(.5) : mixHex(at(0),at(1))},{x:.2,y:.86,color:at(1)},{x:.86,y:.84,color:at(.7)}]; }
+  const mixHex = (a,b) => '#'+[1,3,5].map(i => Math.round((parseInt(a.slice(i,i+2),16)+parseInt(b.slice(i,i+2),16))/2).toString(16).padStart(2,'0')).join('');
+  function freeEditor(l) {
+    const box = document.createElement('div'), pts = l.gradient.points || []; box.className = 'gradedit'; box.append(Object.assign(document.createElement('p'),{className:'muted compact',textContent:'Drag the dots on the artboard. Colours flow between them.'}));
+    pts.forEach((q,i) => { const row = document.createElement('div'); row.className = 'gradstop'; const size = document.createElement('input'), wrap = document.createElement('label'); size.type = 'range'; size.min = 40; size.max = 250; size.value = Math.round((q.size || 1)*100); size.setAttribute('aria-label','Reach of colour '+(i+1)); let was = null; size.oninput = () => { was ||= capture(); l.gradient.points[i].size = size.value/100; renderComposition(); }; size.onchange = () => { if (was) finish(was); was = null; }; wrap.className = 'gradpos'; wrap.append(Object.assign(document.createElement('span'),{className:'fieldlabel',textContent:'Reach'}),size);
+      row.append(colourControl('Colour '+(i+1),q.color,v => { l.gradient.points[i].color = v; }),wrap); if (pts.length > 2) { const x = action('Remove',() => change(() => { l.gradient.points.splice(i,1); contextKey = ''; })); x.setAttribute('aria-label','Remove colour '+(i+1)); row.append(x); } box.append(row); });
+    if (pts.length < 16) box.append(action('＋ Add a colour',() => change(() => { const c = pts.at(-1); l.gradient.points.push({x:clamp(1-c.x+.08,.08,.92),y:clamp(.5+(c.x-.5)*.6,.08,.92),color:pts[0].color}); contextKey = ''; }))); return box;
+  }
   function gradientEditor(l) {
     const K = StudioColourKit, box = document.createElement('div');
     box.className = 'gradedit';
@@ -869,6 +879,7 @@
     const reg = await linkReg(), t = doc.layers.find(x => x.id === id); if (!t?.link) return;
     const src = await reg.read(t.link.id);
     if (!src) { notice(reg.statusOf(t.link,null,'layer').msg); return; }
+    if (src.rev < t.link.rev) { notice(reg.statusOf(t.link,src,'layer').msg); return; }   /* never step back to an older source by accident */
     const next = StudioDocument.normalize({format:'n0ise-studio',version:2,ratio:'square',layers:[{id:'probe',type:'scene',asset:src.snapshot}]},vector.validateDefinition).layers[0].asset;
     change(() => {
       const live = doc.layers.find(x => x.id === id);
@@ -880,10 +891,10 @@
   }
   function assetLinkBlock(l) {
     const st = assetLinks.status.get(l.id) || {state:'checking',msg:'Checking the source…'}, make = (tag,text,cls) => Object.assign(document.createElement(tag),{textContent:text,className:cls || ''});
-    const head = make('div',({update:'Update available',pinned:'Pinned',missing:'Source missing',current:'Up to date',checking:'Checking'})[st.state]+' · '+(l.link.name || l.link.id)+' · revision '+l.link.rev,'muted compact');
+    const head = make('div',({update:'Update available',pinned:'Pinned',missing:'Source missing',older:'Source is older',conflict:'Changed in two places',current:'Up to date',checking:'Checking'})[st.state]+' · '+(l.link.name || l.link.id)+' · revision '+l.link.rev,'muted compact');
     head.dataset.linkState = st.state; head.style.fontWeight = '600';
     const out = [head,make('div',st.msg || '','muted compact')];
-    const refresh = action('Refresh',() => refreshLayerLink(l.id)); refresh.disabled = !(st.state === 'update' || (st.state === 'pinned' && st.latest > l.link.rev)); refresh.dataset.link = 'refresh';
+    const refresh = action('Refresh',() => refreshLayerLink(l.id)); refresh.disabled = !(st.state === 'update' || st.state === 'conflict' || (st.state === 'pinned' && st.latest > l.link.rev)); refresh.dataset.link = 'refresh';
     const pin = action(l.link.pinned ? 'Unpin' : 'Pin this revision',() => change(() => { const t = doc.layers.find(x => x.id === l.id); t.link = {...t.link,pinned:!t.link.pinned}; })); pin.dataset.link = 'pin';
     const open = action('Open source',() => { location.href = '3d.html#asset='+encodeURIComponent(l.link.id); }); open.dataset.link = 'open';
     out.push(refresh,pin,open);
@@ -1032,8 +1043,9 @@
       context.append(action('Rasterize vector',() => rasterizeVector(l)));
     }
     if (l.type === 'gradient') {
-      context.append(field('Type','select',l.gradient.kind,v => { if(v === 'radial' && l.gradient.kind !== 'radial') l.gradient.radialMode = 'center'; l.gradient.kind = v; },
-        {choices:[['linear','Linear'],['radial','Radial']]}));
+      context.append(field('Type','select',l.gradient.kind,v => { if(v === 'radial' && l.gradient.kind !== 'radial') l.gradient.radialMode = 'center'; l.gradient.kind = v; if (v === 'free' && !l.gradient.points) l.gradient.points = freePoints(l); contextKey = ''; },
+        {choices:[['linear','Linear'],['radial','Radial'],['free','Freeform']]}));
+      if (l.gradient.kind === 'free') context.append(freeEditor(l)); else
       if(l.gradient.kind === 'radial' && l.gradient.radialMode !== 'center') {
         context.append(Object.assign(document.createElement('p'),{className:'muted compact',textContent:'Legacy radial geometry can leave part of the canvas transparent. Convert to a centred radial fill to cover the artboard without changing its stops.'}),
           action('Convert to centred radial',() => { contextKey = ''; change(() => { l.gradient.radialMode = 'center'; }); }));
@@ -1268,7 +1280,7 @@
   function toggleAnyClip(l) { if (l?.type === 'adjustment') toggleClip(l); else togglePictureClip(l); }
   function togglePictureClip(l) {
     if (!StudioDocument.pictureClippable(l)) { notice('Select a picture, shape or text layer.'); return; }
-    if (l.locked || (l.group && doc.layers.find(x => x.id === l.group)?.locked)) { notice('Unlock this layer first.'); return; }
+    if (l.locked || StudioDocument.parentsOf(doc.layers,l).some(g => g.locked)) { notice('Unlock this layer first.'); return; }
     if (l.pictureClip) { change(() => { delete l.pictureClip; contextKey = ''; }); notice('Clipping mask released.'); return; }
     const base = StudioDocument.pictureClipBelow(doc.layers,l);
     if (!base) { notice('Place a picture or shape directly below this layer in the same group.'); return; }
@@ -1660,7 +1672,9 @@
     }
     const layers = visibleSelection();
     for (const a of layers) if (a.clip || a.pictureClip) { const t = doc.layers.find(x => x.id === (a.clip || a.pictureClip)); if (t && shown(t)) silhouette(t,w,h,'hover'); }   /* show what a clipped adjustment is clipped to */
-    const points = selectionGeometry(layers);
+    const freeform = layers.length === 1 && layers[0].type === 'gradient' && layers[0].gradient?.kind === 'free' && (tool === 'select' || tool === 'gradient');
+    if (freeform) { layers[0].gradient.points.forEach((q,i) => { const c = {x:q.x*w,y:q.y*h}, r = (coarse() ? 13 : 9)/zoom; svg('circle',{cx:c.x,cy:c.y,r:r+1.5/zoom,fill:'#0007'}); svg('circle',{cx:c.x,cy:c.y,r,fill:q.color,stroke:'#fff','stroke-width':2.5/zoom}); svg('circle',{cx:c.x,cy:c.y,r:(coarse() ? 24 : 14)/zoom,class:'hit','data-free':i}); }); }
+    const points = freeform ? null : selectionGeometry(layers);
     if (points && (tool === 'select' || tool === 'crop' || tool === 'direct') && gesture?.kind !== 'pinch') {
       if (tool === 'crop') svg('polygon',{points:points.map(xy).join(' '),class:'outline'});
       else {
@@ -2680,6 +2694,7 @@
     const layers = visibleSelection();
     const active = layers.length === 1 ? layers[0] : null;
     const through = DRAW_TOOLS.includes(tool) && inside && (pickArmed || e.metaKey || e.ctrlKey);
+    if (e.target.dataset.free !== undefined && active?.gradient?.points) { gesture = {...base,kind:'free',l:active,index:+e.target.dataset.free,before:capture()}; stage.dataset.drag = 'true'; try { stage.setPointerCapture(e.pointerId); } catch {} e.preventDefault(); return; }
     if (adjScrubStart(e,base)) { stage.dataset.drag = 'true'; return; }
 
     if (space || e.button === 1 || (!inside && e.pointerType === 'touch' && handle === undefined && anchor === undefined)) {
@@ -3115,6 +3130,8 @@
       if (Math.hypot(p.x-last.x,p.y-last.y)*zoom >= 2) g.points.push(p);
       draft = {path:'M '+g.points.map(point => `${point.x} ${point.y}`).join(' L ')};
       drawOverlay();
+    } else if (g.kind === 'free') {
+      const q = g.l.gradient.points[g.index]; if (q) { q.x = Math.round(clamp(p.x/w,-.2,1.2)*1e4)/1e4; q.y = Math.round(clamp(p.y/h,-.2,1.2)*1e4)/1e4; g.edited = true; update(); drawOverlay(); }
     } else if (g.kind === 'gradient') {
       g.now = p;
       draft = {line:true,x1:g.p.x,y1:g.p.y,x2:p.x,y2:p.y};
@@ -3736,7 +3753,7 @@
   }
 
   function duplicateLayers() {
-    const picked = selected(), all = picked.flatMap(l => l.type === 'group' ? [l,...doc.layers.filter(k => k.group === l.id && !picked.includes(k))] : [l]);
+    const picked = selected(), family = StudioDocument.familyOf(doc.layers,picked.map(l => l.id)), all = doc.layers.filter(l => family.has(l.id));
     const clones = StudioDocument.copyLayers(all);
     for (const clone of clones) {
       clone.name = (clone.name+' copy').slice(0,120); clone.x += 16; clone.y += 16;
@@ -3880,7 +3897,7 @@
       }
       if (!hit.locked) actions.push('-',['Bring forward',() => reorder(-1)],['Send backward',() => reorder(1)],
         [hit.visible ? 'Hide' : 'Show',() => change(() => { hit.visible = !hit.visible; })],['Lock layer',() => change(() => { hit.locked = true; })]);
-      actions.push('-',['Duplicate',duplicateLayers],...(selection.length > 1 || (hit && hit.type !== 'group' && !hit.group) ? [['Group',groupLayers]] : []),...(selected().some(l => l.type === 'group' || l.group) ? [['Ungroup',ungroupLayers]] : []),['Delete',remove],['Deselect',() => select([])]);
+      actions.push('-',['Duplicate',duplicateLayers],...(selection.length > 1 || (hit && hit.type !== 'background') ? [['Group',groupLayers]] : []),...(selected().some(l => l.type === 'group' || l.group) ? [['Ungroup',ungroupLayers]] : []),['Delete',remove],['Deselect',() => select([])]);
       if (doc.artboardLocked) actions.push(['Unlock artboard',() => change(() => { doc.artboardLocked = false; })]);
     } else {
       actions.push(['Text',() => setTool('text')],['Vector shapes',shapePicker],['Freehand',() => setTool('brush')],
@@ -3918,6 +3935,19 @@
     };
     window.addEventListener('pointermove',move); window.addEventListener('pointerup',end); window.addEventListener('pointercancel',end);
   }
+  /* a finger held on the artboard: the things you do most, in a ring around it. More opens the full menu */
+  function stageRing(target,x,y,pointer) {
+    if (!window.n0Ring || view !== 'canvas' || !stage.contains(target) || launcher.open || $('modal').open) return false;
+    const point = position(x,y), [w,h] = dims(), hit = doc.layers.find(l => l.type !== 'background' && shown(l) && layerHit(l,point,w,h,8/zoom)), I = n0Ring.icons, more = {label:'More…',icon:I.more,run:() => stageMenu({target,preventDefault() {}},x,y,false)};
+    if (hit && !selection.includes(hit.id)) select([hit.id]);
+    if (hit?.locked) return false;
+    const items = hit ? [
+      hit.type === 'text' ? {label:'Edit text',icon:I.text,run:() => startTextEdit(hit)} : hit.type === 'image' ? {label:'Retouch',icon:I.brush,run:() => setTool('retouch')} : hit.type === 'path' ? {label:'Edit points',icon:I.pen,run:toggleAnchors} : hit.type === 'shape' ? {label:'Edit points',icon:I.pen,run:() => pathFromShape(hit)} : null,
+      {label:'Forward',icon:I.up,run:() => reorder(-1)},{label:'Duplicate',icon:I.copy,run:duplicateLayers},more,{label:'Backward',icon:I.down,run:() => reorder(1)},
+      selection.length > 1 ? {label:'Group',icon:I.group,run:groupLayers} : {label:'Hide',icon:I.eye,run:() => change(() => { hit.visible = false; })},{label:'Delete',icon:I.bin,hot:true,run:remove}
+    ] : [{label:'Text',icon:I.text,run:() => setTool('text')},{label:'Shape',icon:I.shape,run:shapePicker},{label:'Picture',icon:I.image,run:() => $('imageFile').click()},{label:'Draw',icon:I.brush,run:() => setTool('brush')},{label:'Undo',icon:I.undo,run:() => $('undo').click()},{label:'Fit',icon:I.fit,run:fit},{label:'Find a tool',icon:I.find,run:() => pro.finder()},more];
+    return n0Ring.open(x,y,items,{pointerId:pointer,label:hit ? hit.name : 'Artboard'});
+  }
   /* touch: hold a layer on the canvas (still) to open the same menu; moving, a second finger or lifting cancels it */
   { let press = null;
     const stop = () => { clearTimeout(press?.timer); press = null; };
@@ -3932,7 +3962,8 @@
         const before = gesture;
         if (before) { gesture = null; delete stage.dataset.drag; }
         const e2 = {target,preventDefault() {}};
-        if (stageMenu(e2,x,y,false)) { menuAt = Date.now(); navigator.vibrate?.(12); pointers.clear(); peekMenu(x,y,e.pointerId); }
+        if (stageRing(target,x,y,e.pointerId)) { menuAt = Date.now(); pointers.clear(); }
+        else if (stageMenu(e2,x,y,false)) { menuAt = Date.now(); navigator.vibrate?.(12); pointers.clear(); peekMenu(x,y,e.pointerId); }
         else if (before) gesture = before;
       },450)};
     },true);
@@ -4436,7 +4467,7 @@
     const ratio = $('launchRatio').value; let size;
     if (ratio === 'workspace') size = workspaceSize(); else if (ratio === 'custom') size = launchCustomPx(); else size = sizes[ratio];
     const ok = size.every(Number.isFinite) && validSize(size);
-    $('launchPixels').textContent = ok ? 'Result: '+size[0]+' × '+size[1]+' px ('+(Math.round(size[0]*size[1]/1e4)/100)+' MP)'+(ratio === 'custom' && launchUnit !== 'px' ? ' at '+launchPpi()+' PPI' : '') : 'Use 64–4096 px per side and up to 8 megapixels. This is '+(size.every(Number.isFinite) ? size[0]+' × '+size[1] : 'not a size yet')+' px.';
+    $('launchPixels').textContent = ok ? 'Result: '+size[0]+' × '+size[1]+' px ('+(Math.round(size[0]*size[1]/1e4)/100)+' MP)'+(ratio === 'custom' && launchUnit !== 'px' ? ' at '+launchPpi()+' PPI' : '') : 'Use 64–8192 px per side and up to 16.7 megapixels. This is '+(size.every(Number.isFinite) ? size[0]+' × '+size[1] : 'not a size yet')+' px.';
     $('launchPixels').classList.toggle('warn',!ok);
   }
   function launchLayout() {
@@ -4485,7 +4516,7 @@
     if (ratio === 'workspace') { ratio = 'custom'; return {ratio,size:workspaceSize()}; }
     const size = ratio === 'custom' ? launchCustomPx() : sizes[ratio];
     if (!size.every(Number.isFinite) || !validSize(size)) {
-      $('launchStatus').textContent = 'Use 64–4096 px per side and up to 8 megapixels.';
+      $('launchStatus').textContent = 'Use 64–8192 px per side and up to 16.7 megapixels.';
       return null;
     }
     return {ratio,size,...(ratio === 'custom' && launchUnit !== 'px' ? {ppi:launchPpi()} : {})};
@@ -4598,24 +4629,28 @@
     });
   }
   function aspectCanvasSize(width,height) {
-    const gcd = (a,b) => b ? gcd(b,a%b) : a;
+    const gcd = (a,b) => b ? gcd(b,a%b) : a, maxSize = StudioDocument.maxSize;
     const divisor = gcd(width,height), unitW = width/divisor, unitH = height/divisor;
-    if (width >= 64 && height >= 64 && width <= 4096 && height <= 4096 && width*height <= 8388608) {
+    if (width >= 64 && height >= 64 && width <= maxSize && height <= maxSize && width*height <= StudioDocument.maxPixels) {
       return [width,height];
     }
     const minScale = Math.max(1,Math.ceil(64/unitW),Math.ceil(64/unitH));
     const minWidth = unitW*minScale, minHeight = unitH*minScale;
-    if ((width < 64 || height < 64) && minWidth <= 4096 && minHeight <= 4096 &&
-      minWidth*minHeight <= 8388608) {
+    if ((width < 64 || height < 64) && minWidth <= maxSize && minHeight <= maxSize &&
+      minWidth*minHeight <= StudioDocument.maxPixels) {
       return [minWidth,minHeight];
     }
-    const maxScale = Math.min(Math.floor(4096/unitW),Math.floor(4096/unitH),
-      Math.floor(Math.sqrt(8388608/(unitW*unitH))));
+    const maxScale = Math.min(Math.floor(maxSize/unitW),Math.floor(maxSize/unitH),
+      Math.floor(Math.sqrt(StudioDocument.maxPixels/(unitW*unitH))));
     if (maxScale > 0 && unitW*maxScale >= 64 && unitH*maxScale >= 64) {
       return [unitW*maxScale,unitH*maxScale];
     }
-    const scale = Math.min(4096/width,4096/height,Math.sqrt(8388608/(width*height)));
+    const scale = Math.min(maxSize/width,maxSize/height,Math.sqrt(StudioDocument.maxPixels/(width*height)));
     return [Math.max(64,Math.floor(width*scale)),Math.max(64,Math.floor(height*scale))];
+  }
+  async function svgDocument(file) {
+    const text = await file.text(), probe = await StudioSvg.read(text,null,{build}), k = Math.max(1,Math.min(4,1200/Math.max(...probe.size))), size = aspectCanvasSize(Math.round(probe.size[0]*k),Math.round(probe.size[1]*k));
+    const r = await readSvg(text,size,true), next = create('custom',false,size); next.layers = r.layers; next.name = file.name.replace(/\.svg$/i,'').slice(0,60) || 'SVG'; setTimeout(() => notice(svgNote(r,next.name)),400); return next;
   }
   async function imageDocument(file) {
     const url = URL.createObjectURL(file);
@@ -4653,9 +4688,9 @@
         await img.decode();
         const scale = Math.min(w*.82/img.naturalWidth,h*.82/img.naturalHeight,1);
         let src;
-        if (background || file.type === 'image/gif' || Math.max(img.naturalWidth,img.naturalHeight) > 4096) {
+        if (background || file.type === 'image/gif' || Math.max(img.naturalWidth,img.naturalHeight) > StudioDocument.maxSize || img.naturalWidth*img.naturalHeight > StudioDocument.maxPixels) {
           const surface = document.createElement('canvas');
-          const limit = Math.min(1,4096/Math.max(img.naturalWidth,img.naturalHeight));
+          const limit = Math.min(1,StudioDocument.maxSize/Math.max(img.naturalWidth,img.naturalHeight),Math.sqrt(StudioDocument.maxPixels/(img.naturalWidth*img.naturalHeight)));
           const width = img.naturalWidth, height = img.naturalHeight;
           surface.width = background ? w : Math.max(1,Math.round(width*limit));
           surface.height = background ? h : Math.max(1,Math.round(height*limit));
@@ -4673,7 +4708,17 @@
     return results.filter(r => r.status === 'fulfilled').map(r => r.value);
   }
 
+  /* an SVG opens as editable layers; when a file cannot be read that way it still comes in as a picture */
+  const svgNote = (r,name) => `${name}: ${r.report.editable} editable object${r.report.editable === 1 ? '' : 's'}${r.report.pictures ? `, ${r.report.pictures} as picture${r.report.pictures === 1 ? '' : 's'}` : ''}.${r.report.notes.length ? ' '+r.report.notes.slice(0,3).join(' ') : ''}`;
+  const readSvg = async (text,size,fill = false) => { const r = await StudioSvg.read(text,size,{fill,build,ready:src => R.image(src).ready}); for (const l of r.layers) if (l.type === 'image') await R.image(l.src).ready; for (const f of new Set(r.layers.filter(l => l.type === 'text').map(l => l.font))) StudioFonts.load(f).then(() => { R.bumpFonts?.(); schedule(); }); return r; };
+  async function importSvg(text,name,at = null) {
+    const current = doc, r = await readSvg(text,dims()); if (doc !== current) return; if (gesture) endGesture(true);
+    if (at) { const [w,h] = dims(); for (const l of r.layers) if (l.type !== 'group') { l.x += at.x-w/2; l.y += at.y-h/2; } }
+    change(() => { insert(r.layers); if (r.layers.length > 1) { const tops = r.layers.filter(l => !l.group); if (tops.length > 1) { const g = build('group',{name}); for (const l of tops) l.group = g.id; doc.layers.unshift(g); selection = [g.id]; } else selection = [tops[0].id]; } });
+    if (view === 'graph') setView('canvas'); setTool('select'); notice(svgNote(r,name));
+  }
   async function importImages(files,background = false,at = null) {
+    if (!background) { const vectors = files.filter(StudioSvg.isSvg); files = files.filter(f => !vectors.includes(f)); for (const f of vectors) { try { await importSvg(await f.text(),f.name.replace(/\.svg$/i,'').slice(0,80) || 'SVG',at); } catch (e) { console.warn('svg',e); files.push(f); notice((e?.message || 'This SVG could not be opened as shapes.')+' It was added as a picture.'); } } }
     if (!files.length) return;
     const current = doc;
     if (files.some(f => f.size > 2e6)) notice('Importing '+(files.length > 1 ? files.length+' images' : files[0].name)+'…');
@@ -4721,6 +4766,7 @@
         if (!picked) { $('launchStatus').textContent = ''; return; }
         const config = fit === 'match' ? null : launchSize(); if (fit !== 'match' && !config) return;
         next = await pdfDocument(picked,config?.size,fit); uploaded = true;
+      } else if (StudioSvg.isSvg(file) && await svgDocument(file).then(d => (next = d,true),e => { console.warn('svg',e); return false; })) { uploaded = true;
       } else if (fit === 'match') {
         next = await imageDocument(file); uploaded = true;
       } else {
@@ -4882,6 +4928,13 @@
     if ([...(e.dataTransfer?.types ?? [])].includes('Files')) { e.preventDefault(); e.dataTransfer.dropEffect = 'copy'; stage.classList.add('dropping'); }
   });
   for (const type of ['dragleave','dragend']) stage.addEventListener(type,e => { if (e.target === stage || type === 'dragend') stage.classList.remove('dropping'); });
+  /* paste: SVG code or a copied vector becomes shapes, a copied picture becomes a layer */
+  addEventListener('paste',e => {
+    if (launcher.open || e.target?.closest?.('input,textarea,select,[contenteditable]') || document.querySelector('dialog[open]')) return;
+    const files = [...(e.clipboardData?.files ?? [])].filter(f => /^image\//.test(f.type)), text = e.clipboardData?.getData('text/plain') || '';
+    if (/^\s*(<\?xml[^>]*>\s*)?(<!--[\s\S]*?-->\s*)*(<!DOCTYPE[^>]*>\s*)?<svg[\s>]/i.test(text)) { e.preventDefault(); importSvg(text,'Pasted SVG').catch(x => notice(x?.message || 'That SVG could not be read.')); }
+    else if (files.length) { e.preventDefault(); importImages(files); }
+  });
   stage.addEventListener('drop',e => {
     e.preventDefault();
     stage.classList.remove('dropping');
@@ -4911,7 +4964,7 @@
     ['Open project…',() => replaceDocument(() => $('openFile').click())],
     ['Save project',save],
     ...(mediaProject.videoGroups(doc).size ? [['Save layout copy (no video files)…',saveLayoutCopy],['Reconnect media…',()=>window.n0iseMotionUI.showReconnect()]] : []),
-    ['Import image, PSD, AI or PDF…',() => $('imageFile').click()],
+    ['Import image, SVG, PSD, AI or PDF…',() => $('imageFile').click()],
     ['Import video…',() => { $('imageFile').click(); }],
     ...(mobile.matches ? [['Full screen',() => $('fullscreen').click()],['Workspaces…',() => $('wsBtn').click()]] : []),
     ['Search everything…',() => pro.finder()],
@@ -5059,25 +5112,26 @@
   /* ---- groups: a header layer plus members directly below it (see StudioDocument.repairGroups). A group composites its members on their own
      surface, then applies its own opacity and blend, so adjustments inside a group affect only that group. ---- */
   function groupLayers() {
-    const chosen = doc.layers.filter(l => selection.includes(l.id) && l.type !== 'group');
+    const chosen = doc.layers.filter(l => selection.includes(l.id) && l.type !== 'background' && !StudioDocument.parentsOf(doc.layers,l).some(g => selection.includes(g.id)));
     if (!chosen.length) { notice('Select the layers to group first.'); return; }
     if (chosen.some(l => l.locked)) { notice('Unlock the layers before grouping them.'); return; }
     const n = doc.layers.filter(l => l.type === 'group').length+1;
     change(() => {
       const header = build('group',{name:'Group '+n});
-      const ids = new Set(chosen.map(l => l.id)), rest = doc.layers.filter(l => !ids.has(l.id));
+      const ids = StudioDocument.familyOf(doc.layers,chosen.map(l => l.id)), moved = doc.layers.filter(l => ids.has(l.id)), rest = doc.layers.filter(l => !ids.has(l.id));
+      const around = chosen.map(l => StudioDocument.parentsOf(doc.layers,l).map(g => g.id)), common = around[0].find(id => around.every(p => p.includes(id))); if (common) header.group = common;
       const at = doc.layers.filter(l => !ids.has(l.id) && doc.layers.indexOf(l) < doc.layers.indexOf(chosen[0])).length;
       for (const l of chosen) l.group = header.id;
-      rest.splice(at,0,header,...chosen);
+      rest.splice(at,0,header,...moved);
       doc.layers = rest; selection = [header.id]; contextKey = '';
     });
     notice('Grouped '+chosen.length+' layer'+(chosen.length > 1 ? 's' : '')+'. Undo restores them.');
   }
   function ungroupLayers() {
-    const heads = new Set(selected().map(l => l.type === 'group' ? l.id : l.group).filter(Boolean));
+    const heads = new Set(selected().map(l => l.type === 'group' ? l.id : l.group).filter(Boolean)), above = new Map(doc.layers.filter(l => heads.has(l.id)).map(l => [l.id,l.group])), out = id => { while (heads.has(id)) id = above.get(id); return id; };
     if (!heads.size) { notice('Select a group, or a layer inside one, to ungroup.'); return; }
     const freed = doc.layers.filter(l => heads.has(l.group)).map(l => l.id);
-    change(() => { doc.layers = doc.layers.filter(l => !heads.has(l.id)); for (const l of doc.layers) if (heads.has(l.group)) delete l.group; selection = freed; contextKey = ''; });
+    change(() => { doc.layers = doc.layers.filter(l => !heads.has(l.id)); for (const l of doc.layers) if (heads.has(l.group)) { const to = out(l.group); if (to) l.group = to; else delete l.group; } selection = freed.filter(id => !heads.has(id)); contextKey = ''; });
     notice('Ungrouped. The layers are unchanged.');
   }
   /* ---- empty layer, merge and flatten ---- */
@@ -5103,6 +5157,22 @@
     R.draw(cv,tmp,null,1);
     return {src:cv.toDataURL('image/png'),w,h};
   }
+  /* Frequency separation: one picture becomes Tone (colour and light) under Detail (texture), which add back to exactly the original. Smooth skin on Tone, heal on Detail. */
+  function splitFrequencies(img,radius) {
+    const {width:w,height:h,data:d} = img, n = w*h, low = new Uint8ClampedArray(d), hi = new Uint8ClampedArray(d.length), a = new Float32Array(n), b = new Float32Array(n), r = Math.max(1,Math.round(radius/1.7));
+    const pass = (s,t,len,rows,step,line) => { for (let y = 0; y < rows; y++) { const o = y*line; let sum = 0; const at = i => s[o+Math.min(len-1,Math.max(0,i))*step]; for (let i = -r; i <= r; i++) sum += at(i); for (let i = 0; i < len; i++) { t[o+i*step] = sum/(2*r+1); sum += at(i+r+1)-at(i-r); } } };
+    for (let c = 0; c < 3; c++) { for (let i = 0; i < n; i++) a[i] = d[i*4+c]; for (let k = 0; k < 3; k++) { pass(a,b,w,h,1,w); pass(b,a,h,w,w,1); } for (let i = 0; i < n; i++) { const v = Math.round(a[i]); low[i*4+c] = v; hi[i*4+c] = Math.round((d[i*4+c]-v)/2+127.5); } }
+    for (let i = 3; i < d.length; i += 4) hi[i] = d[i]; return {low:new ImageData(low,w,h),detail:new ImageData(hi,w,h)};
+  }
+  async function frequencySeparation(radius) {
+    const l = activeLayer(); if (l?.type !== 'image' || l.locked) { notice('Select an unlocked picture first.'); return; }
+    const pic = await R.image(l.src).ready, W = pic.naturalWidth, H = pic.naturalHeight, r = radius || Math.max(2,Math.round(Math.max(W,H)/220));
+    const cv = document.createElement('canvas'); cv.width = W; cv.height = H; const g = cv.getContext('2d',{willReadFrequently:true}); g.drawImage(pic,0,0,W,H); const parts = splitFrequencies(g.getImageData(0,0,W,H),r), src = im => { g.putImageData(im,0,0); return cv.toDataURL('image/png'); }, tone = src(parts.low), detail = src(parts.detail); await Promise.all([R.image(tone).ready,R.image(detail).ready]);
+    const i = doc.layers.findIndex(x => x.id === l.id); if (i < 0) return;
+    change(() => { const keep = {...copy(l),opacity:100,blend:'source-over',look:undefined,style:undefined,mask:undefined,anim:undefined,pictureClip:undefined}, group = build('group',{name:l.name+' · retouch',opacity:l.opacity,blend:l.blend,...(l.group ? {group:l.group} : {})}), low = {...keep,id:StudioDocument.id(),name:'Tone',src:tone,group:group.id}, top = {...keep,id:StudioDocument.id(),name:'Detail',src:detail,blend:'linear-light',group:group.id}; doc.layers.splice(i,1,group,top,low,{...l,name:l.name+' · original',visible:false}); selection = [low.id]; contextKey = ''; });
+    notice('Tone holds colour and light, Detail holds texture. Together they look the same as before.');
+  }
+  window.n0iseSplitFrequencies = splitFrequencies;
   let merging = false;
   async function mergeLayers(kind) {
     if (merging || gesture) return; merging = true;
@@ -5262,7 +5332,7 @@
       [`Mode: ${StudioAdjust.MODES[doc.mode || 'rgb']}…`,() => menu('Image mode',Object.entries(StudioAdjust.MODES).map(([m,name]) => [(m === (doc.mode || 'rgb') ? '✓ ' : '')+name,() => setMode(m)]))],
       ['Colour profile: sRGB only…',() => notice('Studio works in sRGB. Assigning or converting to another profile is not supported, and exports carry no embedded profile.')]
     ],
-    Filter:filterEntries(),
+    Filter:[['Frequency separation…  (skin and texture)',() => frequencySeparation(),activeLayer()?.type !== 'image'],...filterEntries()],
     Layer:[
       ['New empty layer',addEmptyLayer],
       ['New solid colour layer',addSolid],
@@ -5712,7 +5782,7 @@
   async function openLabVector(ticket) {
     const {definition,dimensions} = await vectorHandoff.takeVectorProject(ticket,'lab-vector');
     const {size,scale,offset:[x,y]} = vector.vectorOutputLayout(vector.generateGeometry(definition),dimensions);
-    if (!validSize(size)) throw Error(`Lab’s ${size.join(' × ')} frame is outside Studio’s canvas limits. Use 64–4096 px per side and at most 8,388,608 pixels, or download the exact SVG in Lab.`);
+    if (!validSize(size)) throw Error(`Lab’s ${size.join(' × ')} frame is outside Studio’s canvas limits. Use 64–8192 px per side and at most 16,777,216 pixels, or download the exact SVG in Lab.`);
     const next = create('custom',false,size);
     next.name = vector.GENERATORS[definition.generator].name;
     next.layers = [layer('procedure',{name:next.name,definition,x,y,scale:scale*100})];

@@ -78,12 +78,12 @@
                       "width": {
                         "type": "integer",
                         "minimum": 64,
-                        "maximum": 4096
+                        "maximum": 8192
                       },
                       "height": {
                         "type": "integer",
                         "minimum": 64,
-                        "maximum": 4096
+                        "maximum": 8192
                       }
                     },
                     "description": "Only for a new project. Default 1080 x 1350."

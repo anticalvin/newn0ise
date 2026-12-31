@@ -1,7 +1,7 @@
 /* Effects on a phone: the picture gets the screen, and one thumb does the rest.
    From the bottom up: the section bar, collections, a filmstrip of your own picture in every look, and one big control for the look you are on.
    Everything else (search, the full grid, favourites) opens from the filmstrip and closes with a drag down. */
-export const COLLECTIONS=['Film','Glitch','Print','Dither','Light','Signal / CRT','Y2K','Glyph','Lines','Pixel','Toon','Paint','Optical','Warp','Color','Blur','Hardware','Time','Studio','Subject','Source','Mix','Face','Grade','Palette','Infinite','Mine'];
+export const COLLECTIONS=['Film','Alive','Glitch','Print','Dither','Light','Signal / CRT','Y2K','Glyph','Lines','Pixel','Toon','Paint','Optical','Warp','Color','Blur','Hardware','Time','Studio','Subject','Source','Mix','Face','Grade','Palette','Infinite','Mine'];
 const NAME={'Signal / CRT':'Screens','Color':'Colour','Hardware':'Devices','Subject':'People','Source':'Generate','Mix':'Combine','Grade':'Grades','Palette':'Palettes'};
 /* where a new visitor starts: strong, different from each other, and quick to draw */
 const START=['cinestill','riso','psort','ascii','bloom','avhs','engrave','dither','watercolor','anamorph','amonitor','cmyk','lumatype','chromepour','reeded','portra','knit','thermalink','oilpaint','godrays'];

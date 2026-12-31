@@ -20,13 +20,13 @@ export function createSceneDoc(c){
   }
   function snapObject(o){
     const h=o.holder;
-    return {id:o.id,odd:o.odd?{...o.odd}:undefined,name:o.name,tr:{p:h.position.toArray(),q:h.quaternion.toArray(),s:h.scale.toArray()},vis:o.vis!==false,color:colorOf(o),
+    return {id:o.id,keys:J(o.keys)||undefined,odd:o.odd?{...o.odd}:undefined,name:o.name,tr:{p:h.position.toArray(),q:h.quaternion.toArray(),s:h.scale.toArray()},vis:o.vis!==false,color:colorOf(o),
       phys:o.meta&&o.meta.phys?{...o.meta.phys}:null,ap:appearance(o),fm:formHooks?formHooks.snap(o):null,gm:garmHooks&&o.meta&&o.meta.garm?garmHooks.snap(o):undefined,mk:modelHooks?modelHooks.snap(o):undefined,md:modHooks?modHooks.snap(o):undefined};
   }
   function applyObject(o,d){
     const h=o.holder;
     h.position.fromArray(d.tr.p);h.quaternion.fromArray(d.tr.q);h.scale.fromArray(d.tr.s);h.updateMatrixWorld(true);
-    o.vis=d.vis;h.visible=d.vis;if(d.name)o.name=d.name;if(d.odd)o.odd={...d.odd};else delete o.odd;
+    o.vis=d.vis;h.visible=d.vis;if(d.name)o.name=d.name;if(d.odd)o.odd={...d.odd};else delete o.odd;if(d.keys)o.keys=J(d.keys);else delete o.keys;
     if(d.color&&colorOf(o)!==d.color)setColor(o,d.color);
     o.meta=o.meta||{};if(d.phys)o.meta.phys={...d.phys};else if(o.meta.phys&&!d.phys&&d.phys!==undefined)delete o.meta.phys;
     putAppearance(o,d.ap);
