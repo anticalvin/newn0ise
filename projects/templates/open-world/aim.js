@@ -1,4 +1,4 @@
-// Looking and aiming on foot in the open world. One click in the world takes the mouse, so you look by moving it; Esc gives it back. Left is fire (or punch, or paint), held right is aim, in any order.
+// Looking and aiming on foot in the open world. One click in the world takes the mouse, so you look by moving it; Esc gives it back. Left is fire (or punch, or paint), held right is aim, in any order. I toggles aim without a mouse-button chord; right click can also toggle through Settings.
 // The camera sits over the right shoulder whenever something is in your hands, so you never stand under your own mark, and comes in smoothly when you aim. The mark is as wide as the shot really spreads.
 import * as THREE from 'three';
 import { geoModeAllowed } from '../../../src/core/geo-pad.mjs';
@@ -41,7 +41,7 @@ export function mark(kind, gap, aim, hit) {
 }
 
 export class Aim {
-  constructor(world) { this.w = world; this.out = [0, 0]; this.in = [0, 0]; this.kick = [0, 0]; this.mine = false; this.l = this.r = false; this.over = 0; this.hit = null; this.hitT = 0; this.v = new THREE.Vector3(); }
+  constructor(world) { this.w = world; this.out = [0, 0]; this.in = [0, 0]; this.kick = [0, 0]; this.mine = false; this.l = this.r = false; this.latched = false; this.over = 0; this.hit = null; this.hitT = 0; this.v = new THREE.Vector3(); }
   get armed() { return this.w.brawl.weapon !== 'fists'; }
   get canvas() { return this.w.a.renderer?.domElement || this.w.a.canvas; }
   get locked() { return !!document.pointerLockElement && document.pointerLockElement === this.canvas; }
@@ -52,21 +52,56 @@ export class Aim {
     const ev = e => this.buttons(e); for (const n of ['pointerdown', 'pointermove', 'pointerup', 'pointercancel', 'mousedown', 'mouseup']) addEventListener(n, ev, true);
     addEventListener('mousemove', e => { if (this.locked && this.w.active) this.look(e.movementX, e.movementY); });
     addEventListener('blur', () => this.drop());
+    document.addEventListener('visibilitychange', () => { if (document.hidden) this.drop(); });
+    addEventListener('keydown', e => this.key(e), true);
     document.addEventListener('pointerlockchange', () => {
       if (this.locked) { this.had = true; return; } this.drop(); const was = this.had, mine = this.mine; this.had = this.mine = false;
       if (was && !mine && this.w.active && this.free() && document.hasFocus()) this.w.shell?.pause?.(true);   // Esc: the browser keeps that key for itself, so opening the menu is done here
     });
   }
   take() { const c = this.canvas; if (!c?.requestPointerLock || this.locked || matchMedia('(pointer:coarse)').matches) return; try { c.requestPointerLock()?.catch?.(() => {}); } catch { /* refused: dragging still looks around */ } }
-  give() { if (this.locked) { this.mine = true; document.exitPointerLock(); } }
-  drop() { const B = this.w.brawl; if (this.l) B.held = false; if (this.r) B.aiming = B.guard = false; this.l = this.r = false; }
+  give() { this.drop(); if (this.locked) { this.mine = true; document.exitPointerLock(); } }
+  get clickToggle() { return this.w.shell?.ui?.aimClick === 'toggle'; }
+  canLatch() { return this.armed && this.w.brawl.gunOut && !this.w.eyes?.on && this.free() && this.w.brawl.canAttack(); }
+  clearLatch() { if (this.latched) this.w.brawl.aiming = false; this.latched = false; }
+  toggleLatch() {
+    if (!this.canLatch()) return false;
+    this.latched = !this.latched;
+    this.w.brawl.aiming = this.latched || (this.r && !this.clickToggle);
+    return true;
+  }
+  key(e) {
+    const t = e.target;
+    if (e.key?.toLowerCase() !== 'i' || e.ctrlKey || e.metaKey || e.altKey || e.shiftKey ||
+        t?.isContentEditable || /^(INPUT|TEXTAREA|SELECT|BUTTON|A|IFRAME)$/.test(t?.tagName || '') ||
+        t?.closest?.('[role=dialog],[data-ui-allow]') || !this.canLatch()) return;
+    e.preventDefault(); e.stopImmediatePropagation();
+    if (!e.repeat) { this.w.a.input?.setPadActive?.(false); this.toggleLatch(); if (this.latched) this.take(); }
+  }
+  drop() {
+    const B = this.w.brawl;
+    if (this.l) B.held = false;
+    if (this.r) B.guard = false;
+    if (this.r || this.latched) B.aiming = false;
+    this.latched = this.l = this.r = false;
+  }
   /* which buttons are down is read from every mouse event: a second button pressed while the first is held sends no event of its own, and a release can get lost */
   buttons(e) {
     if (e.type === 'pointerdown' && e.button === 1 && this.w.active && (e.target === this.canvas || this.locked)) { e.preventDefault(); this.w.eyes.toggle(); }
     if (e.pointerType && e.pointerType !== 'mouse') return; const w = this.w, B = w.brawl, here = e.target === this.canvas || this.locked; if (!w.active) return;
+    if (e.type === 'pointercancel') { this.drop(); return; }
+    if (this.latched && (!this.canLatch() || !B.aiming)) this.clearLatch();
     if (e.type === 'pointerdown' && here && this.free() && !this.locked) { this.take(); if (!this.armed) return; }   // the first click with empty hands only takes the mouse
     const ok = B.canAttack(), l = !!(e.buttons & 1) && ok && (this.l || here) && (this.armed || this.locked), r = !!(e.buttons & 2) && ok && (this.r || here);
-    if (r !== this.r) { this.r = r; B.aiming = r && this.armed; B.guard = r && !this.armed; }
+    if (r !== this.r) {
+      this.r = r;
+      if (this.armed && this.clickToggle && this.canLatch()) {
+        if (r) this.toggleLatch();
+      } else {
+        B.aiming = this.armed && (this.latched || r);
+        B.guard = r && !this.armed;
+      }
+    }
     if (l !== this.l) { this.l = l; B.held = l; if (l) B.trigger(); }
   }
   /* mouse travel to view, slower along the sights and slower still while the mark is on somebody */
@@ -92,7 +127,7 @@ export class Aim {
   struck(what) { const rank = { hit: 1, hurt: 2, down: 3 }; if (this.hitT > 0 && rank[what] < rank[this.hit]) return; this.hit = what; this.hitT = what === 'down' ? .34 : .22; }
   /* every frame, before the camera is placed */
   update(dt) {
-    const w = this.w, B = w.brawl, c = w.a.cam; if (B.aiming && !this.wasUp) this.raise(); this.wasUp = B.aiming; if (this.locked && !this.free()) this.give(); const foot = !w.driving && !w.god && !w.tour?.mode && !w.launch?.root.visible && (!w.home || !!w.home.visit);
+    const w = this.w, B = w.brawl, c = w.a.cam; if (this.latched && (!this.canLatch() || !B.aiming)) this.clearLatch(); else if (this.latched && w.a.input?.pad?.active) this.latched = false; if (B.aiming && !this.wasUp) this.raise(); this.wasUp = B.aiming; if (this.locked && !this.free()) this.give(); const foot = !w.driving && !w.god && !w.tour?.mode && !w.launch?.root.visible && (!w.home || !!w.home.visit);
     glide(this.out, foot && this.armed && !w.walker.swimming ? 1 : 0, .28, dt); glide(this.in, foot && this.armed && B.aiming ? 1 : 0, B.aiming ? .15 : .22, dt); this.hitT = Math.max(0, this.hitT - dt); this.over = Math.max(0, this.over - dt);
     /* the kick goes into the view quickly and three quarters of it comes back by itself */
     const F = FEEL[B.weapon] || FEEL.pistol, q = 1 - Math.exp(-26 * dt); for (const i of [0, 1]) { const d = this.kick[i] * q; this.kick[i] -= d; if (i) c.yaw += d; else c.pitch = Math.max(this.low(), c.pitch - d); this.back = this.back || [0, 0]; this.back[i] += d * .75; const r = this.back[i] * (1 - Math.exp(-F.settle * dt)); this.back[i] -= r; if (i) c.yaw -= r; else c.pitch += r; }
