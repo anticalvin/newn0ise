@@ -1,3 +1,4 @@
+import { magazine } from './combat-readout.js';
 import { shotOffset, cone } from './shot-pattern.js';
 // Hitscan weapons for the third-person player: pistol, rifle, shotgun. Shots are traced from the camera through the cursor/reticle (so you hit what you aim at),
 // tested against fighters (stacked spheres) and the Rapier world (blocks, props, cars). Fighters take real hit reactions; dynamic bodies get an impulse.
@@ -47,7 +48,9 @@ export class Guns {
   // style of the held weapon's reload choreography (weaponanim.js) and the support-hand sample for the pose
   reloadStyle() { const s = SPECS[MODEL_OF[this.cur] || this.cur]; return s ? s.style : 'mag'; }
   reloadSample() { const s = this.state, d = this.cur && GUNS[this.cur]; if (!s || !d) return null; const need = Math.min(d.mag - s.mag, s.reserve); return reloadSample(this.reloadStyle(), this.arsenal.reloadProgress, { need: need || 4 }); }
-  hud() { const s = this.cur && this.inv[this.cur]; this.el.style.opacity = this.cur ? 1 : 0; if (s) { this.el.children[0].textContent = this.reloadT > 0 ? 'RELOADING' : s.mag; this.el.children[1].textContent = '/ ' + s.reserve; this.el.children[2].textContent = GUNS[this.cur].name; } }
+  hud() { const s = this.cur && this.inv[this.cur]; this.el.style.opacity = this.cur ? 1 : 0; if (s) {
+    magazine(this.el, s, GUNS[this.cur].mag, this.arsenal);
+    this.el.children[0].textContent = s.mag + this.arsenal.shellsIn(); this.el.children[1].textContent = '/ ' + (s.reserve - this.arsenal.shellsIn()); this.el.children[2].textContent = this.reloadT > 0 ? 'Reloading' : !s.mag && !s.reserve ? 'Empty' : GUNS[this.cur].name; } }
   fire() {
     const A = this.a, P = A.player, s = this.cur && this.inv[this.cur], g = this.cur && GUNS[this.cur]; if (this.reloadT > 0 && s && ALL_WEAPON_STATS[this.cur] && ALL_WEAPON_STATS[this.cur].perShell && this.arsenal.shellsIn() > 0) { this.arsenal.cancelReload(); this._rp = 0; this.hud(); }   // the trigger interrupts a part-loaded per-shell reload and keeps the shells already in
     if (!A.phys.ready || !s || this.cd > 0 || this.reloadT > 0 || !P.alive || P.state !== 'free' || (A.aimv && A.aimv.blocked)) return;   // a wall in front of the item: refuse and show it (aimview.js)

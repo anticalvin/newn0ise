@@ -111,6 +111,11 @@ export class Hud {
     const A = this.a, P = A.player, C = A.combat, cam = A.camera;
     const shared = this.updateGameplay(dt);
     if (P) { const r = Math.max(0, P.hp / P.maxHp); this.hp.style.transform = `scaleX(${r})`; this.hpBox.classList.toggle('low', r < 0.3); this.hpBox.style.opacity = A.mode === 'explore' && !shared ? 1 : 0; }
+    const ready = C.returnTarget && C.returnUntil > C.t && P?.alive && !A.geo?.active;
+    const label = ready ? 'COUNTER' : 'HIT';
+    if (this.combo.lastChild.textContent !== label) this.combo.lastChild.textContent = label;
+    this.combo.classList.toggle('counter', !!ready);
+    if (ready || C.combo.t > 0) this.combo.style.setProperty('--window', String(ready ? (C.returnUntil - C.t) / 1.05 : C.combo.t / 1.6));
     const n = C.combo.n; if (n !== this.lastCombo) { this.combo.firstChild.textContent = n; this.combo.classList.toggle('on', n >= 2); if (n >= 2) { this.combo.classList.remove('pop'); void this.combo.offsetWidth; this.combo.classList.add('pop'); } this.lastCombo = n; } if (C.combo.t <= 0) this.combo.classList.remove('on');
     const seen = new Set();
     for (const e of C.enemies()) {

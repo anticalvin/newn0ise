@@ -1139,3 +1139,29 @@ body .ms-hud{background:rgba(32,32,36,.66)!important;border:1px solid rgba(255,2
 .ws-playtest-metrics b{font-variant-numeric:tabular-nums}.ws-playtest-mission{padding:8px;background:var(--ws-fill);border-radius:8px;margin:5px 0;font-size:12px}
 .ws-playtest-mission small{display:block;color:var(--ws-muted);margin:3px 0}.ws-playtest-mission .done{color:#71cd9d}
 @media(max-width:760px){#ui[data-workspace] .tr #ws-playtest span{display:none}#ui[data-workspace] .tr #ws-playtest{padding:0 6px;min-width:34px}}
+
+/* Weapon telemetry stays inside the existing movable HUD widgets. */
+#ammo[data-mag],.sw .amm[data-mag]{
+  --ink:#a6f5df;color:white;padding:7px 12px 10px;
+  background:linear-gradient(110deg,#0a1119a8,#070d16ed);
+  border-radius:4px;box-shadow:inset 0 1px 0 #ffffff26;
+  font-variant-numeric:tabular-nums;max-width:calc(100vw - 48px)
+}
+#ammo[data-mag=low],.sw .amm[data-mag=low]{--ink:#ffce72}
+#ammo[data-mag=empty],.sw .amm[data-mag=empty]{--ink:#ff8269}
+#ammo[data-mag=loading],.sw .amm[data-mag=loading]{--ink:#93cfff}
+#ammo[data-mag] b,.sw .amm[data-mag] b{color:var(--ink)}
+#ammo[data-mag]::after,.sw .amm[data-mag]::after,#hud .combo::after{
+  content:"";position:absolute;bottom:4px;left:10px;right:10px;height:3px;
+  background:var(--ink,#a6f5df);transform:scaleX(var(--fill));transform-origin:left;
+  mask:repeating-linear-gradient(90deg,black 0 6px,transparent 6px 8px)
+}
+#hud .combo{padding-bottom:9px;min-width:58px}
+#hud .combo::after{left:0;right:0;bottom:0;transform-origin:right;transform:scaleX(var(--window))}
+#hud .combo.counter{opacity:1}
+#hud .combo.counter span{color:#a6f5df;font-weight:800;text-shadow:0 1px 4px #000}
+#hud .combo.counter b{visibility:hidden}
+@media(max-width:600px){
+  #ammo[data-mag] b,.sw .amm[data-mag] b{font-size:24px}
+  #ammo[data-mag]{gap:5px;right:max(12px,env(safe-area-inset-right))}
+}
