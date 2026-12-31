@@ -115,6 +115,9 @@ export const facadeFinish = `
     float rows = st==8?1.:max(1.,floor(vFacade.z/3.25+.5)), H=max(.4,vFacade.z/rows);
     vec2 cell = vec2(uv.x,height/H), f = fract(cell), id = floor(cell), p=vec2((f.x-.5)*BW,f.y*H);
     float seed = fract(sin(dot(id+floor(sd*611.),vec2(12.9898,78.233)))*43758.5453), seed2=fract(seed*57.31+sd);
+    float nightKey=floor(sd*611.)+id.x*17.+id.y*31., nightRoll=n0NightRoll(seed,nightKey,0.);
+    bool nightShop=rows>=3.&&id.y<.5&&st!=6&&st!=7&&!quiet;
+    float occupancyFloor=nightShop?.22:st==0||st==1?.56:.40;
     // Stable aperture coordinates match the native near-mesh frames. Non-opening colour/lighting decoration retains its original random source.
     float sk=floor(sd*611.+.001), ai=mod((id.x+1.)*131.+(id.y+1.)*57.+sk*137.,1021.), oh=mod(ai*ai*13.+ai*71.+19.,1021.);float openingSeed=oh/1021., openingSeed2=mod(oh*263.+sk*41.+37.,1021.)/1021.;
     float px=max(1e-4,max(fwidth(uv.x)*BW,fwidth(height))); vec3 N=normalize(vWN), V=normalize(vWP-cameraPosition);
@@ -151,7 +154,7 @@ ${WEAR_GLSL}
       float pick=fract(sin(dot(big+floor(sd*611.),vec2(39.346,11.135)))*24634.6345), away=smoothstep(1.1,2.4,px), lost=smoothstep(2.4,5.,px), tall=smoothstep(2.5,5.,rows), share=min(1.,hw*2.)*(hi-lo);
       float band=(1.-smoothstep(.27,.27+px/H*.5,off.y))*mix(1.,1.-smoothstep(.36,.36+px/BW*.35,off.x),st<2?.25:.85)*(.55+.6*pick)*tall, cover=mix(w,mix(mix(share*.7,band,tall),share*.8,lost),away);
       vec3 pane=mix(vec3(.055,.075,.095),vec3(.20,.28,.35),st==1?.8:.4)*(1.-.75*uNight); farC=mix(wall,pane,clamp(cover,0.,1.)*.82); farC*=1.-.22*smoothstep(1.5,.7,top)*(1.-lost); farG=vec2(cover*.5,cover*(st==1?.35:.12));
-      float night=step(st<2?.54:.5,seed)*(.45+.9*seed2), group=step(.5,pick)*(.3+.6*fract(pick*7.3)); farC*=1.-.6*uNight; farL=uNight*mix(w*night*.85,mix(mix(share*.2,band*group*.42,tall),share*.2,lost),away); farT=mix(vec3(1.,.62,.27),vec3(.78,.9,1.),step(st<2?.62:.9,mix(seed2,pick,away)));
+      float night=step(uNightEpoch<.5?(st<2?.54:.5):occupancyFloor,nightRoll)*(.45+.9*seed2), group=step(.5,n0NightRoll(pick,floor(sd*611.)+big.x*51.+big.y*73.,1.))*(.3+.6*fract(pick*7.3)); farC*=1.-.6*uNight; farL=uNight*mix(w*night*.85,mix(mix(share*.2,band*group*.42,tall),share*.2,lost),away); farT=mix(vec3(1.,.62,.27),vec3(.78,.9,1.),step(st<2?.62:.9,mix(seed2,pick,away)));
     }
     if(windowed && (uDetail<=.5 || settle>=1.)){ diffuseColor.rgb=farC; glz=farG.x; glzMetal=farG.y; winLit=farL; winTint=farT; }
     else if(windowed){
@@ -201,7 +204,7 @@ ${BOARD_GLSL} if(side&&st!=1){ diffuseColor.rgb=wall*(g.y>hi?.46:g.y<lo?1.02:.68
             vec3 paint=mix(vec3(.46,.42,.36),vec3(.36,.42,.44),seed2); vec3 room=t==tt.y?(rd.y>0.?vec3(.58):vec3(.17,.12,.08)):paint*(t==tt.z?.82:1.); if(t==tt.z&&hit.y<1.15+.7*seed2&&abs(hit.x-BW*(.25+.5*seed))<.55) room=mix(vec3(.12,.08,.06),vec3(.22,.24,.27),seed2);
             float trade=fract(sd*19.7+floor(id.x/3.)*.37); if(shop&&trade>=.45&&t==tt.z){ float bx2=fract(hit.x*.9), bn=floor(hit.x*.9); vec3 cloth=mix(vec3(.55,.20,.14),vec3(.16,.30,.36),fract(bn*.37+sd*5.)); room=hit.y<1.62&&abs(bx2-.5)<.13+.05*step(hit.y,1.2)&&hit.y>.35?cloth:paint*.8; }
             if(shop&&trade<.45&&t!=tt.y){ float along2=t==tt.z?hit.x:hit.z+3.; vec2 sh=vec2(along2*5.2,hit.y*2.6); vec2 sf=fract(sh), si=floor(sh); float gd=fract(sin(dot(si+floor(sd*97.),vec2(27.6,57.1)))*9137.3), g2=fract(gd*31.7); if(hit.y<2.35&&hit.y>.18){ vec3 goods=mix(mix(vec3(.46,.12,.07),vec3(.62,.50,.24),step(.33,gd)),mix(vec3(.10,.24,.34),vec3(.20,.32,.16),step(.5,g2)),step(.62,gd)); room=sf.y<.10?vec3(.26,.20,.15):sf.x>.10&&sf.y<.45+.45*g2&&gd>.10?goods:vec3(.10,.085,.07); } }
-            float dim=exp(-hit.z*.55); bool lit=(shop?seed>.22:seed>(st==0||st==1?.56:.40)); vec3 lamp=mix(vec3(1.,.70,.38),vec3(.86,.94,1.),step(st==0||st==1?.45:.82,seed2))*(.35+1./(1.+dot(hit-vec3(BW*.5,H-.5,1.7),hit-vec3(BW*.5,H-.5,1.7))));
+            float dim=exp(-hit.z*.55); bool lit=nightRoll>occupancyFloor; vec3 lamp=mix(vec3(1.,.70,.38),vec3(.86,.94,1.),step(st==0||st==1?.45:.82,seed2))*(.35+1./(1.+dot(hit-vec3(BW*.5,H-.5,1.7),hit-vec3(BW*.5,H-.5,1.7))));
             vec3 inside=room*(.05+.30*dim)*shade; if(solid) inside=vec3(.030,.040,.046); if(shut){ float slat=.72+.28*smoothstep(-.6,.6,sin(g.y*62.))*(1.-smoothstep(.02,.07,px))+.2*smoothstep(.02,.07,px); inside=mix(vec3(.30,.32,.33),mix(vec3(.16,.24,.30),vec3(.34,.17,.12),sd),.6)*slat*shade; lit=false; }
             // blinds and curtains, most of them half open
             bool paneCurtain=false; float drop=lo<0.?0.:lo; if(!shop&&!solid&&st!=8&&seed2>.42){ float cut=mix(drop,min(hi,H),.25+.75*fract(seed*13.)); if(st==2||st==5||st==6? abs(g.x)>wide*(.35+.6*seed) : g.y>cut){ float fold=st==2||st==5||st==6?.86+.14*sin(g.x*46.):.82+.18*step(.35,fract(g.y*14.)); vec3 cl=mix(vec3(.55,.51,.44),vec3(.40,.44,.47),seed)*fold; inside=cl*.55*shade; room=cl; lamp*=.42; paneCurtain=true; } }

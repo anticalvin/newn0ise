@@ -1,6 +1,7 @@
 // The light inside a building. The sun and the sky of the street do not reach through walls, so a room works out its own: daylight that falls in at each window, with the patch of sun it throws on the floor,
 // lamps that light the room they hang in and little else, and corners that are darker than the middle of a wall. Whose lamps are on depends on who is at home and what time it is.
 import * as THREE from 'three';
+import {nightRoll} from './night-cycle.js';
 import { h1 } from './stalls.js';
 export const LAMPS = 8, PANES = 10;
 const v4 = n => Array.from({ length: n }, () => new THREE.Vector4());
@@ -12,8 +13,8 @@ export function panes(P, y = 0) {
   const out = [], plain = P.kind !== 'house' && P.kind !== 'flats'; for (const w of P.walls) for (const h of w.holes) if (h.k === 'window') { const x = w.along ? w.ax + h.at : w.ax, z = w.along ? w.az : w.az + h.at, lo = plain ? .85 : .95, hi = Math.min(P.high - .25, 2.12); for (const s of [1, -1]) { const nx = w.along ? 0 : s, nz = w.along ? s : 0, r = rectAt(P.rooms, x + nx * .35, z + nz * .35); if (r) { out.push({ x, y: y + (lo + hi) / 2, z, w: h.w / 2 - .06, h: (hi - lo) / 2 - .04, nx, nz, r }); break; } } } return out;
 }
 /* is the lamp of this room on? 0 off, up to 1. seed: of the building; p: who is in (insides.js dweller) */
-export function lampOn(t, i, seed, hour, p, kind, sunny) {
-  const r = h1(seed % 1000003, i, 701), dark = hour < 6.4 || hour > 18; if (kind === 'hospital') return t === 'ward' ? dark ? .42 : .75 : .95; if (t === 'lobby') return dark ? .85 : .8; if (t === 'corridor') return dark ? .85 : .7; if (kind === 'bank' || kind === 'shop' || kind === 'office' || kind === 'shed') return p.open ? .85 : r > .7 ? .4 : 0;
+export function lampOn(t, i, seed, hour, p, kind, sunny, nightEpoch=0) {
+  const dark = hour < 6.4 || hour > 18, legacy = h1(seed % 1000003, i, 701), r=dark?nightRoll(legacy,(seed%1000003)+i*37,nightEpoch,2):legacy; if (kind === 'hospital') return t === 'ward' ? dark ? .42 : .75 : .95; if (t === 'lobby') return dark ? .85 : .8; if (t === 'corridor') return dark ? .85 : .7; if (kind === 'bank' || kind === 'shop' || kind === 'office' || kind === 'shed') return p.open ? .85 : r > .7 ? .4 : 0;
   if (!dark) return sunny ? 0 : /bath|hall/.test(t) ? .5 : .6; if (!p.home) return t === 'hall' || r > .86 ? .4 : 0; if (p.asleep) return t === 'hall' ? .28 : t === 'bath' && r > .6 ? .4 : 0; return /living|open|one|motel|landing/.test(t) ? .95 : t === 'kitchen' ? .9 : t === 'hall' ? .55 : r > .55 ? .7 : 0;
 }
 

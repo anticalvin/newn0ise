@@ -2,6 +2,7 @@
 // 16 bytes each, written by tools/world/blocks.mjs, sorted by tile: x, z (m), ground (dm), height (dm) as int16; width, depth (half metres), turn (1/255 of half a turn), kind; wall rgb, roof (index).
 // A tile whose own buildings are on screen is left out; the list is only rebuilt when that set changes.
 import * as THREE from 'three';
+import {NIGHT_OCCUPANCY_GLSL} from './night-cycle.js';
 import { PHOTO_SURFACE } from '../../../src/core/photographic.js';
 import { GROUND, AIR, FIELD_GLSL, gateSun } from './ground.js';
 export const BYTES = 16, ROOFS = [0x8a5a44, 0x9a4f38, 0x6e6f70, 0x8d8b86, 0xb4b1a8, 0x5b5f63, 0xa39a88, 0x7a6a58], KINDS = { house: 0, block: 1, tower: 2, shed: 3 };
@@ -56,7 +57,7 @@ function lampPoints() {
 // texture, instance, light or shadow caster. Normals are corrected for the
 // exact rotated box (and variable house ridge), including shadow normal bias.
 export function skylineMaterial() {
-  const m = new THREE.MeshStandardMaterial({ side: THREE.DoubleSide, roughness:.85, metalness:.02 }); m.customProgramCacheKey = () => 'geo-blocks-physical-1';
+  const m = new THREE.MeshStandardMaterial({ side: THREE.DoubleSide, roughness:.85, metalness:.02 }); m.customProgramCacheKey = () => 'geo-blocks-physical-2';
   m.onBeforeCompile = sh => { Object.assign(sh.uniforms, GROUND, { uPhoto: PHOTO_SURFACE, uRoof: { value: ROOFS.map(c => new THREE.Color(c)) } });
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 iPos, iSize, iTint; varying vec3 vP, vT, vN; varying vec2 vWall; varying float vTop, vRoof, vKind, vSeed;')
       .replace('#include <beginnormal_vertex>', `
@@ -71,7 +72,7 @@ export function skylineMaterial() {
         vWall=vec2(abs(normal.x)>.5?(position.z+.5)*iSize.y:(position.x+.5)*iSize.x,transformed.y);
         transformed.xz = vec2(transformed.x * c - transformed.z * s, transformed.x * s + transformed.z * c); transformed += vec3(iPos.x, iPos.y, iPos.z);
         vP = transformed; vT = iTint.rgb * iTint.rgb; vTop = iPos.w; vRoof = iSize.w - kind * 8.; vKind = kind; vSeed = fract(sin(iPos.x * 12.9898 + iPos.z * 78.233) * 43758.5453);`);
-    sh.fragmentShader = gateSun(sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uNight; uniform float uPhoto; uniform vec3 uRoof[8]; varying vec3 vP,vT,vN; varying vec2 vWall; varying float vTop,vRoof,vKind,vSeed; float lit=0.,glass=0.; vec3 lightTint=vec3(1.,.62,.27);\nfloat bh(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}\n' + FIELD_GLSL)
+    sh.fragmentShader = gateSun(sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uNight; uniform float uPhoto; uniform vec3 uRoof[8]; varying vec3 vP,vT,vN; varying vec2 vWall; varying float vTop,vRoof,vKind,vSeed; float lit=0.,glass=0.; vec3 lightTint=vec3(1.,.62,.27);\nfloat bh(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}\n' + FIELD_GLSL + NIGHT_OCCUPANCY_GLSL)
       .replace('#include <color_fragment>', `
         { vec3 n=normalize(vN); vec3 col=vT;
           if(n.y>.5){ col=uRoof[int(vRoof+.5)]*(.94+.12*vSeed); }
@@ -89,7 +90,7 @@ export function skylineMaterial() {
             col*=.95+.08*face; col*=mix(.72,1.,smoothstep(0.,max(.9,min(2.2,vTop*.10)),y));
             col*=1.-.18*smoothstep(.45,1.,1.-abs(vTop-y-.9)/.9)*(1.-lost); col*=1.-.5*uNight;
             glass=cover*.5;
-            float on=step(vKind<.5?.72:.58,bh(id*1.7+vSeed*37.+face*19.)),onb=step(.52,bh(ib*2.3+vSeed*19.))*(.45+.55*pick);
+            float on=step(vKind<.5?.72:.58,n0NightRoll(bh(id*1.7+vSeed*37.+face*19.),floor(vSeed*1021.)+id.x*17.+id.y*31.+floor(face*31.),0.)),onb=step(.52,n0NightRoll(bh(ib*2.3+vSeed*19.),floor(vSeed*1021.)+ib.x*51.+ib.y*73.,1.))*(.45+.55*pick);
             // Blend occupancy before an individual pane drops below a pixel.
             // Different tenants retain warm/cool tones; do not make an entire
             // tower a single cold luminaire.

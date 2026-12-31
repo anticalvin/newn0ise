@@ -3,6 +3,7 @@
 //  - field: one height map of the whole city region with how enclosed each place is (kloofs are dark) and, redrawn as the sun moves, the height the mountains' shadow reaches there. One lookup says whether the sun gets in.
 import { grassSurface } from '../../../src/core/grass-surface.js';
 import * as THREE from 'three';
+import {NIGHT_OCCUPANCY} from './night-cycle.js';
 export const LAYER = { rock: 0, scree: 1, fynbos: 2, veld: 3, tar: 4 };
 const N = 1024, L = 5, MEAN = [[128, 116, 100], [112, 102, 88], [86, 90, 56], [146, 124, 84], [72, 72, 72]];
 const array = (data, n, srgb, deep = L) => { const t = new THREE.DataArrayTexture(data, n, n, deep); t.format = THREE.RGBAFormat; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.minFilter = n > 1 ? THREE.LinearMipmapLinearFilter : THREE.LinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = n > 1; t.anisotropy = 8; if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.needsUpdate = true; return t; };
@@ -13,7 +14,7 @@ export const GROUND = {
   uSurfC: { value: array(new Uint8Array(MEAN.flatMap(c => [...c, 255])), 1, true) }, uSurfR: { value: array(new Uint8Array(MEAN.flatMap(() => [128, 128, 128, 255])), 1, false) },
   uCity: { value: array(new Uint8Array([0, 1, 2, 3].flatMap(() => [128, 128, 128, 255])), 1, false, 4) },   // plaster, brick, concrete, sheet metal (tools/world/city.py): slope in r and g, light and dark in b
   uField: { value: empty }, uShade: { value: dark }, uFieldBox: { value: new THREE.Vector4(0, 0, 0, 0) },   // region metres: west, north, 1 / width, 1 / height; zero width = no field
-  uNight: { value: 0 }, uFlood: { value: 0 },   // uFlood: the lights at the foot of Table Mountain (Cape Town only)
+  uNight: { value: 0 }, uNightEpoch:NIGHT_OCCUPANCY, uFlood: { value: 0 },   // uFlood: the lights at the foot of Table Mountain (Cape Town only)
   uLampNear: { value: empty }, uLampBox: { value: new THREE.Vector4(0, 0, 0, 0) },   // the street lamps' light round the player, for everything that is not the ground (LampWindow)
   uDrift: { value: new THREE.Vector4(0, 0, 0, 0) },   // cloud shadows: how far they have drifted (metres), how much of the ground they cover, how deep they are (daylight.js)
   uOrg: { value: new THREE.Vector2() }, uRock: { value: new THREE.Vector4(1, 1, 1, 1) }, uHigh: { value: new THREE.Vector2(110, 230) },   // rock tint and how much of the scrub is fynbos; height where mountain ground begins and is complete

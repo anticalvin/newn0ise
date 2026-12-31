@@ -47,6 +47,7 @@ import { BREE, suite, suiteReady } from './penthouse.js';
 // GeoWorld: one Core, many streamed regions. Owns the active region frame, the floating origin, tile streaming (async, cancellable, budgeted), LOD, the road graph,
 // the player, the car, the living-world simulation, persistence, and the `world.*` commands. Core's renderer, sky, character, entity registry and command boundary are reused as is.
 import * as THREE from 'three';
+import {WindowNightClock,NIGHT_OCCUPANCY} from './night-cycle.js';
 import { DataProvider, Storage } from './data.js';
 import { writeCheckpoint } from './local-checkpoint.js';
 import { gameProfile } from '../../../ui/mzanzi-state.js';
@@ -197,7 +198,7 @@ export class GeoWorld {
     this.tiles = new Map(); this.origin = { x: 0, z: 0 }; this.frame = null; this.region = null; this.regionKey = null; this.tileList = [];
     this.edits = { roads: {}, assets: [] }; this.store = null; this.storeActive = false; this.storeStates={}; this.broken={}; this.door=null; this.storeState = null; this.coarse = new Map();
     this.stats = { loaded: 0, built: 0, unloaded: 0, cancelled: 0, lodSwaps: 0, rebases: 0, popIns: 0 }; this.t = { stream: 0, save: 0, env: 0, hud: 0 }; this.hidden = [];
-    this.pitU = { uPit: { value: new THREE.Vector4(0, 0, 0, 0) }, uPitYaw: { value: 0 } }; this.msg = ''; this.dayRate = 1 / 2880;   /* a day lasts 48 minutes (it was 90 seconds: dusk arrived mid-walk). The Edit toggle still fast-forwards. */ this.lastYaw = 0; this.props = new THREE.Group(); this.group.add(this.props); this.propMeshes = new Map();
+    this.pitU = { uPit: { value: new THREE.Vector4(0, 0, 0, 0) }, uPitYaw: { value: 0 } }; this.msg = ''; this.windowNight=new WindowNightClock(); this.dayRate = 1 / 2880;   /* a day lasts 48 minutes (it was 90 seconds: dusk arrived mid-walk). The Edit toggle still fast-forwards. */ this.lastYaw = 0; this.props = new THREE.Group(); this.group.add(this.props); this.propMeshes = new Map();
     const sea = new THREE.Mesh(new THREE.PlaneGeometry(240000, 240000).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0x03202c, roughness: 0.3, metalness: 0 }));
     sea.material.onBeforeCompile = sh => { sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vSea;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvSea = position.xz;'); sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vSea;').replace('void main() {', 'void main() {\nif (dot(vSea, vSea) < 2.6e6) discard;').replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n{ vec2 q = vSea + uSeaOrg; float g = n0fbm(q * .0021) * .6 + n0fbm(q * .0007 + 4.) * .5; totalEmissiveRadiance += uDeep * (.62 + .6 * g) * smoothstep(-.10, .28, uSun.y); }').replace('varying vec2 vSea;', 'varying vec2 vSea; uniform vec2 uSeaOrg; uniform vec3 uDeep;'); sh.uniforms.uSeaOrg = this.seaOrg ||= { value: new THREE.Vector2() }; sh.uniforms.uDeep = this.ocean?.water.u.uDeep || { value: new THREE.Vector3(.004, .062, .115) }; meltIntoSky(sh, app.env.shared); };   // only out where the real sea ends: nearer in it showed through at the tide line
     sea.position.y = -0.4; sea.receiveShadow = false; this.sea = sea; this.group.add(sea);   // cheap far water, under the Gerstner ocean
@@ -358,6 +359,7 @@ export class GeoWorld {
       if (saved && saved.actors && saved.actors[this.regionKey]) this.sim.load(saved.actors[this.regionKey]);
       this.drawEdits();
       if (saved && saved.time != null) a.env.set({ time: saved.time });
+      this.windowNight=new WindowNightClock(saved?.windowNight,a.env.p.time);this.nightfall({scrub:true});
       if (saved && saved.car && this.region && !o.mzanziArrival) { Object.assign(this.car, { x: saved.car.x, z: saved.car.z, y: saved.car.y ?? this.heightAt(saved.car.x,saved.car.z), yaw: saved.car.yaw }); if (saved.car.cls) this.car.setClass(saved.car.cls); this.car.cargoId=validCargoId(saved.car.cargoId)?saved.car.cargoId:null; this.car.setHue(saved.car.hue ?? 0.58); if (Number.isFinite(saved.car.col)) this.car.bodyMat.color.setHex(saved.car.col); if (saved.car.style) applyStyle(this.car, saved.car.style); }
       if(o.mzanziArrival)this.car.cargoId=null;
       if (saved && saved.yaw != null && !o.mzanziArrival) this.walker.yaw = saved.yaw;
@@ -855,7 +857,7 @@ export class GeoWorld {
   }
   /* walls, roads and ground all read the same darkness, so lamps light every one of them */
   get dark() { return Math.max(1 - this.a.env.day, .78 * (this.a.env.gloom || 0)); }
-  nightfall() { const n = this.dark; GROUND.uNight.value = n; for (const t of this.tiles.values()) for (const m of t.mats || []) m.userData.u.uNight.value = n; this.updateShopShutters(); }
+  nightfall(options) { const n = this.dark; NIGHT_OCCUPANCY.value=(this.windowNight ||= new WindowNightClock(0,this.a.env.p.time)).observe(this.a.env.p.time,options); GROUND.uNight.value = n; for (const t of this.tiles.values()) for (const m of t.mats || []) m.userData.u.uNight.value = n; this.updateShopShutters(); }
   updateShopShutters(){const h=this.a.env.p.time,v=this.activeShopVisit();for(const t of this.tiles.values())t.places?.userData.shutters?.update(h,v);}
   /* every street lamp of a tile: the light map its materials read, and a glowing bulb you can see from across the city */
   lightTile(t, lamps) {
@@ -1238,7 +1240,7 @@ export class GeoWorld {
   saveEntry() {
     if (!this.active || !this.ready) return null;
     const ll = this.tour.mode === 'plane' && !this.tour.item?.ground ? this.latLon(this.tour.startPoint.x,this.tour.startPoint.z) : this.home ? this.latLon(this.home.returnTo.x,this.home.returnTo.z) : this.latLon(), actors = {}; if (this.regionKey) actors[this.regionKey] = this.sim.serialize(); const prev = Storage.load(); if (prev && prev.actors) for (const k of Object.keys(prev.actors)) if (!actors[k]) actors[k] = prev.actors[k];
-    return Storage.entry({ v: 1, upstairs:!!this.home && !this.home.lobby && !this.home.small, region: this.regionKey, lat: ll.lat, lon: ll.lon, yaw: this.walker.yaw, time: this.a.env.p.time, car: (P => P ? { x: P.x, z: P.z, y: P.y, yaw: P.yaw, hue: P.hue, cls: P.cls, cargoId:validCargoId(P.cargoId)?P.cargoId:null, col: P.col, style: P.style, driving: false } : { x: this.car.x, z: this.car.z, y:this.car.y, yaw: this.car.yaw, hue: this.car.hue, cls: this.car.clsId, cargoId:validCargoId(this.car.cargoId)?this.car.cargoId:null, col: this.car.bodyMat.color.getHex(), style: this.car.style, driving: this.driving })(this.life.rides.prev), actors, edits: this.edits, broken:this.broken, storeStates: this.storeActive ? {...this.storeStates,[this.store.id]:this.a.entities.get('geo.store').state} : this.storeStates });
+    return Storage.entry({ v: 1, upstairs:!!this.home && !this.home.lobby && !this.home.small, region: this.regionKey, lat: ll.lat, lon: ll.lon, yaw: this.walker.yaw, time: this.a.env.p.time, windowNight:this.windowNight?.seed??0, car: (P => P ? { x: P.x, z: P.z, y: P.y, yaw: P.yaw, hue: P.hue, cls: P.cls, cargoId:validCargoId(P.cargoId)?P.cargoId:null, col: P.col, style: P.style, driving: false } : { x: this.car.x, z: this.car.z, y:this.car.y, yaw: this.car.yaw, hue: this.car.hue, cls: this.car.clsId, cargoId:validCargoId(this.car.cargoId)?this.car.cargoId:null, col: this.car.bodyMat.color.getHex(), style: this.car.style, driving: this.driving })(this.life.rides.prev), actors, edits: this.edits, broken:this.broken, storeStates: this.storeActive ? {...this.storeStates,[this.store.id]:this.a.entities.get('geo.store').state} : this.storeStates });
   }
 
   save() {
@@ -1364,7 +1366,7 @@ export class GeoWorld {
       this.street(); if (this.driving) this.recoverCar(); else if (this.region || this.car.root.visible) { this.walker.x = this.car.x + 3; this.walker.z = this.car.z + 3; this.walker.y = this.groundAt(this.walker.x, this.walker.z); } };
     h.querySelectorAll('.gseg button').forEach(b => b.onclick = () => { if (b.dataset.m !== this.mode) this.swapMode(); });
     $('#ggod').onclick = () => this.god ? this.exitGod() : this.enterGod(); $('#gdrop').onclick = () => this.dropFromGod();
-    $('#gtime').oninput = e => { this.a.env.set({ time: +e.target.value }); this.nightfall(); };
+    $('#gtime').oninput = e => { this.a.env.set({ time: +e.target.value }); this.nightfall({scrub:true}); };
     $('#gday').onclick = e => { this.dayRate = this.dayRate ? 0 : 1 / 90; e.target.setAttribute('aria-pressed', !!this.dayRate); this.say(this.dayRate ? 'Day cycle on' : 'Time held', 2000); };
     $('#gplace').onchange = e => { const v = e.target.value; if (!v) return; const [lat, lon] = v.split(',').map(Number); this.exitGod(); this.travel.go(lat, lon, () => ex({ cmd: 'world.goto', lat, lon })); e.target.value = ''; };
     $('#gput').onclick = () => { const w = this.walker, f = this.driving ? this.car : w, x = f.x + Math.sin(f.yaw) * 4, z = f.z + Math.cos(f.yaw) * 4; ex({ cmd: 'world.assets.place', type: $('#gprop').value, x, z, yaw: f.yaw }); };

@@ -33,9 +33,9 @@ function fixture(mode='story'){
 const snapshot=store=>new Map(store.m);
 test('manual save writes actual existing world, dispatch, life and dirty default GameSave; legacy reads reopen them without touching character or other slots',()=>{
  for(const mode of ['story','roam']){
-  const {store,before,world,play,life,g}=fixture(mode);
+  const {store,before,world,play,life,g}=fixture(mode);world.windowNight={seed:7};
   const r=world.manualSave();assert.equal(r.ok,true,r.msg);assert.match(r.msg,/Resume.*home/);
-  const d=Storage.load();assert.equal(d.v,1);assert.equal(d.region,'capetown');assert.equal(d.lat,-33.94);assert.equal(d.time,17.5);assert.deepEqual(d.actors.durban,[{id:'kept-durban'}]);assert.deepEqual(d.actors.capetown,[{id:'new-cape'}]);assert.deepEqual(d.storeStates.current,{removed:['tv-01']});assert.deepEqual(d.storeStates.older,{cash:0});assert.equal(d.car.x,22);
+  const d=Storage.load();assert.equal(d.v,1);assert.equal(d.region,'capetown');assert.equal(d.lat,-33.94);assert.equal(d.time,17.5);assert.equal(d.windowNight,7);assert.deepEqual(d.actors.durban,[{id:'kept-durban'}]);assert.deepEqual(d.actors.capetown,[{id:'new-cape'}]);assert.deepEqual(d.storeStates.current,{removed:['tv-01']});assert.deepEqual(d.storeStates.older,{cash:0});assert.equal(d.car.x,22);
   const restored=Object.create(Life.prototype);restored.load();assert.deepEqual(restored.data,life.data);
   const recovered=Object.assign(Object.create(StreetPlay.prototype),{w:{brawl:{arsenal:{restore:d=>recovered.inventory=d,has:()=>true,equip(){}}}},el:{}});
   recovered.enter();assert.equal(recovered.record.credits,420);assert.equal(recovered.record.bank,70);assert.equal(recovered.record.completed,4);assert.deepEqual(recovered.inventory,{ammo:{pistol:4}});
