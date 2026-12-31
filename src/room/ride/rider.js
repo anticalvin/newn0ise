@@ -142,7 +142,7 @@ export function createRider(scene,{G=21}={}){
 }
 /* the default skater, dressed from the wardrobe. Somebody's own character from the Character page wins if there is one */
 export const LOOK={base:'male',gender:1,stature:177,statureUser:true,age:.46,muscle:.5,weight:.42,race:{african:.55,asian:.1,caucasian:.35},skinTex:'young_african_male',tone:1.12,hair:{style:'afro01',color:'#1a1310'},brows:{style:'eyebrow001',color:'#17100c'},suit:{style:'none',color:'#555555'},
-  top:{style:'toigo_fisherman_sweater',color:'#efe3cb'},bottom:{style:'mindfront_male_trousers_2',color:'#8d97a6'},shoes:{style:'punkduck_comfortable_sneakers',color:'#f2f0ea'},head:{style:'elvs_slouchy_beanie1',color:'#d1452f'}};
+  top:{style:'toigo_fisherman_sweater',color:'#66d9cf'},bottom:{style:'mindfront_male_trousers_2',color:'#8d97a6'},shoes:{style:'punkduck_comfortable_sneakers',color:'#f2f0ea'},head:{style:'elvs_slouchy_beanie1',color:'#d1452f'}};
 export async function loadHuman(){
   const {createHuman,DEFAULT}=await import('../../human.js');const h=await createHuman({THREE,base:'assets/human/',onTex:()=>{}});
   let saved=null;try{const c=JSON.parse(localStorage.getItem('n0.core.character')||'null');if(c&&c.format==='n0character'&&c.look&&!c.look.nude)saved=c.look}catch{}

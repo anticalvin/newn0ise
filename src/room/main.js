@@ -352,7 +352,7 @@ $('crtTop').onclick=()=>{screenUI.setCRT(!screenUI.crtOn);$('crtTop').textConten
 let manualHour=qs.has('hour')?+qs.get('hour'):null;const slider=$('hourS'),live=$('hourLive'),lab=$('hourL');
 const fmt=h=>String(Math.floor(h)).padStart(2,'0')+':'+String(Math.floor((h%1)*60)).padStart(2,'0');
 let reflectionHour=-1;
-let neonOn=true,arrive=null,tvOnNow=false;const sunC=new THREE.Color();
+let mixT=0,neonOn=true,arrive=null,tvOnNow=false;const sunC=new THREE.Color();
 const flameLights=[];   // every little lamp the baked light replaces
 function updateLighting(){renderer.toneMappingExposure=exposure({day:sky.day,quality});scene.environmentIntensity=glow?1:.4;fillLight.visible=!glow;sky.hemi.visible=!glow;fillLight.intensity=.5+.3*sky.day}
 /* eyes open wider down on the floor, where an 8 cm person lives */
@@ -361,11 +361,12 @@ let wide=1;const eyes=dt=>{const k=state==='skate'?(skate.mode==='park'?1.12:1.5
 function light(dt,t,snap){
  if(!glow)return;eyes(dt);if(arrive!=null){arrive+=dt;if(arrive>ARRIVE_END)arrive=null}
  const g=id=>gate(id,arrive),flick=Math.sin(t*61)*.5+Math.sin(t*23.7)*.5,n=ex.lamps();
- const L=levels({day:sky.day,dusk:sky.dusk,lamp:lampOn,ceiling:ex.ceilOn,park:n.park,fairy:n.fairy,neon:neonOn,screen:power&&state!=='site',tv:tv.on,tvLive:true,blinds:blindsUp?1:1-blindsK,sun:[sky.sunL.color,sky.sunL.intensity],lava:W.lavaL.color,flicker:state==='skate'?0:flick*.4,party:partyT>0?sunC.setHSL((t*.5)%1,1,.5).getHex():null});
+ const L=levels({day:sky.day,dusk:sky.dusk,lamp:lampOn,ceiling:ex.ceilOn,park:n.park,fairy:n.fairy,neon:neonOn,screen:power&&state!=='site',tv:tv.on,tvLive:true,blinds:blindsUp?1:1-blindsK,sun:[sky.sunL.color,sky.sunL.intensity],lava:W.lavaL.color,flicker:state==='skate'||quality==='low'?0:flick*.4,party:partyT>0?sunC.setHSL((t*.5)%1,1,.5).getHex():null});
  for(const id in L){const k=g(id)*(id==='lamp'&&partyT>0?(Math.sin(t*14)>0?1.6:.1):1);glow.set(id,L[id][0],L[id][1]*k)}
  W.spot.intensity=L.lamp[1]*.13*g('lamp');ex.parkLight.intensity=L.park[1]*g('park');W.dress.neonM.color.set(L.neon[0]).multiplyScalar(neonOn?.25+4.4*g('neon'):.16);
  for(const [o,c,k,id] of glowing)o.material.color.copy(c).multiplyScalar(Math.max(.02,k*g(id)));W.screen.material.color.setScalar(arrive!=null?Math.max(.02,1.35*g('screen')):1.35);
- glow.tick(dt,snap||arrive!=null&&arrive<.05);
+ /* a flickering tube does not need repainting sixty times a second */
+ mixT+=dt;if(snap||arrive!=null||mixT>.045){glow.tick(mixT,snap||arrive!=null&&arrive<.05);mixT=0}
 }
 const glowing=[];scene.traverse(o=>{if(o.name==='rail light'||o.name==='shelf light')glowing.push([o,o.material.color.clone(),1,o.name==='rail light'?'rail':'boards'])});
 function applyHour(h){
@@ -389,7 +390,7 @@ function startGlow(){return glowTry||=createGlow(renderer).then(g=>{glow=g;
   updateLighting();light(0,0,true);envDirty=true;envT=9}).catch(e=>{console.warn('Baked light unavailable, using live lamps',e)})}
 const focusOf={room:[1.9,.34],seat:[.72,.4],posters:[3.2,.2],park:[1.25,.5],wall:[2.4,0],tv:[1.2,.3],inspect:[.42,1],window:[60,0],hoop:[2.4,.15]};let fz=2.6,fa=.3;
 function renderCinematic(dt){const f=state==='skate'&&lens?[lens.focus,lens.amount]:focusOf[state]||[2.6,.15],k=1-Math.exp(-dt*(state==='skate'?14:4));fz+=(f[0]-fz)*k;fa+=(f[1]-fa)*k;const w=state==='window';
- post.set({lens:fa>.03?{focus:fz,amount:fa}:null,strength:w?.04:.2-.08*sky.day,threshold:w?2.4:1.35,aoRadius:state==='skate'?.07:.34,ao:w?0:.62,mirror:state==='skate'&&skate.mode==='park'||w?0:1,grain:replaying?.04:.006,vignette:replaying?.26:.16});post.render()}
+ post.set({lens:fa>.03?{focus:fz,amount:fa}:null,strength:w?.04:.2-.155*sky.day,threshold:w?2.4:1.35+2.4*sky.day,aoRadius:state==='skate'?.07:.34,ao:w?0:.45,mirror:state==='skate'&&skate.mode==='park'||w?0:1,grain:replaying?.022:.006,vignette:replaying?.26:.16});post.render()}
 slider.oninput=()=>{manualHour=+slider.value;applyHour(manualHour)};live.onclick=()=>{manualHour=null;applyHour(localHour())};
 applyHour(manualHour??localHour());let hourT=0;
 /* ---------- props loading + splash ---------- */
@@ -403,7 +404,7 @@ const setQ=(q,keep=true)=>{
  quality=q==='high'?'high':'low';
  if(quality==='high'){prepareHigh();envDirty=true}
  if(keep)try{localStorage.setItem('n0ise-quality',quality)}catch(e){}
- updateLighting();
+ updateLighting();for(const o of W.dress.pile||[])o.visible=quality==='high';
  sky.moonL.castShadow=quality==='high'&&!mobile;
  renderer.shadowMap.type=quality==='high'||!mobile?THREE.PCFShadowMap:THREE.BasicShadowMap;
  renderer.setPixelRatio(budget().max);onResize();

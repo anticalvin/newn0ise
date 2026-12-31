@@ -40,6 +40,7 @@ export function createRideHud({onReplay=()=>{}}={}){
       else if(k==='bank'){goal+=b;mid.className='mid bank';now.textContent=c?'Best line':'';line.textContent=name(a);mul.innerHTML=`<b>+${b.toLocaleString()}</b>`;t0=c?2.4:1.5}
       else if(k==='bail'){line.textContent='';mul.textContent='';call(name(a),'bad');t0=1.6;bal.classList.remove('on')}
       else if(k==='rise'){this.cut();now.textContent='';t0=0}
+      else if(k==='grind'){call(name(a));t0=3}
       else if(k==='hot'){gap.textContent='Special · double points';gap.classList.add('on');tg=2.4}
       else if(k==='gap'){gap.textContent=name(a.toLowerCase());gap.classList.add('on');tg=2.2}
       else if(k==='letter'){gap.textContent=b===5?'N 0 I S E · all five':a+' · '+b+' of 5';gap.classList.add('on');tg=2.2}},

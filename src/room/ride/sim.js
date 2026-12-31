@@ -23,7 +23,7 @@ export function createSim(park,hull,{on={}}={}){
   /* ---- the ground under a point, seen from the board ---- */
   const probe=(p,up,h,d)=>hull.cast(p[0]+up[0]*h,p[1]+up[1]*h,p[2]+up[2]*h,-up[0],-up[1],-up[2],h+d);
   function stand(p,up,f,d){ // two trucks and two rails: position and tilt from four short rays, so faceted curves ride smooth
-    const c=probe(p,up,.8,d);if(!c)return null;const s=cross(f,up),q=[];for(const [a,b] of [[AXLE,0],[-AXLE,0],[0,.16],[0,-.16]]){const o=mad(mad(p,f,a),s,b),h=probe(o,up,.8,d+.25);q.push(h&&Math.abs(h.t-c.t)<.45?[h.x,h.y,h.z]:null)}
+    const c=probe(p,up,.8,d);if(!c)return null;const s=cross(f,up),q=[];for(const [a,b] of [[AXLE,0],[-AXLE,0],[0,.16],[0,-.16]]){const o=mad(mad(p,f,a),s,b),h=probe(o,up,.8,d+.25);q.push(h&&Math.abs(h.t-c.t)<.45&&h.nx*c.nx+h.ny*c.ny+h.nz*c.nz>.6?[h.x,h.y,h.z]:null)}
     const n0=[c.nx,c.ny,c.nz];let n=n0;const along=q[0]&&q[1]?[0,1,2].map(i=>q[0][i]-q[1][i]):null,side=q[2]&&q[3]?[0,1,2].map(i=>q[2][i]-q[3][i]):null;
     if(along&&side){n=norm(cross(side,along),n0);if(dot(n,n0)<0)n=n.map(x=>-x);if(dot(n,n0)<.6)n=n0}else if(along){n=norm(flat(n0,norm(along)),n0)}
     return {p:[c.x,c.y,c.z],n,edge:!along}}
@@ -111,7 +111,7 @@ export function createSim(park,hull,{on={}}={}){
     /* anything standing in the way that is not a curve */
     const w=hull.cast(P.p[0]+n[0]*.3,P.p[1]+n[1]*.3,P.p[2]+n[2]*.3,...go,mv+.5);if(w){const wn=[w.nx,w.ny,w.nz];if(dot(wn,n)<.42&&w.t<mv+.48){const into=-dot(v,wn);if(into>0){if(into>8.5){P.v=mad(v,wn,into*1.25);return bail('slam')}say('bump',into);v=mad(v,wn,into*1.25);const l=len(v);if(l>.5){const d=norm(flat(v,n));if(Math.abs(dot(d,f))<.9){align(n,mad(P.f,mad([0,0,0],d,Math.sign(dot(d,f))||1),.6))}}P.v=v;return}}}
     /* up a wall with the lip ahead: past it there is only air, so take off straight instead of folding over the edge */
-    if(n[1]<.4&&v[1]>2.4){const o=mad(P.p,go,.3+mv);if(!probe(o,n,.3,.22)){P.p=mad(P.p,v,dt);P.v=v;return takeoff(false)}}
+    if(n[1]<.4&&v[1]>2.4){const o=mad(P.p,go,.3+mv);const h=probe(o,n,.3,.22);if(!h||h.nx*n[0]+h.ny*n[1]+h.nz*n[2]<.6){P.p=mad(P.p,v,dt);P.v=v;return takeoff(false)}}
     const q=mad(P.p,v,dt),near=stand(q,n,f,.16+mv*.55);
     if(!near){P.v=v;P.p=q;P.coyote=.12;P.up=n;return takeoff(false)}
     /* rolled over a sharp lip: only stick if gravity and the bend agree */
