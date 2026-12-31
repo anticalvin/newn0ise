@@ -1,3 +1,4 @@
+import {validateMissionCheckpoint} from './rules.js';
 import {checkCreatorBody} from './creator-body.js';
 import {workspaceKey,workspaceKeys} from './creator-workspace.js';
 // Projects: manifest format, IndexedDB store (autosave, named projects, save slots), and the .n0project / .n0save zips.
@@ -206,5 +207,6 @@ export function readSaveFile(j) {
   if (!j || typeof j !== 'object' || j.format !== SAVE_FORMAT) throw new Error(j && j.format === FORMAT ? 'This is a project file (.n0project), not a save. Open it from Projects.' : 'Not an n0ise save file.');
   if ((+j.version || 1) > SAVE_VERSION) throw new Error('This save was made by a newer n0ise. Update Core to open it.');
   if (!j.project || !Number.isFinite(+j.slot) || !j.scene || typeof j.scene !== 'object') throw new Error('The save is incomplete: it has no project, slot or scene.');
+  if (j.missionState !== undefined) { validateMissionCheckpoint(j.missionState, j.scene.entities); if (j.mode !== 'explore') throw new Error('A mission checkpoint needs a Play save.'); }
   const { format, version, ...rest } = j; return { ...rest, slot: +j.slot, at: +j.at || Date.now() };
 }

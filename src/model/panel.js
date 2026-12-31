@@ -52,7 +52,13 @@ export function createModelPanel(host, h) {
   const S = { src: h.initial != null ? h.initial : EXAMPLES[2].script, result: null, hist: [], at: -1, timer: 0, name: h.name || 'Model', example: null, meshes: h.meshes || {} };
 
   const top = sec(root, 'Model', 'write it, see it');
-  const pick = document.createElement('select'); pick.className = 'btn'; pick.setAttribute('aria-label', 'Example'); pick.innerHTML = '<option value="">Examples…</option>' + EXAMPLES.map(e => `<option value="${e.id}">${esc(e.title)}</option>`).join('');
+  const pick = document.createElement('select'); pick.className = 'btn'; pick.setAttribute('aria-label', 'Example'); pick.add(new Option('Examples & model families…', ''));
+  const groups = new Map();
+  for (const e of EXAMPLES) {
+    const label = e.variantFamily || 'Worked examples';
+    if (!groups.has(label)) { const group = document.createElement('optgroup'); group.label = label; groups.set(label, group); pick.appendChild(group); }
+    const option = new Option(e.title, e.id); option.title = e.about; groups.get(label).appendChild(option);
+  }
   pick.addEventListener('change', () => { const e = EXAMPLES.find(x => x.id === pick.value); if (e) { S.name = nameIn.value = e.title; S.example = e; setSrc(e.script, true); run(); } pick.value = ''; });
   const bar = el('div', 'mk-row'); bar.append(pick); top.appendChild(bar);
 

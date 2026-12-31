@@ -18,6 +18,10 @@ This inventory was checked against repository tree `a2b41808eb6fc18f6bf45748bcda
 | Editable 3D source, hero material and geometry studies | [Model script examples](../src/model/examples.js), [part/scene registry](../src/model/parts.js), [modeling guide](MODELING_AGENT.md), [3D detail benchmarks](../asset-library/3d-detail-benchmarks/README.md) | 18 complete model example IDs and 13 native part/scene recipe IDs; original art ZIPs with source and exports. Not all are assets with mapped interactions or realtime LODs. |
 | Online photographed assets not yet in the project | [Poly Haven model browser integration](../src/phmodels.js), Core model search source `polyhaven` | On-demand CC0 discovery and retrieval. Local Room copies are separate. Not a claim that every online result is installed, cached, or usable offline. |
 
+## Native editable model families
+
+For original furniture and architecture derivatives, 3D → Model → **Examples & model families** now offers 12 editable examples across Tables, Crates and Windows. The same Model picker and `modelscript.examples` discovery are used by Core. These are source recipes, not duplicated archive meshes. Select a family, change dimensions with Recipe parameters (in 3D), then explicitly Add to scene. Export a model bundle to keep editable source; GLB carries named geometry and materials. See [Native asset families](MODEL-ASSET-FAMILIES.md) for stable IDs, provenance and acceptance gates.
+
 ## 2. Core's existing placeable asset library
 
 In the current Core editor, use its Models/Build search. The documented Core **browser** command interface exposes the same catalogue; only use it on an authorized project. Find the ID, inspect its evidence and bounds, then place deliberately:
