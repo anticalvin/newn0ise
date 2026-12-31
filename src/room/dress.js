@@ -17,7 +17,7 @@ export function dress(scene,{mat,interactive,WIN}){
   const add=(g,m,x=0,y=0,z=0,p=scene)=>{const o=new THREE.Mesh(g,m);o.position.set(x,y,z);p.add(o);return o};
   const rb=(w,h,d,r=.01,s=4)=>new RoundedBoxGeometry(w,h,d,s,Math.min(r,w/2.01,h/2.01,d/2.01));
   const tube=(pts,r,m,p=scene,seg=64,closed=false)=>add(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.map(a=>V(...a)),closed),seg,r,10,closed),m,0,0,0,p);
-  const steel=std({color:0xb8babd,metalness:1,roughness:.26}),black=std({color:0x17181a,roughness:.55}),rubber=std({color:0x121213,roughness:.9}),white=std({color:0xe9e6df,roughness:.42});
+  const steel=std({color:0xb8babd,metalness:1,roughness:.26}),black=std({color:0x17181a,roughness:.55}),rubber=std({color:0x121213,roughness:.9}),white=std({color:0xe4e0d8,roughness:.6});
   /* ---- trim: a moulded cornice and a tall skirting, extruded round the room ---- */
   {const run=(pts,m,y,flip)=>{const sh=new THREE.Shape();pts.forEach(([a,b],i)=>i?sh.lineTo(a,b):sh.moveTo(a,b));const gs=[];
       for(const [x,z,len,ry] of [[0,-2.5,6,0],[0,2,6,Math.PI],[-3,-.25,4.5,Math.PI/2],[3,-.25,4.5,-Math.PI/2]]){const g=new THREE.ExtrudeGeometry(sh,{depth:len,bevelEnabled:false,curveSegments:8});g.translate(0,0,-len/2);g.rotateY(-Math.PI/2);g.rotateY(ry);g.translate(x,y,z);gs.push(g)}
@@ -51,7 +51,7 @@ export function dress(scene,{mat,interactive,WIN}){
   function chair(g){
     const mesh=new THREE.CanvasTexture((()=>{const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,64,64);x.fillStyle='#000';for(let j=0;j<4;j++)for(let i=0;i<4;i++){x.beginPath();x.ellipse(i*16+(j%2?8:0),j*16+8,4.4,5.6,0,0,7);x.fill()}return c})());mesh.wrapS=mesh.wrapT=THREE.RepeatWrapping;mesh.repeat.set(26,30);
     const back=new THREE.PlaneGeometry(1,1,28,34),p=back.attributes.position,curve=(u,v)=>{const w=.215*(1-.16*v**2-.1*Math.max(0,-v))*(1-.25*Math.max(0,Math.abs(v)-.85)/.15*Math.abs(u)**4);return [u*w,.845+v*.27,.235-.055*Math.cos(u*1.3)-.035*Math.sin((v+.35)*2.6)+.05*v*v]};
-    for(let i=0;i<p.count;i++)p.setXYZ(i,...curve(p.getX(i)*2,p.getY(i)*2));back.computeVertexNormals();const o=add(back,std({color:0x2a2d30,roughness:.72,alphaMap:mesh,alphaTest:.5,side:THREE.DoubleSide}),0,0,0,g);o.userData.solidBake=true;
+    for(let i=0;i<p.count;i++)p.setXYZ(i,...curve(p.getX(i)*2,p.getY(i)*2));back.computeVertexNormals();const o=add(back,std({color:0x5b6266,roughness:.8,alphaMap:mesh,alphaTest:.5,side:THREE.DoubleSide}),0,0,0,g);o.userData.solidBake=true;
     const rim=[];for(let i=0;i<72;i++){const a=i/72*Math.PI*2,c=Math.cos(a),s=Math.sin(a),k=1/Math.max(Math.abs(c)**5+Math.abs(s)**5,1e-9)**(1/5);rim.push(curve(c*k,s*k))}tube(rim,.0095,black,g,160,true);
     const spine=[[0,.44,.1],[0,.45,.24],[0,.56,.292],[0,.74,.27],[0,.88,.235]];tube(spine,.021,black,g,40);for(const y of [.72,.9])tube([[-.16,y+.02,.215],[0,y,.25],[.16,y+.02,.215]],.009,black,g,24);
     const s=rb(.49,.085,.47,.04,10),q=s.attributes.position;for(let i=0;i<q.count;i++){const x=q.getX(i)/.245,z=q.getZ(i)/.235,top=q.getY(i)>0?1:.25;q.setY(i,q.getY(i)-top*.02*Math.exp(-(x*x*2+(z-.1)**2*2))-Math.max(0,-z-.5)*.045);q.setX(i,q.getX(i)*(1-.07*Math.max(0,-z)))}s.computeVertexNormals();
@@ -80,8 +80,8 @@ export function dress(scene,{mat,interactive,WIN}){
     const al=new THREE.CanvasTexture(fz);al.wrapS=al.wrapT=THREE.RepeatWrapping;al.repeat.set(9,9);al.minFilter=THREE.LinearMipmapLinearFilter;const pile=[];
     for(let i=1;i<=7;i++){const m=base.clone();m.normalMap=null;m.roughnessMap=null;m.alphaMap=al;m.alphaTest=.3+.075*i;const k=.5+i*.075;m.color.setRGB(k,k,k);const o=add(new THREE.CircleGeometry(1.1+.001*i,96),m,.3+i*.0004,.008+i*.0017,-.8);o.rotation.copy(rug.rotation);o.receiveShadow=true;o.userData.noCast=o.userData.noBake=true;pile.push(o)}base.color.setRGB(.5,.5,.5);api0.pile=pile}
   /* ---- the door you came in by ---- */
-  const door=new THREE.Group();door.position.set(1.56,0,1.985);scene.add(door);
-  {const dm=std({color:0xd8d3c6,roughness:.42});const frame=(w,h,d,x,y,z)=>add(boxUV(rb(w,h,d,.006),1),dm,x,y,z);for(const x of [.62,1.62+.02])frame(.09,2.16,.05,x+.0,1.08,1.975);frame(1.12,.09,.05,1.13,2.16,1.975);
+  const door=new THREE.Group();door.position.set(1.56,0,1.955);scene.add(door);
+  {const dm=std({color:0xd8d3c6,roughness:.42});const frame=(w,h,d,x,y,z)=>add(boxUV(rb(w,h,d,.006),1),dm,x,y,z);for(const x of [.62,1.62+.02])frame(.09,2.16,.05,x+.0,1.08,1.95);frame(1.12,.09,.05,1.13,2.16,1.95);
     door.position.x=1.6;const L=.92,leaf=(w,h,d,x,y,z,m=dm)=>add(boxUV(rb(w,h,d,.005),1),m,x,y,z,door);leaf(L,2.08,.03,-L/2,1.045,.012);
     for(const [y,h] of [[1.56,.86],[.62,.72]])for(const x of [-.255,-.665]){leaf(.33,h,.012,x,y,-.006);leaf(.27,h-.06,.014,x,y,-.012)}
     const kn=add(new THREE.CylinderGeometry(.026,.026,.008,28),steel,-L+.07,1.02,-.012,door);kn.rotation.x=Math.PI/2;tube([[-L+.07,1.02,-.014],[-L+.07,1.02,-.055],[-L+.1,1.02,-.062],[-L+.19,1.02,-.058]],.0085,steel,door,30)}

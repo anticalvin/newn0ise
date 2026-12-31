@@ -1,13 +1,10 @@
 // n0ise home: the room. A late-night (or daytime) bedroom whose CRT monitor opens the real n0ise apps.
 import * as THREE from 'three';
-import {EffectComposer} from 'three/addons/postprocessing/EffectComposer.js';
-import {RenderPass} from 'three/addons/postprocessing/RenderPass.js';
-import {UnrealBloomPass} from 'three/addons/postprocessing/UnrealBloomPass.js';
-import {OutputPass} from 'three/addons/postprocessing/OutputPass.js';
-import {ShaderPass} from 'three/addons/postprocessing/ShaderPass.js';
-import {GTAOPass} from 'three/addons/postprocessing/GTAOPass.js';
-import {FXAAShader} from 'three/addons/shaders/FXAAShader.js';
-import {roomRenderBudget,roomScale,roomLightingProfile} from './lighting-profile.js';
+import {createPost} from '../core/post.js';
+import {installFilm,FILM} from '../core/filmtone.js';
+import {roomRenderBudget,roomScale} from './lighting-profile.js';
+import {createGlow,receive,receiveAll,LIVE} from './glow.js';
+import {levels,gate,exposure,ARRIVE_END} from './levels.js';
 import {createExtras,SECRETS} from './extras.js';
 import {createAudio,STATIONS} from './audio.js';
 import {createTV} from './tv.js';
@@ -17,8 +14,8 @@ import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
 import {buildWorld,drawPoster,WIN} from './world.js';
 import {createSky,localHour} from './sky.js';
 import {createSpray} from './spray.js';
-import {createSkate} from './skate.js';
-import {createSkateCamera} from './skate-camera.js';
+import {createRide} from './ride/index.js';
+import {createRideHud} from './ride/hud.js';
 import {createSkateStick,analogAxis} from './skate-input.js';
 import {createRoomGesture} from './pointer-gesture.js';
 import {createScreen} from './crt.js';
@@ -31,52 +28,34 @@ else if(entryPref==='apps'&&!/[?&](room|skip)/.test(location.search)){location.r
 else{
 const $=id=>document.getElementById(id);
 const mobile=matchMedia('(pointer:coarse)').matches||innerWidth<700;
-let quality='low';try{quality=localStorage.getItem('n0ise-quality')==='high'?'high':'low'}catch(e){}
+let quality=mobile?'low':'high';try{const q=localStorage.getItem('n0ise-quality');if(q==='high'||q==='low')quality=q}catch(e){}
 const budget=()=>roomRenderBudget({width:innerWidth,height:innerHeight,dpr:devicePixelRatio,mobile,quality});
 const qs=new URLSearchParams(location.search);
-const canvas=$('gl');
+const canvas=$('gl'),steady=qs.has('steady');   // ?steady keeps full resolution whatever the frame rate, for stills
 let renderer;
 try{renderer=new THREE.WebGLRenderer({canvas,antialias:!mobile,powerPreference:'high-performance'})}catch(e){$('load').textContent='WebGL is not available here, so the room cannot render. Open the hub instead.';$('load').innerHTML+=' <a href="hub.html" style="color:#c6ff00">open hub</a>';throw e}
 renderer.setPixelRatio(budget().max);renderer.setSize(innerWidth,innerHeight);
-renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;
+renderer.outputColorSpace=THREE.SRGBColorSpace;installFilm();renderer.toneMapping=FILM;
 renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFShadowMap;
 const scene=new THREE.Scene();scene.background=new THREE.Color(0x05050a);
 const camera=new THREE.PerspectiveCamera(50,innerWidth/innerHeight,.02,1500);
-// Fast mode uses one forward render and a diffuse fill. Allocate HDR,
- // reflections and post processing only on the first request for High.
-let composer,pmrem,bloom,grade,fxaa,gtao;
-const fillLight=new THREE.HemisphereLight(0xdedce1,0xa89c8e,.65);
-const bounceNeutral=new THREE.Color(0xa89c8e),bounceWarm=new THREE.Color(0xc5aa81);
-scene.add(fillLight);
-function prepareHigh(){
- if(composer)return;
- pmrem=new THREE.PMREMGenerator(renderer);
- const provisional=new RoomEnvironment();
- try{scene.environment=(envRT=pmrem.fromScene(provisional,.08)).texture;envKind='provisional';}finally{provisional.dispose();}
- // Composer already accounts for DPR. Supplying physical dimensions as
- // CSS dimensions previously multiplied the initial target by DPR twice.
- composer=new EffectComposer(renderer);composer.addPass(new RenderPass(scene,camera));
- const size=new THREE.Vector2();renderer.getDrawingBufferSize(size);
- gtao=new GTAOPass(scene,camera,size.x,size.y);gtao.updateGtaoMaterial({radius:.20,distanceExponent:1.4,thickness:.8,scale:1,samples:mobile?8:12});gtao.blendIntensity=.50;composer.addPass(gtao);
- bloom=new UnrealBloomPass(size,.045,.45,1.15);composer.addPass(bloom);composer.addPass(new OutputPass());
- // Subtle optical falloff; no chromatic split and no animated noise masking texture.
- grade=new ShaderPass({uniforms:{tDiffuse:{value:null},vig:{value:.10}},vertexShader:'varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
- fragmentShader:`uniform sampler2D tDiffuse;uniform float vig;varying vec2 vUv;
- void main(){vec2 d=vUv-.5;vec4 c=texture2D(tDiffuse,vUv);c.rgb*=1.-vig*smoothstep(.10,.50,dot(d,d));gl_FragColor=c;}`});composer.addPass(grade);
- // Offscreen HDR buffers don't inherit the context's default-framebuffer MSAA.
- fxaa=new ShaderPass(FXAAShader);fxaa.uniforms.resolution.value.set(1/size.x,1/size.y);composer.addPass(fxaa);
-}
+// Cinematic runs Core's film pipeline: contact shading, floor reflections, a real lens, bloom and film tone. Fast draws the same baked light straight to the screen.
+let post=null,pmrem=null;
+const fillLight=new THREE.HemisphereLight(0xdedce1,0xa89c8e,.65);scene.add(fillLight);
+function prepareHigh(){if(post)return;post=createPost({renderer,scene,camera});post.set({strength:.16,threshold:1.6,radius:.55,ao:.62,aoRadius:.34,bounce:0,mirror:1,samples:4,vignette:.16,grain:.006,crisp:.2,grade:{gain:[1.02,1,.985],shade:[.985,.99,1.03],sat:1.05,contrast:1.05}})}
 const W=buildWorld(scene,{mobile});
 const sky=createSky(scene,{center:new THREE.Vector3(WIN.x,WIN.y,WIN.z),mobile});
 scene.traverse(o=>{if(o.isMesh&&o.material&&o.material.isShaderMaterial)o.castShadow=false});
-const sun=sky.sunL;sun.shadow.mapSize.set(quality==='high'?2048:1024,quality==='high'?2048:1024);sun.shadow.radius=3;W.spot.shadow.radius=5;
+const sun=sky.sunL;sun.shadow.mapSize.set(quality==='high'?2048:1024,quality==='high'?2048:1024);sun.shadow.radius=3;W.spot.shadow.radius=6;sky.group.traverse(o=>o.userData.outside=true);
+/* the baked light arrives after the first frame; until then the old fill lights stand in */
+let glow=null,glowTry=null;W.dress.late=o=>{for(const m of [].concat(o.material))receive(m);envDirty=true};
 /* ---------- audio ---------- */
 let actx=null,master=null,muted=false,humG=null,rollG=null,rollF=null,grindG=null,sprayG=null;
-const sfx={click(){tone(2400,.03,'sine',.08)},pop(){tone(180,.07,'square',.12)},land(){tone(90,.12,'triangle',.18)},bail(){tone(70,.25,'sawtooth',.14)},bump(){tone(120,.05,'square',.08)},
+const sfx={click(){tone(2400,.03,'sine',.08)},pop(k=.5){noiseHit(1500,.045,.34);tone(210+k*40,.05,'triangle',.22)},land(f=4){noiseHit(420,.09,Math.min(.5,.12+f*.03));tone(84,.12,'triangle',Math.min(.34,.08+f*.02));if(f>4)noiseHit(2300,.05,.08)},bail(){tone(70,.25,'sawtooth',.14)},bump(){tone(120,.05,'square',.08)},
  rattle(){if(!actx||muted)return;for(let i=0;i<5;i++)setTimeout(()=>tone(3200+Math.random()*900,.025,'square',.03),i*70)},
  pick(){tone(520,.05,'triangle',.06)},drop(){tone(160,.09,'triangle',.1)},drawer(){noiseHit(300,.35,.12)},switch(){tone(1800,.015,'square',.12);setTimeout(()=>tone(900,.02,'square',.08),25)},
  secret(){[0,1,2].forEach(i=>setTimeout(()=>tone([660,880,1320][i],.18,'sine',.07),i*110))},sip(){noiseHit(900,.25,.06)},
- roll(v,grinding){if(!rollG)return;rollG.gain.value=v*.06*(grinding?0:1);rollF.frequency.value=300+v*1400},grind(on){if(grindG)grindG.gain.setTargetAtTime(on?.1:0,actx.currentTime,.03)},spray(on){if(sprayG)sprayG.gain.setTargetAtTime(on?.1:0,actx.currentTime,.02)}};
+ roll(v,grinding,slide=0){if(!rollG)return;const t=actx.currentTime;rollG.gain.setTargetAtTime(v*(.075+Math.abs(slide)*.16)*(grinding?0:1),t,.03);rollF.frequency.setTargetAtTime(260+v*1500+Math.abs(slide)*1900,t,.04)},grind(on,metal){if(grindG)grindG.gain.setTargetAtTime(on?(metal?.085:.12):0,actx.currentTime,.03)},flick(){noiseHit(2600,.05,.05)},catch(){noiseHit(700,.05,.16);tone(240,.04,'triangle',.08)},spray(on){if(sprayG)sprayG.gain.setTargetAtTime(on?.1:0,actx.currentTime,.02)}};
 function tone(f,d,type,v){if(!actx||muted)return;const t=actx.currentTime,o=actx.createOscillator(),g=actx.createGain();o.type=type;o.frequency.value=f;g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g).connect(master);o.start(t);o.stop(t+d+.02)}
 function initAudio(){if(actx)return;try{actx=new (window.AudioContext||window.webkitAudioContext)();master=actx.createGain();master.gain.value=muted?0:.6;master.connect(actx.destination);
  const len=actx.sampleRate*2,buf=actx.createBuffer(1,len,actx.sampleRate),d=buf.getChannelData(0);let last=0;for(let i=0;i<len;i++){const w=Math.random()*2-1;last=(last+.02*w)/1.02;d[i]=last*3}
@@ -96,15 +75,10 @@ function setPoster(i,src,save){const p=posters[i];if(!p)return;const img=new Ima
 function resetPosters(){posters.forEach(p=>{drawPoster(p.i,p.canvas.getContext('2d'),p.canvas.width,p.canvas.height);p.tex.needsUpdate=true;try{localStorage.removeItem('n0ise-room-poster-'+p.i)}catch(e){}})}
 posters.forEach((p,i)=>{let s=null;try{s=localStorage.getItem('n0ise-room-poster-'+i)}catch(e){}if(s)setPoster(i,s)});
 /* ---------- skate park ---------- */
-const score=$('score');let scoreT=0;
 let ghost=null;
-const skate=createSkate(scene,{table:W.table,mobile,sfx,
- onTrick:(t,big)=>{score.innerHTML=`${t}${big?`<b>${big}</b>`:''}<small>score ${skate.score.toLocaleString()}</small>`;score.style.opacity=1;scoreT=big?2.6:1.6;if(big&&ghost)ghost.react(big?'colour':'warning');if(!big&&ghost)ghost.react('undo')},
- onCombo:c=>{$('combo').innerHTML=c.text?`${c.text}<b>${c.base.toLocaleString()} × ${c.mult}</b>`:'';const m=$('bal');m.style.opacity=c.bal==null?0:1;if(c.bal!=null)m.firstElementChild.style.left=(50+Math.max(-1,Math.min(1,c.bal))*46)+'%'},
- onLetter:(ch,n,t)=>{toast(`${ch} · ${n}/${t} letters`);$('letters').textContent=skate.letters().join(' ')},
- onSecret:k=>ex.secret(k)});
-W.table.traverse(o=>{o.userData.action='park'});W.interactive.push(W.table);skate.park.traverse(o=>{o.userData.action='park'});W.interactive.push(skate.park);
-skate.light.position.set(2.15-.56,.652+.16,.1+.38);
+const hud=createRideHud({onPick:m=>enterSkate(m),onReplay:()=>toggleReplay(),onRestart:()=>restartLine(),onExit:()=>exitSkate()});
+const skate=createRide(scene,{sfx,onSecret:k=>ex.secret(k),warm:o=>{o.traverse(m=>{for(const q of [].concat(m.material||[]))q.userData.toy=1/.045});if(glow)receiveAll(o);return renderer.compileAsync(o,camera,scene).catch(()=>{})},onBody:()=>{if(state==='skate')hud.cut()},onHud:(k,...a)=>{hud.event(k,...a);if(k==='replayEnd')endReplay();if(k==='bank'&&a[2]&&ghost)ghost.react('colour')}});
+W.table.traverse(o=>{o.userData.action='park'});W.interactive.push(W.table);skate.table.traverse(o=>{o.userData.action='park'});W.interactive.push(skate.table);
 /* ---------- spray ---------- */
 const spray=createSpray({paintCv:W.paintCv,paintTex:W.paintTex,paint:W.paint,camera,dom:canvas,panel:$('sprayPanel'),sfx,scene});
 /* ---------- monitor screen (DOM glass over the 3D bezel) ---------- */
@@ -123,7 +97,7 @@ const camPos=new THREE.Vector3(.5,1.75,1.85),camLook=new THREE.Vector3(0,1,-2.3)
 const asp=()=>camera.aspect,fitK=()=>asp()<1.3?1+(1.3-asp())*1.1:1;
 const seat={y:-.1,p:-.2,drag:null};
 const VIEWS={
- room(){const k=fitK();return {pos:new THREE.Vector3(asp()>=1.3?-.95:-.23,1.53,.91+(k-1)*.88),look:new THREE.Vector3(asp()>=1.3?-.1:-.22,1.12,-2.3),fov:56+(k-1)*12}},
+ room(){const k=fitK();return {pos:new THREE.Vector3(asp()>=1.3?-1.12:-.23,1.5,1.22+(k-1)*.6),look:new THREE.Vector3(asp()>=1.3?.16:-.22,1.06,-2.1),fov:59+(k-1)*11}},
  posters(){return {pos:new THREE.Vector3(-.25,1.58,-.25),look:new THREE.Vector3(3,1.52,-.25),fov:58}},
  wall(){const k=fitK(),d=Math.min(3.6,2.3*k+.2);return {pos:new THREE.Vector3(-3+d,1.5,-.25),look:new THREE.Vector3(-3,1.5,-.25),fov:50}},
  park(){if(asp()<.9)return {pos:new THREE.Vector3(.35,1.15,.1),look:new THREE.Vector3(2.15,.66,.1),fov:70};return {pos:new THREE.Vector3(2.15-1.2,1.35,Math.min(1.75,.1+1.15*fitK())),look:new THREE.Vector3(2.15,.66,.1),fov:50}},
@@ -136,7 +110,7 @@ const ease=t=>t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2;
 function tween(to,dur,done){tw={fp:camPos.clone(),fl:camLook.clone(),ff:camera.fov,to,t:0,dur,done}}
 const onTw=f=>{if(tw){const d=tw.done;tw.done=()=>{d&&d();f()}}else f()};
 function setState(s){state=s;document.body.dataset.s=s;if(ceilingButton)ceilingButton.hidden=s!=='room'&&s!=='seat';['btnWall','btnPark','btnRoom2'].forEach(()=>{});$('dock').querySelectorAll('button[data-v]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===s))}
-function goView(name,dur=1.3){if(state==='site'||state==='booting'||state==='zoom'||state==='leaving'||state==='skate'||state==='inspect'||state==='hoop')return;closePanels();spray.active=false;
+function goView(name,dur=1.3){if(name==='park')skate.prepare();if(state==='site'||state==='booting'||state==='zoom'||state==='leaving'||state==='skate'||state==='inspect'||state==='hoop')return;closePanels();spray.active=false;
  if(name==='window'){nx=ny=0;setBlinds(true)}tween(VIEWS[name](),dur);setState(name);hint();
  if(name==='wall'){ghost.nudge('paint');spray.active=true;$('sprayPanel').classList.add('on')}if(name==='tv')$('tvPanel').classList.add('on')}
 const FREE={room:1,window:1,tv:1,seat:1,posters:1};
@@ -166,16 +140,21 @@ function showSite(){setState('site');W.screen.visible=false;screenUI.show();tw=n
 function leaveSite(){if(state!=='site')return;setState('leaving');sfx.click();screenUI.hide(()=>{W.screen.visible=true;const v=fromSeat?'seat':'room';tween(VIEWS[v](),.5,()=>{setState(v);hint()})})}
 /* skate mode */
 const SKI={steer:0,push:0,jump:false,flip:false,grab:false,manual:false,pump:false,dir:'none',spin:0,balance:0};const keys=new Set();let flipEdge=false,gpPrev=[],skateReturn='park';
-function enterSkate(mode='park'){skate.prepare();if(state==='skate')return;if(mode==='park'&&state!=='park'){if(FREE[state]||state==='wall'){goView('park',1);onTw(()=>enterSkate())}return}if(mode==='free'&&!FREE[state]&&state!=='park'&&state!=='wall')return;skateReturn=state;tw=null;resetSkateInput();document.activeElement&&document.activeElement.blur&&document.activeElement.blur();skate.reset(mode);skateMode=mode;ghost.follow(skate.sk);ghost.nudge('skate');$('letters').textContent=mode==='free'?skate.letters().join(' '):'';closePanels();spray.active=false;setState('skate');camera.near=.008;camera.updateProjectionMatrix();$('touch').classList.toggle('on',mobile||matchMedia('(pointer:coarse)').matches);$('run').style.display=$('skx').style.display='block';$('hint').innerHTML=mobile?'':'<b>W</b> push · <b>A/D</b> steer · hold <b>Space</b>, release to ollie · <b>J</b>+arrow flip · hold <b>K</b>+arrow grab · hold <b>Shift</b> manual · <b>Q/E</b> spin · hold/release <b>C</b> pump · land on rails to grind · <b>R</b> reset · controller works too';
- skateCam.reset();score.innerHTML=(mode==='free'?'free skate · find N 0 I S E':'drop in')+'<small>'+(mobile?'Swipe Ollie to flip':'S + turn to slide · controller: A/X push, B brake, right stick ↓ then ↑')+'</small>';score.style.opacity=1;scoreT=3;fovT=60}
-function exitSkate(){if(state!=='skate')return;const restoreFocus=['skx','retryLine'].includes(document.activeElement?.id);resetSkateInput();ghost.follow(null);$('touch').classList.remove('on');$('run').style.display=$('skx').style.display='none';camera.near=.02;camera.updateProjectionMatrix();const back=VIEWS[skateReturn]?skateReturn:'park';setState(back);tween(VIEWS[back](),1,()=>{});if(restoreFocus)$('dock').querySelector(`button[data-v="${back}"]`)?.focus({preventScroll:true});$('combo').innerHTML='';$('bal').style.opacity=0;$('letters').textContent='';hint();sfx.roll&&sfx.roll(0,0);sfx.grind(false);score.style.opacity=0}
-const skateCam=createSkateCamera(),sp=new THREE.Vector3();
-let skateMode='park';
-function skateCamUpdate(dt){
- skate.cameraTarget(sp);const view=skateCam.update(dt,{target:[sp.x,sp.y,sp.z],heading:skate.camHeading(),speed:skate.speed,
-  inAir:skate.inAir,crouch:skate.P.crouch,bailing:skate.P.bail>0,aspect:camera.aspect,
-  surface:(x,z,y)=>skate.surface(x,z,y),blocked:skate.cameraBlocked?.bind(skate)});
- camPos.fromArray(view.position);camLook.fromArray(view.look);fovT=view.fov;
+function enterSkate(mode='park'){
+ skate.prepare();if(state==='skate'){if(replaying)endReplay();if(skate.mode!==mode){skate.start(mode);hud.open(mode,skate.best,padOn())}return}
+ if(!FREE[state]&&state!=='park'&&state!=='wall')return;skateReturn=state;tw=null;resetSkateInput();document.activeElement&&document.activeElement.blur&&document.activeElement.blur();
+ closePanels();spray.active=false;setState('skate');$('hint').innerHTML='';skate.start(mode);hud.open(mode,skate.best,padOn());hud.letters(skate.letters());hud.cut();ghost.follow(skate.sk);ghost.nudge('skate');envDirty=true;
+ camera.near=.006;camera.updateProjectionMatrix();$('touch').classList.toggle('on',mobile||matchMedia('(pointer:coarse)').matches);$('skx').style.display='flex'}
+const padOn=()=>!!(navigator.getGamepads&&[...navigator.getGamepads()].some(g=>g&&g.connected));
+function exitSkate(){if(state!=='skate')return;if(replaying)endReplay();const restoreFocus=['skx','retryLine','skReplay'].includes(document.activeElement?.id);resetSkateInput();ghost.follow(null);skate.stop();$('touch').classList.remove('on');$('skx').style.display='none';camera.near=.02;camera.up.set(0,1,0);camera.updateProjectionMatrix();const back=VIEWS[skateReturn]?skateReturn:'park';setState(back);tween(VIEWS[back](),1,()=>{});if(restoreFocus)$('dock').querySelector(`button[data-v="${back}"]`)?.focus({preventScroll:true});hint()}
+let replaying=false,replayT=0,lens=null;
+function toggleReplay(){if(state!=='skate')return;if(replaying){endReplay();return}if(!skate.startReplay()){toast('Skate a line first, then watch it back.');return}resetSkateInput();replaying=true;replayT=0;const d=new Date();hud.replay(true,d.toLocaleDateString('en-GB',{day:'numeric',month:'short'}).toUpperCase()+' 2003<br>'+d.toTimeString().slice(0,5))}
+function endReplay(){if(!replaying)return;replaying=false;hud.replay(false);skate.stopReplay()}
+const SPIN={x:0};
+function skateStep(dt){
+ readInput(dt);if(state!=='skate')return;if(replaying)replayT+=dt;
+ const v=skate.update(dt,replaying?{}:SKI,camera.aspect);camPos.copy(v.pos);camLook.copy(v.look);camera.fov=v.fov;camera.updateProjectionMatrix();SPIN.x=v.roll;
+ lens={focus:v.focus,amount:replaying?(v.fish?.25:1):.62};if(replaying)hud.tape(skate.replay.progress,replayT,skate.replay.slow);hud.tick(dt,skate);
 }
 const rightStick=createSkateStick();
 function resetSkateInput(){
@@ -184,14 +163,14 @@ function resetSkateInput(){
  gpPrev=gp?gp.buttons.map(x=>x.pressed):[];
  for(const key of Object.keys(touch))touch[key]=false;
  touch.x=touch.y=0;const kn=$('stick')?.firstElementChild;if(kn)kn.style.transform='';
- if(state==='skate')skate.P.jumpHeld=false;
+ if(state==='skate')skate.P.hold=false;
 }
 addEventListener('blur',resetSkateInput);
-addEventListener('gamepaddisconnected',()=>{skate.rumble=null;rightStick.reset();if(state==='skate')skate.P.jumpHeld=false;gpPrev=[]});
+addEventListener('gamepaddisconnected',()=>{rightStick.reset();if(state==='skate')skate.P.hold=false;gpPrev=[]});
 function readInput(dt){
  const k=c=>keys.has(c);const L=k('KeyA')||k('ArrowLeft'),R=k('KeyD')||k('ArrowRight'),Up=k('KeyW')||k('ArrowUp'),Dn=k('KeyS')||k('ArrowDown');
  let steer=(R?1:0)-(L?1:0),push=(Up?1:0)-(Dn?1:0),jump=k('Space'),grab=k('KeyK'),pump=k('KeyC'),manual=k('ShiftLeft')||k('ShiftRight')||k('KeyL'),spin=(k('KeyE')?1:0)-(k('KeyQ')?1:0),flip=flipEdge;flipEdge=false;
- let dir=Up?'up':Dn?'down':L?'left':R?'right':'none';
+ let dir=(Up?'up':Dn?'down':'')+(L?'left':R?'right':'')||'none';
  if(touch.on){steer=touch.x;push=touch.y<-.3?1:touch.y>.35?-1:0;dir=touch.y<-.5?'up':touch.y>.5?'down':touch.x<-.5?'left':touch.x>.5?'right':'none'}
  jump=jump||touch.jump;grab=grab||touch.grab;manual=manual||touch.manual;pump=pump||touch.pump;if(touch.flip){flip=true;touch.flip=false}if(touch.push)push=1;
  const gp=navigator.getGamepads?[...navigator.getGamepads()].find(g=>g&&g.connected):null;
@@ -201,24 +180,23 @@ function readInput(dt){
   if(b(0)||b(2)||b(12))push=1;if(b(1)||b(13)||ay>.65)push=-1;
   const grounded=!skate.inAir||skate.grinding;
   const g=rightStick.update(gp.axes[2],gp.axes[3],dt,grounded&&!skate.P.bail);
-  if(g.cancel&&!jump)skate.P.jumpHeld=false;
+  if(g.cancel&&!jump)skate.P.hold=false;
   jump=jump||g.jump;manual=manual||g.manual||b(3);if(g.manual)dir=gp.axes[3]<0?'up':'down';
   if(g.flip){flip=true;dir=g.dir}
   const trigger=Math.max(v(6),v(7))>.22;
   if(skate.inAir){grab=grab||trigger;const rx=gp.axes[2]||0,ry=gp.axes[3]||0;if(Math.hypot(rx,ry)>.5)dir=Math.abs(rx)>Math.abs(ry)?(rx<0?'left':'right'):(ry<0?'up':'down')}
   else pump=pump||trigger;
   pump=pump||b(10);spin+=(b(5)?1:0)-(b(4)?1:0);
-  if(b(8)&&!gpPrev[8])restartLine();if(b(9)&&!gpPrev[9]){exitSkate();return}gpPrev=gp.buttons.map(x=>x.pressed);
-  skate.rumble=(s,d)=>{try{gp.vibrationActuator&&gp.vibrationActuator.playEffect('dual-rumble',{duration:d*1000,strongMagnitude:s,weakMagnitude:s*.6})}catch(e){}}}
+  if(b(8)&&!gpPrev[8])restartLine();if(b(9)&&!gpPrev[9]){exitSkate();return}gpPrev=gp.buttons.map(x=>x.pressed);}
  if(touch.flick){dir=touch.flick;flip=true;touch.flick=null}
  Object.assign(SKI,{steer,push,jump,flip,grab,manual,pump,dir,spin,balance:steer})}
 addEventListener('keydown',e=>{
- if(e.code==='Escape'){if(state==='site')leaveSite();else if(state==='skate')exitSkate();else if(state==='hoop')exitHoop();else if(state==='inspect')putDown();else if(panelOpen())closePanels();else if(state==='wall'||state==='posters'||state==='park'||state==='window'||state==='tv'||state==='seat')goView('room');return}
+ if(e.code==='Escape'){if(state==='site')leaveSite();else if(state==='skate')replaying?endReplay():exitSkate();else if(state==='hoop')exitHoop();else if(state==='inspect')putDown();else if(panelOpen())closePanels();else if(state==='wall'||state==='posters'||state==='park'||state==='window'||state==='tv'||state==='seat')goView('room');return}
  if(e.target.matches&&e.target.matches('input,textarea,[contenteditable]'))return;
  if((state==='room'||state==='seat')&&e.code==='Enter'&&!e.target.closest?.('button,a,[role=button],summary,select'))enterMonitor();
  if(state==='seat'){const d={ArrowLeft:[.12,0],ArrowRight:[-.12,0],ArrowUp:[0,.08],ArrowDown:[0,-.08],KeyA:[.12,0],KeyD:[-.12,0],KeyW:[0,.08],KeyS:[0,-.08]}[e.code];if(d){seat.y=Math.max(-2.5,Math.min(2.5,seat.y+d[0]));seat.p=Math.max(-1,Math.min(.75,seat.p+d[1]));e.preventDefault()}}
  if(state==='skate'){if(e.repeat){if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code))e.preventDefault();return}keys.add(e.code);
-  if(e.code==='KeyJ'||e.code==='KeyF')flipEdge=true;if(e.code==='KeyR')restartLine()
+  if(e.code==='KeyV'){toggleReplay();return}if(replaying)return;if(e.code==='KeyJ'||e.code==='KeyF')flipEdge=true;if(e.code==='KeyR')restartLine();if(/^Digit[123]$/.test(e.code))enterSkate(['park','free','mega'][+e.code[5]-1]);
   if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code))e.preventDefault()}});
 addEventListener('gamepadconnected',()=>toast('Controller connected. A/X push · B brake · right stick down then flick up · LT/RT pump or grab · Back reset'));
 addEventListener('keyup',e=>keys.delete(e.code));
@@ -235,7 +213,7 @@ const touch={on:false,x:0,y:0,manual:false,jump:false,grab:false,flip:false,push
    const x=e.clientX-start[0],y=e.clientY-start[1];start=null;
    if(Math.hypot(x,y)>25)touch.flick=Math.abs(x)>Math.abs(y)?(x<0?'left':'right'):(y<0?'up':'down');
  });
- $('aOllie').addEventListener('pointercancel',()=>{start=null;touch.flick=null;if(state==='skate'&&!keys.has('Space'))skate.P.jumpHeld=false});hold('aOllie','jump');hold('aShove','grab');hold('aMan','manual');hold('aPush','push');if($('aPump'))hold('aPump','pump');$('aFlip').addEventListener('pointerdown',()=>touch.flip=true)}
+ $('aOllie').addEventListener('pointercancel',()=>{start=null;touch.flick=null;if(state==='skate'&&!keys.has('Space'))skate.P.hold=false});hold('aOllie','jump');hold('aShove','grab');hold('aMan','manual');hold('aPush','push');if($('aPump'))hold('aPump','pump');$('aFlip').addEventListener('pointerdown',()=>touch.flip=true)}
 /* ---------- picking ---------- */
 const ray=new THREE.Raycaster(),ptr=new THREE.Vector2(),tip=$('tip'),file=$('file');let hover=null,posterIdx=0,lampOn=true;
 const roomGesture=createRoomGesture();
@@ -253,7 +231,7 @@ function candidates(){
 function pick(e){ptr.set(e.clientX/innerWidth*2-1,-(e.clientY/innerHeight)*2+1);ray.setFromCamera(ptr,camera);const h=ray.intersectObjects(candidates(),true)[0];return h?h.object.userData:null}
 const LABEL={chair:()=>state==='seat'?'stand up':'sit at the desk',monitor:()=>power?'enter n0ise':'power on',lamp:()=>lampOn?'lamp off':'lamp on',poster:()=>'swap poster art',wall:()=>'spray the wall',park:()=>'skate park',
  item:u=>'pick up · '+(ex.info(u.item)||{}).name,drawer:()=>'open drawer',keyboard:()=>'lift keyboard',switch:()=>ex.ceilOn?'ceiling light off':'ceiling light on',uv:()=>'blacklight',blinds:()=>blindsUp?'lower blinds':'raise blinds',
- window:()=>state==='window'?'back to the room':'look outside',ghost:()=>'N0BODY',ball:()=>'throw',fairy:()=>'fairy lights',clamp:()=>'park lamp',basketball:()=>'shoot hoops',tv:()=>'TV',radio:()=>'boombox',lava:()=>'lava lamp'};
+ window:()=>state==='window'?'back to the room':'look outside',ghost:()=>'N0BODY',ball:()=>'throw',fairy:()=>'fairy lights',clamp:()=>'park lamp',basketball:()=>'shoot hoops',tv:()=>'TV',radio:()=>'boombox',lava:()=>'lava lamp',neon:()=>neonOn?'neon off':'neon on'};
 const canHover=()=>state==='room'||state==='park'||state==='wall'||state==='posters'||state==='window'||state==='tv';
 canvas.addEventListener('pointermove',e=>{const g=roomGesture.move(e);if(state==='seat'){nx=ny=0;if(seat.drag&&g){const k=3.2/innerWidth*(camera.fov/60);seat.y=Math.max(-2.5,Math.min(2.5,seat.y-(e.clientX-seat.drag[0])*k));seat.p=Math.max(-1,Math.min(.75,seat.p+(e.clientY-seat.drag[1])*k));seat.drag=[e.clientX,e.clientY];if(g.moved){tip.style.display='none';return}}}else if(FREE[state]){nx=e.clientX/innerWidth*2-1;ny=e.clientY/innerHeight*2-1}
  if(state==='inspect'&&dragging&&g&&ex.held){ex.rotateBy(e.clientX-dragging[0],e.clientY-dragging[1]);dragging=[e.clientX,e.clientY];return}
@@ -272,7 +250,7 @@ canvas.addEventListener('pointerup',e=>{const g=roomGesture.end(e,state);if(!g)r
  const a=u.action;
  if(a==='monitor')(state==='room'||state==='seat')?enterMonitor():goView('room');
  else if(a==='chair'){if(state==='seat')goView('room');else{seat.y=-.1;seat.p=-.2;goView('seat',1.1)}}
- else if(a==='lamp'){lampOn=!lampOn;sfx.switch();W.spot.intensity=lampOn?3.8:0;W.warm.intensity=lampOn?.6:0;W.bulbMat.color.set(lampOn?0xffe2a8:0x333028);if(lampOn)W.bulbMat.color.multiplyScalar(3);ex.checkUV();updateLighting();envDirty=true}
+ else if(a==='lamp'){lampOn=!lampOn;sfx.switch();W.bulbMat.color.set(lampOn?0xffe2a8:0x333028);if(lampOn)W.bulbMat.color.multiplyScalar(6);W.spot.intensity=lampOn?1.7:0;ex.checkUV();updateLighting();envDirty=true}
  else if(a==='poster'){posterIdx=u.idx;file.value='';file.click()}else if(a==='park')goView('park');else if(a==='wall')goView('wall');
  else if(a==='item')inspect(u.item);
  else if(a==='drawer')toast(ex.toggleDrawer()?'Something\'s in here.':'');
@@ -288,6 +266,7 @@ canvas.addEventListener('pointerup',e=>{const g=roomGesture.end(e,state);if(!g)r
  else if(a==='ball')ex.throwBall();
  else if(a==='basketball')enterHoop();
  else if(a==='fairy'){ex.toggleFairy();envDirty=true}
+ else if(a==='neon'){neonOn=!neonOn;sfx.switch();envDirty=true}
  else if(a==='clamp'){ex.toggleClamp();envDirty=true}});
 for(const event of ['pointercancel','lostpointercapture','pointerleave'])canvas.addEventListener(event,e=>{if(roomGesture.cancel(e)){dragging=null;seat.drag=null}});
 window.addEventListener('blur',()=>{roomGesture.cancel();dragging=null;seat.drag=null});
@@ -362,65 +341,85 @@ $('dock').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)
 $('sprayPanel').addEventListener('click',e=>{if(e.target.id==='spOk'){spray.active=false;closePanels()}});
 const setMute=m=>{muted=m;room.setMuted(m);if(master)master.gain.value=muted?0:.6;$('mute').textContent=muted?'sound off':'sound on'};$('mute').onclick=()=>setMute(!muted);
 $('reset').onclick=resetPosters;$('skx').onclick=exitSkate;function restartLine(){
-  skate.reset();skateCam.reset();resetSkateInput();
-  score.style.opacity=0;scoreT=0;
+  if(state!=='skate')return;if(replaying)endReplay();skate.start();resetSkateInput();hud.cut();
 }
 $('retryLine').onclick=restartLine;
 $('streetGo').onclick=()=>enterSkate('free');
-$('megaGo').onclick=()=>{enterSkate('free');skate.reset('mega');score.innerHTML='Mega ramp<small>Push once · coast through the lip</small>'};
+$('megaGo').onclick=()=>enterSkate('mega');if($('skReplay'))$('skReplay').onclick=toggleReplay;
 $('parkGo').onclick=()=>{sfx.click();enterSkate()};
 $('crtTop').onclick=()=>{screenUI.setCRT(!screenUI.crtOn);$('crtTop').textContent=screenUI.crtOn?'CRT on':'CRT off'};$('crtTop').textContent=screenUI.crtOn?'CRT on':'CRT off';
 /* time of day */
 let manualHour=qs.has('hour')?+qs.get('hour'):null;const slider=$('hourS'),live=$('hourLive'),lab=$('hourL');
 const fmt=h=>String(Math.floor(h)).padStart(2,'0')+':'+String(Math.floor((h%1)*60)).padStart(2,'0');
 let reflectionHour=-1;
-function updateLighting(){
- const p=roomLightingProfile({day:sky.day,quality,lamp:lampOn,ceiling:ex.ceilOn});
- fillLight.intensity=p.fill;fillLight.groundColor.copy(bounceNeutral).lerp(bounceWarm,p.warmFraction);
- renderer.toneMappingExposure=p.exposure;scene.environmentIntensity=quality==='high'&&envKind==='provisional'?Math.min(.18,p.environment):p.environment;
+let neonOn=true,arrive=null,tvOnNow=false;const sunC=new THREE.Color();
+const flameLights=[];   // every little lamp the baked light replaces
+function updateLighting(){renderer.toneMappingExposure=exposure({day:sky.day,quality});scene.environmentIntensity=glow?1:.4;fillLight.visible=!glow;sky.hemi.visible=!glow;fillLight.intensity=.5+.3*sky.day}
+/* eyes open wider down on the floor, where an 8 cm person lives */
+let wide=1;const eyes=dt=>{const k=state==='skate'?(skate.mode==='park'?1.12:1.55):1;wide+=(k-wide)*(1-Math.exp(-dt*3));renderer.toneMappingExposure=exposure({day:sky.day,quality})*(1+(wide-1)*(1-.7*sky.day))};
+/* the numbers every lamp stands at, this frame */
+function light(dt,t,snap){
+ if(!glow)return;eyes(dt);if(arrive!=null){arrive+=dt;if(arrive>ARRIVE_END)arrive=null}
+ const g=id=>gate(id,arrive),flick=Math.sin(t*61)*.5+Math.sin(t*23.7)*.5,n=ex.lamps();
+ const L=levels({day:sky.day,dusk:sky.dusk,lamp:lampOn,ceiling:ex.ceilOn,park:n.park,fairy:n.fairy,neon:neonOn,screen:power&&state!=='site',tv:tv.on,tvLive:true,blinds:blindsUp?1:1-blindsK,sun:[sky.sunL.color,sky.sunL.intensity],lava:W.lavaL.color,flicker:state==='skate'?0:flick*.4,party:partyT>0?sunC.setHSL((t*.5)%1,1,.5).getHex():null});
+ for(const id in L){const k=g(id)*(id==='lamp'&&partyT>0?(Math.sin(t*14)>0?1.6:.1):1);glow.set(id,L[id][0],L[id][1]*k)}
+ W.spot.intensity=L.lamp[1]*.13*g('lamp');ex.parkLight.intensity=L.park[1]*g('park');W.dress.neonM.color.set(L.neon[0]).multiplyScalar(neonOn?.25+4.4*g('neon'):.16);
+ for(const [o,c,k,id] of glowing)o.material.color.copy(c).multiplyScalar(Math.max(.02,k*g(id)));W.screen.material.color.setScalar(arrive!=null?Math.max(.02,1.35*g('screen')):1.35);
+ glow.tick(dt,snap||arrive!=null&&arrive<.05);
 }
+const glowing=[];scene.traverse(o=>{if(o.name==='rail light'||o.name==='shelf light')glowing.push([o,o.material.color.clone(),1,o.name==='rail light'?'rail':'boards'])});
 function applyHour(h){
  if(Math.abs(h-reflectionHour)>=.1){reflectionHour=h;envDirty=true}
- sky.setHour(h);updateLighting();lab.textContent=fmt(h)+(manualHour==null?' (your time)':' (preview)');slider.value=h;
+ sky.setHour(h);sky.spill.visible=!glow;updateLighting();lab.textContent=fmt(h)+(manualHour==null?' (your time)':' (preview)');slider.value=h;
  ex.nightLights(sky.nightk||0);ex.setDust(sky.day);room.update({day:sky.day});W.glow.intensity=power?W.glow.intensity:0;}
 // image-based light captured from the room itself (so reflections and bounce match the time of day)
 let envDirty=true,envT=0,envRT=null,envKind='none';
 function refreshEnv(){
- const old=scene.environment,visible=sky.group.visible;
- // Capture authored, directly illuminated room surfaces (not recursive IBL).
- // Keep the previous probe if capture fails, and restore visibility even on failure.
- scene.environment=null;sky.group.visible=true;envDirty=false;
- try{
-  const rt=pmrem.fromScene(scene,.08,.05,1200,{position:new THREE.Vector3(0,1.35,-.8),size:256});
-  if(envRT)envRT.dispose();envRT=rt;scene.environment=rt.texture;envKind='room';updateLighting();
- }catch(e){scene.environment=old;console.warn('Room reflection capture unavailable',e);}
- finally{sky.group.visible=visible;}
+ pmrem||=new THREE.PMREMGenerator(renderer);const old=scene.environment,visible=sky.group.visible,rv=skate.rider.root.visible,exp=renderer.toneMappingExposure;
+ // Capture the room as it is lit now, without its own reflections. Keep the previous picture if capture fails.
+ scene.environment=null;sky.group.visible=true;skate.rider.root.visible=false;ghost.group&&(ghost.group.visible=false);envDirty=false;
+ try{const rt=pmrem.fromScene(scene,.02,.05,1200,{position:new THREE.Vector3(0,1.35,-.4),size:256});if(envRT)envRT.dispose();envRT=rt;scene.environment=rt.texture;envKind='room'}
+ catch(e){scene.environment=old;console.warn('Room reflection capture unavailable',e)}
+ finally{sky.group.visible=visible;skate.rider.root.visible=rv;ghost.group&&(ghost.group.visible=true);renderer.toneMappingExposure=exp;updateLighting()}
 }
+/* bring in the path-traced light, and retire everything it does better */
+function startGlow(){return glowTry||=createGlow(renderer).then(g=>{glow=g;
+  scene.traverse(o=>{if(o.isLight&&!ex.live.includes(o)&&o!==W.spot&&o!==sky.sunL&&o!==sky.moonL)o.visible=false;if(o.userData.blob)o.visible=false});
+  receiveAll(scene);if(skate.rider.human)receiveAll(skate.rider.human.rootObj);
+  updateLighting();light(0,0,true);envDirty=true;envT=9}).catch(e=>{console.warn('Baked light unavailable, using live lamps',e)})}
+const focusOf={room:[1.9,.34],seat:[.72,.4],posters:[3.2,.2],park:[1.25,.5],wall:[2.4,0],tv:[1.2,.3],inspect:[.42,1],window:[60,0],hoop:[2.4,.15]};let fz=2.6,fa=.3;
+function renderCinematic(dt){const f=state==='skate'&&lens?[lens.focus,lens.amount]:focusOf[state]||[2.6,.15],k=1-Math.exp(-dt*(state==='skate'?14:4));fz+=(f[0]-fz)*k;fa+=(f[1]-fa)*k;const w=state==='window';
+ post.set({lens:fa>.03?{focus:fz,amount:fa}:null,strength:w?.04:.2-.08*sky.day,threshold:w?2.4:1.35,aoRadius:state==='skate'?.07:.34,ao:w?0:.62,mirror:state==='skate'&&skate.mode==='park'||w?0:1,grain:replaying?.04:.006,vignette:replaying?.26:.16});post.render()}
 slider.oninput=()=>{manualHour=+slider.value;applyHour(manualHour)};live.onclick=()=>{manualHour=null;applyHour(localHour())};
 applyHour(manualHour??localHour());let hourT=0;
 /* ---------- props loading + splash ---------- */
 const bar=$('bar').firstElementChild,brand=$('brandsub');
-let propsOn=false;const startProps=()=>{if(propsOn)return;propsOn=true;W.props.start((n,t)=>{if(n===t)envDirty=true;bar.style.width=Math.round(n/t*100)+'%';brand.textContent=n<t?`dressing the room ${n}/${t}`:(W.props.failed?`room ready · ${W.props.failed} props offline, stand-ins used`:'room ready')})};
+let propsOn=false;const startProps=()=>{if(propsOn)return;propsOn=true;W.props.start((n,t)=>{if(glow)receiveAll(scene);if(n===t)envDirty=true;bar.style.width=Math.round(n/t*100)+'%';brand.textContent=n<t?`dressing the room ${n}/${t}`:(W.props.failed?`room ready · ${W.props.failed} props offline, stand-ins used`:'room ready')})};
 const splash=$('splash');$('load').textContent='room ready';$('splash').classList.add('ready');
 const remember=$('sRemember');remember.checked=!!entryPref;
 let shF=0,shL=[];function shadowTick(){shF++;if(shF%90===1){shL=[];renderer.shadowMap.autoUpdate=false;scene.traverse(o=>{if(o.isLight&&o.castShadow){o.shadow.autoUpdate=false;shL.push(o)}})}
  const per=quality==='high'?(state==='skate'?1:2):(state==='skate'?3:8);shL.forEach((l,i)=>{if(l.intensity>.01&&l.visible&&(shF+i)%per===0)l.shadow.needsUpdate=true});renderer.shadowMap.needsUpdate=true}
-const setQ=q=>{
+const setQ=(q,keep=true)=>{
  quality=q==='high'?'high':'low';
  if(quality==='high'){prepareHigh();envDirty=true}
- try{localStorage.setItem('n0ise-quality',quality)}catch(e){}
- scene.environment=quality==='high'?envRT?.texture:null;updateLighting();
+ if(keep)try{localStorage.setItem('n0ise-quality',quality)}catch(e){}
+ updateLighting();
  sky.moonL.castShadow=quality==='high'&&!mobile;
  renderer.shadowMap.type=quality==='high'||!mobile?THREE.PCFShadowMap:THREE.BasicShadowMap;
  renderer.setPixelRatio(budget().max);onResize();
  document.querySelectorAll('#sQual button,#roomQual button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.q===quality));
-};setQ(quality);
+};setQ(quality,false);
 for(const group of document.querySelectorAll('#sQual,#roomQual'))group.addEventListener('click',e=>{const b=e.target.closest('button[data-q]');if(b)setQ(b.dataset.q)});
 $('sSound').onclick=()=>{setMute(!muted);$('sSound').setAttribute('aria-pressed',!muted);$('sSound').textContent=muted?'Sound off':'Sound on'};
 if(window.__n0boot&&window.__n0boot.muted){setMute(true);$('sSound').setAttribute('aria-pressed','false');$('sSound').textContent='Sound off'}
 const clockS=()=>{const h=localHour();$('sTime').textContent=`${fmt(h)} · ${h>=20||h<6?'night':h<8?'dawn':h<17?'day':'dusk'} outside`};clockS();
 function enterRoom(){startProps();initAudio();setMute(muted);if(!qs.has("skip"))if(remember.checked)try{localStorage.setItem('n0ise-entry','room')}catch(e){}else try{localStorage.removeItem('n0ise-entry')}catch(e){}
- splash.classList.add('out');setTimeout(()=>splash.remove(),1100);tween(VIEWS.room(),qs.has('skip') ? .15 : .85,()=>{});setState('room');hint()}
+
+ const leaveSplash=()=>{splash.classList.add('out');setTimeout(()=>splash.remove(),1100)},quick=qs.has('skip')||matchMedia('(prefers-reduced-motion:reduce)').matches;
+ if(quick){leaveSplash();tween(VIEWS.room(),.15,()=>{});setState('room');hint();startGlow();return}
+ /* through the door, into the dark, and the room wakes up one lamp at a time */
+ camPos.set(1.05,1.5,1.72);camLook.set(.1,1.2,-2.3);camera.fov=62;camera.updateProjectionMatrix();setState('room');const go=()=>{leaveSplash();sfx.click();arrive=0;light(0,0,true);tween(VIEWS.room(),3.6,()=>{hint()})};
+ Promise.race([startGlow(),new Promise(ok=>setTimeout(ok,2500))]).then(go)}
 $('sEnter').onclick=enterRoom;
 if($('roomDesktop'))$('roomDesktop').onclick=()=>{if(state==='room'||state==='seat'){enterMonitor();return}if(state==='park'||state==='wall'||state==='posters'||state==='window'||state==='tv'){goView('room');onTw(enterMonitor);}};
 $('sApps').onclick=()=>{try{remember.checked?localStorage.setItem('n0ise-entry','apps'):localStorage.removeItem('n0ise-entry')}catch(e){}location.href='desktop.html'};
@@ -436,15 +435,17 @@ function drawScreen(g,w,h,t){if(t<.4){g.fillStyle='#000';g.fillRect(0,0,w,h);con
 let rs=null,rsBusy=false,rsFrame=0,anim=null,ao=null;const rsApp={renderer,pr:1.5,frameId:0};
 const viewMatrix=new THREE.Matrix4(),viewFrustum=new THREE.Frustum();
 const windowBounds=new THREE.Box3().setFromCenterAndSize(new THREE.Vector3(WIN.x,WIN.y,WIN.z),new THREE.Vector3(WIN.w+.1,WIN.h+.1,.2));
-let sampleTime=0,sampleFrames=0,goodSamples=0;
+let sampleTime=0,sampleFrames=0,goodSamples=0,tooSlow=0;
 function frame(){
  const elapsed=clock.getDelta(),dt=Math.min(elapsed,.05),t=clock.elapsedTime;
- if(!document.hidden&&state!=='site'&&state!=='booting'){
+ if(!steady&&!document.hidden&&state!=='site'&&state!=='booting'){
    sampleTime+=Math.min(.5,elapsed);sampleFrames++;
    if(sampleTime>=1.5){
      const fps=sampleFrames/sampleTime,pr=renderer.getPixelRatio();
      const scaled=roomScale({current:pr,fps,goodSamples,budget:budget()});goodSamples=scaled.goodSamples;const next=scaled.ratio;
      if(Math.abs(next-pr)>.001){renderer.setPixelRatio(next);onResize()}
+     /* already at the smallest picture and still slow: drop the film pipeline, keep the light */
+     tooSlow=quality==='high'&&next<=budget().min+.001&&fps<24?tooSlow+1:0;if(tooSlow>=3){tooSlow=0;setQ('low',false);toast('Switched to Fast graphics to keep this smooth. Change it in Settings.')}
      sampleTime=sampleFrames=0;
    }
  }
@@ -452,40 +453,33 @@ function frame(){
  else if(FREE[state]||state==='intro'){const v=VIEWS[state==='intro'?'room':state](),m=state==='intro'?.6:state==='seat'?14:3,lk=state==='room'||state==='intro'?1:.35;
   tmpTo.copy(v.pos).add(new THREE.Vector3(nx*.1+Math.sin(t*.4)*.01,-ny*.05+Math.sin(t*.7)*.006,0));const r=1-Math.exp(-dt*m);camPos.lerp(tmpTo,r);
   tmpTo.copy(v.look).add(new THREE.Vector3(nx*(state==='window'?5.8:1.9*lk),-ny*(state==='window'?(ny>0?7.2:2.1):.7*lk),0));camLook.lerp(tmpTo,r);if(Math.abs(camera.fov-v.fov)>.05){camera.fov+=(v.fov-camera.fov)*r;camera.updateProjectionMatrix()}}
- else if(state==='skate'){readInput(dt);if(state==='skate'){skate.update(dt,SKI);
- const line=Math.round(Math.abs(skate.speed)*3.6)+' km/h  ·  '+(skate.P.recovery?({fall:'BAIL',rise:'GETTING UP',walk:'BOARD RECOVERY',mount:'REMOUNT'}[skate.P.recovery]||'RECOVERY'):skate.P.grind?'GRIND':skate.P.manual?'MANUAL':skate.P.sliding&&!skate.inAir?'SLIDE':skate.P.fakie?'FAKIE':'REG')+'  ·  BEST '+skate.best;
- if($('run').textContent!==line)$('run').textContent=line;
- $('run').style.setProperty('--load',(skate.P.jumpHeld?skate.P.charge/.35*100:0)+'%');skateCamUpdate(dt);if(Math.abs(camera.fov-fovT)>.05){camera.fov+=(fovT-camera.fov)*(1-Math.exp(-dt*8));camera.updateProjectionMatrix()}}}
+ else if(state==='skate')skateStep(dt);
+ {const c=window.N0ISE_ROOM?.still;if(c){camPos.set(...c.pos);camLook.set(...c.look);camera.fov=c.fov||40;camera.updateProjectionMatrix();SPIN.x=0;lens={focus:c.focus||camPos.distanceTo(camLook),amount:c.lens??.6}}}   // a fixed camera, for pictures and tests
  camera.position.copy(camPos);camera.lookAt(camLook);
- if(state==='skate'){
-   const p=skate.P;
-   camera.rotateZ(-.036*p.carve*Math.min(1,Math.abs(p.sp)/10)*(p.air?0:1));
-   camera.rotateX(-.012*Math.sin(Math.PI*Math.max(0,Math.min(.25,p.landT||0))/.25));
- }
+ if(state==='skate')camera.rotateZ(SPIN.x);
  if(anim){anim.set_targets(blindsUp,ex.drawerOpen,ex.kbUp);anim.step(t,dt);ao=view(anim.out_ptr(),anim.out_len());W.blobs.forEach((b,i)=>{const o=5+i*4;b.position.set(ao[o],ao[o+1],ao[o+2]);b.scale.y=ao[o+3]});W.lavaL.intensity=ao[3]}
  else{W.blobs.forEach(b=>{const u=b.userData;b.position.set(Math.sin(t*.6+u.ph)*.012,.12+(Math.sin(t*u.sp+u.ph)*.5+.5)*.13,Math.cos(t*.5+u.ph)*.01);b.scale.y=1+Math.sin(t*1.3+u.ph)*.25});W.lavaL.intensity=.8+Math.sin(t*1.7)*.15}
  if(power){const prevPowerT=powerT;powerT+=dt;if(prevPowerT<2.4&&powerT>=2.4)desktopPreview.redraw();if(powerT<2.4&&t-lastScr>1/20){drawScreen(W.scrC.getContext('2d'),640,480,powerT);lastScr=t}W.glow.intensity=(powerT<.4?powerT*.2:state==='site'?.03:.12)+Math.sin(t*90)*.004}
+ light(dt,t);
  hourT+=dt;if(hourT>1&&manualHour==null){hourT=0;applyHour(localHour())}
  sky.tick(t,dt);basketball.tick(dt);if(state==='hoop')hoopStatus();spray.tick(dt);ex.tick(dt,t);ghost.tick(dt,t,{night:(sky.nightk||0)>.5,state});
  blindsK=anim?ao[0]:blindsK+((blindsUp?1:0)-blindsK)*Math.min(1,dt*3);W.blinds.visible=state!=='window';W.blinds.scale.y=blindsUp?.11:1-blindsK*.88;W.blinds.children.forEach((c,i)=>{c.rotation.x=.25+blindsK*.6});room.update({blinds:.3+.7*blindsK,power:power&&state!=='site'});
- if(partyT>0){partyT-=dt;const k=Math.sin(t*14)>0;W.spot.intensity=k?14:0;W.lavaL.color.setHSL((t*.5)%1,1,.5);if(partyT<=0){W.spot.intensity=lampOn?3.8:0;W.lavaL.color.copy(lavaColor);envDirty=true}}
- envT+=dt;if(envDirty&&envT>1.2&&!tw&&!document.hidden&&partyT<=0&&state!=='site'&&state!=='skate'&&state!=='zoom'&&quality==='high'){envT=0;refreshEnv()}
+ if(partyT>0){partyT-=dt;const k=Math.sin(t*14)>0;W.spot.intensity=k?14:0;W.lavaL.color.setHSL((t*.5)%1,1,.5);if(partyT<=0){W.lavaL.color.copy(lavaColor);envDirty=true}}
+ envT+=dt;if(envDirty&&envT>1.2&&!tw&&!document.hidden&&partyT<=0&&state!=='site'&&state!=='skate'&&state!=='zoom'&&arrive==null&&(glow||envT>6)){envT=0;refreshEnv()}
  const lv=room.level;if(lv&&W.blobs)boomLight.intensity=.12+lv*.3;
- if(scoreT>0){scoreT-=dt;if(scoreT<.5)score.style.opacity=Math.max(0,scoreT*2)}
  // when the DOM screen covers the view, render the 3D bezel at a lower rate
  if(state==='site'&&t-lastRender<(screenUI.covered?1:1/10)){requestAnimationFrame(frame);return}lastRender=t;
- if(bloom){bloom.strength=state==='window'?0:.075-.045*sky.day;bloom.threshold=1.05+.6*sky.day}
  camera.updateMatrixWorld();
  viewFrustum.setFromProjectionMatrix(viewMatrix.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse));
  sky.group.visible=state==='window'||viewFrustum.intersectsBox(windowBounds);
  shadowTick();
  if((state==='room'||state==='tv')&&t>.5)tv.preview(renderer,t,camLook,quality==='low'&&state!=='tv');
- rsApp.frameId=++rsFrame;if(quality==='low'||(rs&&rs.f))renderer.render(scene,camera);else composer.render();if(snapNext){snapNext=false;try{ex.setPhoto(renderer.domElement.toDataURL('image/jpeg',.85))}catch(e){}}tv.setVisible(state!=='site'&&state!=='skate'&&state!=='booting'&&state!=='zoom');tv.render(camera);requestAnimationFrame(frame)}
+ rsApp.frameId=++rsFrame;if(quality==='low'||(rs&&rs.f))renderer.render(scene,camera);else renderCinematic(dt);if(snapNext){snapNext=false;try{ex.setPhoto(renderer.domElement.toDataURL('image/jpeg',.85))}catch(e){}}tv.setVisible(state!=='site'&&state!=='skate'&&state!=='booting'&&state!=='zoom');tv.render(camera);requestAnimationFrame(frame)}
 frame();
-function onResize(){camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();const cap=budget().max;if(renderer.getPixelRatio()>cap)renderer.setPixelRatio(cap);renderer.setSize(innerWidth,innerHeight);if(composer&&quality==='high'){composer.setSize(innerWidth,innerHeight);composer.setPixelRatio(renderer.getPixelRatio());const size=renderer.getDrawingBufferSize(new THREE.Vector2());fxaa.uniforms.resolution.value.set(1/size.x,1/size.y);}tv&&tv.resize();
+function onResize(){camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();const cap=budget().max;if(renderer.getPixelRatio()>cap)renderer.setPixelRatio(cap);renderer.setSize(innerWidth,innerHeight);tv&&tv.resize();
  if(state==='site'){const z=zoomPose();camPos.copy(z.pos);camLook.copy(z.look)}if(state==='hoop'){const v=basketball.viewPose();camPos.copy(v.pos);camLook.copy(v.look)}screenUI.layout()}
 addEventListener('resize',onResize);
-window.N0ISE_ROOM={monitorXY:()=>{camera.updateMatrixWorld(true);tmpV.copy(SC).project(camera);return [(tmpV.x+1)/2*innerWidth,(1-tmpV.y)/2*innerHeight]},ex,tv,room,inspect,putDown,setBlinds,setPoster:(i,u)=>setPoster(i,u,true),resetPosters,setHour:h=>{manualHour=h;applyHour(h)},state:()=>state,lighting:()=>({quality,probe:quality==='high'?envKind:'none',dirty:envDirty,exposure:renderer.toneMappingExposure,environmentIntensity:scene.environmentIntensity,pixelRatio:renderer.getPixelRatio()}),scene,camera,skate,spray,screenUI,basketball,desktopPreview,goView,enterMonitor,enterSkate,props:W.props};
+window.N0ISE_ROOM={THREE,still:null,glow:()=>glow,startGlow,render:()=>quality==='low'?renderer.render(scene,camera):renderCinematic(1),setQ:q=>setQ(q),W,light,toggleReplay,look:(p,l,f)=>{tw=null;state='free';document.body.dataset.s='free';camPos.set(...p);camLook.set(...l);if(f){camera.fov=f;camera.updateProjectionMatrix()}},monitorXY:()=>{camera.updateMatrixWorld(true);tmpV.copy(SC).project(camera);return [(tmpV.x+1)/2*innerWidth,(1-tmpV.y)/2*innerHeight]},ex,tv,room,inspect,putDown,setBlinds,setPoster:(i,u)=>setPoster(i,u,true),resetPosters,setHour:h=>{manualHour=h;applyHour(h)},state:()=>state,lighting:()=>({quality,baked:!!glow,probe:envKind,dirty:envDirty,exposure:renderer.toneMappingExposure,environmentIntensity:scene.environmentIntensity,pixelRatio:renderer.getPixelRatio()}),scene,camera,skate,spray,screenUI,basketball,desktopPreview,goView,enterMonitor,enterSkate,props:W.props};
 /* ---------- Rust engine: ambient kernels (once idle) and the wgpu renderer (opt in, beta) ---------- */
 {
 const g=$('sGpu');

@@ -21,25 +21,14 @@ for(const hz of [20,60,120]){
   console.log(hz+'Hz right stick: ollie, kick/heel, varial/tre scoop, neutral cancel, manual, no false nose pop and bail lock passed');
 }
 
-// Drive the actual room physics through the same input adapter as main.js.
-const {Scene}=await import('three');
-const {createSkate}=await import('../src/room/skate.js');
-globalThis.document={createElement:()=>({getContext:()=>new Proxy({}, {get:()=>()=>{}})})};
-const game=createSkate(new Scene(),{});
+// The same input adapter as main.js, driving the real physics on the real level.
+const {buildPark,createHull}=await import('../src/room/ride/park.js'),{createSim}=await import('../src/room/ride/sim.js');
+const park=buildPark(),hull=createHull(park.tris);
 for(const hz of [20,60,120]){
-  game.reset('park');const dt=1/hz,stick=createSkateStick();
-  const simulate=(x,y)=>{const g=stick.update(x,y,dt,!game.inAir&&!game.P.bail);if(g.cancel)game.P.jumpHeld=false;game.update(dt,g)};
-  const hold=(x,y,t)=>{for(let i=0;i<Math.ceil(t*hz);i++)simulate(x,y)};
-  hold(0,.95,.35);hold(0,0,.35);assert(!game.inAir&&!game.P.jumpHeld,'neutral return popped');
-  hold(0,.95,.35);simulate(0,-.95);assert(game.inAir&&!game.P.flip,'pure flick should ollie, not flip');
-  hold(0,0,1.3);assert(!game.inAir&&!game.P.bail);
-  game.reset('park');stick.reset(false);
-  hold(0,.95,.35);simulate(-.7,-.7);hold(0,0,.1);assert.equal(game.P.flip?.name,'kickflip');
-  hold(0,0,1.3);assert(!game.inAir&&!game.P.bail);
-  game.reset('park');stick.reset(false);
-  hold(0,.95,.35);simulate(.7,-.7);hold(0,0,.1);assert.equal(game.P.flip?.name,'heelflip');
-  for(const [x,name] of [[-.95,'varial kickflip'],[.95,'tre flip']]){
-    game.reset('park');stick.reset(false);hold(0,.95,.35);simulate(x,0);hold(0,0,.1);assert.equal(game.P.flip?.name,name);
-  }
-  console.log(hz+'Hz real simulation: cancel, ollie, both diagonal flips and both combined flips passed');
+  const dt=1/hz;let sim,stick;const fresh=()=>{sim=createSim(park,hull,{});sim.reset('free');sim.P.v=sim.P.f.map(x=>x*5);stick=createSkateStick();stick.reset(false)};
+  const simulate=(x,y)=>{const g=stick.update(x,y,dt,!sim.P.air&&!sim.P.bail);if(g.cancel&&!g.jump)sim.P.hold=false;sim.update(dt,{...g,steer:0,push:0})},hold=(x,y,t)=>{for(let i=0;i<Math.ceil(t*hz);i++)simulate(x,y)};
+  fresh();hold(0,.95,.35);hold(0,0,.35);assert(!sim.P.air&&!sim.P.hold,'neutral return popped');
+  hold(0,.95,.35);simulate(0,-.95);hold(0,0,.05);assert(sim.P.air&&!sim.P.flip,'pure flick should ollie, not flip');hold(0,0,1.3);assert(!sim.P.air&&!sim.P.bail);
+  for(const [x,y,name] of [[-.7,-.7,'kickflip'],[.7,-.7,'heelflip'],[-.95,0,'pop shuvit'],[.95,0,'tre flip']]){fresh();hold(0,.95,.35);simulate(x,y);hold(0,0,.1);assert.equal(sim.P.flip?.name,name);hold(0,0,1.2);assert(!sim.P.air&&!sim.P.bail,name+' lands')}
+  console.log(hz+'Hz real simulation: cancel, ollie, both diagonal flips and both scoops passed');
 }

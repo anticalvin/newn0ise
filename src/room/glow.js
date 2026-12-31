@@ -10,11 +10,11 @@ export const GRID={n:[48,24,36],lo:[-2.96,.04,-2.46],hi:[2.96,2.94,1.96],cols:6}
 /* name, axis (0 x, 1 y, 2 z), facing, where the plane is, world rect on the other two axes, texels per metre, how far off the plane still counts */
 export const MAPS=[
   {id:'floor',a:1,s:1,at:0,r:[-3,-2.5,3,2],k:80,tol:.03},
-  {id:'ceiling',a:1,s:-1,at:3,r:[-3,-2.5,3,2],k:28,tol:.1},
-  {id:'back',a:2,s:1,at:-2.5,r:[-3,0,3,3],k:64,tol:.05},
-  {id:'front',a:2,s:-1,at:2,r:[-3,0,3,3],k:36,tol:.09},
-  {id:'left',a:0,s:1,at:-3,r:[0,-2.5,3,2],k:56,tol:.05},
-  {id:'right',a:0,s:-1,at:3,r:[0,-2.5,3,2],k:56,tol:.05},
+  {id:'ceiling',a:1,s:-1,at:3,r:[-3,-2.5,3,2],k:28,tol:.018},
+  {id:'back',a:2,s:1,at:-2.5,r:[-3,0,3,3],k:64,tol:.018},
+  {id:'front',a:2,s:-1,at:2,r:[-3,0,3,3],k:36,tol:.018},
+  {id:'left',a:0,s:1,at:-3,r:[0,-2.5,3,2],k:56,tol:.018},
+  {id:'right',a:0,s:-1,at:3,r:[0,-2.5,3,2],k:56,tol:.018},
   {id:'desk',a:1,s:1,at:.775,r:[-.95,-2.5,.95,-1.7],k:150,tol:.02},
   {id:'table',a:1,s:1,at:.652,r:[1.425,-.46,2.875,.66],k:170,tol:.32,relief:true}
 ];
@@ -26,7 +26,7 @@ export function layout(size=1024){
   if(y+row>size)throw Error('room light maps do not fit '+(y+row));return out;
 }
 const QUAD='varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.);}';
-const f=v=>{const s=(+v).toFixed(5);return s};
+const f=v=>v<0?'('+(+v).toFixed(5)+')':(+v).toFixed(5);
 export const uniforms={n0Map:{value:null},n0Air:{value:null},n0Dir:{value:null},n0Lit:{value:0},n0Refl:{value:1},n0Probe:{value:new THREE.Vector3(1,1,1)}};
 /* the shader side. World position and normal in, irradiance out */
 export function glsl(size=1024){
@@ -57,7 +57,7 @@ const patched=new WeakSet();
 export function receive(m){
   if(!m||patched.has(m)||!m.isMeshStandardMaterial)return m;patched.add(m);
   const before=m.onBeforeCompile,key=m.customProgramCacheKey?.bind(m);
-  m.onBeforeCompile=(s,r)=>{before&&before.call(m,s,r);Object.assign(s.uniforms,uniforms);
+  m.onBeforeCompile=(s,r)=>{before&&before.call(m,s,r);if(m.userData.toy)s.fragmentShader=s.fragmentShader.replaceAll('vec3 sx=dFdx(sp),sy=dFdy(sp);','sp*='+f(m.userData.toy)+';vec3 sx=dFdx(sp),sy=dFdy(sp);');Object.assign(s.uniforms,uniforms);
     s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 n0P;varying vec3 n0N;').replace('#include <project_vertex>',`#include <project_vertex>
 {vec4 q=vec4(transformed,1.);vec3 nn=objectNormal;
 #ifdef USE_INSTANCING
@@ -68,7 +68,7 @@ n0P=(modelMatrix*q).xyz;n0N=mat3(modelMatrix)*nn;}`);
      .replace('#include <envmap_physical_pars_fragment>',THREE.ShaderChunk.envmap_physical_pars_fragment.replace('vec4 envMapColor = textureLod( envMap, envMapRotation * reflectVec, roughnessToMip( roughness ) );','if(n0Lit>.5)reflectVec=n0Box(normalize(reflectVec+vec3(1e-5)),n0P);vec4 envMapColor=textureLod(envMap,envMapRotation*normalize(reflectVec),roughnessToMip(roughness));'))
      .replace('#include <lights_fragment_maps>',THREE.ShaderChunk.lights_fragment_maps.replace(/iblIrradiance \+= getIBLIrradiance\([^;]*;/,'if(n0Lit<.5)iblIrradiance+=getIBLIrradiance(geometryNormal);')+`
 #if defined(RE_IndirectDiffuse)
-{vec3 g=normalize(n0N)*faceDirection,wn=transformDirectionByInverseViewMatrix(normal,viewMatrix),e=n0Light(n0P,g,wn)*n0Lit;irradiance+=e;
+{vec3 g=normalize(n0N)*faceDirection,wn=transformDirectionByInverseViewMatrix(normal,viewMatrix),e=n0Light(n0P,g,wn)*n0Lit${m.userData.toy?'*1.55':''};irradiance+=e;
 #if defined(USE_ENVMAP)&&defined(RE_IndirectSpecular)
 /* nothing reflects a bright room from inside a dark corner: scale the reflection by how lit this spot is against the spot the picture was taken from */
 {float k=mix(1.,clamp(dot(e,vec3(.3,.6,.1))/max(dot(n0Probe,vec3(.3,.6,.1)),1e-4),.06,1.6),n0Lit*(.35+.65*material.roughness));radiance*=k*n0Refl;
@@ -79,8 +79,10 @@ clearcoatRadiance*=k*n0Refl;
 #endif
 }
 #endif`);
+    /* how much of a mirror this is, for Core's reflection pass: it reads it from the alpha of the finished picture */
+    if(m.userData.mirror)s.fragmentShader=s.fragmentShader.replace('#include <dithering_fragment>','#include <dithering_fragment>\ngl_FragColor.a=1.-'+f(m.userData.mirror)+'*(1.-.7*smoothstep(.2,.75,roughnessFactor));');
   };
-  m.customProgramCacheKey=()=>'n0glow'+(key?key():'');m.needsUpdate=true;return m;
+  m.customProgramCacheKey=()=>'n0glow'+(m.userData.mirror||'')+(m.userData.toy?'toy':'')+(key?key():'');m.needsUpdate=true;return m;
 }
 export function receiveAll(root,skip){root.traverse(o=>{if(!o.isMesh||o.userData.outside||skip&&skip(o))return;for(const m of [].concat(o.material))receive(m)})}
 const img=u=>new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=()=>no(Error('light '+u));i.src=u});

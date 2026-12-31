@@ -14,9 +14,9 @@ export const GRABS={none:['indy',100],right:['indy',100],left:['melon',110],up:[
 const GRIND=(al,dir)=>al<.8?({up:'nosegrind',down:'5-0',left:'crooked grind',right:'smith grind',upleft:'overcrook',upright:'feeble grind'}[dir]||'50-50'):({up:'noseslide',down:'tailslide',left:'lipslide'}[dir]||'boardslide');
 export function createSim(park,hull,{on={}}={}){
   const P={p:[0,0,0],v:[0,0,0],up:[0,1,0],f:[1,0,0],air:false,airT:0,crouch:0,charge:0,hold:false,lean:0,push:0,kick:0,flip:null,grab:null,spin:0,spinV:0,grind:null,manual:null,bal:0,bail:0,fakie:false,vert:false,slide:0,landT:9,landF:0,popT:9,safe:null,mode:'park',from:null,buf:0,coyote:0,curve:0,g:1,takeoff:null,steer:0,pump:0,air0:0,time:0};
-  const combo={list:[],base:0,mult:0,open:false,end:0},st={score:0,best:0,special:0,letters:[],gaps:{},longest:0};let prevJump=false,queued=null,prevFlip=false,hit=null;const done=new Set();
+  const combo={list:[],base:0,mult:0,open:false,end:0},st={score:0,best:0,special:0,hot:0,letters:[],gaps:{},longest:0};let prevJump=false,queued=null,prevFlip=false,hit=null;const done=new Set();
   const say=(k,...a)=>on[k]&&on[k](...a);
-  function add(name,pts){combo.open=true;combo.end=0;const l=combo.list[combo.list.length-1],seen=combo.list.reduce((n,t)=>n+(t.n===name?t.k:0),0);if(l&&l.n===name)l.k++;else combo.list.push({n:name,k:1});combo.base+=pts*Math.max(.25,1-.3*seen);combo.mult++;st.special=Math.min(1,st.special+pts/4200);say('trick',name,Math.round(pts));push()}
+  function add(name,pts){combo.open=true;combo.end=0;const l=combo.list[combo.list.length-1],seen=combo.list.reduce((n,t)=>n+(t.n===name?t.k:0),0);if(l&&l.n===name)l.k++;else combo.list.push({n:name,k:1});pts=Math.round(pts*Math.max(.25,1-.3*seen)*(st.hot>0?2:1));combo.base+=pts;combo.mult++;if(!(st.hot>0)&&(st.special=Math.min(1,st.special+pts/4200))>=1){st.hot=12;say('hot')}say('trick',name,Math.round(pts));push()}
   const text=()=>combo.list.map(t=>t.n+(t.k>1?' ×'+t.k:'')).join(' + '),push=()=>say('combo',{text:text(),base:Math.round(combo.base),mult:combo.mult,bal:P.grind||P.manual?P.bal:null});
   const wipe=()=>{combo.list=[];combo.base=combo.mult=combo.end=0;combo.open=false;say('combo',{text:'',base:0,mult:0,bal:null})};
   function bank(){if(!combo.open)return;const pts=Math.round(combo.base*Math.max(1,combo.mult));st.score+=pts;const best=pts>st.best;if(best)st.best=pts;say('bank',text(),pts,best);wipe()}
@@ -73,14 +73,14 @@ export function createSim(park,hull,{on={}}={}){
     P.p=[0,1,2].map(j=>g.s<1?g.from[j]+(q[j]-g.from[j])*k+(P.grind?0:0):q[j]);if(g.s<1)g.from=mad(g.from,t,g.sp*dt);P.v=mad([0,0,0],t,g.sp);
     const side=norm(cross(t,[0,1,0])),up=norm(cross(side,t)),yaw={'crooked grind':.42,'smith grind':-.3,'feeble grind':.3,overcrook:-.42}[g.type]||0,want=g.slide?mad([0,0,0],side,Math.sign(dot(P.f,side))||1):turn(mad([0,0,0],t,Math.sign(dot(P.f,t))||1),up,yaw);
     const c=[0,1,2].map(j=>P.f[j]+(want[j]-P.f[j])*(1-Math.exp(-22*dt)));align(up,c);
-    P.bal+=(P.bal*(1.5+g.time*.32)+Math.sin(g.time*5.3+P.time*.2)*.42)*dt+(i.steer||0)*2.6*dt;st.special=Math.min(1,st.special+dt*.05);P.crouch=ease(P.crouch,.5,9,dt);combo.end=0;push();say('grinding',P.p,g.sp);
+    P.bal+=(P.bal*(1.5+g.time*.32)+Math.sin(g.time*5.3+P.time*.2)*.42)*dt+(i.steer||0)*2.6*dt;P.crouch=ease(P.crouch,.5,9,dt);combo.end=0;push();say('grinding',P.p,g.sp);
     if(Math.abs(P.bal)>1){const s=Math.sign(P.bal);off(false,true);P.v=mad(P.v,side,s*2.2);return bail('lost balance')}if(g.sp<1.0)return off(false);if(pop)off(true)}
-  function off(pop,fell){const g=P.grind,cop=g.r.coping;P.grind=null;add((cop?'coping ':'')+g.type,Math.round(110+g.time*260));say('grindEnd');st.longest=Math.max(st.longest,g.time);P.up=[0,1,0];align([0,1,0],P.f);P.v[1]=(fell?0:P.v[1])+(pop?POP[0]+.8:1.6);
+  function off(pop,fell){const g=P.grind,cop=g.r.coping;P.grind=null;add((cop?'coping ':'')+g.type,Math.round(110+g.time*260));say('grindEnd',g.r.name,g.time);st.longest=Math.max(st.longest,g.time);P.up=[0,1,0];align([0,1,0],P.f);P.v[1]=(fell?0:P.v[1])+(pop?POP[0]+.8:1.6);
     if(cop){/* roll off the lip on the open side */const s=norm(cross(g.u,[0,1,0]));for(const k of [1,-1]){const q=mad(P.p,s,k*.7);if(!hull.cast(q[0],q[1]+.3,q[2],0,-1,0,1.1)){P.v=mad(P.v,s,k*1.5);break}}}
     takeoff(pop);P.vert=false;P.railT=.32;if(!g.slide)P.fakie=dot(P.f,P.v)<0;if(pop)say('pop',.5)}
   /* ---- one tick ---- */
   function step(dt,i){
-    P.time+=dt;if(P.landT<9)P.landT+=dt;if(P.popT<9)P.popT+=dt;P.railT=Math.max(0,(P.railT||0)-dt);P.steer=clamp(i.steer||0,-1,1);
+    P.time+=dt;if(st.hot>0){st.hot-=dt;st.special=Math.max(0,st.hot/12)}if(P.landT<9)P.landT+=dt;if(P.popT<9)P.popT+=dt;P.railT=Math.max(0,(P.railT||0)-dt);P.steer=clamp(i.steer||0,-1,1);
     if(P.bail>0){P.bail+=dt;P.v=mad([0,0,0],P.v,Math.exp(-1.5*dt));if(P.bail>1.9)rise();prevJump=!!i.jump;return}
     const jump=!!i.jump;if(jump&&!prevJump){P.hold=true;P.charge=0}if(P.hold)P.charge=Math.min(1,P.charge+dt/.42);let pop=prevJump&&!jump&&P.hold;if(pop)P.hold=false;prevJump=jump;
     P.buf=Math.max(0,P.buf-dt);P.coyote=Math.max(0,P.coyote-dt);if(i.flip&&!prevFlip)queued={dir:i.dir||'none',t:.3};prevFlip=!!i.flip;if(queued&&(queued.t-=dt)<0)queued=null;

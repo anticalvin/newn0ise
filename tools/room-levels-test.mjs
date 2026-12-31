@@ -1,0 +1,10 @@
+// node --test tools/room-levels-test.mjs : the lamps, the order they wake in, and the baked light they stand on.
+import test from 'node:test';import assert from 'node:assert/strict';import fs from 'node:fs';
+import {levels,gate,ARRIVE,ARRIVE_END,exposure} from '../src/room/levels.js';import {LAYERS,LIVE,MAPS,GRID,layout,glsl} from '../src/room/glow.js';
+const base={day:0,dusk:0,lamp:true,ceiling:false,park:true,fairy:true};
+test('every lamp has a baked layer and every layer a lamp',()=>{assert.deepEqual(Object.keys(levels(base)).sort(),[...LAYERS].sort());for(const l of LIVE)assert.ok(LAYERS.includes(l))});
+test('switches switch',()=>{const off=levels({...base,lamp:false,park:false,fairy:false,neon:false,screen:false,shelf:false});for(const k of ['lamp','park','fairy','neon','screen','boards','ceiling'])assert.equal(off[k][1],0,k);assert.ok(levels({...base,ceiling:true}).ceiling[1]>0)});
+test('day is brighter through the window than night, and closed blinds hold it back',()=>{const s=o=>levels({...base,...o}).sky[1];assert.ok(s({day:1})>s({day:0})*5);assert.ok(s({day:1,blinds:0})<s({day:1})*.2);assert.ok(exposure({day:1})<exposure({day:0}))});
+test('arriving starts dark, ends exactly at rest and never blacks out what is not timed',()=>{for(const k of LAYERS){assert.equal(gate(k,null),1);if(ARRIVE[k]>0)assert.equal(gate(k,0),0,k);assert.ok(Math.abs(gate(k,ARRIVE_END)-1)<.01,k+' '+gate(k,ARRIVE_END))}});
+test('light maps fit one picture without touching',()=>{const L=Object.values(layout());for(const a of L){assert.ok(a.x>=2&&a.y>=2&&a.x+a.w<=1022&&a.y+a.h<=1022);for(const b of L)if(a!==b)assert.ok(a.x+a.w+2<=b.x||b.x+b.w+2<=a.x||a.y+a.h+2<=b.y||b.y+b.h+2<=a.y)}assert.equal(MAPS.length,L.length);assert.ok(!/--\d/.test(glsl()),'negative numbers are bracketed in the shader')});
+test('the packed light matches what the mixer expects',()=>{const m=JSON.parse(fs.readFileSync('assets/room-light/light.json'));for(const l of LAYERS){assert.ok(m.layers[l].map>0&&m.layers[l].air>0,l);for(const k of ['map','air','dir'])assert.ok(fs.statSync(`assets/room-light/${k}-${l}.webp`).size>60)}assert.equal(GRID.n.length,3)});

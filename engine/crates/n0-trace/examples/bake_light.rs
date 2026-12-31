@@ -106,6 +106,7 @@ fn main() {
         t.set_lights(lights);
         t.commit();
         t.set_max_bounces(7);
+        t.set_weather(0.0, 0.3, 0.0, 5.0); // a low ceiling on stray bright paths: speckle costs more than a little lost light
         let t = &t;
         if li == 0 {
             // which points sit inside something, once
