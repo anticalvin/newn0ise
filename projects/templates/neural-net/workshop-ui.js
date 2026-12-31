@@ -8,7 +8,7 @@ export function workshopUI(g, mount) {
   const head=el('div');head.className='ws-head';head.append(el('h2','Workshop / Private atlas'),el('p','A world of your own. Build a place, walk inside it, and keep its notebook.'));
   const status=el('div');status.className='ws-status';status.setAttribute('role','status');status.setAttribute('aria-live','polite');
   const content=el('div');content.style.display='grid';content.style.gap='12px';
-  box.append(head,el('small','Files stay here, on this device. A private visit leaves the shared line; return to reconnect on Sulphur Street. Export a notebook for a portable backup. No publishing or arbitrary scripts.'),status,content);
+  box.append(head,el('small','Files stay here, on this device. A private visit leaves the shared line; return to reconnect in the Open City. Export a notebook for a portable backup. No publishing or arbitrary scripts.'),status,content);
   const say=m=>{status.textContent=m;};
   const touch=()=>{state.draft.rev=crypto.randomUUID();state.dirty=true;};
   const confirmDiscard=()=>!state.dirty||window.confirm('Discard the unsaved notebook draft? Saved notebooks are not affected.');
