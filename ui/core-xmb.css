@@ -401,7 +401,7 @@ html[data-quality=low] #ui[data-workspace]{--ws-glass:rgba(32,32,36,.95)}
 
 #ws-more svg{stroke-width:3.2}
 /* Play: the picture belongs to the game. Only the Play and Edit switch stays, and it dims until it is wanted. */
-#ui[data-workspace][data-mode=explore] :is(.ws-sidebar,.ws-viewtag,.dock,.ws-mobile-actions,.ws-nav-backdrop,.tr>:not(#bGame,#ws-more),#ws-railbtn){display:none}
+#ui[data-workspace][data-mode=explore] :is(.ws-sidebar,.ws-viewtag,.dock,.ws-mobile-actions,.ws-nav-backdrop,.tr>:not(#bGame,#ws-more,#ws-playtest),#ws-railbtn){display:none}
 #ui[data-workspace][data-mode=explore]:not([data-workspace-panel=Diagnostics]) :is(.ws-details,.ws-status){display:none!important}
 #ui[data-workspace][data-mode=explore] .top>*{opacity:.72;transition:opacity .25s}#ui[data-workspace][data-mode=explore] .top>:is(:hover,:focus-within){opacity:1}
 #ui[data-workspace][data-mode=explore] .seg button{min-width:72px;height:34px}#ui[data-workspace][data-mode=explore]{--ws-bar:42px}
@@ -1121,3 +1121,21 @@ body .ms-hud{background:rgba(32,32,36,.66)!important;border:1px solid rgba(255,2
 #x-dlg[data-creator="1"] .x-row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 #x-dlg[data-creator="1"] .x-row button{min-width:0;height:auto;min-height:48px;padding:10px 12px;white-space:normal;line-height:1.2}
 @media(max-width:360px){#x-dlg[data-creator="1"] .x-row{grid-template-columns:1fr}}
+
+/* Actual Blank simulation controls; the same inspector is available during Play. */
+#ui[data-workspace] .tr #ws-playtest{width:auto;min-width:42px;padding:0 11px;display:flex;align-items:center;justify-content:center;gap:6px;font-size:12px;font-weight:650}
+#ui[data-workspace] .tr #ws-playtest[hidden]{display:none!important}
+#ui[data-workspace] .tr #ws-playtest[aria-pressed=true]{background:var(--ws-accent);color:#fff}
+.ws-playtest-title{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.ws-playtest-title b{padding:4px 9px;background:var(--ws-fill2);border-radius:999px;font-size:11px;text-transform:uppercase;letter-spacing:.06em}
+.ws-playtest[data-state=paused] .ws-playtest-title b{background:#c68d38;color:#17140f}.ws-playtest[data-state=playing] .ws-playtest-title b{background:#36795c;color:#fff}
+.ws-playtest-actions{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:10px 0}
+#ui[data-workspace] .ws-playtest-actions button{border:1px solid var(--ws-line);border-radius:8px;font-weight:600;min-height:37px;background:var(--ws-fill2);font-size:12px}
+#ui[data-workspace] .ws-playtest-actions button:disabled{opacity:.35}
+#ui[data-workspace] .ws-playtest-actions button[data-ptcmd=stop]{grid-column:1/-1}
+#ui[data-workspace] .ws-playtest-actions button[data-ptcmd=start]:not(:disabled),#ui[data-workspace] .ws-playtest-actions button[data-ptcmd=resume]:not(:disabled){background:var(--ws-accent);color:#fff}
+.ws-playtest-clock{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:10px 0}.ws-playtest-clock>div{background:var(--ws-fill);padding:10px;border-radius:8px;min-width:0}
+.ws-playtest-clock small,.ws-playtest-clock strong{display:block}.ws-playtest-clock small{font-size:11px;color:var(--ws-muted)}.ws-playtest-clock strong{font-size:18px;font-variant-numeric:tabular-nums;margin-top:4px}
+.ws-playtest-metrics b{font-variant-numeric:tabular-nums}.ws-playtest-mission{padding:8px;background:var(--ws-fill);border-radius:8px;margin:5px 0;font-size:12px}
+.ws-playtest-mission small{display:block;color:var(--ws-muted);margin:3px 0}.ws-playtest-mission .done{color:#71cd9d}
+@media(max-width:760px){#ui[data-workspace] .tr #ws-playtest span{display:none}#ui[data-workspace] .tr #ws-playtest{padding:0 6px;min-width:34px}}

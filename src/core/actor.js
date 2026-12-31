@@ -1,3 +1,4 @@
+import {playerMovement,authoredMovement} from './movement-profile.js';
 import { ride } from './soma/board.js';
 import { clearPhysicalFall, renderPhysicalFall, tickPhysicalFall } from './soma/fall.js';
 // Actor: one body for the player and every fighter. Movement uses constant-acceleration toward a target velocity (not exponential lerps),
@@ -51,7 +52,7 @@ export class Actor {
   }
   // ----- commands -----
   setBlock(b) { const nb = b && (this.state === 'free'); if (nb && !this.blocking) this.blockT = 0; this.blocking = nb; }
-  tryJump(edge, held) { if (edge) this.jumpBuf = TUNE.jbuf; this.jumpHeld = held; }
+  tryJump(edge, held) { if (edge) this.jumpBuf = playerMovement(this).jbuf; this.jumpHeld = held; }
   pickTarget(maxD = 4, cone = 1.15) {
     if (this.lock && this.lock.alive) return this.lock; let best = null, bs = 1e9; const f = [Math.sin(this.yaw), Math.cos(this.yaw)];
     const mv = this.intent.mx * this.intent.mx + this.intent.mz * this.intent.mz > 0.05 ? [this.intent.mx, this.intent.mz] : f, ml = Math.hypot(mv[0], mv[1]) || 1;
@@ -185,8 +186,9 @@ export class Actor {
     const bed = level - T.hAt(this.pos.x, this.pos.z);
     this.swimming = (st === 'free' || st === 'attack' || st === 'hit') && this.alive !== false && (this.swimming ? bed > 1.1 : bed > 1.45);
     this.swim += ((this.swimming ? 1 : 0) - this.swim) * Math.min(1, dt * 5);
+    const move=playerMovement(this);
     let tgtSpeed = 0;
-    if (mag > 0.04) tgtSpeed = gaitSpeed(it, mag, this.isPlayer, TUNE);
+    if (mag > 0.04) tgtSpeed = gaitSpeed(it, mag, this.isPlayer, move);
     let mul = this.speedMul * (1 - clamp((this.depth - 0.25) / 1.4, 0, 0.62));
     if (this.swimming) { tgtSpeed = mag > 0.04 ? (it.run ? 2.6 : it.walk ? 0.9 : 1.6) : 0; mul = this.speedMul; }   // breaststroke 1.6, crawl 2.6, tread 0.9 m/s
     const under = this.low > 0.3 && this.onGround && !this.cm.canStand();   // something overhead: stay down until there is room
@@ -201,9 +203,9 @@ export class Actor {
       const ax = wx - this.vel.x, az = wz - this.vel.z, al = Math.hypot(ax, az);
       const rev = (this.vel.x * wx + this.vel.z * wz) < 0 ? 1.5 : 1;
       // weight: the push fades as the body nears sprint speed, so a start snaps off the line and a sprint builds, and a sprint takes a couple of steps to stop
-      const heft = 1 - 0.42 * clamp(Math.hypot(this.vel.x, this.vel.z) / TUNE.run, 0, 1);
-      let acc = this.onGround ? ((mag > 0.04 && canMove) ? TUNE.accel : TUNE.decel) * rev * (this.stance > 0.5 ? 1 : heft) : TUNE.airAccel;
-      if(embodied&&this.onGround)acc=walkAcceleration(mag>.04?TUNE.accel:TUNE.decel,mag>.04,Math.hypot(this.vel.x,this.vel.z),TUNE.run,rev>1);
+      const heft = 1 - 0.42 * clamp(Math.hypot(this.vel.x, this.vel.z) / move.run, 0, 1);
+      let acc = this.onGround ? ((mag > 0.04 && canMove) ? move.accel : move.decel) * rev * (this.stance > 0.5 ? 1 : heft) : move.airAccel;
+      if(embodied&&this.onGround)acc=walkAcceleration(mag>.04?move.accel:move.decel,mag>.04,Math.hypot(this.vel.x,this.vel.z),move.run,rev>1);
       if (st === 'hit' || st === 'down' || st === 'dead') acc = this.onGround ? 11 : 1.5;   // slide: knockback carries
       if (st === 'attack' && (this.atkT < 0.12 || this.atk && this.atk.hop && !this.onGround)) acc = 0;
       if (!this.onGround && this.vel.y < -8) acc *= 0.35;   // falling fast: little steering left
@@ -215,13 +217,13 @@ export class Actor {
     const edge = A.geo && A.geo.active ? Infinity : A.level ? 496 : 124;   // the streamed world has no edge
     if (Math.abs(nx) > edge || Math.abs(nz) > edge) { this.vel.x = this.vel.z = 0; }
     // jump: coyote + buffer + variable height
-    this.coyote = this.onGround ? TUNE.coyote : this.coyote - dt; this.jumpBuf -= dt;
-    if (this.jumpBuf > 0 && st === 'slide' && this.onGround && this.cm.canStand()) { this.cm.endSlide(); this.vel.x *= 1.06; this.vel.z *= 1.06; this.vel.y = this.cm.jumpSpeed(TUNE.jump * 0.96); this.onGround = false; this.coyote = 0; this.jumpBuf = 0; A.fx.play('jump', 0.7); }   // slide into a jump keeps the speed
+    this.coyote = this.onGround ? move.coyote : this.coyote - dt; this.jumpBuf -= dt;
+    if (this.jumpBuf > 0 && st === 'slide' && this.onGround && this.cm.canStand()) { this.cm.endSlide(); this.vel.x *= 1.06; this.vel.z *= 1.06; this.vel.y = this.cm.jumpSpeed(move.jump * 0.96,authoredMovement(this)?.gUp); this.onGround = false; this.coyote = 0; this.jumpBuf = 0; A.fx.play('jump', 0.7); }   // slide into a jump keeps the speed
     if (this.isPlayer && free && mag > 0.3 && !this.swimming && !this.crouching && !this.board && this.cm.autoTraverse({ x: dirx, z: dirz })) return;   // run at a low wall: over it. Jump at a high one: catch the edge
     if (this.jumpBuf > 0 && free && mag > 0.1 && this.depth < 0.6 && this.cm.tryMantle({ x: dirx, z: dirz })) return;   // jump into a wall in reach: mantle it if the ledge checks out
-    if (this.jumpBuf > 0 && this.coyote > 0 && free && this.depth < 1.0 && !this.swimming) { this.vel.y = this.cm.jumpSpeed(TUNE.jump); this.onGround = false; this.coyote = 0; this.jumpBuf = 0; this.landT = 0; A.fx.dustPuff(this.pos.x, this.pos.y, this.pos.z, 3, 0.5); A.fx.play('jump', this.isPlayer ? 0.7 : 0.3, this.isPlayer ? null : this.pos); }
+    if (this.jumpBuf > 0 && this.coyote > 0 && free && this.depth < 1.0 && !this.swimming) { this.vel.y = this.cm.jumpSpeed(move.jump,authoredMovement(this)?.gUp); this.onGround = false; this.coyote = 0; this.jumpBuf = 0; this.landT = 0; A.fx.dustPuff(this.pos.x, this.pos.y, this.pos.z, 3, 0.5); A.fx.play('jump', this.isPlayer ? 0.7 : 0.3, this.isPlayer ? null : this.pos); }
     if (this.swimming) { this.onGround = false; this.vel.y += ((level - 1.05 - this.pos.y) * 5 - this.vel.y) * Math.min(1, dt * 6); }   // buoyant: settles chest-deep, bobbing on the swell
-    else if (this.onGround && this.vel.y <= 0) this.vel.y = -2; else this.vel.y -= (this.vel.y > 0 ? (this.jumpHeld ? TUNE.gUp : TUNE.gCut) : TUNE.gDown) * dt; this.vel.y = Math.max(this.vel.y, -34);
+    else if (this.onGround && this.vel.y <= 0) this.vel.y = -2; else this.vel.y -= (this.vel.y > 0 ? (this.jumpHeld ? move.gUp : move.gCut) : move.gDown) * dt; this.vel.y = Math.max(this.vel.y, -34);
     const vyBefore = this.vel.y; A.phys.moveActor(this, dt);
     if (this.onGround && !this.wasGround && vyBefore < -this.cm.P.roll.hardFall * HANDLING.forObject('contact.default', this.id).values.landing && vyBefore > -30.5 && mag > 0.3 && free) this.cm.tryRoll({ x: dirx, z: dirz });   // a roll absorbs a hard landing, not a 10 m drop   // a hard landing while moving rolls out of it
     if (this.onGround && !this.wasGround && vyBefore < -3) { this.landT = clamp(-vyBefore / 14, 0.15, 1); if (this.isPlayer) A.rig.land(-vyBefore); if (vyBefore < -3.5) A.fx.play('land', Math.min(1, -vyBefore / 12) * (this.isPlayer ? 0.8 : 0.4), this.isPlayer ? null : this.pos); if (vyBefore < -6) { A.fx.dustPuff(this.pos.x, this.pos.y, this.pos.z, 5, 0.8); A.fx.play('thud', clamp(-vyBefore / 20, 0.2, 0.8)); if (this.isPlayer) A.rig.addTrauma(clamp(-vyBefore / 40, 0, 0.3)); } }
@@ -233,7 +235,7 @@ export class Actor {
     if (st === 'free' || st === 'attack' && this.atkT >= 0.16) {
       if(embodied&&A.shooter?.active){const ty=A.cam.yaw+Math.PI;this.yaw+=wrap(ty-this.yaw)*(1-Math.exp(-13*dt));}
       else if (this.faceTarget && this.target && this.target.alive && (this.stance > 0.4 || this.isPlayer === false)) { const ty = Math.atan2(this.target.pos.x - this.pos.x, this.target.pos.z - this.pos.z); this.yaw += wrap(ty - this.yaw) * (1 - Math.exp(-14 * dt)); }
-      else if (free && mag > 0.1 && spd > 0.25) { const ty = Math.atan2(dirx, dirz), rate = 17 - 7 * Math.min(1, spd / TUNE.run); this.yaw += wrap(ty - this.yaw) * (1 - Math.exp(-rate * dt)); }
+      else if (free && mag > 0.1 && spd > 0.25) { const ty = Math.atan2(dirx, dirz), rate = 17 - 7 * Math.min(1, spd / move.run); this.yaw += wrap(ty - this.yaw) * (1 - Math.exp(-rate * dt)); }
     }
     this.yaw = wrap(riding ? boardYaw : this.yaw);
     const yawRate = wrap(this.yaw - lastYaw) / Math.max(dt, 1e-4), fx = Math.sin(this.yaw), fz = Math.cos(this.yaw), lx = Math.cos(this.yaw), lz = -Math.sin(this.yaw);

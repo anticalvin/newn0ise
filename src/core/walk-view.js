@@ -1,3 +1,4 @@
+import {authoredMovement} from './movement-profile.js';
 // Unarmed local first-person observer. No new player controller, equip path,
 // target/reticle or gameplay state. The native rig still owns the pose.
 import * as THREE from 'three';
@@ -10,14 +11,14 @@ export function walkViewActive(app) {
 }
 // Eyes follow the interpolated body and actual capsule scale. A stair may
 // move the feet immediately; the view may lag only a safe small distance.
-export function walkEye(s,{base,scale=1,low=false,dt=0,impact=0,phase=0,speed=0,reduced=false,shake=1}){
+export function walkEye(s,{base,scale=1,low=false,dt=0,impact=0,phase=0,speed=0,reduced=false,shake=1,bobScale=1}){
   scale=clamp(scale,.5,2.5);
   const target=base+(low?.83:1.57)*scale, k=1-Math.exp(-clamp(dt,0,.1)*(low?22:15));
   if(!Number.isFinite(s.y)||!Number.isFinite(s.base)||Math.abs(base-s.base)>1.2*scale||s.scale!==scale)s.y=target;
   else s.y=clamp(s.y+(target-s.y)*k,target-.10*scale,target+.085*scale);
   if(low)s.y=Math.min(s.y,target); // the lowered capsule must never carry a high camera into a beam
   s.base=base;s.scale=scale;
-  const bob=reduced?0:Math.sin(phase*2)*.010*clamp(speed/3.6,0,1)*scale;
+  const bob=reduced?0:Math.sin(phase*2)*.010*clamp(speed/3.6,0,1)*scale*clamp(bobScale,0,1);
   const land=reduced?0:Math.min(.055,Math.max(0,impact)*.045)*clamp(shake,0,1)*scale;
   return s.y+bob-land;
 }
@@ -45,10 +46,12 @@ export class WalkView {
     if(!walkViewActive(this.a)){this.leave();return false;}
     const a=this.a,p=a.player,c=a.camera,r=p.rpos||p.pos,scale=p.scale||1;
     if(!this.active){this.state={};this.active=true;}
-    let y=walkEye(this.state,{base:r.y,scale,low:!!p.isLow,dt,impact:p.landT,phase:p.character.ph||0,speed:p.speed,reduced:!!this.reduced?.matches,shake:TUNE.shake});
+    const move=authoredMovement(p);
+    let y=walkEye(this.state,{base:r.y,scale,low:!!p.isLow,dt,impact:p.landT,phase:p.character.ph||0,speed:p.speed,reduced:!!this.reduced?.matches,shake:move?.shake??TUNE.shake,bobScale:move?.shake??1});
     this.o.set(r.x,r.y+.42*scale,r.z);this.offset.set(0,Math.max(0,y-this.o.y),0);
     if(a.phys?.ready&&this.offset.y>.01){const clearance=a.phys.cameraClearance(this.o,this.offset);if(Number.isFinite(clearance))y=this.o.y+this.offset.y*clamp(clearance,0,1);}
-    c.position.set(r.x,y,r.z); // native look rotation and FOV remain untouched
+    c.position.set(r.x,y,r.z); // native look rotation remains untouched
+    if(move&&Math.abs(c.fov-move.fov)>.02){c.fov=move.fov;c.updateProjectionMatrix();}
     a.post?.overlayCamera?.position.copy(c.position);if(p.state==='free')this.lowerBody(p);else{this.restore();p.root.visible=false;}return true;
   }
 }

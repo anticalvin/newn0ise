@@ -2,7 +2,7 @@
 // Gamepad: same conventions as src/gamepad.js (deadzone .14, A confirm, B back, X undo, Y mode, the n0.gpcfg swap-sticks / invert-look / vibration
 // settings, DualSense and Xbox labels). That module is a cursor emulator wired into Studio's orbit controls, so Core reads the pad directly instead.
 // Radial deadzone + rescale, trigger hysteresis, edge-detected buttons. The pad never types into text fields.
-import {blankWalkRoute} from './locomotion.js';
+import {blankWalkRoute,unarmedBlankRoute} from './locomotion.js';
 import { sonyPad, padLabels, geoPad, clearGeoPad } from './geo-pad.mjs';
 const DZ = 0.14;
 let cfgAt = 0, cfgV = { swap: false, invY: false, rumble: true };
@@ -29,13 +29,13 @@ export class Input {
     this.stick = [0, 0]; this.pad = { active: false, connected: false, prev: {}, held: {} }; this.brushDown = false; this.last = performance.now();
     this.pinch = 0; this.jumpEdge = false;
     // semantic actions: edges are latched here and consumed by the fixed 60 Hz step (take), so a tap is never lost between frames
-    this.edge = { jump: false, punch: false, kick: false, dodge: false }; this.jumpHeld = false; this.touchJump=false; this.padJump=false; this.blockHeld = false; this.padGrab = false; this.touchBlock = false; this.mv = { x: 0, y: 0, run: false, analog: false };
+    this.edge = { jump: false, punch: false, kick: false, dodge: false }; this.jumpHeld = false; this.touchJump=false; this.padJump=false; this.touchCrouch=false; this.padCrouch=false; this.blockHeld = false; this.padGrab = false; this.touchBlock = false; this.mv = { x: 0, y: 0, run: false, analog: false };
     const typing = e => /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName) && e.target.type !== 'range';
     const keyboard = () => this.setPadActive(false);
     addEventListener('keydown', e => { if (!typing(e) && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey) keyboard(); }, true);
     addEventListener('pointerdown', e => { if (e.isTrusted) keyboard(); }, true);
     addEventListener('keydown', e => {
-      if (app.engine?.capturing()) return;
+      if ((app.play?.paused && !app.ui.modalOpen()) || app.engine?.capturing()) return;
       if (typing(e)) return; this.setPadActive(false);
       if (app.ui.modalOpen()) { if (e.key === 'Escape') app.ui.closeAll(); return; }   // sheets own the keyboard
       const k = e.key.toLowerCase(), mod = e.ctrlKey || e.metaKey;
@@ -81,13 +81,14 @@ export class Input {
       else if (k === 'escape') app.ui.closeAll();
     });
     addEventListener('keyup', e => { const k = e.key.toLowerCase(); this.keys.delete(k); if (k === ' ') this.jumpHeld = !!(this.touchJump||this.padJump); if (k === 'c') this.dodgeHeld = false; });
-    addEventListener('blur', () => { this.keys.clear(); this.jumpHeld = this.dodgeHeld = this.touchJump = this.padJump = false; this.setPadActive(false); this.pad.prev={}; });
+    addEventListener('blur', () => { if(unarmedBlankRoute(app.player))this.releaseWalk(); this.keys.clear(); this.jumpHeld = this.dodgeHeld = this.touchJump = this.padJump = false; this.setPadActive(false); this.pad.prev={}; });
+    document.addEventListener('visibilitychange',()=>{if(document.hidden&&unarmedBlankRoute(app.player))this.releaseWalk();});
     addEventListener('gamepadconnected', () => { this.pad.connected = true; app.ui.toast('Gamepad connected'); });
-    addEventListener('gamepaddisconnected', () => { this.pad.connected = false; this.setPadActive(false); this.pad.prev={}; this.pad.held={}; this.padJump=false; this.jumpHeld=!!(this.touchJump||this.keys.has(' ')); });
+    addEventListener('gamepaddisconnected', () => { this.pad.connected = false; this.setPadActive(false); this.pad.prev={}; this.pad.held={}; this.padJump=false; this.padCrouch=false; this.jumpHeld=!!(this.touchJump||this.keys.has(' ')); });
     canvas.addEventListener('contextmenu', e => e.preventDefault());
     // right-drag is the camera: no browser menu (Save image...) anywhere over the game, whichever overlay is on top, except in text fields and links
     window.addEventListener('contextmenu', e => { const t = e.target; if (t && t.closest && t.closest('input,textarea,select,[contenteditable],a')) return; e.preventDefault(); }, true);
-    canvas.addEventListener('wheel', e => { if (app.engine?.capturing() || (app.gamemode && app.gamemode.wheelOn)) return; e.preventDefault(); if (app.grab && app.grab.held) app.grab.adjust(e.deltaY); else { const dy = e.deltaY * (e.deltaMode === 1 ? 33 : 1) * (e.ctrlKey ? 0.009 : 0.0011); app.zoom(Math.exp(clampZ(dy)), this.cursorNdc(new app.ndcClass())); } }, { passive: false });
+    canvas.addEventListener('wheel', e => { if (app.play?.paused || app.engine?.capturing() || (app.gamemode && app.gamemode.wheelOn)) return; e.preventDefault(); if (app.grab && app.grab.held) app.grab.adjust(e.deltaY); else { const dy = e.deltaY * (e.deltaMode === 1 ? 33 : 1) * (e.ctrlKey ? 0.009 : 0.0011); app.zoom(Math.exp(clampZ(dy)), this.cursorNdc(new app.ndcClass())); } }, { passive: false });
     // Mouse buttons are chorded: while one is held the browser sends NO pointerdown/pointerup for the others, only pointermove with a new `buttons` mask.
     // So armed third person reads aim (right) and fire (left) from the mask on every pointer event, which keeps hold-aim + click-fire repeatable.
     this.mouseMask = 0;
@@ -103,13 +104,13 @@ export class Input {
     const releaseAll = () => { this.mouseMask = 0; if (app.aimv && app.aimv.aimHeld) app.aimv.press(false); if (app.guns) app.guns.firing = false; };
     addEventListener('blur', releaseAll); document.addEventListener('pointerlockchange', () => { if (document.pointerLockElement !== canvas) releaseAll(); });
     canvas.addEventListener('pointerdown', e => {
-      if (app.engine?.capturing() || (app.gamemode && app.gamemode.wheelOn)) return;   // the weapon wheel owns the pointer while it is open
+      if (app.play?.paused || app.engine?.capturing() || (app.gamemode && app.gamemode.wheelOn)) return;   // the weapon wheel owns the pointer while it is open
       try { canvas.setPointerCapture(e.pointerId); } catch (err) { /* pointer already gone */ } this.setPadActive(false);
       app.fx && app.fx.unlock(); this.pointers.set(e.pointerId, { x: e.clientX, y: e.clientY, button: e.button, type: e.pointerType, shift: e.shiftKey, t: 0, moved: 0 });
       this.ptr.x = e.clientX; this.ptr.y = e.clientY; this.ptr.in = true; this.decide(e); this.syncMouse(e);
     });
     canvas.addEventListener('pointermove', e => {
-      if (app.engine?.capturing() || (app.gamemode && app.gamemode.wheelOn)) return;
+      if (app.play?.paused || app.engine?.capturing() || (app.gamemode && app.gamemode.wheelOn)) return;
       this.syncMouse(e);
       if (app.aimv && app.aimv.steer(e)) return;   // armed third person with the mouse captured: the mouse turns the view, there is no cursor
       this.ptr.x = e.clientX; this.ptr.y = e.clientY; this.ptr.in = true; if (app.editor) app.editor.hover(e);
@@ -168,6 +169,9 @@ export class Input {
   cursorNdc(out) { if (this.app.aimv && this.app.aimv.centered()) return this.app.aimv.centerNdc(out); if (this.app.padMode && !this.pointers.size) return out.set(0, -0.05); return this.ptr.in ? out.set(this.ptr.x / innerWidth * 2 - 1, -(this.ptr.y / innerHeight) * 2 + 1) : out.set(0, -0.05); }
   take(k) { const v = this.edge[k]; this.edge[k] = false; return v; }
   clearEdges() { for (const k in this.edge) this.edge[k] = false; }
+  // Losing focus or transferring Edit/Play ownership cannot carry a stale jump,
+  // touch stick, crouch or held pad button into the next local walking session.
+  releaseWalk(){this.keys.clear();this.clearEdges();this.stick.fill(0);Object.assign(this.mv,{x:0,y:0,run:false,walk:false,analog:false});for(const k of ['jumpEdge','jumpHeld','touchJump','padJump','dodgeHeld','crouchHeld','wasCrouch','padCrouch','touchCrouch','touchBlock','blockHeld'])this[k]=false;this.walkPadNeutral=true;const p=this.app?.player;if(p?.intent)Object.assign(p.intent,{mx:0,mz:0,run:false,walk:false,analog:false,crouch:false});if(p){p.jumpBuf=0;p.jumpHeld=false;}for(const [id,q] of this.pointers||[])if(q.mode==='orbit')this.pointers.delete(id);this.pinch=0;}
   startBrush(inv) { this.brushDown = true; this.invert = inv; this.app.brushStart(); }
   endBrush() { if (this.brushDown) { this.brushDown = false; this.app.brushEnd(); } }
 
@@ -175,19 +179,20 @@ export class Input {
   geoLabels() { return padLabels(this.pad); }
   // per-frame: returns movement + look; fires pad actions
   poll(dt) {
-    const a = this.app, k = this.keys; let mx = 0, mz = 0, lx = 0, ly = 0, run = k.has('shift'), jump = this.jumpEdge, block = k.has('q') || this.touchBlock, analog = false, grabHeld = false; this.jumpEdge = false;
+    const a = this.app, k = this.keys;this.padCrouch=false; let mx = 0, mz = 0, lx = 0, ly = 0, run = k.has('shift'), jump = this.jumpEdge, block = k.has('q') || this.touchBlock, analog = false, grabHeld = false; this.jumpEdge = false;
     if (k.has('w') || k.has('arrowup')) mz += 1; if (k.has('s') || k.has('arrowdown')) mz -= 1;
     if (k.has('d') || k.has('arrowright')) mx += 1; if (k.has('a') || k.has('arrowleft')) mx -= 1;
     mx += this.stick[0]; mz -= this.stick[1]; if (this.stick[0] || this.stick[1]) analog = true;
     let padApply = false, padInv = false;
     const gp = navigator.getGamepads ? [...navigator.getGamepads()].find(g => g && g.connected) : null; if (!gp && this.pad.on) { this.pad.on = null; this.pad.lost = true; this.pad.held = {}; this.pad.prev = {}; this.padJump=false; this.jumpHeld=!!(this.touchJump||k.has(' ')); clearGeoPad(a.geo, this.pad); }
     let handbrake=false,dive=0;
-    if (gp && (!a.ui.modalOpen() || a.geo?.active)) {
+    if(this.walkPadNeutral&&(!gp||gp.axes.every(v=>Math.abs(v)<DZ)&&gp.buttons.every(v=>v.value<.3)))this.walkPadNeutral=false;
+    if (gp && !(unarmedBlankRoute(a.player)&&(this.walkPadNeutral||document.hidden)) && (!a.ui.modalOpen() || a.geo?.active)) {
       const P = this.pad, b = i => gp.buttons[i] && gp.buttons[i].value, down = (i, on = 0.5, off = 0.3) => { const v = b(i); P.held[i] = P.held[i] ? v > off : v > on; return P.held[i]; };
       const C = cfg(), sw = C.swap ? 2 : 0, [lsx, lsy] = dz(gp.axes[sw] || 0, gp.axes[sw + 1] || 0), [rsx, rsy0] = dz(gp.axes[2 - sw] || 0, gp.axes[3 - sw] || 0), rsy = C.invY ? -rsy0 : rsy0;
       P.family=sonyPad(gp.id)?'sony':'standard'; P.touchpad=P.family==='sony'&&gp.buttons.length>17;
       const was = { ...P.prev }, cur = {}; for (let i = 0; i < Math.max(17,gp.buttons.length); i++) cur[i] = down(i); { const id = gp.index + ':' + gp.id; if (P.on !== id) { if (P.lost || P.on) { for (const i in cur) was[i] = cur[i]; clearGeoPad(a.geo, P); } P.on = id; P.lost = false; P.rest = undefined; } }   // plugged in again: what is still held down was pressed before, so it does nothing until it is let go
-      P.prev = cur; const trig = Math.max(b(6) || 0, b(7) || 0), squeeze = trig - (P.rest ?? trig) > .12; P.rest = Math.min(P.rest ?? trig, trig);
+      P.prev = cur;this.padCrouch=unarmedBlankRoute(a.player)&&!!cur[1]; const trig = Math.max(b(6) || 0, b(7) || 0), squeeze = trig - (P.rest ?? trig) > .12; P.rest = Math.min(P.rest ?? trig, trig);
       if((lsx||lsy||rsx||rsy||squeeze||Object.keys(cur).some(k=>cur[k]&&!was[k]))&&!P.active) this.setPadActive(true);
       const edge = i => cur[i] && !was[i];
       const combatPad = a.mode === 'explore' && !a.geo.active && !(a.shooter && a.shooter.active);

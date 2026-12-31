@@ -28,7 +28,7 @@ export class GameSave {
       player: { x: r(p.pos.x), y: r(p.pos.y), z: r(p.pos.z), yaw: r(p.yaw), hp: r(p.hp), maxHp: r(p.maxHp) },
       progress: JSON.parse(JSON.stringify(this.d)), missions: rules ? JSON.parse(JSON.stringify(rules.snapshot())) : [],
       inventory: a.inventory ? a.inventory().length : 0, mode: a.mode, cam: { yaw: r(a.cam.yaw), pitch: r(a.cam.pitch), dist: r(a.cam.dist) } };
-    snap.scene = await a.core.serialize();
+    snap.scene = await a.core.serialize({runtime:true});
     if (missionState) { validateMissionCheckpoint(missionState, snap.scene.entities); snap.missionState=missionState; }
     return snap;
   }

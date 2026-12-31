@@ -117,9 +117,9 @@ export class CharacterMotion {
     if (r.t >= r.dur) { this.rl = null; a.state = 'free'; a.stateT = 0; this.tumble = 0; this.rollCool = P.cooldown; this.emit('roll.end', {}); }
   }
   // take-off speed under a ceiling: the head stops below it instead of slamming into it
-  jumpSpeed(base) {
+  jumpSpeed(base,gravity) {
     const a = this.a, J = this.P.jump, c = this.cast({ x: a.pos.x, y: a.pos.y + 1.7, z: a.pos.z }, { x: 0, y: 1, z: 0 }, 2.6); if (!c) return base;
-    const room = Math.max(0, c.t - J.ceilingMargin); return room >= base * base / (2 * J.gravity) ? base : Math.sqrt(2 * J.gravity * room);
+    const room = Math.max(0, c.t - J.ceilingMargin); const g=gravity??J.gravity;return room >= base * base / (2 * g) ? base : Math.sqrt(2 * g * room);
   }
   // low-speed prop reactions for the controller
   sources() {
