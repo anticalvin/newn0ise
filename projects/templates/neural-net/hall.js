@@ -59,6 +59,8 @@ void main(){ vec3 d=normalize(p-cameraPosition); vec2 q=v*uSize; float drops=0.;
   openings() { for (const [k, l] of Object.entries(this.w.links)) { if (this.portals[k]) continue; const p = portal(l, l.color || '#8a7a5c'); this.portals[k] = p; this.scene.add(p.mesh); this.own.push(p.mesh.geometry, p.mesh.material); if (l.bare) continue; const f = new Mason(); f.frame(l.at[0], l.y || 0, l.at[1], l.yaw); const c = C(l.trim || this.trim || '#e8e2d6'), a = l.w / 2; for (const s of [-1, 1]) f.box(s < 0 ? -a - 0.2 : a, s < 0 ? -a : a + 0.2, 0, l.h + 0.2, -0.1, 0.24, c, M.trim); f.box(-a - 0.2, a + 0.2, l.h, l.h + 0.24, -0.1, 0.26, c, M.trim, { under: M.trim }); this.add(f.mesh(this.mat)); } }
   /** Something you can do when you stand near it. fn is given the game. */
   offer(id, at, label, fn, reach = 2.2, y) { const o = { id, fn, at, label, reach, y }; this.local.push(o); return o; }
+  /** Everybody here, you first: [who, where they stand]. */
+  people(g, p) { const out = [['me', p]]; for (const [id, b] of g?.bodies || []) if (id !== g.id && b.f?.root) out.push([id, b.f.root.position]); return out; }
   size(r, tall) { this.solid.size(r, tall); }
   step(p, d, up, snap) { const g = this.solid.move(p, d, snap); clampTo(this.id, p); return g; }
   floor(x, z, y = 1) { return max(this.pit ?? 0, this.solid.under(x, z, y + 0.4)); }
