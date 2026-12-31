@@ -245,6 +245,7 @@ function createStudioRender(vector) {
       ctx.fillRect(-w/2,-h/2,w,h);
     } else if (type === 'gradient') {
       const value = layer.gradient ?? {kind:'linear',from:[-w/2,0],to:[w/2,0],start:'#e9e5db',end:'#101112'};
+      if (value.kind === 'free' && value.points?.length > 1) { ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high'; ctx.drawImage(freeform(value.points,w,h),-w/2,-h/2,w,h); return; }
       const from = value.from ?? [-w/2,0], to = value.to ?? [w/2,0];
       const g = value.kind === 'radial'
         ? ctx.createRadialGradient(from[0],from[1],0, ...(value.radialMode === 'center' ? from : to),Math.max(1,Math.hypot(to[0]-from[0],to[1]-from[1])))
@@ -423,6 +424,16 @@ function createStudioRender(vector) {
   const procPeek = (layerId,nodeId) => { const e = procEntries.get(layerId), r = e?.rt.peek(nodeId); return r && e.size ? {...r,size:e.size} : null; };
   const setExact = on => { exact = !!on; exactNote = ''; };
 
+  /* freeform gradient: every pixel is the mix of all points, nearer ones counting far more, mixed in Oklab so two strong colours do not go grey between them */
+  const freeCache = new Map();
+  function freeform(points,w,h) {
+    const key = JSON.stringify([points,Math.round(w/h*100)]); if (freeCache.has(key)) return freeCache.get(key);
+    const k = 288/Math.max(w,h), W = Math.max(8,Math.round(w*k)), H = Math.max(8,Math.round(h*k)), cv = document.createElement('canvas'), lin = v => { v /= 255; return v <= .04045 ? v/12.92 : ((v+.055)/1.055)**2.4; }, out = v => (v <= .0031308 ? v*12.92 : 1.055*Math.max(0,v)**(1/2.4)-.055)*255; cv.width = W; cv.height = H;
+    const P = points.map(q => { const n = parseInt(q.color.slice(1),16), r = lin(n>>16), g = lin(n>>8&255), b = lin(n&255), a = Math.cbrt(.4122214708*r+.5363325363*g+.0514459929*b), c = Math.cbrt(.2119034982*r+.6806995451*g+.1073969566*b), d = Math.cbrt(.0883024619*r+.2817188376*g+.6299787005*b); return [q.x*W,q.y*H,.2104542553*a+.793617785*c-.0040720468*d,1.9779984951*a-2.428592205*c+.4505937099*d,.0259040371*a+.7827717662*c-.808675766*d,(q.size || 1)**2]; });
+    const ctx = cv.getContext('2d'), img = ctx.createImageData(W,H), D = img.data, e = (W*W+H*H)*.0009;
+    for (let y = 0,i = 0; y < H; y++) for (let x = 0; x < W; x++,i += 4) { let s = 0, L = 0, A = 0, B = 0; for (const q of P) { const d = ((x+.5-q[0])**2+(y+.5-q[1])**2)/q[5]+e, t = 1/(d*Math.sqrt(d)); s += t; L += q[2]*t; A += q[3]*t; B += q[4]*t; } L /= s; A /= s; B /= s; const a = (L+.3963377774*A+.2158037573*B)**3, c = (L-.1055613458*A-.0638541728*B)**3, d = (L-.0894841775*A-1.291485548*B)**3, n = ((x*7+y*13)%16)/16-.5; D[i] = out(4.0767416621*a-3.3077115913*c+.2309699292*d)+n; D[i+1] = out(-1.2684380046*a+2.6097574011*c-.3413193965*d)+n; D[i+2] = out(-.0041960863*a-.7034186147*c+1.707614701*d)+n; D[i+3] = 255; }
+    ctx.putImageData(img,0,0); if (freeCache.size > 24) freeCache.delete(freeCache.keys().next().value); freeCache.set(key,cv); return cv;
+  }
   const groupCvs = []; let adjSnap = null, clipOut = null, blendScratch = null;
   /* Coverage is captured from the already rendered base, before its blend
      into the backdrop. Unlike a bitmap mask this follows transforms, live

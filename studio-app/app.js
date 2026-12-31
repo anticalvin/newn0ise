@@ -716,6 +716,15 @@
     return out;
   }
   /* multi-stop gradient: a live bar, one row per stop (colour, position, remove), add and reverse. Every edit keeps start/end in step so older readers still work. */
+  /* a freeform fill starts from the colours the gradient already had */
+  function freePoints(l) { const s = StudioColourKit.stopsOf(l.gradient), at = t => { const i = Math.min(s.length-1,Math.round(t*(s.length-1))); return s[i].color; }; return [{x:.12,y:.14,color:at(0)},{x:.88,y:.2,color:s.length > 2 ? at(.5) : mixHex(at(0),at(1))},{x:.2,y:.86,color:at(1)},{x:.86,y:.84,color:at(.7)}]; }
+  const mixHex = (a,b) => '#'+[1,3,5].map(i => Math.round((parseInt(a.slice(i,i+2),16)+parseInt(b.slice(i,i+2),16))/2).toString(16).padStart(2,'0')).join('');
+  function freeEditor(l) {
+    const box = document.createElement('div'), pts = l.gradient.points || []; box.className = 'gradedit'; box.append(Object.assign(document.createElement('p'),{className:'muted compact',textContent:'Drag the dots on the artboard. Colours flow between them.'}));
+    pts.forEach((q,i) => { const row = document.createElement('div'); row.className = 'gradstop'; const size = document.createElement('input'), wrap = document.createElement('label'); size.type = 'range'; size.min = 40; size.max = 250; size.value = Math.round((q.size || 1)*100); size.setAttribute('aria-label','Reach of colour '+(i+1)); let was = null; size.oninput = () => { was ||= capture(); l.gradient.points[i].size = size.value/100; renderComposition(); }; size.onchange = () => { if (was) finish(was); was = null; }; wrap.className = 'gradpos'; wrap.append(Object.assign(document.createElement('span'),{className:'fieldlabel',textContent:'Reach'}),size);
+      row.append(colourControl('Colour '+(i+1),q.color,v => { l.gradient.points[i].color = v; }),wrap); if (pts.length > 2) { const x = action('Remove',() => change(() => { l.gradient.points.splice(i,1); contextKey = ''; })); x.setAttribute('aria-label','Remove colour '+(i+1)); row.append(x); } box.append(row); });
+    if (pts.length < 16) box.append(action('＋ Add a colour',() => change(() => { const c = pts.at(-1); l.gradient.points.push({x:clamp(1-c.x+.08,.08,.92),y:clamp(.5+(c.x-.5)*.6,.08,.92),color:pts[0].color}); contextKey = ''; }))); return box;
+  }
   function gradientEditor(l) {
     const K = StudioColourKit, box = document.createElement('div');
     box.className = 'gradedit';
@@ -870,6 +879,7 @@
     const reg = await linkReg(), t = doc.layers.find(x => x.id === id); if (!t?.link) return;
     const src = await reg.read(t.link.id);
     if (!src) { notice(reg.statusOf(t.link,null,'layer').msg); return; }
+    if (src.rev < t.link.rev) { notice(reg.statusOf(t.link,src,'layer').msg); return; }   /* never step back to an older source by accident */
     const next = StudioDocument.normalize({format:'n0ise-studio',version:2,ratio:'square',layers:[{id:'probe',type:'scene',asset:src.snapshot}]},vector.validateDefinition).layers[0].asset;
     change(() => {
       const live = doc.layers.find(x => x.id === id);
@@ -881,10 +891,10 @@
   }
   function assetLinkBlock(l) {
     const st = assetLinks.status.get(l.id) || {state:'checking',msg:'Checking the source…'}, make = (tag,text,cls) => Object.assign(document.createElement(tag),{textContent:text,className:cls || ''});
-    const head = make('div',({update:'Update available',pinned:'Pinned',missing:'Source missing',current:'Up to date',checking:'Checking'})[st.state]+' · '+(l.link.name || l.link.id)+' · revision '+l.link.rev,'muted compact');
+    const head = make('div',({update:'Update available',pinned:'Pinned',missing:'Source missing',older:'Source is older',conflict:'Changed in two places',current:'Up to date',checking:'Checking'})[st.state]+' · '+(l.link.name || l.link.id)+' · revision '+l.link.rev,'muted compact');
     head.dataset.linkState = st.state; head.style.fontWeight = '600';
     const out = [head,make('div',st.msg || '','muted compact')];
-    const refresh = action('Refresh',() => refreshLayerLink(l.id)); refresh.disabled = !(st.state === 'update' || (st.state === 'pinned' && st.latest > l.link.rev)); refresh.dataset.link = 'refresh';
+    const refresh = action('Refresh',() => refreshLayerLink(l.id)); refresh.disabled = !(st.state === 'update' || st.state === 'conflict' || (st.state === 'pinned' && st.latest > l.link.rev)); refresh.dataset.link = 'refresh';
     const pin = action(l.link.pinned ? 'Unpin' : 'Pin this revision',() => change(() => { const t = doc.layers.find(x => x.id === l.id); t.link = {...t.link,pinned:!t.link.pinned}; })); pin.dataset.link = 'pin';
     const open = action('Open source',() => { location.href = '3d.html#asset='+encodeURIComponent(l.link.id); }); open.dataset.link = 'open';
     out.push(refresh,pin,open);
@@ -1033,8 +1043,9 @@
       context.append(action('Rasterize vector',() => rasterizeVector(l)));
     }
     if (l.type === 'gradient') {
-      context.append(field('Type','select',l.gradient.kind,v => { if(v === 'radial' && l.gradient.kind !== 'radial') l.gradient.radialMode = 'center'; l.gradient.kind = v; },
-        {choices:[['linear','Linear'],['radial','Radial']]}));
+      context.append(field('Type','select',l.gradient.kind,v => { if(v === 'radial' && l.gradient.kind !== 'radial') l.gradient.radialMode = 'center'; l.gradient.kind = v; if (v === 'free' && !l.gradient.points) l.gradient.points = freePoints(l); contextKey = ''; },
+        {choices:[['linear','Linear'],['radial','Radial'],['free','Freeform']]}));
+      if (l.gradient.kind === 'free') context.append(freeEditor(l)); else
       if(l.gradient.kind === 'radial' && l.gradient.radialMode !== 'center') {
         context.append(Object.assign(document.createElement('p'),{className:'muted compact',textContent:'Legacy radial geometry can leave part of the canvas transparent. Convert to a centred radial fill to cover the artboard without changing its stops.'}),
           action('Convert to centred radial',() => { contextKey = ''; change(() => { l.gradient.radialMode = 'center'; }); }));
@@ -1661,7 +1672,9 @@
     }
     const layers = visibleSelection();
     for (const a of layers) if (a.clip || a.pictureClip) { const t = doc.layers.find(x => x.id === (a.clip || a.pictureClip)); if (t && shown(t)) silhouette(t,w,h,'hover'); }   /* show what a clipped adjustment is clipped to */
-    const points = selectionGeometry(layers);
+    const freeform = layers.length === 1 && layers[0].type === 'gradient' && layers[0].gradient?.kind === 'free' && (tool === 'select' || tool === 'gradient');
+    if (freeform) { layers[0].gradient.points.forEach((q,i) => { const c = {x:q.x*w,y:q.y*h}, r = (coarse() ? 13 : 9)/zoom; svg('circle',{cx:c.x,cy:c.y,r:r+1.5/zoom,fill:'#0007'}); svg('circle',{cx:c.x,cy:c.y,r,fill:q.color,stroke:'#fff','stroke-width':2.5/zoom}); svg('circle',{cx:c.x,cy:c.y,r:(coarse() ? 24 : 14)/zoom,class:'hit','data-free':i}); }); }
+    const points = freeform ? null : selectionGeometry(layers);
     if (points && (tool === 'select' || tool === 'crop' || tool === 'direct') && gesture?.kind !== 'pinch') {
       if (tool === 'crop') svg('polygon',{points:points.map(xy).join(' '),class:'outline'});
       else {
@@ -2681,6 +2694,7 @@
     const layers = visibleSelection();
     const active = layers.length === 1 ? layers[0] : null;
     const through = DRAW_TOOLS.includes(tool) && inside && (pickArmed || e.metaKey || e.ctrlKey);
+    if (e.target.dataset.free !== undefined && active?.gradient?.points) { gesture = {...base,kind:'free',l:active,index:+e.target.dataset.free,before:capture()}; stage.dataset.drag = 'true'; try { stage.setPointerCapture(e.pointerId); } catch {} e.preventDefault(); return; }
     if (adjScrubStart(e,base)) { stage.dataset.drag = 'true'; return; }
 
     if (space || e.button === 1 || (!inside && e.pointerType === 'touch' && handle === undefined && anchor === undefined)) {
@@ -3116,6 +3130,8 @@
       if (Math.hypot(p.x-last.x,p.y-last.y)*zoom >= 2) g.points.push(p);
       draft = {path:'M '+g.points.map(point => `${point.x} ${point.y}`).join(' L ')};
       drawOverlay();
+    } else if (g.kind === 'free') {
+      const q = g.l.gradient.points[g.index]; if (q) { q.x = Math.round(clamp(p.x/w,-.2,1.2)*1e4)/1e4; q.y = Math.round(clamp(p.y/h,-.2,1.2)*1e4)/1e4; g.edited = true; update(); drawOverlay(); }
     } else if (g.kind === 'gradient') {
       g.now = p;
       draft = {line:true,x1:g.p.x,y1:g.p.y,x2:p.x,y2:p.y};
@@ -5141,6 +5157,22 @@
     R.draw(cv,tmp,null,1);
     return {src:cv.toDataURL('image/png'),w,h};
   }
+  /* Frequency separation: one picture becomes Tone (colour and light) under Detail (texture), which add back to exactly the original. Smooth skin on Tone, heal on Detail. */
+  function splitFrequencies(img,radius) {
+    const {width:w,height:h,data:d} = img, n = w*h, low = new Uint8ClampedArray(d), hi = new Uint8ClampedArray(d.length), a = new Float32Array(n), b = new Float32Array(n), r = Math.max(1,Math.round(radius/1.7));
+    const pass = (s,t,len,rows,step,line) => { for (let y = 0; y < rows; y++) { const o = y*line; let sum = 0; const at = i => s[o+Math.min(len-1,Math.max(0,i))*step]; for (let i = -r; i <= r; i++) sum += at(i); for (let i = 0; i < len; i++) { t[o+i*step] = sum/(2*r+1); sum += at(i+r+1)-at(i-r); } } };
+    for (let c = 0; c < 3; c++) { for (let i = 0; i < n; i++) a[i] = d[i*4+c]; for (let k = 0; k < 3; k++) { pass(a,b,w,h,1,w); pass(b,a,h,w,w,1); } for (let i = 0; i < n; i++) { const v = Math.round(a[i]); low[i*4+c] = v; hi[i*4+c] = Math.round((d[i*4+c]-v)/2+127.5); } }
+    for (let i = 3; i < d.length; i += 4) hi[i] = d[i]; return {low:new ImageData(low,w,h),detail:new ImageData(hi,w,h)};
+  }
+  async function frequencySeparation(radius) {
+    const l = activeLayer(); if (l?.type !== 'image' || l.locked) { notice('Select an unlocked picture first.'); return; }
+    const pic = await R.image(l.src).ready, W = pic.naturalWidth, H = pic.naturalHeight, r = radius || Math.max(2,Math.round(Math.max(W,H)/220));
+    const cv = document.createElement('canvas'); cv.width = W; cv.height = H; const g = cv.getContext('2d',{willReadFrequently:true}); g.drawImage(pic,0,0,W,H); const parts = splitFrequencies(g.getImageData(0,0,W,H),r), src = im => { g.putImageData(im,0,0); return cv.toDataURL('image/png'); }, tone = src(parts.low), detail = src(parts.detail); await Promise.all([R.image(tone).ready,R.image(detail).ready]);
+    const i = doc.layers.findIndex(x => x.id === l.id); if (i < 0) return;
+    change(() => { const keep = {...copy(l),opacity:100,blend:'source-over',look:undefined,style:undefined,mask:undefined,anim:undefined,pictureClip:undefined}, group = build('group',{name:l.name+' · retouch',opacity:l.opacity,blend:l.blend,...(l.group ? {group:l.group} : {})}), low = {...keep,id:StudioDocument.id(),name:'Tone',src:tone,group:group.id}, top = {...keep,id:StudioDocument.id(),name:'Detail',src:detail,blend:'linear-light',group:group.id}; doc.layers.splice(i,1,group,top,low,{...l,name:l.name+' · original',visible:false}); selection = [low.id]; contextKey = ''; });
+    notice('Tone holds colour and light, Detail holds texture. Together they look the same as before.');
+  }
+  window.n0iseSplitFrequencies = splitFrequencies;
   let merging = false;
   async function mergeLayers(kind) {
     if (merging || gesture) return; merging = true;
@@ -5300,7 +5332,7 @@
       [`Mode: ${StudioAdjust.MODES[doc.mode || 'rgb']}…`,() => menu('Image mode',Object.entries(StudioAdjust.MODES).map(([m,name]) => [(m === (doc.mode || 'rgb') ? '✓ ' : '')+name,() => setMode(m)]))],
       ['Colour profile: sRGB only…',() => notice('Studio works in sRGB. Assigning or converting to another profile is not supported, and exports carry no embedded profile.')]
     ],
-    Filter:filterEntries(),
+    Filter:[['Frequency separation…  (skin and texture)',() => frequencySeparation(),activeLayer()?.type !== 'image'],...filterEntries()],
     Layer:[
       ['New empty layer',addEmptyLayer],
       ['New solid colour layer',addSolid],

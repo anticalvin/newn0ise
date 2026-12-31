@@ -238,7 +238,7 @@ const StudioDocument = (() => {
       if (l.type === 'scene' && item.link && typeof item.link === 'object' && !Array.isArray(item.link) && typeof item.link.id === 'string' && /^[a-z][a-z0-9-]{2,40}$/.test(item.link.id) && Number.isInteger(item.link.rev) && item.link.rev > 0) {
         /* a link to a shared asset made in 3D: its id, the revision this layer's snapshot came from, and whether the layer is pinned there. The snapshot itself is l.asset. */
         const k = item.link;
-        l.link = {id:k.id,rev:k.rev,name:String(k.name ?? k.id).slice(0,80),kind:String(k.kind ?? '').slice(0,40),mesh:String(k.mesh ?? '').slice(0,60),pinned:k.pinned === true,
+        l.link = {id:k.id,rev:k.rev,name:String(k.name ?? k.id).slice(0,80),kind:String(k.kind ?? '').slice(0,40),mesh:String(k.mesh ?? '').slice(0,60),...(typeof k.digest === 'string' && /^[a-z0-9]{4,40}$/.test(k.digest) ? {digest:k.digest} : {}),pinned:k.pinned === true,
           notes:Array.isArray(k.notes) ? k.notes.filter(n => typeof n === 'string').slice(0,6).map(n => n.slice(0,400)) : []};
       }
       if (pictureClippable(l) && typeof item.pictureClip === 'string' && item.pictureClip && item.pictureClip !== item.id) l.pictureClip = item.pictureClip.slice(0,80);
@@ -293,12 +293,15 @@ const StudioDocument = (() => {
         const point = (value,fallback) => Array.isArray(value) && value.length === 2 && value.every(Number.isFinite)
           ? value.map(n => clamp(n,-8192,8192)) : fallback;
         l.gradient = {
-          kind:rawGradient.kind === 'radial' ? 'radial' : 'linear',
+          kind:['radial','free'].includes(rawGradient.kind) ? rawGradient.kind : 'linear',
           ...(rawGradient.radialMode === 'center' ? {radialMode:'center'} : {}),
           from:point(rawGradient.from,[-dimensions(project)[0]/2,0]),
           to:point(rawGradient.to,[dimensions(project)[0]/2,0]),
           start:color(rawGradient.start,'#e9e5db'),end:color(rawGradient.end,'#101112')
         };
+        /* freeform: colours that sit at points and flow into each other. Points are fractions of the artboard from its top left, so they follow a resize */
+        if (Array.isArray(rawGradient.points)) { const pts = rawGradient.points.filter(q => q && Number.isFinite(q.x) && Number.isFinite(q.y) && /^#[0-9a-f]{6}$/i.test(q.color)).slice(0,16).map(q => ({x:clamp(q.x,-.5,1.5),y:clamp(q.y,-.5,1.5),color:q.color.toLowerCase(),...(Number.isFinite(q.size) && q.size !== 1 ? {size:clamp(q.size,.2,4)} : {})})); if (pts.length >= 2) l.gradient.points = pts; }
+        if (l.gradient.kind === 'free' && !l.gradient.points) l.gradient.points = [{x:.15,y:.15,color:l.gradient.start},{x:.85,y:.25,color:l.gradient.end},{x:.3,y:.85,color:'#ff5a3c'},{x:.85,y:.85,color:'#4c7dff'}];
         if (Array.isArray(rawGradient.stops)) {
           const stops = rawGradient.stops.filter(s => s && Number.isFinite(s.at) && /^#[0-9a-f]{6}$/i.test(s.color)).slice(0,16)
             .map(s => ({at:clamp(s.at,0,1),color:s.color.toLowerCase()})).sort((a,b) => a.at-b.at);

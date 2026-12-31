@@ -39,3 +39,4 @@ jobs:
           node studio-app/test/picture-clip.cjs
           node studio-app/test/graph-editing.cjs
           node studio-app/test/timeline-record-source.cjs
+          node studio-app/test/studio-new-tools.cjs
