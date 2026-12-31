@@ -1,6 +1,6 @@
 # Neural-Net
 
-You arrive in the Terminal. It and the other whole buildings (the Stacks, the Picture House, the Museum) are described in [The Halls](neural-net/THE-HALLS.md).
+You arrive in the Terminal. It and the other whole buildings (the Stacks, the Picture House, the Museum, the Pool, the Observatory, Homepage Lane, the Quiz, the Listening Station) are described in [The Halls](neural-net/THE-HALLS.md).
 
 A shared place inside the internet, on n0ise Core. You choose a body, walk into a strange town, and travel through doors, televisions and telephones that show you where they go. Page: `neural-net.html`. Route: `core.html?start=neural-net`. Keyboard and mouse, controller or touch.
 

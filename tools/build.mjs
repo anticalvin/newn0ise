@@ -13,7 +13,9 @@ await build({...common,external:[],format:'iife',entryPoints:{modelkit:'src/mode
 await build({...common,entryPoints:{figure:'src/figure.js'},outdir:'assets'});
 await build({...common,entryPoints:{gp:'src/gp-page.js'},outdir:'assets'});
 // Core is fully vendored: three, its addons and Rapier (wasm embedded) are bundled, so core.html boots with no network.
-await build({...common,external:[],entryPoints:{room:'src/room/main.js','skate-rapier':'src/room/skate-rapier.js'},outdir:'assets'});
+// the skater's body is its own chunk, fetched when somebody first wants to skate
+for(const f of (await import('node:fs')).readdirSync('assets'))if(/^room-part-.*\.js$/.test(f))(await import('node:fs')).unlinkSync('assets/'+f);
+await build({...common,external:[],splitting:true,chunkNames:'room-part-[hash]',entryPoints:{room:'src/room/main.js'},outdir:'assets'});
 await build({...common,external:[],entryPoints:{desktop:'src/desktop/main.js'},outdir:'assets'});
 // Optional isolated neutral authoring bench: fully vendored Three, no CDN/auth/game dependency.
 await build({...common,external:[],entryPoints:{'neutral-study-preview':'ui/neutral-study-preview.js'},outdir:'assets'});

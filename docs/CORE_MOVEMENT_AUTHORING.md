@@ -56,9 +56,26 @@ controller portability yet.
   save/reopen, focus release and unarmed first-person behavior. Browser/hardware
   limitations belong in release evidence rather than a simulated FPS claim.
 
-Actual native Human builder proof on this movement source: Sienna, 166 cm, official current-main Human asset and native rig, actual SOMA and Actor/physics, measured 4.5/7 m/s target paces, one jump/landing and exact editable project archive/reopen. Human first-person FOV verified; Human first-person crouch still needs separate verification. Physical-device playtesting remains unverified.
+Actual native Human builder proof on this movement source: Sienna, 166 cm, official current-main Human asset and native rig, actual SOMA and Actor/physics, measured 4.5/7 m/s target paces, one jump/landing and exact editable project archive/reopen. Human first-person FOV and corrected crouch verified in the actual native browser; exact #734 unprofiled native baseline had 72/90 grounded/crouched frames and dipped to -0.3599 m; fixed Human and Basic both maintained 90/90 grounded and crouched with same collider handle, feet approximately 0.001–0.010 m above floor. Ctrl release, standing, focus and Stop passed. Physical-device playtesting remains unverified.
 
 Further work: physical-device tests,
 controller settings remapping and complete end-to-end published standalone
 profile proof; vehicle/world providers and other movement owners need explicit
 authorable contracts, not silent shared tuning.
+
+## Physical stance contact
+
+The existing Rapier actor crouch transition changed capsule height and a
+parent-relative offset together. That left a stale world-space centre for the
+same frame's character-controller query: feet could dip below a flat ground
+surface, lose contact, and repeatedly expand/shrink. The stance edge now moves
+the rigid-body centre while preserving the physical feet, propagating the
+modified body transform before querying. The same collider handles, events,
+solver/collision groups and sensor/disabled state are retained. No collider is
+allocated each frame; the correction runs only on a stance transition. Actors
+recreated while crouching also restore the correct capsule centre and shape.
+
+`node --test tools/core-capsule-stance-test.mjs` exercises actual Rapier
+heightfield and static-slab contacts, repeated transitions at different scales,
+jump and landing after release, low passage under a beam using the existing
+`canStand` gate, sensor and handle continuity, and suspended actor recovery.

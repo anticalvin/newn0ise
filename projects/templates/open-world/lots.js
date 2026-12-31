@@ -3,6 +3,7 @@
 // The boundaries are the game's own guess from the mapped footprints, not surveyed ones. No three.js here: tools/lots-test.mjs walks round them.
 import { h1 } from './stalls.js';
 import { SURF } from './surface.js';
+import { boundaryIndex, regularizeFenceRun } from './boundary-fit.js';
 
 const PAD = 5, RIM = 1, PUBLIC = /school|church|cathedral|chapel|mosque|temple|synagogue|hospital|clinic|stadium|university|college|civic|government|train_station|transportation|grandstand|museum/, TRADE = /retail|commercial|industrial|warehouse|office|garage|supermarket|hotel|service|kiosk/, LIVED = /^(house|detached|bungalow|terrace|semidetached_house|villa|residential|cabin|farm)$/;
 export const REACH = { home: 19, flat: 17, works: 13, shop: 13, public: 7 };
@@ -29,7 +30,7 @@ function spans(c, half) { const w = c.map(q => half(...q)), out = []; let from =
 
 /* tile: map data. cls(x, z): surface class. at(x, z): zone. front(b): { x, z, nx, nz } of the real front door, or null. Tile metres, yields now and then.
    Returns { N, own, dist, lots, walls, lanes }: own is 1 + index into lots for every square metre (0: nobody's), walls are { x0, z0, x1, z1, a, b, street, i }, lanes are { p, w, a, b, L }. */
-export function* survey(tile, cls, at, front = () => null, spots = []) {
+export function* survey(tile, cls, at, front = () => null, spots = [], boundarySafe = () => true) {
   const N = tile.size || 1000, own = new Uint16Array(N * N), dist = new Uint8Array(N * N).fill(255), hard = new Uint8Array(N * N), lots = [], q = Array.from({ length: 8 }, () => []); let n = 0;
   /* streets keep a couple of metres to themselves where the map has no pavement */
   const M = N >> 1; for (let j = 0; j < M; j++) { if (j % 50 === 49) yield; for (let i = 0; i < M; i++) { const c = cls(i * 2 + 1, j * 2 + 1); let v = c === SURF.ROAD || c === SURF.PAVEMENT || c === SURF.PATH ? 1 : c === SURF.WATER || c === SURF.BEACH ? 2 : 0; if (c === SURF.ROAD) for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const x = i + a, z = j + b; if (x < 0 || z < 0 || x >= M || z >= M) continue; const o = cls(x * 2 + 1, z * 2 + 1); if (o !== SURF.BUILDING) for (const k of [0, 1, N, N + 1]) hard[z * 2 * N + x * 2 + k] ||= 1; } if (v) for (const k of [0, 1, N, N + 1]) hard[j * 2 * N + i * 2 + k] = v; } } yield;
@@ -55,14 +56,20 @@ export function* survey(tile, cls, at, front = () => null, spots = []) {
   /* the surface map is in squares of two metres: the street line is drawn straight through its steps, once for everybody along it, so that every wall meets it at the same place */
   const line = new Map(), id = (x, z) => x * (N + 2) + z; yield; for (const c of yield* chains(kerb, N)) { const R = 6, m = c.length; for (let i = 0; i < m; i++) { const r = Math.min(R, i, m - 1 - i); let x = 0, z = 0; for (let k = -r; k <= r; k++) { x += c[i + k][0]; z += c[i + k][1]; } line.set(id(...c[i]), [x / (r * 2 + 1), z / (r * 2 + 1)]); } if (++n % 40 === 0) yield; }
   const soft = (c, street) => c.map((q, i) => { const s = line.get(id(...q)); if (s) return s; if (street || !i || i === c.length - 1) return q; const a = c[i - 1], b = c[i + 1]; return [(a[0] + q[0] + b[0]) / 3, (a[1] + q[1] + b[1]) / 3]; });
-  const walls = [], lanes = []; let runs = 0; n = 0; for (const q of E.values()) {
+  const walls = [], lanes = []; let runs = 0, exactBoundary = null; n = 0; for (const q of E.values()) {
     if (++n % 160 === 0) yield; /* a house that stands on the pavement needs no wall in front of it, only across the gaps beside it: settled once for the whole front */
     if (q.f) { let c = 0; for (const v of q.f) if (v === 2) c++; if (c > q.f.length * .3) q.e = q.f.flatMap((v, i) => v ? [] : q.e.slice(i * 4, i * 4 + 4)); if (!q.e.length) continue; }
     const a = lots[q.a - 1], b = q.b ? lots[q.b - 1] : null, home = a.kind === 'home' || b?.kind === 'home', seed = a.seed * 31 + (b?.seed || q.o);
-    for (const whole of yield* chains(q.e, N)) for (const [c, half] of b ? spans(whole, (x, z) => dist[Math.min(N - 1, z) * N + Math.min(N - 1, x)] / 5) : [[whole, 9]]) { const L = c.length - 1; if (L < 2 || q.o === 1 && !home && L < 15) continue;   /* a yard that works is fenced along its street or it is open: no odd panel in front of it */ const p = simplify(soft(c, q.o === 1), q.o === 1 ? .5 : Math.max(.8, Math.min(1.25, half * .3))), run = ++runs;   /* the further from the houses, the straighter the line between them may be drawn */
+    for (const whole of yield* chains(q.e, N)) for (const [c, half] of b ? spans(whole, (x, z) => dist[Math.min(N - 1, z) * N + Math.min(N - 1, x)] / 5) : [[whole, 9]]) { const L = c.length - 1; if (L < 2 || q.o === 1 && !home && L < 15) continue;   /* a yard that works is fenced along its street or it is open: no odd panel in front of it */ let p = simplify(soft(c, q.o === 1), q.o === 1 ? .5 : Math.max(.8, Math.min(1.25, half * .3))); const run = ++runs;   /* the further from the houses, the straighter the line between them may be drawn */
       /* two walls a few steps apart, and nobody's garden: that is an alley, and it stays open. Between houses there is one now and then */
       if (half < 2.9 && half > .7 && L >= 6 && (!home || L > 11 && half > 1.1 && h1(seed, 835) < .13)) { lanes.push({ p, w: half * 2, a: q.a, b: q.b, L, seed }); continue; }
       if (!home) { if (a.kind === 'public' && (!b || b.kind === 'public')) continue; if (!b && (a.kind === 'shop' || a.kind === 'public')) { if (q.o === 1 && L > 8 || h1(seed, 837) > .6) continue; } }
+      if (q.o === 0) p = regularizeFenceRun(p, (x,z) => { const i=Math.floor(x),j=Math.floor(z),k=j*N+i; return i>=PAD&&j>=PAD&&i<N-PAD&&j<N-PAD&&!hard[k]&&(own[k]===q.a||own[k]===q.b)&&boundarySafe(x,z)&&![SURF.ROAD,SURF.PAVEMENT,SURF.PATH,SURF.WATER].includes(cls(x,z)); }, (a,b)=>{
+        // The 2m surface raster overpaints building edges; use the actual OSM
+        // polygon for candidate clearance. The existing Stage check still
+        // validates the exact stretched model bounds when each bay is built.
+        const L=Math.hypot(b[0]-a[0],b[1]-a[1]),yaw=Math.atan2(a[1]-b[1],b[0]-a[0]);return !(exactBoundary ||= boundaryIndex(tile)).hit(['wall',(a[0]+b[0])*.5,0,(a[1]+b[1])*.5,yaw,0,-1,1,1],[-L*.5-.25,0,-.3,L*.5+.25,2,.3]);
+      });
       for (let i = 1; i < p.length; i++) { const l = Math.hypot(p[i][0] - p[i - 1][0], p[i][1] - p[i - 1][1]); if (l > .7) walls.push({ x0: p[i - 1][0], z0: p[i - 1][1], x1: p[i][0], z1: p[i][1], L: l, a: q.a, b: q.b, street: q.o === 1, open: q.o === 2, run, seed, mouth: !home && q.o === 1 }); } }
   } yield;
   /* the front of every house: the side its door is on, or else the side the street is on. From its two corners a wall runs to the boundary, so the back yard is shut off from the front */

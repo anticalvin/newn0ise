@@ -11,7 +11,8 @@ const back = (at, yaw, g, o = {}) => ({ back: { kind: 'door', at, y: 0, w: 2.4, 
 
 // ---------- the Terminal ----------
 export const GATES = [
-  ['stacks', 'The Stacks', 'every book, to the last page', '#6b4a2e'], ['pictures', 'Picture House', 'real films, all day', '#7a1f1a'], ['museum', 'The Museum', 'rehung every morning', '#3f5a4c'],
+  ['stacks', 'The Stacks', 'every book, to the last page', '#6b4a2e'], ['pictures', 'Picture House', 'real films, all day', '#7a1f1a'], ['museum', 'The Museum', 'rehung every morning', '#3f5a4c'], ['pool', 'The Pool', 'nobody is swimming', '#c98a34'],
+  ['globe', 'Observatory', 'the whole Earth, now', '#27395f'], ['homes', 'Homepage Lane', 'knock and listen', '#a56a8a'], ['quiz', 'The Quiz', 'wrong floors open', '#7a3f8c'], ['wireless', 'Listening Station', 'radio from everywhere', '#8a5a38'],
   ['city', 'The Open City', 'what everybody is reading', '#b08a48'], ['street', 'Sulphur Street', 'where people live', '#a98a5e'], ['railway', 'Bay Line', 'one more stop', '#6f8f92'], ['market', 'Night Market', 'open late', '#a5553c'],
   ['garden', 'The Garden', 'no reason', '#5f7a4a'], ['moon', 'Second Moon', 'bring nothing', '#b9b4a6'], ['arcade', 'Arcade', 'insert name', '#6d5a7a'], ['hotel', 'Hotel', 'your key is ready', '#8c3f3a'],
 ];
@@ -53,4 +54,28 @@ let zz = -11; export const WING_Z = WINGS.map(w => { const z0 = zz; zz -= w[3] +
 const benches = {}; WINGS.forEach((w, i) => { const z = WING_Z[i] - w[3] / 2; [-0.6, 0.6].forEach((q, k) => { benches['b' + i + k] = { at: [k ? 0.5 : -0.5, z + q], seat: [0.46, k ? PI / 2 : -PI / 2], label: 'Sit in front of it' }; }); });
 const MUSEUM = hall('museum', { name: 'The Museum', address: 'CH 003', about: 'real things, real sizes', bounds: [-12, 12, MUSEUM_END + 0.5, 9], sound: 'gallery', far: 260, anchors: { start: [0, 4.6, PI] }, links: { ...back([0, 7.6], PI, 'museum'), round: { kind: 'door', at: [0, MUSEUM_END + 0.95], y: 0, w: 2.4, h: 3.2, yaw: 0, to: ['museum', 'start'], label: 'Round to the first room', how: 'portal' } }, things: benches });
 
-export const HALLS = { terminal: TERMINAL, stacks: STACKS, pictures: PICTURES, museum: MUSEUM };
+// ---------- the Pool ----------
+export const POOL = { W: 11, Z0: 8, Z1: -58, H: 8.2, basin: [[0, -22], [-28, -50]], deep: 1.5, level: -0.32, chair: [-8.6, -25, 0.9], keys: -25 };
+const POOLS = hall('pool', { name: 'The Pool', address: 'CH 004', about: 'always warm, always empty', bounds: [-10.8, 10.8, -57.6, 7.7], sound: 'pool', low: -9, anchors: { start: [0, 4.6, PI] }, links: { ...back([-7.4, 7.9], PI, 'pool'), on: { kind: 'door', at: [0, -57.95], y: 0, w: 2.6, h: 3.3, yaw: 0, to: ['homes', 'start'], label: 'Where it is warmer', color: '#e8b56a', how: 'portal' } }, things: { chair: { at: POOL.chair.slice(0, 2), seat: [0.46, POOL.chair[2]], label: 'Sit' } }, look: { style: 'anime' } });
+
+// ---------- the Observatory ----------
+export const GLOBE = { r: 4.6, y: 6.1, wall: 17, seat: i => i / 12 * 2 * PI + PI / 12 };
+const EARTH = hall('globe', { name: 'Observatory', address: 'CH 005', about: 'the whole Earth, now', bounds: [-16.6, 16.6, -16.6, 16.6], round: 16.6, sound: 'dome', anchors: { start: [0, 13, PI] }, links: back([Math.sin(PI / 4) * 16.6, Math.cos(PI / 4) * 16.6], PI * 1.25, 'globe'), things: Object.fromEntries([...Array(12)].map((_, i) => { const a = GLOBE.seat(i); return ['s' + i, { at: [Math.sin(a) * 11.6, Math.cos(a) * 11.6], seat: [0.42, a + PI], label: 'Sit and look' }]; })) });
+
+// ---------- Homepage Lane ----------
+export const HOMES = { Z0: 9, Z1: -64, W: 14, n: 24 };
+/** Plot i: which side, where, and how big everything on it is. Even numbers on the left. The street shrinks as it goes. */
+export const plotAt = i => { let z = 0, k = 1; const r = i >> 1; for (let q = 0; q < r; q++) { z -= 4.35 * k * 1.75; k *= 0.875; } const s = i % 2 ? 1 : -1; return { x: s * 4.3 * k, z: z - 1, k, s }; };
+const LANE_END = plotAt(HOMES.n - 1).z - 5;
+const LANE = hall('homes', { name: 'Homepage Lane', address: 'CH 006', about: 'somebody made every one of these', bounds: [-13.4, 13.4, LANE_END - 0.6, 11.6], sound: 'lane', far: 500, anchors: { start: [0, 9.6, PI] }, links: { ...back([-6.4, 11.4], PI, 'homes'), last: { kind: 'door', at: [0, LANE_END], y: 0, w: 1.3, h: 2, yaw: 0, to: ['globe', 'start'], label: 'The last house', color: '#e6a0b4', how: 'portal' } }, look: { style: 'cel' } });
+
+// ---------- the Quiz ----------
+export const QUIZ = { W: 17, Z0: 13, Z1: -15, pit: 3.4, F: { x: 11.2, z0: -9.4, z1: -4, w: 2.55 }, padX: i => (i - 1.5) * 5.6, row: r => 6.4 + r * 1.7, seatX: i => (i < 5 ? -8 + i * 1.3 : 2.8 + (i - 5) * 1.3) };
+const SHOW = hall('quiz', { name: 'The Quiz', address: 'CH 007', about: 'stand on the answer', bounds: [-16.6, 16.6, -14.4, 12.6], sound: 'show', low: -9, anchors: { start: [0, 2, PI] }, links: back([-13, 12.8], PI, 'quiz'), things: Object.assign({}, ...[0, 1, 2].map(r => Object.fromEntries([...Array(10)].map((_, i) => ['s' + r + '_' + i, { at: [QUIZ.seatX(i), QUIZ.row(r)], y3: r * 0.4, seat: [0.44, PI], label: 'Watch' }])))) });
+
+// ---------- the Listening Station ----------
+export const BOOTHS = [['Cape Town', 'ZA'], ['Tokyo', 'JP'], ['Lagos', 'NG'], ['New York', 'US'], ['Mumbai', 'IN'], ['Paris', 'FR'], ['São Paulo', 'BR'], ['Mexico City', 'MX'], ['Reykjavík', 'IS'], ['Nairobi', 'KE'], ['Sydney', 'AU'], ['Hong Kong', 'HK']];
+export const WIRELESS = { W: 3.6, Z0: 7, Z1: -27, H: 3.9, D: 3.6, bay: 4.6 }, boothAt = i => ({ s: i % 2 ? 1 : -1, z: 0.6 - (i >> 1) * WIRELESS.bay });
+const RADIO = hall('wireless', { name: 'Listening Station', address: 'CH 008', about: 'what is on everywhere', bounds: [-7, 7, -26.6, 6.6], sound: null, far: 200, anchors: { start: [0, 4, PI] }, links: { ...back([0, 6.8], PI, 'wireless', { h: 3 }) }, things: Object.fromEntries(BOOTHS.map((_, i) => { const b = boothAt(i); return ['s' + i, { at: [b.s * (WIRELESS.W + 0.78), b.z], seat: [0.44, b.s * PI / 2], label: 'Sit and listen' }]; })) });
+
+export const HALLS = { terminal: TERMINAL, stacks: STACKS, pictures: PICTURES, museum: MUSEUM, pool: POOLS, globe: EARTH, homes: LANE, quiz: SHOW, wireless: RADIO };

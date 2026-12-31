@@ -56,8 +56,12 @@ try{
  // The existing unarmed observer: FOV and physical crouch, then correct exit.
  await game();await choose('[data-game-camera]','fps');await click('[data-test-game]');
  await wait("n0.app.walkView?.active&&n0.app.shooter.active&&!n0.app.shooter.armed");await wait("Math.abs(n0.app.camera.fov-68)<.1");
- await b.eval('n0.app.hold=true');await b.key('Control','keyDown','ControlLeft');await wait("n0.app.input.keys.has('control')");
- await b.eval("(()=>{const a=n0.app;for(let i=0;i<25;i++){a.input.poll(1/60);a.fixedStep({},false);a.player.render(1,1/60);}a.walkView.update(1/60);return true})()");
+ await b.eval('n0.app.hold=true');const start=await b.eval('n0.app.player.pos.y');await b.key('Control','keyDown','ControlLeft');await wait("n0.app.input.keys.has('control')");
+ // Observe actual support and feet over a sustained key hold, not one
+ // lucky crouching frame while the capsule oscillates between stances.
+ const tr=await b.eval("(()=>{const a=n0.app,P=a.player,I=a.input,trace=[];for(let i=0;i<90;i++){I.poll(1/60);a.fixedStep({},false);P.render(1,1/60);a.walkView.update(1/60);trace.push([i,P.pos.y,!!P.isLow,P.onGround,a.camera.position.y-P.rpos.y,P.col.handle]);}return trace})()");
+ const grounded=tr.filter(x=>x[3]).length,low=tr.filter(x=>x[2]).length,min=Math.min(...tr.map(x=>x[1])),max=Math.max(...tr.map(x=>x[1]));console.log('Native held Ctrl support',{start,grounded,low,min,max,eye:tr.at(-1)[4],handles:[...new Set(tr.map(x=>x[5]))]});
+ assert.ok(grounded===90&&low===90&&min>start-.03&&max<start+.03&&new Set(tr.map(x=>x[5])).size===1);
  assert.equal(await b.eval("n0.app.player.isLow&&n0.app.camera.position.y-n0.app.player.rpos.y<1.0"),true);
  await b.key('Control','keyUp','ControlLeft');await wait("!n0.app.input.keys.has('control')");
  await b.eval("(()=>{const a=n0.app;for(let i=0;i<25;i++){a.input.poll(1/60);a.fixedStep({},false);a.player.render(1,1/60);}a.walkView.update(1/60);a.hold=false;return true})()");assert.equal(await b.eval("!n0.app.player.isLow"),true);

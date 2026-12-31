@@ -1,0 +1,5 @@
+# Character Builder: held everyday objects
+
+The Pose workspace now exposes six existing static, ordinary props from original PR #710: phone, laptop, spray can, cup, microphone and torch. The shared hand-surface fitting handles pose, side, stance and color, and preserves the chosen look through editable Character Builder export/reopen. Static preview attachments remain distinct from runtime carryable inventory and game actions. The original #710 branch and remaining source/assets are preserved; this is a partial integration, not a claim the entire old PR is merged.
+
+Verification: `node --test tools/hold-test.mjs` (generic hand-surface fitting, five tests), `CHROME=/path/to/chrome node tools/held-prop-builder-browser.mjs` (native real Builder page; phone right/left wrist, opening laptop, export, remove, restore, finite rig/no console errors). Local fixture serves the same pinned Three.js library instead of relying on an external CDN. No separate gameplay implementation; actual in-world pickup/use and other asset choices remain future tests.
