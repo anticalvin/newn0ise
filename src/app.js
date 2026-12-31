@@ -7,6 +7,7 @@ import {createEditor} from './editor.js';
 import {createOverlays} from './overlay.js';
 import {installLooks} from './looks.js';
 import {installLooksSim} from './looks-sim.js';
+import {capture as stackCapture,KINDS as STACKKINDS} from './stackshot.js';
 import {createNodes} from './nodes.js';
 import {installIosCam} from './camios.js';
 import {createWipe} from './wipe.js';
@@ -3224,6 +3225,17 @@ function paintCamUI(){
 }
 function composite(){const o=document.createElement('canvas');o.width=canvas.width;o.height=canvas.height;const g=o.getContext('2d');g.drawImage(canvas,0,0);
   drawOverlay(g,o.width,o.height,CAMS[camIx],{keep:true,shots:camShots,text:camText,t:camRecOn?(performance.now()-camRec0)/1000:0,recOn:camRecOn});return o;}
+/* Night, Trails and Vanish: many raw camera frames become one, which then goes through the current look like any photo */
+const stackStop={on:false,now:false};
+async function stackPhoto(kind,sh){
+  const video=SRC.el,name=SRC.name,cd=$('#camcount');stackStop.on=true;stackStop.now=false;let r;
+  try{r=await stackCapture(kind,video,{stop:()=>stackStop.now||!CAMMODE||SRC.el!==video,progress:(p,left)=>{sh.classList.add('rec');sh.style.setProperty('--p',Math.round(p*100)+'%');if(cd){cd.hidden=left<.6;cd.textContent=Math.ceil(left);}}});}
+  finally{stackStop.on=false;sh.classList.remove('rec');sh.style.removeProperty('--p');if(cd)cd.hidden=true;}
+  if(!CAMMODE||SRC.el!==video)return false;
+  const mirror=SRC.mirror;let ok=false;SRC.el=r.canvas;SRC.ver++;
+  try{uploadSrc();ok=await camShoot();}finally{SRC.el=video;SRC.name=name;SRC.mirror=mirror;SRC.ver++;}
+  if(ok)toast(STACKKINDS[kind].label+' photo saved. '+r.frames+' frames became one.');return ok;
+}
 async function camShoot(){
   if(!canCapture('Taking a photo'))return false;
   let o;ST.clean=true;try{await frames2();o=composite();}finally{ST.clean=false;}
@@ -3413,11 +3425,11 @@ function buildCamUI(){
   const sw=el('button','cb camswap','Next');sw.setAttribute('aria-label','Next camera');sw.addEventListener('click',()=>u.classList.contains('shoot')?setShoot(false):camStep(1));
   row.append(roll,sh,sw);
   const modes=el('div','cammode');
-  const KINDS=[['photo','Photo'],['video','Video'],['square','Square'],['burst','Burst'],['bracket','Bracket']];
+  const KINDS=[['photo','Photo'],['video','Video'],['square','Square'],['night','Night'],['trails','Trails'],['vanish','Vanish'],['burst','Burst'],['bracket','Bracket']];
   const setKind=(m,quiet)=>{if(camRecorder.busy)return;const was=camKind;camKind=m;camMode=m==='video'?'video':'photo';lsSet('n0ise.cammode',camMode);lsSet('n0ise.camkind',m);u.dataset.kind=m;
     if(m==='square'&&was!=='square'){camAspBack=P.aspect;P.aspect='1:1';V.sizeKey='';}else if(was==='square'&&m!=='square'){P.aspect=camAspBack||'3:4';V.sizeKey='';}
-    modes.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x.dataset.m===m));
-    sh.setAttribute('aria-label',m==='video'?'Shutter. Tap to start or stop recording':m==='burst'?'Shutter. Tap for a burst of photos':m==='bracket'?'Shutter. Tap for three photos at different exposures':'Shutter. Tap for a photo, hold to record');if(!quiet){buzz(6);paintCamUI();}};
+    modes.querySelectorAll('button').forEach(x=>{const on=x.dataset.m===m;x.setAttribute('aria-pressed',on);if(on)requestAnimationFrame(()=>modes.scrollTo({left:x.offsetLeft+x.offsetWidth/2-modes.clientWidth/2,behavior:quiet||matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'}));});
+    sh.setAttribute('aria-label',m==='video'?'Shutter. Tap to start or stop recording':STACKKINDS[m]?{night:'Shutter. Tap and hold still for a bright, clean night photo',trails:'Shutter. Tap to paint with moving lights. Tap again to finish',vanish:'Shutter. Tap and hold still while people and cars disappear'}[m]:m==='burst'?'Shutter. Tap for a burst of photos':m==='bracket'?'Shutter. Tap for three photos at different exposures':'Shutter. Tap for a photo, hold to record');if(!quiet){buzz(6);paintCamUI();const tip={night:'Night: hold still for about a second. 16 frames become one.',trails:'Trails: rest the phone on something. Moving lights draw lines.',vanish:'Vanish: hold still for five seconds. Whoever walks through disappears.'}[m];if(tip)toast(tip);}};
   KINDS.forEach(([m,l])=>{const b=el('button','',l);b.dataset.m=m;b.setAttribute('aria-pressed',camKind===m);b.addEventListener('click',()=>setKind(m));modes.appendChild(b);});
   const live=el('div','camlive');live.id='camlive';live.setAttribute('role','group');live.setAttribute('aria-label','Live looks');live.addEventListener('scroll',()=>{camLive.moved=performance.now();},{passive:true});
   bot.append(info,str,duo,cats,strip,modes,row);
@@ -3441,7 +3453,7 @@ function buildCamUI(){
    info.style.display='none';const dp=el('div','camdp');dp.append(duo,cats,strip,info);drawer.append(dh,dm,dp);
    bot.replaceChildren(fbar,live,modes,row,drawer);
    new MutationObserver(syncT).observe(u,{attributes:true,attributeFilter:['class']});syncT();}
-  u.dataset.kind=camKind;
+  u.dataset.kind=camKind;setKind(camKind,true);
   let hold=0,holdRec=false,downBusy=false;
   const takePhoto=async()=>{
     if(camBusy)return;camBusy=true;
@@ -3449,7 +3461,8 @@ function buildCamUI(){
       for(let n=camTimer;n>0;n--){cd.hidden=false;cd.textContent=n;buzz(8);await new Promise(r=>setTimeout(r,1000));if(!CAMMODE)return;}
       cd.hidden=true;
       if(IOSCAM)IOSCAM.sound();
-      if(camKind==='burst'){
+      if(STACKKINDS[camKind]&&SRC.el instanceof HTMLVideoElement){await stackPhoto(camKind,sh);}
+      else if(camKind==='burst'){
         let saved=0;for(let i=0;i<8&&CAMMODE;i++){if(await camShoot())saved++;else break;buzz(6);await new Promise(r=>setTimeout(r,90));}
         if(saved)toast(`Saved ${saved} of 8 burst photos to Roll.`);
       }else if(camKind==='bracket'){
@@ -3464,6 +3477,7 @@ function buildCamUI(){
     finally{cd.hidden=true;camBusy=false;}
   };
   const activate=()=>{
+    if(stackStop.on){stackStop.now=true;buzz(12);return;}
     if(!CAMMODE||camBusy)return;
     if(camRecorder.state==='recording'){camRecorder.stop('user');buzz(12);return;}
     if(camRecorder.busy)return;
@@ -3471,6 +3485,7 @@ function buildCamUI(){
     else void takePhoto();
   };
   sh.addEventListener('pointerdown',e=>{e.preventDefault();try{sh.setPointerCapture(e.pointerId);}catch(_){}
+    if(stackStop.on){stackStop.now=true;buzz(12);downBusy=true;return;}
     downBusy=camRecorder.state==='stopping'||camRecorder.state==='saving'||camBusy;holdRec=false;if(downBusy)return;
     if(camRecorder.state==='recording')return; /* the release below stops it */
     if(camMode==='photo')hold=setTimeout(()=>{holdRec=true;buzz(20);camRecStart();},380);});

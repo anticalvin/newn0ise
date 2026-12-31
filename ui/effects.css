@@ -748,3 +748,7 @@ body:has(#fxview):not([data-cam]) #n-toasts{bottom:auto;top:calc(66px + env(safe
 .x-export-actions .btn{min-height:44px;flex:1 1 auto}
 #xm:not(:empty){text-align:left;margin:0 0 8px}
 .x-export #xm:empty{display:none}
+
+/* eight capture modes: a strip that slides under the thumb, the chosen one in the middle */
+html body .camui.ios .cammode{justify-content:flex-start;overflow-x:auto;scroll-snap-type:x proximity;padding:0 calc(50% - 40px);-webkit-mask:linear-gradient(90deg,transparent,#000 14%,#000 86%,transparent);mask:linear-gradient(90deg,transparent,#000 14%,#000 86%,transparent)}
+html body .camui.ios .cammode button{flex:0 0 auto;padding:0 15px;scroll-snap-align:center;font-size:13px}
