@@ -49,3 +49,5 @@ node tools/room-cloth.mjs      # duvet, throw and curtains
 ```
 
 `?steady` holds full resolution whatever the frame rate, for stills. Limits: the bake has the room as it was exported, so an open drawer, a moved chair or the skater do not cast baked shadows; small things take their light from a 12 cm grid.
+
+What is left to do: [ROOM-NEXT.md](ROOM-NEXT.md).

@@ -5,6 +5,7 @@ import { inShadow, HOLE } from './ground.js';
 import { suite } from './penthouse.js';
 import { arrive } from './arrival.js';
 import { parking } from './parking.js';
+import { HomeWelcome } from './homewelcome.js';
 import { HOMES, LOBBY, FLATS, DRESS, RIDE, POST, TALK, clear, inLobby, toWorld, toHome, floorAt, landing } from './homeplan.js';
 const N = 8, PI = Math.PI;
 /* each city's own finish: colours in the lobby kit and what they become */
@@ -47,7 +48,7 @@ function repaint(g, map) { const c = g.attributes.color, l = Object.entries(map)
 export function plate(text, w, h, ink, back, size = .62) { const c = document.createElement('canvas'); c.width = 512; c.height = Math.round(512 * h / w); const x = c.getContext('2d'), draw = t => { x.fillStyle = back; x.fillRect(0, 0, c.width, c.height); x.fillStyle = ink; x.textAlign = 'center'; x.textBaseline = 'middle'; let s = c.height * size; x.font = `600 ${s}px system-ui,sans-serif`; const m = x.measureText(t).width; if (m > c.width * .9) x.font = `600 ${s * c.width * .9 / m}px system-ui,sans-serif`; x.fillText(t, c.width / 2, c.height * .54); }; draw(text); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; const o = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: t })); o.write = s => { if (o.said !== s) { o.said = s; draw(s); t.needsUpdate = true; } }; return o; }
 
 export class Homes {
-  constructor(world, base) { this.w = world; this.kit = new Kit(base, 'rooms'); this.L = null; this.ride = null; this.open = 0; this.hole = HOLE; this.at = null; }
+  constructor(world, base) { this.w = world; this.kit = new Kit(base, 'rooms'); this.L = null; this.ride = null; this.open = 0; this.hole = HOLE; this.at = null; this.welcome = new HomeWelcome(this); }
   get here() { return HOMES[this.w.regionKey] || null; }
   get door() { const h = this.here; if (!h) return null; const p = toWorld(h, 0, 1.3); return { x: p.x, z: p.z }; }
   ready() { const h = this.here, t = h && this.w.tiles.get(h.tile); return !!(t?.hf && t.data && !this.w.tilePending(h.x, h.z)); }
@@ -79,13 +80,13 @@ export class Homes {
   wall() { const L = this.L; if (!L) return; this.cut(L, L.angle, [0, 0, 5, 5.7], L.y - 1, L.y + 3.2); const P = this.w.pitU; if (!this.w.storeActive) { const c = toWorld(L, 0, -1.2); this.pit = { x: c.x, z: c.z }; P.uPitYaw.value = L.angle; } this.move(); }
   staff() { const w = this.w, L = this.L, p = toWorld(L, -3.1, -3.05), pal = { bree: { jacket: 0x2d3b36, pants: 0x20242a, trim: 0xb08b51, skin: 0x6e452e }, jozi: { jacket: 0x34506b, pants: 0x2a2c30, trim: 0xc9b26a, skin: 0x553422 }, salt: { jacket: 0xb0563f, pants: 0x34313a, trim: 0xe2c25c, skin: 0x9a6a48 } }[L.h.look], ac = w.a.combat.add('civilian', p.x - w.origin.x, p.z - w.origin.z, L.angle, { y: L.y + .016, palette: pal }); ac.brain = null; ac.noRespawn = ac.civilian = true; ac.name = L.h.host[0]; ac.streetFloor = () => L.y + .016; ac.groundFn = () => ac.streetFloor; this.host = ac; }
   unstaff() { if (this.host) this.w.a.combat.remove(this.host); this.host = null; }
-  drop() { this.unstaff(); this.ride?.next?.dispose?.(); if (this.L) { const P = this.w.pitU; if (!this.w.storeActive) P.uPit.value.set(0, 0, 0, 0); this.L.R.dispose(); } this.L = null; this.pit = null; this.at = null; this.ride = null; this.open = 0; this.move(); }
+  drop() { if(this.welcome.pending)this.w.play.close(); this.unstaff(); this.ride?.next?.dispose?.(); if (this.L) { const P = this.w.pitU; if (!this.w.storeActive) P.uPit.value.set(0, 0, 0, 0); this.L.R.dispose(); } this.L = null; this.pit = null; this.at = null; this.ride = null; this.open = 0; this.move(); }
   leave() { this.drop(); }
   /* the piers, posts and pots outside the door, for whoever walks or drives into them */
   boxes(x, z) { const L = this.L; return L?.front?.boxes && Math.hypot(L.h.x - x, L.h.z - z) < 24 ? L.front.boxes : []; }
   /* ---- in and out of the front door, without a cut ---- */
   enter() { const w = this.w, L = this.L; if (!L || w.home) return false; if (w.storeActive) w.deactivateStore(); w.home = L; w.a.camera.near = .06; w.a.camera.updateProjectionMatrix(); w.hud.querySelector('#ghome').textContent = 'Street'; return true; }
-  out(jump) { const w = this.w; if (w.home !== this.L) return; w.home = null; if (jump) Object.assign(w.walker, this.L.returnTo); w.a.camera.near = .4; w.a.camera.updateProjectionMatrix(); w.a.character.root.visible = true; w.hud.querySelector('#ghome').textContent = 'Home'; }
+  out(jump) { const w = this.w; if (w.home !== this.L) return; if(this.welcome.pending)w.play.close(); w.home = null; if (jump) Object.assign(w.walker, this.L.returnTo); w.a.camera.near = .4; w.a.camera.updateProjectionMatrix(); w.a.character.root.visible = true; w.hud.querySelector('#ghome').textContent = 'Home'; }
   /* ---- the lift ---- */
   go() { if (!this.ride) { this.ride = { t: 0, down: false }; this.w.a.hap?.(); this.w.a.fx?.play?.('click', .7); } }
   down() { const w = this.w, h = w.home; if (!h || h.lobby || this.ride) return; w.shell.computer.close(false); w.shell.tv.stand(false); if (!this.L) { w.street(); return; } w.shell.fade(() => { if (w.home !== h) return; h.dispose(); w.home = this.L; this.wall(); this.open = 0; this.ride = { t: RIDE.doors + 1, down: true }; this.stand(this.L, ...LOBBY.lift, 0); w.hud.querySelector('#ghome').textContent = 'Street'; }); }
@@ -97,7 +98,7 @@ export class Homes {
   prepare(R) { R.asked = true; const w = this.w, h = R.next = this.room(this.L); if (h) try { w.a.renderer.compileAsync?.(h.group, w.a.camera, w.a.scene)?.catch?.(() => {}); } catch {} }
   up() {
     const w = this.w, L = this.L; w.shell.fade(() => { if (w.home !== L) return; const h = this.ride?.next || this.room(L); this.ride = null; if (!h) { this.open = 0; w.say('The lift is out of breath. Try again in a moment', 3000); return; }
-      h.returnTo = L.returnTo; w.home = h; w.group.add(h.group); if (h.enter) this.stand(h, ...h.enter, h.face); else this.stand(h, 0, -6.2, 0); w.hud.querySelector('#ghome').textContent = 'Street'; w.say(h.name + ' · floor ' + L.h.floor, 2600); });
+      h.returnTo = L.returnTo; w.home = h; w.group.add(h.group); if (h.enter) this.stand(h, ...h.enter, h.face); else this.stand(h, 0, -6.2, 0); w.hud.querySelector('#ghome').textContent = 'Street'; w.say(h.name + ' · floor ' + L.h.floor, 2600); this.welcome.upstairs(h); });
   }
   /* the stairs down the back to where your cars are, and the ramp out of it */
   park() { const w = this.w, L = this.L; w.shell.fade(() => { if (w.home !== L) return; const h = parking(this); h.returnTo = L.returnTo; w.home = h; w.group.add(h.group); this.stand(h, ...h.enter, h.face); w.life.event = 'home:parking'; w.say(w.life.garages.kept.length ? 'Your cars' : 'Six bays, all yours', 2600); }); }
@@ -121,7 +122,7 @@ export class Homes {
   use(id) {
     const w = this.w, L = this.L, sh = w.shell; this.n = (this.n || 0) + 1; if (id === 'up') { this.go(); return true; } if (id === 'park') { this.park(); return true; } if (id === 'rest') { w.life.daily.errands?.use({ s: { q: { do: 'sit' }, s: { seed: 1 }, x: L.x, z: L.z } }); return true; }
     if (id === 'post') { w.say(POST[(this.n * 5 + w.life.daily.me.nights) % POST.length], 4200); return true; }
-    if (id === 'host') { const l = TALK[L.h.look]; sh.talk(L.h.host[0], L.h.host[1], l[this.n % l.length], [['close', 'Thank you']], L.name); return true; } return false;
+    if (id === 'host') { if(this.welcome.offer())return true; const l = TALK[L.h.look]; sh.talk(L.h.host[0], L.h.host[1], l[this.n % l.length], [['close', 'Thank you']], L.name); return true; } return false;
   }
   update(dt) {
     const w = this.w, h = this.here, f = w.focus(); if (this.L && (this.L.key !== w.regionKey || !w.ready)) { if (w.home) w.street(); this.drop(); } if (!h || !w.ready) return; const d = Math.hypot(f.x - h.x, f.z - h.z);
