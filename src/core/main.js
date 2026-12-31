@@ -1,3 +1,5 @@
+import {authoredMovement} from './movement-profile.js';
+import {unarmedBlankRoute} from './locomotion.js';
 import {applyInteriorSpotBudget} from './interior-spots.js';
 import {openCreatorWorkspace} from './creator-workspace.js';
 import {BLANK_HANDOFF,readBlankHandoff} from './creator-body.js';
@@ -194,7 +196,7 @@ const app = {
   // ---- whole-scene snapshots (used by scene.new and its undo) ----
   snapshot() {
     return { t: this.snapshotTerrain(), base: terrain.base.slice(), env: { ...env.p }, name: this.name, spawn: [...this.spawn], palms: palms.items.map(p => ({ ...p })), boulders: boulders.items.filter(b => b.kind !== 'model').map(b => [b.p.x, b.p.y, b.p.z, b.r, b.seed, b.kind]), actors: this.combat.enemies().map(e => [e.kind, e.home[0], e.home[1], e.home[2]]),
-      worlds: this.worlds.map(w => ({ name: w.name, at: [...w.at], doc: w.doc })), ents: entities.serialize(), creatorBody:this.creatorBody?structuredClone(this.creatorBody):null, player: [player.pos.x, player.pos.z, player.yaw] };
+      worlds: this.worlds.map(w => ({ name: w.name, at: [...w.at], doc: w.doc })), ents: entities.serialize(), creatorBody:this.creatorBody?structuredClone(this.creatorBody):null, movement:this.lv?.movement?structuredClone(this.lv.movement):null, player: [player.pos.x, player.pos.z, player.yaw] };
   },
   restoreScene(s) {
     core.muted = true;
@@ -204,7 +206,7 @@ const app = {
       boulders.items.filter(b => b.kind !== 'model').forEach(b => boulders.remove(b)); s.boulders.forEach(([x, y, z, r, seed, kind]) => boulders.add(x, y, z, r, seed, kind || 'boulder')); this.combat.clearEnemies(); (s.actors || []).forEach(([k, x, z, yw]) => this.combat.add(k, x, z, yw));
       entities.clear(); this.clearWorlds(); s.worlds.forEach(w => { const r = readWorld(w.doc); if (r.ok) this.placeWorld(r.doc, w.at, w.name); });
       entities.load(s.ents || []); this.exitArena(); player.pos.set(s.player[0], 0, s.player[1]); player.yaw = s.player[2]; player.pos.y = player.groundAt(player.pos.x, player.pos.z); player.vel.set(0, 0, 0); phys.teleport(player); this.rig && this.rig.snap();
-      this.afterTerrain(true); sand.clear(); this.bchars?.chooseCreator(s.creatorBody||null);
+      this.afterTerrain(true); sand.clear(); this.bchars?.chooseCreator(s.creatorBody||null); if(this.lv)this.lv.movement=s.movement?structuredClone(s.movement):null;
     } finally { core.muted = false; }
     ui.render();
   },
@@ -233,8 +235,9 @@ const app = {
     return [sx, sz, -Math.PI / 2];
   },
   // preset 'blank' | 'coast': same engine, same tools, same commands
-  newScene(preset, seed = 101) { core.backdrop = false;
+  newScene(preset, seed = 101) { if(this.play?.paused&&this.mode==='explore')this.setMode('edit'); core.backdrop = false;
     if(this.creatorBody)this.bchars?.chooseCreator(null);
+    if(this.lv)this.lv.movement=null;
     this.resources && this.resources.load([]); this.prefabs && this.prefabs.load([]); this.geoSets && this.geoSets.load([]);   // a new scene is a new project as far as stable ids go; saved projects bring their registry back on open
     this.economy = new Economy(); this.cityPlan = null;   // a new world starts with its own wallet; a city build sets cityPlan
     const island = preset === 'island'; if (island) preset = 'blank';   // 'island' is the old flat island (kept for tests and the Combat lab); 'blank' is the empty level space
@@ -295,9 +298,9 @@ const app = {
   // ---- editing ----
   undo() { const r = core.undo(); ui.toast(r.msg || 'Undo'); ui.updHist(); },
   redo() { const r = core.redo(); ui.toast(r.msg || 'Redo'); ui.updHist(); },
-  setTool(t) { this.tool = t; if (t !== 'grab' && this.grab) this.grab.release(); }, setMode(m) { if (this.online&&m!=='explore')return; if (m === this.mode) return; if(m==='explore'&&this.lv?.checkPlay){const check=this.lv.checkPlay();if(!check.ok){ui.toast(check.msg);return;}} const was = this.mode; if (m === 'explore' && this.play) this.play.begin(); this.mode = m; this.session.mode(m); ui.setMode(m); this.grab && this.grab.release(); if (this.lv) { if (m === 'explore') this.lv.start(); else this.lv.end(); }
+  setTool(t) { this.tool = t; if (t !== 'grab' && this.grab) this.grab.release(); }, setMode(m) { if (this.online&&m!=='explore')return; if (m === this.mode) return; if(m==='explore'&&this.lv?.checkPlay){const check=this.lv.checkPlay();if(!check.ok){ui.toast(check.msg);return;}} const was = this.mode; if(this.level&&terrain.preset==='blank'&&!this.worldGen&&!this.geo?.active)this.input?.releaseWalk(); if (m === 'explore' && this.play) this.play.begin(); this.mode = m; this.session.mode(m); ui.setMode(m); this.grab && this.grab.release(); if (this.lv) { if (m === 'explore') this.lv.start(); else this.lv.end(); }
     if (m === 'edit') { this.rig.tDist = 46; this.rig.tPitch = 0.78; this.cam.target.set(player.pos.x, terrain.hAt(player.pos.x, player.pos.z), player.pos.z); }
-    else { this.rig.tDist = 5.2; this.rig.tPitch = 0.28; this.input.endBrush(); } ui.pad(this.padMode); if (this.play && was === 'explore' && m === 'edit') this.play.end(); },
+    else { this.rig.tDist = authoredMovement(player)?.distance??5.2; this.rig.tPitch = 0.28; this.input.endBrush(); } ui.pad(this.padMode); if (this.play && was === 'explore' && m === 'edit') this.play.end(); },
   toggleMode() { if (window.__N0_PLAYER__) return; if (this.geo && this.geo.active) return this.geo.swapMode(); this.setMode(this.mode === 'explore' ? 'edit' : 'explore'); },
   radius(d) { this.R = clamp(this.R + d * 2, 2, 40); ui.syncRadius(); ui.toast('Radius ' + this.R); },
   panLim() { return this.level ? 400 : 124; },
@@ -411,7 +414,7 @@ async function start(choice) {
     app.lv.play();
     return;
   }
-  if (app.lv) { app.lv.plan = null; app.lv.profile = 'regular'; }
+  if (app.lv) { app.lv.plan = null; app.lv.profile = 'regular'; app.lv.movement = null; }
   if (choice !== 'world' && !app.engine.keepsMode(choice) && app.engine.hasRoute(choice)) return app.engine.start(choice);   // first-light, horde, platformer, topdown, sandbox (engine modules)
   if (app.worldModes && app.worldModes[choice] && ['starter', 'sandbox', 'proving', 'photowalk'].includes(choice)) { app.worldModes[choice](); return; }
   if (choice === 'city') {
@@ -503,7 +506,7 @@ else if (q === 'project:blank-level') { ui.hideStart(); launchScene(() => app.pr
 { if (/#from=n0world/.test(location.hash)) { history.replaceState(null, '', location.pathname + location.search); let n = 0; const go = async () => { if (!(app.phys && (app.phys.ready || app.phys.failed)) && n++ < 120) return setTimeout(go, 250); const rec = await takeHandoff(); if (!rec || !rec.blob) { ui.say('Nothing to open. Open the world file again.', 6000); return; } ui.hideStart(); app.importFile(new File([rec.blob], (rec.meta && rec.meta.name) || 'world.n0world')); }; go(); } }
 // core.html?start=blank#asset=<id>: 3D's "Use in Core" lands here; place the shared asset once the scene is up
 { const m = /[#&]asset=([\w-]+)/.exec(location.hash); if (m) { history.replaceState(null, '', location.pathname + location.search); let n = 0; const go = () => { if (!(app.phys && (app.phys.ready || app.phys.failed)) && n++ < 120) return setTimeout(go, 250); app.assetlink.use(m[1], { at: [0, 0] }).then(r => ui.say(r.msg, 7000)).catch(e => ui.say(e.message, 7000)); }; go(); } }
-function resize() { const w = innerWidth, h = innerHeight; camera.aspect = w / h; camera.updateProjectionMatrix(); renderer.setSize(w, h, false); sand.setScale(renderer, camera); }
+function resize() { const w = innerWidth, h = innerHeight; camera.aspect = w / h; camera.updateProjectionMatrix(); renderer.setSize(w, h, false); sand.setScale(renderer, camera); app.play?.invalidateFrame(); }
 // Quality presets (Settings > Quality in the shared kit sets data-quality on <html>): render scale cap and shadow filter. Bloom, SSAO and grading are not part of the presets.
 const QUAL = { low: { pr: 1, shadow: THREE.BasicShadowMap }, med: { pr: 1.5, shadow: THREE.PCFShadowMap }, high: { pr: 2, shadow: THREE.PCFShadowMap }, ultra: { pr: 2.5, shadow: THREE.PCFSoftShadowMap } };
 let qual = QUAL[document.documentElement.dataset.quality] ? document.documentElement.dataset.quality : 'high';
@@ -553,14 +556,14 @@ function fixedStep(inp, modal) { app.session.systems.run(FIX, { inp, modal, expl
       } else if (car) { car.input.thr = I.mv.y; car.input.str = -I.mv.x; car.input.hb = I.jumpHeld ? 1 : 0; P.intent.mx = P.intent.mz = 0; P.setBlock(false); P.tryJump(false, false); I.take('jump'); I.take('punch'); I.take('kick'); I.take('dodge'); }
       else {
         const y = app.cam.yaw, fx = -Math.sin(y), fz = -Math.cos(y), rx = Math.cos(y), rz = -Math.sin(y), m = I.mv;
-        P.intent.mx = fx * m.y + rx * m.x; P.intent.mz = fz * m.y + rz * m.x; P.intent.run = m.run; P.intent.walk = !!m.walk; P.intent.analog = m.analog; P.intent.crouch = I.keys.has('control') || !!I.crouchHeld;
+        P.intent.mx = fx * m.y + rx * m.x; P.intent.mz = fz * m.y + rz * m.x; P.intent.run = m.run; P.intent.walk = !!m.walk; P.intent.analog = m.analog; P.intent.crouch = I.keys.has('control') || !!I.crouchHeld || !!(app.shooter?.active&&unarmedBlankRoute(P)&&(I.padCrouch||I.touchCrouch));
         { const slide = P.intent.crouch && !I.wasCrouch; I.wasCrouch = P.intent.crouch; if (owner === 'play' && slide && m.run) P.trySlide(); }
         P.tryJump(I.take('jump'), I.jumpHeld);
         // C or B: slide at a sprint, otherwise dodge or roll; keep holding to stay low
-        if (owner === 'play') { const pu = I.take('punch'), ki = I.take('kick'); if (G.cur) { if (pu) G.fireEdge = true; } else { if (pu) P.tryAttack('p'); if (ki) P.tryAttack('k'); } if (I.take('dodge') && !(m.run && P.trySlide())) P.tryDodge(P.intent.mx, P.intent.mz); I.crouchHeld = I.dodgeHeld && P.state === 'free' && P.stateT > 0.12 && !P.board; P.setBlock(I.blockHeld && !G.cur); }
+        if (owner === 'play') { const pu = I.take('punch'), ki = I.take('kick'); if (G.cur) { if (pu) G.fireEdge = true; } else { if (pu) P.tryAttack('p'); if (ki) P.tryAttack('k'); } if (I.take('dodge') && !(m.run && P.trySlide())) P.tryDodge(P.intent.mx, P.intent.mz); I.crouchHeld = (I.dodgeHeld||unarmedBlankRoute(P)&&(I.padCrouch||I.touchCrouch)) && P.state === 'free' && P.stateT > 0.12 && !P.board; P.setBlock(I.blockHeld && !G.cur); }
         else { I.take('punch'); I.take('kick'); I.take('dodge'); P.setBlock(false); }
       }
-    } else { P.intent.mx = P.intent.mz = 0; P.setBlock(false); P.tryJump(false, false); I.clearEdges(); if (car) { car.input.thr = car.input.str = 0; } }
+    } else { P.intent.mx = P.intent.mz = 0; if(unarmedBlankRoute(P)){P.intent.crouch=false;P.jumpBuf=0;} P.setBlock(false); P.tryJump(false, false); I.clearEdges(); if (car) { car.input.thr = car.input.str = 0; } }
   });
   S.add('grab', dt => { if (app.grab.held) app.grab.control(dt, input.cursorNdc(v3b)); });
   S.add('weapons', dt => { app.guns.step(dt); }, { when: k => k.explore });
@@ -577,13 +580,13 @@ function frame(now) {
   requestAnimationFrame(frame);
   if(app.creatorWorkspace?.locked){last=now;return;}
   if (ui.xmbOpen && (ui.startOpen || ui.xmbPause) && !app.bench && !app.hold && !app.capture?.waiting) { last = now; return; }
-  app.frameId = now; rust.frame(now - last);   // one engine call per frame: frame-time ring and fixed-step clock
-  const elapsed = Math.min(.5, (now-last)/1000), dt = Math.min(0.05, elapsed); last = now; shared.uTime.value += dt;
+  app.frameId = now; if(!app.play?.paused)rust.frame(now - last);   // one engine call per frame: frame-time ring and fixed-step clock
+  const elapsed = Math.min(.5, (now-last)/1000), dt = Math.min(0.05, elapsed); last = now; if (!app.play?.paused) shared.uTime.value += dt;
   if (app.bench) app.bench.drive(dt, camera);   // ?bench=1: fixed flythrough + measurement (bench.js); runs before any module takes the frame
   // adaptive pixel ratio: drop resolution when the frame rate sags, climb back when there is headroom
   if (app.geo?.active && app.geo.settling && (app.settleT = (app.settleT || 0) + elapsed) < 12) { acc = 0; frames = 0; } else if (!app.geo?.settling) app.settleT = 0;
   if (app.geo?.switching) { acc = 0; frames = 0; }   // the last picture stays up while the ground is swapped: changing the resolution now would wipe it to black   // streets still arriving: that hitch says nothing about this machine
-  acc += elapsed; frames++; if (acc > 1.5) { const fps = frames / acc; app.fps = fps; const floorPr = app.perfLevel ? 0.5 : 0.7;
+  if(!app.play?.paused){acc += elapsed;frames++;} if (acc > 1.5) { const fps = frames / acc; app.fps = fps; const floorPr = app.perfLevel ? 0.5 : 0.7;
     /* fewer pixels only help when the graphics card is what is slow. Each step down is checked a moment later: if it bought nothing the picture is made sharp again and left alone for a while */
     const tried = app.prTry; app.prTry = null;
     if (tried && fps < tried.fps * 1.07) { pr = tried.pr; app.prKeep = now + 9e4; renderer.setPixelRatio(pr); resize(); }
@@ -596,6 +599,30 @@ function frame(now) {
     else if (fps > 56 && pr >= maxPr() - 1e-6 && (app.perfLevel || 0) > 0) { app.perfLevel--; appliedShadowLevel=null;applyShadowBudget(renderPolicyFor(app.geo?.active?'streamed':'blank')); const cu = app.lv && app.lv.rt && app.lv.rt.cull; if (cu) cu.far = Math.min(85, cu.far + 15); }
     else if (!app.fine && fps > 57 && pr >= maxPr() - 1e-6 && FINE() && now > (app.fineAt || 0) && (app.fineOff || 0) < 3) app.fine = true;
     app.pr = pr; acc = 0; frames = 0; }
+  // The professional Blank debugger uses this same fixed-step clock.
+  // While paused, no variable-rate game systems, input poll, or autosave run.
+  // Keep rendering the actual scene, and consume at most one requested tick.
+  if (app.play?.activePause()) {
+    const step=app.play.consumeStep(),redraw=app.play.consumeRedraw();
+    if (step) {
+      fixedInput = {}; fixedModal = true;
+      const before=stepper.dropped, result=stepper.advance(FIX);
+      app.play.record(result.steps,stepper.dropped-before); shared.uTime.value += FIX;
+      phys.syncTerrain(false); phys.interp(1);
+      for (const actor of app.combat.actors) if (!actor.cityLod || actor.cityLod.tier <= 1) actor.render(1,FIX);
+      if (app.lv.rt) for (const car of app.lv.rt.cars) car.render(1,FIX);
+      // Inspect the stepped poses through the held preview camera.
+      app.hud.update(FIX);
+    }
+    // Browser compositing keeps the last canvas frame while paused; redraw
+    // only on demand instead of saturating the GPU behind the inspector.
+    if(!step&&!redraw){tele.idle(now);return;}
+    const p=renderPolicyFor('blank'); applyShadowBudget(p);
+    if (app.post.on) { if(p.legacy)app.post.renderWith({speedCue:0});else app.post.renderWith({photographic:true,speedCue:0,edgeSafe:true}); }
+    else if (app.fine && FINE()) app.post.renderWith({...p.legacy?LOOK:blankLook(p,app.env),speedCue:0},p.legacy?{}:{toneMapping:FILM});
+    else drawNativePhoto(p);
+    tele.tick(now); return;
+  }
   if (app.engine.frame('pre', dt) || app.engine.present('pre', dt, { still: app.phone.open && app.phone.foreign() })) { app.hud.gameplay.hide(); app.phone.update(dt); app.phone.render(); tele.tick(now); return; }   // a game with its own scene stands still while you read the phone over it
   if (app.hold) { renderer.render(scene, camera); return; }   // tests drive the fixed step by hand
   const inp = input.poll(dt), c = app.cam;
@@ -617,7 +644,8 @@ function frame(now) {
   const sdt = ui.xmbPause ? 0 : dt * tsc * TUNE.timeScale * (app.lv.rt?.soma?.rate ?? 1) * (app.wheelTs ?? 1);
   fixedInput = inp;
   fixedModal = startOpen;
-  const { alpha } = stepper.advance(sdt);
+  const droppedBefore = stepper.dropped, { alpha, steps } = stepper.advance(sdt);
+  app.play?.record(steps, stepper.dropped - droppedBefore);
   phys.syncTerrain(app.stroking);
   phys.interp(alpha); for (const a of app.combat.actors) if (!a.cityLod || a.cityLod.tier <= 1) a.render(alpha, sdt); if (app.lv.rt) for (const k of app.lv.rt.cars) k.render(alpha, sdt);
   if (explore && !app.lv.rt && app.lv.wanted && phys.ready) app.lv.start();

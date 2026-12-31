@@ -1,3 +1,4 @@
+import {checkMovement,authoredMovement} from './movement-profile.js';
 import {validateRoadRecord,createRoadProvider} from './stream/road-provider.js';
 import { rigVehicle } from './vrig.js';
 import { QuayJob } from './quayjob.js';
@@ -97,7 +98,7 @@ export class Runtime {
     const P = app.player; this.before = { spawn: app.spawn.slice() };
     if (spawn) { const [sx, sy, sz] = spawn.transform.position, sw = spawn.transform.rotation[1]; app.spawn = [sx, sz, sw, sy]; }
     else if (app.level) app.spawn = app.levelSpawn || [0, 0, Math.PI, 0];
-    if (spawn || app.level) { P.respawn(app.spawn[0], app.spawn[1], app.spawn[2], app.spawn[3] ?? undefined); app.cam.target.set(P.pos.x, P.pos.y + 1.5 * P.scale, P.pos.z); app.rig.setView(app.spawn[2] + Math.PI, 0.22, 5.2); app.rig.snap(); }
+    if (spawn || app.level) { P.respawn(app.spawn[0], app.spawn[1], app.spawn[2], app.spawn[3] ?? undefined); app.cam.target.set(P.pos.x, P.pos.y + 1.5 * P.scale, P.pos.z); app.rig.setView(app.spawn[2] + Math.PI, 0.22, authoredMovement(P)?.distance??5.2); app.rig.snap(); }
     P.lock = null; app.guns.reset();
     if (spawn?.tags.includes('soma-03') && app.phys.ready) this.soma = new ProvingGround(this);
     else if (app.level && app.phys.ready && !this.fps) {
@@ -146,7 +147,7 @@ export class Runtime {
 }
 
 export function createLevel(app) {
-  const guns = app.guns = new Guns(app), L = { rt: null, guns, plan: null };
+  const guns = app.guns = new Guns(app), L = { rt: null, guns, plan: null, movement:null };
   app.driving = null;
   L.checkPlay=()=>{try{validateRoadRecord(app.entities.recs.values(),app);return {ok:true};}catch(e){return {ok:false,msg:e.message};}};
   L.play = () => {const check=L.checkPlay();if(!check.ok){app.ui.toast(check.msg);return check;}if (app.mode !== 'explore') app.setMode('explore');return {ok:true,msg:'Playing'}; };
@@ -194,10 +195,11 @@ export function createLevel(app) {
       if (L.confirmOpen && !(await L.confirmOpen())) return;
       const r = app.core.exec({ cmd: 'level.load', doc }); app.ui.toast(r.msg); } catch (e) { app.ui.toast('That file is not valid JSON.'); } }; i.click(); };
   // ---- .n0level.json ----
-  L.exportDoc = () => { app.dyn.sync(); const d = { format: 'n0ise.level', v: 2, levelSurface: app.levelSurface, name: app.name, env: { ...app.env.p }, session: structuredClone(L.plan), soma: L.profile,
+  L.exportDoc = () => { app.dyn.sync(); const d = { format: 'n0ise.level', v: 2, levelSurface: app.levelSurface, name: app.name, env: { ...app.env.p }, session: structuredClone(L.plan), ...(L.movement?{movement:structuredClone(L.movement)}:{}), soma: L.profile,
       hud: structuredClone(app.hud.gameplay.config), ents: app.entities.serialize() }; if (app.voxelGround && app.voxelGround.active) d.ground = app.voxelGround.save(); return d; };
   L.importDoc = doc => {
     if (!doc || doc.format !== 'n0ise.level' || !Array.isArray(doc.ents)) return { ok: false, msg: 'This is not a .n0level.json file (expected {"format":"n0ise.level","ents":[…]}).' };
+    try{checkMovement(doc.movement);}catch(e){return {ok:false,msg:e.message};}
     const specs = [], probs = [];
     for (const r of doc.ents) { try { specs.push(doc.v === 1 ? fromV1(r, app) : fromRec(r)); } catch (e) { probs.push((r && r.id || '?') + ': ' + e.message); } }
     return { ok: true, specs, probs, ground: typeof doc.ground === 'string' ? doc.ground : null };

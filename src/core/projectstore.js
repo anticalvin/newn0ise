@@ -1,3 +1,4 @@
+import {checkMovement} from './movement-profile.js';
 import {validateMissionCheckpoint} from './rules.js';
 import {checkCreatorBody} from './creator-body.js';
 import {workspaceKey,workspaceKeys} from './creator-workspace.js';
@@ -98,7 +99,7 @@ export async function listSlots(pid) { const out = []; for (const k of await kvK
 // prev (optional) is the package being replaced: no scene it had may go missing, and its start scene, rules and tests must carry over.
 export function validatePackage(manifest, scenes, prev) {
   const ids = Object.keys(scenes || {}); if (!ids.length) throw new Error('The project would have no scenes, so nothing was written.');
-  for (const id of ids) { const d = scenes[id]; if (!d || typeof d !== 'object' || Array.isArray(d)) throw new Error('Scene "' + id + '" is not a scene document, so nothing was written.'); if (d.format && d.format !== 'n0ise.core.scene') throw new Error('Scene "' + id + '" has an unknown format, so nothing was written.');if(d.creatorBody!=null)checkCreatorBody(d.creatorBody); }
+  for (const id of ids) { const d = scenes[id]; if (!d || typeof d !== 'object' || Array.isArray(d)) throw new Error('Scene "' + id + '" is not a scene document, so nothing was written.'); if (d.format && d.format !== 'n0ise.core.scene') throw new Error('Scene "' + id + '" has an unknown format, so nothing was written.');if(d.creatorBody!=null)checkCreatorBody(d.creatorBody);checkMovement(d.movement); }
   const start = manifest.startScene && manifest.startScene.scene; if (!start || !Object.hasOwn(scenes, start)) throw new Error('The start scene "' + start + '" is missing from the project, so nothing was written.');
   for (const id of manifest.scenes || []) if (!Object.hasOwn(scenes, id)) throw new Error('The declared scene "' + id + '" is missing from the project, so nothing was written.');
   if (prev) { for (const id of Object.keys(prev.scenes || {})) if (!scenes[id]) throw new Error('Saving would drop the scene "' + id + '", so nothing was written.'); }

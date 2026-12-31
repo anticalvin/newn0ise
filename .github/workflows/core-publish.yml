@@ -10,6 +10,11 @@ on:
       - 'tools/core-publish-ui.mjs'
       - 'tools/core-smoke-save.mjs'
       - 'tools/mission-checkpoint-test.mjs'
+      - 'tools/mission-asset-test.mjs'
+      - 'tools/core-mission-asset-browser.mjs'
+      - 'tools/core-movement-profile-*.mjs'
+      - 'tools/playtest-controls-test.mjs'
+      - 'tools/core-blank-playtest-browser.mjs'
       - 'ui/core-xmb.css'
       - 'tools/cdp.mjs'
       - '.github/workflows/core-publish.yml'
@@ -18,14 +23,15 @@ permissions: { contents: read }
 jobs:
   lantern-relay:
     runs-on: ubuntu-24.04
-    timeout-minutes: 35
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4.2.2
       - uses: actions/setup-node@v4.4.0
         with: { node-version: 22 }
       - run: npm ci
-      - run: node --test tools/core-lantern-relay-test.mjs tools/mission-checkpoint-test.mjs
+      - run: node --test tools/core-lantern-relay-test.mjs tools/mission-checkpoint-test.mjs tools/mission-asset-test.mjs
       - run: node tools/core-smoke.mjs 'mission-save:'
+      - run: node tools/core-mission-asset-browser.mjs
       - run: node tools/core-lantern-relay-browser.mjs
       - run: node tools/core-publish-ui.mjs
       - run: node tools/core-smoke.mjs 'ASTRA local demo access and relock'
@@ -33,4 +39,8 @@ jobs:
         env:
           N0_CREATOR_HUMAN: "1"
       - run: node tools/core-xmb-navigation-browser.mjs
+      - run: node --test tools/core-movement-profile-test.mjs tools/core-blank-walk-test.mjs
+      - run: node tools/core-movement-profile-browser.mjs
+      - run: node --test tools/playtest-controls-test.mjs
+      - run: node tools/core-blank-playtest-browser.mjs
       - run: node tools/core-smoke.mjs "period-visual:" "authored interior lighting" "creator-road:"

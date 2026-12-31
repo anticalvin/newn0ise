@@ -1,6 +1,8 @@
+import {checkMovement,movementCommand} from './movement-profile.js';
 import {localWorkspaceKey,workspaceScope} from './creator-workspace.js';
 import {checkCreatorBody} from './creator-body.js';
 import {checkpointRules,checkpointZones,readCheckpointRules} from './checkpoint-authoring.js';
+import {missionAssetCommand,MISSION_ASSET_COMMANDS} from './mission-asset.js';
 import { FOG_DEFAULTS, fogSettings } from './atmosphere-profile.js';
 import {isEphemeralGame} from './game-storage.js';
 import { SURFACES } from './levelsurface.js';
@@ -74,6 +76,8 @@ export const COMMANDS = {
   'hud.configure': '{config:{scale?,opacity?,widgets?,touch?}} → configure First Light-style gameplay widgets and save the settings with the scene.',
   'hud.state': 'Read the gameplay HUD configuration.',
   'view.shoulder': '{hand?:"left"|"right", swap?:true} → set the dominant hand or switch the camera shoulder.',
+  'movement.get': '{} → scene player movement profile, presets, property bounds and runtime support.',
+  'movement.set': '{preset?:"balanced"|"responsive"|"deliberate"|"legacy",profile?:versionedProfile} → author the native local Blank controller. Undoable, saved with scene; Stop Play first.',
   'session.set': '{mode:"fps"|"default", weapons?:"all"|"none" (third person on a blank level), skate?:true (start on a board), loadout?:["pistol","rifle","shotgun","repeater"]} → how Play starts. "fps" puts Play in first person with fighters as shootable targets and weapon pickups going to the loadout (start empty-handed with loadout []). A project declares this once; a new scene resets it.',
   'assetlink.use': '{id (the shared asset id from 3D), place?:true, at?:[x,z], entityId?} → Promise: use an asset made in 3D (the stone panel) here and place it. The asset keeps a link (id, revision) and a snapshot, so it still renders when the source is gone.',
   'assetlink.status': '{assetId?} → Promise: for each shared asset (or one), state "current" | "update" | "pinned" | "missing" with a message that says why.',
@@ -187,6 +191,7 @@ export const COMMANDS = {
   'phone.call': '{from} → ring the phone: an incoming call from that contact (banner, ringtone, answer or decline). Play only.',
   'phone.message': '{from, text} → deliver a message to the phone (stored in the game save).',
   'rules.emit': '{event, data?} → publish an event on the bus (like a trigger would) so rules react to it. Play only.',
+  ...MISSION_ASSET_COMMANDS,
   'mission.checkpoints': '{id, steps:[{zone:entityId,text}]} → author an ordered course from existing Trigger zones using the existing mission rules; refuses custom rules. One undo step.',
   'rules.check': '{rules:[...]|string} → check a rule list without running it. Returns the problems in plain words.',
   'npc.greet': '{} → the player says hello to the nearest NPC in front (Play only). Rude NPCs answer badly; a third hello makes them hostile. Key G.',
@@ -201,6 +206,7 @@ function restoreGame(a,doc) {
   a.setLevelSurface?.(doc.levelSurface);
   const s = doc.session;
   a.lv.plan = s?.mode === 'fps' ? {mode:'fps',loadout:Array.isArray(s.loadout) ? s.loadout.map(String) : []} : s?.mode === 'default' && (['all','none'].includes(s.weapons) || s.skate) ? {mode:'default',weapons:s.weapons === 'none' ? 'none' : 'all',...(s.skate ? {skate:true} : {})} : null;
+  a.lv.movement = checkMovement(doc.movement);
   a.lv.profile = ['regular','light','heavy'].includes(doc.soma) ? doc.soma : 'regular';
 }
 const HIST = [[/^terrain\.stroke (\w+)/, (m) => m[1] + ' terrain'], [/^terrain\.reset/, () => 'terrain reset'], [/^terrain\.erode/, () => 'erosion'], [/^scatter\.add (\w+) x(\d+)/, m => m[2] + ' ' + m[1] + 's added'], [/^scatter\.erase x(\d+)/, m => m[1] + ' scattered items removed'], [/^prop\.drop (\w+)/, m => m[1] + ' dropped'], [/^actor\.spawn (\w+)/, m => m[1] + ' added'], [/^actor\.clear/, () => 'fighters cleared'], [/^spawn\.set/, () => 'spawn point'], [/^world\.remove (.+)/, m => 'removed ' + m[1]], [/^entity\.remove (.+)/, m => 'removed ' + m[1]], [/^entity\.physics (.+)/, m => 'physics on ' + m[1]], [/^entity\.set (.+)/, m => 'edit to ' + m[1]], [/^mechanics\.(set|pin) /, () => 'tuning change'], [/^environment\.set/, () => 'sky and sea']];
@@ -338,7 +344,7 @@ export class Core {
         case 'geo.import': case 'geo.reimport': case 'geo.list': case 'geo.inspect': case 'geo.override': case 'geo.build': case 'geo.delete': return geoCommand(a, this, c);
         case 'modelscript.build': case 'modelscript.get': case 'modelscript.list': case 'modelscript.examples': return modelScriptCommand(a, this, c).catch(e => ({ ok: false, code: e.code || 'modelscript.error', msg: e.message }));
         case 'building.create': case 'building.furnish': case 'building.inspect': case 'building.list': return buildingCommand(a, this, c);
-        case 'play.status': case 'play.apply': return playCommand(a, this, c);
+        case 'play.status': case 'play.apply': case 'play.inspect': case 'play.start': case 'play.pause': case 'play.resume': case 'play.step': case 'play.stop': return playCommand(a, this, c);
         case 'storage.status': case 'storage.prune': case 'resource.list': case 'resource.inspect': case 'resource.rename': case 'resource.move': case 'resource.replace': case 'resource.delete': case 'resource.check': case 'resource.sync': return resourceCommand(a, this, c);
         case 'film.guide': case 'film.world': case 'film.place': case 'film.edit': case 'film.shots': case 'film.play': case 'film.look': case 'film.stop': case 'film.still': case 'film.clear': return a.film.run(c, this);
         case 'nav.build': case 'nav.status': case 'nav.path': case 'nav.debug': case 'nav.link': case 'nav.assign': case 'nav.walkers': case 'nav.pedestrians': return navCommand(a, this, c);
@@ -378,6 +384,7 @@ export class Core {
           if (m.status === 'active') return { ok: false, code: 'rules.busy', msg: m.title + ' is already running.' };
           m.flags = {}; m.counts = {}; m.obj.clear(); m.fired.clear(); m.timers = []; w.start(m); return { ok: true, msg: 'Started ' + m.title };
         }
+        case 'mission.asset.export': case 'mission.asset.check': case 'mission.asset.import': return missionAssetCommand(a,this,c);
         case 'mission.checkpoints': {try{if(a.play?.playing||a.mode!=='edit')return {ok:false,msg:'Stop Play before editing a course.'};const rec=a.entities.get(String(c.id));if(rec.prefab!=='logic.mission')return {ok:false,msg:'Choose an existing Mission entity.'};if(readCheckpointRules(rec.id,rec.parameters.rules)===null)return {ok:false,msg:'Custom rules are present. They were not replaced.'};const rules=checkpointRules(rec.id,c.steps,checkpointZones(a.entities.recs.values()));return this.entityCmd({cmd:'entity.set',id:rec.id,parameters:{rules:JSON.stringify(rules)}});}catch(e){return {ok:false,msg:e.message,code:'mission.checkpoints'};}}
         case 'rules.check': { let rules = c.rules; if (typeof rules === 'string') { try { rules = parseRules(rules); } catch (e) { return { ok: false, code: 'rules.invalid', msg: e.message, path: 'rules' }; } } const problems = checkRules(rules); return { ok: !problems.length, msg: problems.length ? problems[0] : 'Rules are valid', problems }; }
         case 'hud.configure': { const config = a.hud.configure(c.config); this.dirty(); return { ok: true, config }; }
@@ -388,6 +395,7 @@ export class Core {
           if (c.swap) a.aimv.swapShoulder();
           return { ok: true, hand: a.player.character.handedness, shoulder: a.aimv.shoulder > 0 ? 'right' : 'left' };
         }
+        case 'movement.get': case 'movement.set': return movementCommand(a,this,c);
         case 'session.set': { const m = c.mode === 'fps' ? 'fps' : c.mode === 'default' || c.mode == null ? null : undefined; if (m === undefined) return { ok: false, code: 'session.mode', msg: 'mode must be "fps" or "default"', path: 'mode' }; if (c.weapons !== undefined && !['all', 'none'].includes(c.weapons)) return { ok: false, code: 'session.weapons', msg: 'weapons must be "all" or "none"', path: 'weapons' }; if (!m && (c.weapons || c.skate)) { a.lv.plan = { mode: 'default', weapons: c.weapons || 'all', ...(c.skate === true ? { skate: true } : {}) }; return { ok: true, msg: c.weapons === 'none' ? 'Play starts empty-handed. Weapons come from pickups.' : 'Play starts with every weapon' }; } a.lv.plan = m ? { mode: m, loadout: Array.isArray(c.loadout) ? c.loadout.map(String) : [] } : null; return { ok: true, msg: m ? 'Play will start in first person' : 'Play starts as usual' }; }
         case 'assetlink.use': return a.assetlink.use(String(c.id), { place: c.place !== false, at: c.at, id: c.entityId }).catch(e => ({ ok: false, code: e.code || 'assetlink.invalid', msg: e.message }));
         case 'assetlink.status': return (c.assetId ? a.assetlink.status(String(c.assetId)).then(r => ({ ...r, assets: [r] })) : Promise.all(a.assetlink.linked().map(l => a.assetlink.status(l.assetId))).then(assets => ({ ok: true, assets }))).catch(e => ({ ok: false, code: 'assetlink.invalid', msg: e.message }));
@@ -632,18 +640,19 @@ export class Core {
 
   // ---- persistence ----
   dirty() { if (this.muted) return; clearTimeout(this.saveT); this.saveT = setTimeout(() => this.autosave(), 1500); }
-  async serialize() {
-    const a = this.a, r = n => +n.toFixed(2);
-    return { format: FORMAT, version: VERSION, name: a.name, preset: a.terrain.preset, env: { ...a.env.p }, terrain: await a.terrain.pack(a.play?.snap?.reactiveTerrain), spawn: a.spawn.map(r),
+  async serialize({runtime=false}={}) {
+    const a = this.a, r = n => +n.toFixed(2), author=runtime?null:a.play?.snap?.author;
+    return { format: FORMAT, version: VERSION, name: a.name, preset: a.terrain.preset, env: author?{...author.env}:{ ...a.env.p }, terrain: await a.terrain.pack(a.play?.snap?.reactiveTerrain), spawn: a.spawn.map(r),
       palms: a.palms.items.map(p => [r(p.x), r(p.z), r(p.s), r(p.yaw)]),
-      level: !!a.level, ...(a.film?.spec ? { film: structuredClone(a.film.spec) } : {}), levelSurface: a.levelSurface, session: structuredClone(a.lv.plan), soma: a.lv.profile, hud: a.hud.gameplay.config, ...(a.worldGen ? { worldGen: a.worldGen } : {}), boulders: a.boulders.items.filter(b => b.kind !== 'model' && !b.fromEntity).map(b => [r(b.p.x), r(b.p.y), r(b.p.z), r(b.r), b.seed, b.kind]),
+      level: !!a.level, ...(a.film?.spec ? { film: structuredClone(a.film.spec) } : {}), levelSurface: a.levelSurface, session: structuredClone(a.lv.plan), ...(a.lv.movement?{movement:structuredClone(a.lv.movement)}:{}), soma: a.lv.profile, hud: a.hud.gameplay.config, ...(a.worldGen ? { worldGen: a.worldGen } : {}), boulders: a.boulders.items.filter(b => b.kind !== 'model' && !b.fromEntity).map(b => [r(b.p.x), r(b.p.y), r(b.p.z), r(b.r), b.seed, b.kind]),
       actors: a.combat.enemies().filter(e => !e.fromEntity).map(e => [e.kind, r(e.home[0]), r(e.home[1]), r(e.home[2])]),
       worlds: a.worlds.map(w => ({ name: w.name, at: w.at.map(r), doc: w.doc })), entities: a.play && a.play.snap ? structuredClone(a.play.snap.ents) : a.entities.serialize(), ...(a.prefabs && a.prefabs.defs.size ? { prefabs: a.play && a.play.snap ? a.play.snap.prefabs : a.prefabs.toJSON() } : {}), ...(a.geoSets && a.geoSets.sets.size ? { geo: a.geoSets.toJSON() } : {}), assetsUsed: [...new Set([...a.entities.serialize().filter(e => (e.prefab === 'asset' || e.prefab.startsWith('actor.')) && e.parameters.assetId).map(e => e.parameters.assetId), ...(a.models && a.models.playerModel ? [a.models.playerModel.asset] : [])])],
-      economy: a.economy ? a.economy.toJSON() : undefined, city: a.cityPlan ? { seed: a.cityPlan.seed, size: a.cityPlan.n, version: a.cityPlan.version } : undefined,
-      ...(HANDLING.export() ? { mechanics: HANDLING.export() } : {}), ...(DIRECTION.export() ? { direction: DIRECTION.export() } : {}), weapons: WDEF.list().filter(w => !WBUILTIN.includes(w.id)), ...(a.models && a.models.playerModel ? { characters: { player: a.models.playerModel } } : {}), ...(a.creatorBody?{creatorBody:checkCreatorBody(a.creatorBody)}:{}), player: [r(a.player.pos.x), r(a.player.pos.z), r(a.player.yaw)] };
+      economy: author?.economy?structuredClone(author.economy):a.economy ? a.economy.toJSON() : undefined, city: a.cityPlan ? { seed: a.cityPlan.seed, size: a.cityPlan.n, version: a.cityPlan.version } : undefined,
+      ...(HANDLING.export() ? { mechanics: HANDLING.export() } : {}), ...(DIRECTION.export() ? { direction: DIRECTION.export() } : {}), weapons: WDEF.list().filter(w => !WBUILTIN.includes(w.id)), ...(a.models && a.models.playerModel ? { characters: { player: a.models.playerModel } } : {}), ...(a.creatorBody?{creatorBody:checkCreatorBody(a.creatorBody)}:{}), player: author?[r(author.pose[0]),r(author.pose[2]),r(author.pose[3])]:[r(a.player.pos.x), r(a.player.pos.z), r(a.player.yaw)] };
   }
   async load(d) { this.backdrop = false;
     this.checkScene(d);
+    if(this.a.play?.paused&&this.a.mode==='explore')this.a.setMode('edit');
     const a = this.a; HANDLING.import(d.mechanics); DIRECTION.import(d.direction);   // scenes saved before shared mechanics have none: defaults, nothing changes for them
     for (const w of d.weapons || []) { try { WDEF.put(w); } catch (e) { console.warn('weapon def skipped', e.message); } }
     a.exitArena && a.exitArena(); const before = a.snapshot(); this.muted = true;   // a failed load puts the current scene back
@@ -673,6 +682,7 @@ export class Core {
   checkScene(d) {
     if (!d || d.format !== FORMAT || !d.terrain) throw new Error('Not a n0ise Core scene');
     if(d.creatorBody!=null)checkCreatorBody(d.creatorBody);
+    checkMovement(d.movement);
     if (d.version > VERSION) throw new Error('This scene was saved by a newer Core (version ' + d.version + ')');
     if ((d.palms || []).length > LIMITS.palms || (d.boulders || []).length > 200) throw new Error('Scene exceeds limits');
     const arr = (k) => d[k] == null || Array.isArray(d[k]);

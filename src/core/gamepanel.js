@@ -1,4 +1,8 @@
+import {movementPanel} from './movement-panel.js';
 // Build, test and package the same level without switching to the console.
+import {missionAssetPanel} from './mission-asset-panel.js';
+import {MISSION_ASSET_FORMAT,MISSION_ASSET_VERSION} from './mission-asset.js';
+import {readCheckpointRules} from './checkpoint-authoring.js';
 export function gamePanel(app, host) {
   const level = app.lv, records = [...app.entities.recs.values()];
   const count = type => records.filter(r => r.prefab === type).length;
@@ -21,7 +25,9 @@ export function gamePanel(app, host) {
       <p data-car-status role="status"></p>
     </details>
     <button class="ws-detail-action" data-test-game>Play from spawn</button>
-    </section><details class="ws-detail-section game-publish" data-course-panel></details>
+    </section><details class="ws-detail-section game-publish" data-movement-panel></details>
+    <details class="ws-detail-section game-publish" data-course-panel></details>
+    <details class="ws-detail-section game-publish" data-mission-asset-panel></details>
     <section class="ws-detail-section game-publish"><h4>Save and publish</h4>
     <button class="ws-detail-action" data-save-game>Save editable level</button>
     <button class="ws-detail-action" data-open-game>Open level…</button>
@@ -81,7 +87,9 @@ export function gamePanel(app, host) {
     const skate = level.plan?.skate, plan = weapon.disabled ? arms.value === 'none' || skate ? {mode:'default',weapons:arms.value,...(skate ? {skate} : {})} : null : {mode:'fps',loadout:weapon.value ? [weapon.value] : []};
     change('Player settings',level.plan,plan,value => app.core.exec({cmd:'session.set',mode:value?.mode || 'default',loadout:value?.loadout,weapons:value?.weapons,skate:value?.skate}));
   };
+  movementPanel(app,q('[data-movement-panel]'));
   coursePanel(app,q('[data-course-panel]'),records);
+  missionAssetPanel(app,q('[data-mission-asset-panel]'));
   q('[data-test-game]').onclick = level.play;
   q('[data-save-game]').onclick = level.saveFile;
   q('[data-open-game]').onclick = level.openFile;
@@ -89,20 +97,22 @@ export function gamePanel(app, host) {
 }
 
 function coursePanel(app, host, records) {
-  const zones = records.filter(r => r.prefab === 'logic.zone');
+  let zones = records.filter(r => r.prefab === 'logic.zone');
   const mission = records.find(r => r.prefab === 'logic.mission' && r.tags?.includes('checkpoint-course'));
   host.innerHTML = `<summary>Checkpoint course · ${zones.length} zones</summary>
     <p>Place Trigger zones in Level kit, then arrange them in crossing order.</p><ol></ol>
     <label class="ws-field"><span>Seconds (0 for unlimited)</span><input type="number" min="0" max="3600" step="1" value="90"></label>
     <button data-course class="ws-detail-action">${mission ? 'Update' : 'Create'} course</button>`;
   const seconds = host.querySelector('input'), list = host.querySelector('ol'), button = host.querySelector('button');
+  const course=mission?readCheckpointRules(mission.id,mission.parameters.rules):[];
+  const custom=mission&&course===null, missing=course?.some(s=>!zones.some(z=>z.id===s.zone));
+  const labels=new Map((course||[]).map(s=>[s.zone,s.text]));
+  if(custom){const note=document.createElement('p');note.textContent='This existing course contains custom or legacy rules. Use the Scene mission inspector; the quick builder will not overwrite them.';host.append(note);}
+  if(missing){const note=document.createElement('p');note.textContent='Existing checkpoint zone has been removed. Repair the binding in the Scene mission inspector.';host.append(note);}
   if (mission) {
     seconds.value = mission.parameters.limit;
-    let rules;
-    try { rules = JSON.parse(mission.parameters.rules || '[]'); } catch { rules = []; }
-    const order = Array.isArray(rules) ? rules.map(r => r?.when?.zoneId).filter(Boolean) : [];
-    const rank = r => order.includes(r.id) ? order.indexOf(r.id) : Infinity;
-    zones.sort((a,b) => rank(a) - rank(b));
+    if(course?.length){zones=course.map(s=>zones.find(z=>z.id===s.zone)).filter(Boolean);}
+    if(course?.length){const note=document.createElement('p');note.textContent='Edit objective labels and add/remove checkpoints in the Scene mission inspector.';host.append(note);}
   }
   function draw() {
     list.replaceChildren();
@@ -115,21 +125,12 @@ function coursePanel(app, host, records) {
       list.appendChild(li);
     });
   }
-  draw(); button.disabled = zones.length === 0;
+  draw(); button.disabled = custom || missing || zones.length === 0;
   button.onclick = () => {
     if (!seconds.reportValidity()) return;
-    const objective = i => ({objective:'gate'+i,text:(i+1)+' / '+zones.length+' · '+zones[i].parameters.zone});
-    const rules = [{when:{event:'mission.started'},once:true,then:[objective(0)]}];
-    zones.forEach((zone,i) => {
-      const key = 'gate'+i;
-      rules.push({when:{event:'zone.enter',actor:'player',zoneId:zone.id},once:true,
-        if:i ? [{flag:'gate'+(i-1)}] : [],
-        then:[{set:key},{done:key},i+1<zones.length ? objective(i+1) : {complete:'Course finished'}]});
-    });
-    const parameters = {title:app.name,limit:Number(seconds.value),autostart:true,rules:JSON.stringify(rules)};
+    const asset={format:MISSION_ASSET_FORMAT,version:MISSION_ASSET_VERSION,type:'ordered-checkpoints',title:mission?mission.parameters.title:app.name.trim(),limit:Number(seconds.value),autostart:mission?mission.parameters.autostart:true,checkpoints:zones.map((z,i)=>({anchor:z.parameters.zone,text:labels.get(z.id)||((i+1)+' / '+zones.length+' · '+z.parameters.zone)}))};
     const panel = host.parentNode;
-    const result = app.core.exec(mission ? {cmd:'entity.set',id:mission.id,parameters} :
-      {cmd:'entity.create',prefab:'logic.mission',tags:['checkpoint-course'],parameters});
+    const result = app.core.exec({cmd:'mission.asset.import',asset,bindings:zones.map(z=>z.id),...(mission?{target:mission.id}:{})});
     app.ui.toast(result.ok ? 'Course ready. Play to test.' : result.msg);
     if (result.ok) { app.ui.updHist(); if (panel.isConnected) gamePanel(app,panel); }
   };
