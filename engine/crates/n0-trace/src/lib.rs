@@ -16,6 +16,8 @@ mod bake;
 mod bsdf;
 mod bvh;
 mod impossible;
+#[cfg(not(target_arch = "wasm32"))]
+pub mod lightmap;
 mod material;
 mod math;
 mod post;
@@ -1853,7 +1855,7 @@ impl Tracer {
     }
 
     /// The nearest thing an ordinary ray meets.
-    #[cfg(test)]
+    #[cfg(any(test, not(target_arch = "wasm32")))]
     fn intersect(&self, o: V, d: V, tmax: f32, tm: f32) -> Option<Hit> {
         self.meet(o, d, tmax, tm, CAMERA, ALL)
     }
