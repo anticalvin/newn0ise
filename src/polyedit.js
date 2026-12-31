@@ -39,7 +39,7 @@ export function faceGroups(m, deg = 1.5) {
     if (id[s] >= 0) continue; id[s] = count; const st = [s];
     while (st.length) {
       const t = st.pop(), tr = m.T[t];
-      for (let k = 0; k < 3; k++) { const o = edge.get(tr[(k + 1) % 3] + '_' + tr[k]); if (o != null && id[o] < 0 && m.M[o] === m.M[t] && dot(N[o], N[t]) >= cs) { id[o] = count; st.push(o); } }
+      for (let k = 0; k < 3; k++) { const o = edge.get(tr[(k + 1) % 3] + '_' + tr[k]); if (o != null && id[o] < 0 && !m.E?.has(tr[k] < tr[(k + 1) % 3] ? tr[k] + '_' + tr[(k + 1) % 3] : tr[(k + 1) % 3] + '_' + tr[k]) && m.M[o] === m.M[t] && dot(N[o], N[t]) >= cs) { id[o] = count; st.push(o); } }
     }
     count++;
   }
@@ -51,7 +51,7 @@ function boundary(m, sel) {
   const out = []; for (const t of sel) { const tr = m.T[t]; for (let k = 0; k < 3; k++) { const a = tr[k], b = tr[(k + 1) % 3]; if (!dir.has(b + '_' + a)) out.push([a, b, t]); } }
   return out;
 }
-const clone = m => ({ P: m.P.map(p => p.slice()), T: m.T.map(t => t.slice()), M: m.M.slice() });
+const clone = m => ({ P: m.P.map(p => p.slice()), T: m.T.map(t => t.slice()), M: m.M.slice(), E: m.E });   // E: edges kept as face borders on flat surfaces (loop cuts), 'a_b' with a < b
 
 /* average normal of the selected triangles at each vertex they touch */
 function vertexNormals(m, sel) {
@@ -228,3 +228,18 @@ export function weld(m0, points, dist = Infinity) {
 export function flip(m0, sel) { const m = clone(m0); for (const t of sel) m.T[t].reverse(); return { mesh: m, sel: new Set(sel) }; }
 /* Smooth: selected points move toward the middle of their neighbours. */
 export function relax(m0, points, k = .5) { const m = clone(m0), near = new Map([...points].map(v => [v, new Set()])); for (const t of m.T) for (const v of t) if (near.has(v)) for (const u of t) if (u !== v) near.get(v).add(u); for (const [v, l] of near) if (l.size) { const c = mul([...l].reduce((a, u) => add(a, m0.P[u]), [0, 0, 0]), 1 / l.size); m.P[v] = add(mul(m0.P[v], 1 - k), mul(c, k)); } return { mesh: m, sel: new Set() }; }
+
+/* Loop cut: a new ring of edges across every four-sided face reached from edge a-b, `u` of the way along it. The two triangles of a four-sided face are found
+   through the longest side they share; where the run meets a lone triangle it ends there cleanly, with no gap left in the surface. */
+export function loopCut(m0, a0, b0, u = .5) {
+  const m = clone(m0), dir = new Map(); m.T.forEach((t, i) => { for (let k = 0; k < 3; k++) dir.set(t[k] + '_' + t[(k + 1) % 3], i); });
+  const L = (a, b) => len(sub(m.P[a], m.P[b])), used = new Set(), cut = new Map(), out = [], strip = [], E = m.E = new Set(m.E || []), line = (p, r) => E.add(p < r ? p + '_' + r : r + '_' + p);
+  const mid = (a, b, k) => { const key = a < b ? a + '_' + b : b + '_' + a; if (!cut.has(key)) { cut.set(key, m.P.length); m.P.push(add(m.P[a], mul(sub(m.P[b], m.P[a]), k))); } return cut.get(key); };
+  const quad = (a, b) => { const t = dir.get(a + '_' + b); if (t == null || used.has(t)) return null; const c = m.T[t].find(v => v !== a && v !== b), sides = [[b, c], [c, a]].sort((p, q) => L(...q) - L(...p)); for (const [x, y] of sides) { const o = dir.get(y + '_' + x); if (o == null || used.has(o) || o === t || m.M[o] !== m.M[t] || dot(triNormal(m, t), triNormal(m, o)) < .5) continue; const d = m.T[o].find(v => v !== x && v !== y); if (d === a || d === b) continue; if (L(x, y) < Math.max(L(a, b), L(a === y ? b : a, c)) * .98) continue; return x === b ? {t, o, a, b, c: d, d: c} : {t, o, a, b, c, d}; } return {t, a, b, c, tri: true}; };
+  for (const [s, e, k0] of [[a0, b0, u], [b0, a0, 1 - u]]) { let a = s, b = e, n = 0; while (n++ < 20000) { const q = quad(a, b); if (!q) break; used.add(q.t); if (q.o != null) used.add(q.o); strip.push([q, k0]); if (q.tri) break; a = q.d; b = q.c; } }
+  if (!strip.length) throw new Error('Pick an edge on the shape first.');
+  const add4 = (list, mt) => { for (const t of list) { out.push(m.T.length); m.T.push(t); m.M.push(mt); } };
+  for (const [q, k] of strip) { const mt = m.M[q.t], p = mid(q.a, q.b, k); if (q.tri) add4([[q.a, p, q.c], [p, q.b, q.c]], mt); else { const r = mid(q.d, q.c, k); line(p, r); for (const [x, y] of [[q.a, q.b], [q.d, q.c]]) if (E.has(x < y ? x + '_' + y : y + '_' + x)) { const c = cut.get(x < y ? x + '_' + y : y + '_' + x); line(x, c); line(c, y); } add4([[q.a, p, r], [q.a, r, q.d], [p, q.b, q.c], [p, q.c, r]], mt); } }
+  m.T = m.T.filter((_, i) => !used.has(i)); m.M = m.M.filter((_, i) => !used.has(i));
+  return { mesh: m, sel: new Set(), points: new Set(cut.values()), ring: strip.length };
+}
