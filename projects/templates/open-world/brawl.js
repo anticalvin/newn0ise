@@ -58,7 +58,7 @@ export class Brawl {
     const ok = () => this.canAttack();
     addEventListener('keydown', e => {
       if (!ok() || e.ctrlKey || e.metaKey || /^(INPUT|TEXTAREA|SELECT)$/.test((e.target || {}).tagName || '')) return; const k = e.key.toLowerCase();
-      if (this.w.folk?.on && /^[123]$/.test(k)) { e.preventDefault(); e.stopImmediatePropagation(); if (!e.repeat) this.w.folk.act(+k - 1); return; }   /* talking to somebody: these choose what you say */
+      if (this.w.folk?.on && /^[1-6]$/.test(k)) { e.preventDefault(); e.stopImmediatePropagation(); if (!e.repeat) this.w.folk.act(+k - 1); return; }   /* talking to somebody: these choose what you say */
       if (this.weapon === 'spray' && W_(this).key(k)) { e.preventDefault(); e.stopImmediatePropagation(); return; }
       if ((k === '[' || k === ']') && this.gunOut) { e.preventDefault(); e.stopImmediatePropagation(); if (!e.repeat) this.variant(k === ']' ? 1 : -1); return; }
       const hit = k === '1' || k === '7' || k === '8' || GUN_KEYS[k] || k === 'j' || k === 'b' || (k === 'r' && this.weapon !== 'fists'); if (!hit) return; e.preventDefault(); e.stopImmediatePropagation();   // 1-6 would otherwise pick an editor tool

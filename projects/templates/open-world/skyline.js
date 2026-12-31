@@ -59,7 +59,7 @@ function lampPoints() {
 export function skylineMaterial() {
   const m = new THREE.MeshStandardMaterial({ side: THREE.DoubleSide, roughness:.85, metalness:.02 }); m.customProgramCacheKey = () => 'geo-blocks-physical-2';
   m.onBeforeCompile = sh => { Object.assign(sh.uniforms, GROUND, { uPhoto: PHOTO_SURFACE, uRoof: { value: ROOFS.map(c => new THREE.Color(c)) } });
-    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 iPos, iSize, iTint; varying vec3 vP, vT, vN; varying vec2 vWall; varying float vTop, vRoof, vKind, vSeed;')
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 iPos, iSize, iTint; varying vec3 vP, vT, vN; varying vec2 vWall; flat varying float vTop, vRoof, vKind, vSeed;')
       .replace('#include <beginnormal_vertex>', `
         float kindN=floor(iSize.w/8.), ridgeN=kindN<.5?iSize.y*.28:0., cN=cos(iSize.z),sN=sin(iSize.z);
         vec3 nLocal=normal.y>.1?normalize(vec3(0.,1.,sign(normal.z)*ridgeN/max(iSize.y*.5,.01))):normal;
@@ -67,12 +67,12 @@ export function skylineMaterial() {
         vN=objectNormal;`)
       .replace('#include <begin_vertex>', `
         float kind = floor(iSize.w / 8.), ridge = kind < .5 ? iSize.y * .28 : 0.; float c = cos(iSize.z), s = sin(iSize.z);
-        vec3 transformed = vec3(position.x * iSize.x, position.y < .5 ? -4. : iPos.w + (position.y > 1.5 ? ridge : 0.), position.z * iSize.y);
+        vec3 transformed = vec3(position.x * iSize.x, position.y < .5 ? -16. : iPos.w + (position.y > 1.5 ? ridge : 0.), position.z * iSize.y);
         // Face-relative distance, not screen derivatives across world origin.
         vWall=vec2(abs(normal.x)>.5?(position.z+.5)*iSize.y:(position.x+.5)*iSize.x,transformed.y);
         transformed.xz = vec2(transformed.x * c - transformed.z * s, transformed.x * s + transformed.z * c); transformed += vec3(iPos.x, iPos.y, iPos.z);
         vP = transformed; vT = iTint.rgb * iTint.rgb; vTop = iPos.w; vRoof = iSize.w - kind * 8.; vKind = kind; vSeed = fract(sin(iPos.x * 12.9898 + iPos.z * 78.233) * 43758.5453);`);
-    sh.fragmentShader = gateSun(sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uNight; uniform float uPhoto; uniform vec3 uRoof[8]; varying vec3 vP,vT,vN; varying vec2 vWall; varying float vTop,vRoof,vKind,vSeed; float lit=0.,glass=0.; vec3 lightTint=vec3(1.,.62,.27);\nfloat bh(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}\n' + FIELD_GLSL + NIGHT_OCCUPANCY_GLSL)
+    sh.fragmentShader = gateSun(sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uNight; uniform float uPhoto; uniform vec3 uRoof[8]; varying vec3 vP,vT,vN; varying vec2 vWall; flat varying float vTop,vRoof,vKind,vSeed; float lit=0.,glass=0.; vec3 lightTint=vec3(1.,.62,.27);\nfloat bh(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}\n' + FIELD_GLSL + NIGHT_OCCUPANCY_GLSL)
       .replace('#include <color_fragment>', `
         { vec3 n=normalize(vN); vec3 col=vT;
           if(n.y>.5){ col=uRoof[int(vRoof+.5)]*(.94+.12*vSeed); }

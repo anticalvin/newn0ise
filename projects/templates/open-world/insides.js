@@ -1,6 +1,7 @@
 // The inside of any building on the map, worked out from its real footprint and nothing else: rooms, walls, doors, windows, furniture and what is worth taking.
 // The same building always has the same inside, so nothing is stored until you change something. Pure numbers, no three and no DOM: tools/insides-test.mjs walks through thousands of them.
 // Every home, name and object here is invented. A plan never depends on who lives in an area, and schools, clinics and places of worship have no inside at all.
+import { aisles } from './grocerplan.js';
 import { h1 } from './stalls.js';
 import { wardPlan } from './wardplan.js';
 import { hallPlan, cellPlan } from './stationplan.js';
@@ -260,10 +261,18 @@ function tidy(P, W, D, from) {
   P.isles = P.isles.filter(q => !q.gone); P.spots = P.spots.filter(q => !q.of?.gone); P.solid = P.solid.filter(q => q[4] !== 2); can = reach(P, W, D, ...from, .25, .1); P.spots = P.spots.filter(q => q.k === 'lift' || can(q.x, q.z, q.r - .1));   /* for things, what a person can just squeeze past is enough */ if (P.has && !P.spots.some(q => q.k === 'safe' || q.k === 'hidden')) P.has = 0; return P;
 }
 
+/* a supermarket: one big bright room with a glass front; what stands in it is worked out in grocerplan.js */
+function grocery(W, D, door, seed) {
+  const P = new Plan(W, D, seed), x0 = -W / 2, x1 = W / 2, z0 = -D / 2, z1 = D / 2; P.high = W > 15 ? 3.9 : 3.3; const open = []; for (let x = x0 + 1.7; x < x1 - 1.2; x += 2.6) if (Math.abs(x - door) > 2.1) open.push([x - x0, 2.2, 'window']);
+  P.wall(x0, z1, x1, z1, [...open, [door - x0, 1.8, 'front']], { outer: true }); P.wall(x0, z0, x1, z0, [], { outer: true }); for (const x of [x0, x1]) P.wall(x, z0, x, z1, [], { outer: true });
+  P.room('market', x0, x1, z0, z1); P.lamps.length = 0; for (let x = x0 + 2.4; x < x1 - 1; x += 4.2) for (let z = z0 + 2; z < z1; z += 4) P.lamps.push([x, z, 1.5]); P.solid.push(...aisles(W, D, door, seed).solid); P.kind = 'grocery'; P.level = 0; P.floors = 1; return P;
+}
+
 /* how many floors can be reached, counting the street one */
 export const storeys = (kind, h, W, D) => kind === 'house' ? h >= 5.2 && W >= 6.6 && D >= 8.4 ? 2 : 1 : kind === 'flats' || kind === 'office' ? (W >= 5.6 && D >= 6.4 ? Math.max(1, Math.floor((h - .4) / 3.1)) : 1) : 1;
 /* one floor of a building. see(u, v): is there daylight outside at this point? */
 export function floorPlan(kind, R, seed, level = 0, h = 4, see = () => true) {
+  if (kind === 'grocery') return grocery(R.w, R.d, R.door, seed);
   if (kind === 'station') { const P = new Plan(R.w, R.d, seed), c = R.style.startsWith('cell-'); (c ? cellPlan : hallPlan)(P, R.w, R.d, c ? R.style.slice(5) : R.style); P.kind = kind; P.level = 0; P.floors = 1; return P; }
   if (kind === 'hospital') { const P = wardPlan(new Plan(R.w, R.d, seed), R.w, R.d, seed); P.kind = kind; P.level = 0; P.floors = 1; return P; }
   const n = storeys(kind, h, R.w, R.d); let P; if (kind === 'house' || (kind === 'flats' || kind === 'office') && n < 2) P = house(R.w, R.d, R.door, seed, level, kind === 'house' && n > 1, R.motel ? () => false : see, !!R.motel, R.back ?? null); else if (kind === 'flats') P = level ? landing(R.w, R.d, seed, level, see, R.hotel ? 'hotel' : 'flat', level === n - 1 && n > 5) : lobby(R.w, R.d, R.door, seed, kind, see); else if (kind === 'office') P = level ? h1(seed % 1000003, level, 825) < .38 ? landing(R.w, R.d, seed, level, see, 'office') : offices(R.w, R.d, seed, level, see) : lobby(R.w, R.d, R.door, seed, kind, see); else P = (kind === 'shed' ? shed : kind === 'bank' ? bank : shop)(R.w, R.d, R.door, seed, see);

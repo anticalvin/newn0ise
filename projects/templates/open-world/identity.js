@@ -4,19 +4,19 @@
 export const IDENTITY = {
   capetown: {
     title: 'Cape Town', line: 'Mother City · Atlantic light',
-    grade: { gain: [1.0, 1.0, 1.03], shade: [0.98, 1.0, 1.05], sat: 1.1, contrast: 1.07 }, night: { gain: [1.03, .99, .98], shade: [.84, 1.02, 1.20], sat: 1.14, contrast: 1.05 }, air: { color: [0.94, 1.0, 1.06], density: 0.85 },
+    grade: { gain: [1.075, 1.035, .99], shade: [0.94, 1.0, 1.10], sat: 1.2, contrast: 1.13 }, night: { gain: [1.03, .99, .98], shade: [.84, 1.02, 1.20], sat: 1.14, contrast: 1.05 }, air: { color: [0.94, 1.0, 1.06], density: 0.85 },
     ground: { dry: 0x9a916a, green: 0x74814f, park: 0x5d7d42, wood: 0x4a6038, dryb: 0xa3926a, lush: 0x5b7440, soil: [0.62, 0.55, 0.42] },
     grass: { tip: 0xa8a468, root: 0x5a6434, h: 0.34, cover: 0.62 }, trees: 'cape'
   },
   johannesburg: {
     title: 'Johannesburg', line: 'City of Gold · Highveld sun',
-    grade: { gain: [1.07, 1.0, 0.9], shade: [1.05, 0.98, 0.95], sat: 0.98, contrast: 1.13 }, night: { gain: [1.10, .98, .84], shade: [1.06, .94, 1.12], sat: 1.10, contrast: 1.10 }, air: { color: [1.1, 1.0, 0.86], density: 1.0 },
+    grade: { gain: [1.13, 1.03, 0.9], shade: [1.0, 0.97, 1.02], sat: 1.1, contrast: 1.17 }, night: { gain: [1.10, .98, .84], shade: [1.06, .94, 1.12], sat: 1.10, contrast: 1.10 }, air: { color: [1.1, 1.0, 0.86], density: 1.0 },
     ground: { dry: 0xa8915a, green: 0x8d8a4c, park: 0x6d8040, wood: 0x55683a, dryb: 0xb39458, lush: 0x74803f, soil: [0.62, 0.36, 0.22] },
     grass: { tip: 0xcdb36a, root: 0x7d7238, h: 0.5, cover: 0.78 }, trees: 'highveld'
   },
   durban: {
     title: 'Durban', line: 'Warm water · Subtropical coast',
-    grade: { gain: [1.04, 1.01, 0.97], shade: [0.94, 1.04, 1.03], sat: 1.2, contrast: 1.0 }, night: { gain: [1.06, .98, .96], shade: [.92, 1.06, 1.10], sat: 1.24, contrast: 1.0 }, air: { color: [1.03, 1.03, 0.98], density: 1.35 },
+    grade: { gain: [1.09, 1.05, 0.98], shade: [0.91, 1.03, 1.07], sat: 1.26, contrast: 1.08 }, night: { gain: [1.06, .98, .96], shade: [.92, 1.06, 1.10], sat: 1.24, contrast: 1.0 }, air: { color: [1.03, 1.03, 0.98], density: 1.35 },
     ground: { dry: 0x7f9150, green: 0x4f7a3a, park: 0x4b7e37, wood: 0x375f30, dryb: 0x8a8f55, lush: 0x3f7233, soil: [0.5, 0.31, 0.21] },
     grass: { tip: 0x86b04c, root: 0x35602a, h: 0.4, cover: 0.86 }, trees: 'coast'
   },

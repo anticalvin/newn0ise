@@ -34,7 +34,7 @@ const SAY = {
 };
 const line = (k, n) => SAY[k][Math.abs(Math.floor(n)) % SAY[k].length], WAYS = ['north', 'north-east', 'east', 'south-east', 'south', 'south-west', 'west', 'north-west'], way = (dx, dz) => WAYS[Math.round((Math.atan2(dx, -dz) + Math.PI * 2) / (Math.PI / 4)) % 8], far = d => d < 950 ? Math.max(50, Math.round(d / 50) * 50) + ' metres' : (d / 1000).toFixed(1) + ' km', esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 export const FOLK_CSS = `#za-shell .z-folk{position:absolute;left:50%;bottom:calc(150px + env(safe-area-inset-bottom));transform:translateX(-50%);display:grid;gap:10px;padding:14px 18px;border-radius:24px;max-width:min(560px,88vw);text-align:center;pointer-events:auto}#za-shell .z-folk[hidden]{display:none}#za-shell .z-folk b{font-size:13px;opacity:.72;font-weight:600}#za-shell .z-folk p{margin:0;font-size:18px;line-height:1.35;font-weight:600;text-wrap:balance}#za-shell .z-folk div{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}#za-shell .z-folk button{display:flex;align-items:center;gap:10px;min-height:44px;padding:0 16px 0 8px;border:0;border-radius:999px;background:#ffffff1f;color:inherit;font:600 15px/1 var(--f-ui,system-ui)}#za-shell .z-folk kbd{display:grid;place-items:center;min-width:28px;height:28px;border-radius:50%;background:#fff;color:#0c0d0e;font:700 14px/1 var(--f-ui,system-ui)}`;
-const ACTS = [['ask', 'Ask'], ['praise', 'Be nice'], ['mock', 'Wind them up']];
+const ACTS = [['ask', 'Ask'], ['praise', 'Be nice'], ['mock', 'Wind them up'], ['about', 'About them'], ['joke', 'Tell a joke'], ['gift', 'Give R 30']];
 
 export class Folk {
   constructor(world) { this.w = world; this.on = null; this.met = new Map(); this.robbed = new Set(); this.t = 0; this.stats = { hello: 0, asked: 0, fights: 0, robbed: 0 }; }
@@ -61,7 +61,7 @@ export class Folk {
   /* i: which of the three you chose */
   act(i) {
     const O = this.on, w = this.w; if (!O || O.over || !ACTS[i]) return false; const what = ACTS[i][0], a = O.a; w.a.fx?.play?.('click', .5); w.a.hap?.();
-    if (what === 'ask') { this.tell(this.ask(O)); O.asked++; this.hold(8); return true; } if (what === 'mock') O.n++; const r = answer(what, O.kind, { ...this.state(), n: O.n, met: O.met }); if (what === 'praise') O.met++; w.say(line(what === 'mock' ? 'mocked' : 'praised', a.seed + O.n + O.met), 1900); this.tell(line(r.say, a.seed + O.n)); if (what === 'praise' && r.heart) w.life.mood?.shift(1.5, 0); this.then(r); return true;
+    if (what === 'about' || what === 'joke' || what === 'gift') { this.tell(w.minds?.do(what, O) || '…'); this.hold(9); return true; } if (what === 'praise') w.minds?.change(a, { rel: O.kind === 'hard' ? 0 : 5, social: 8 }); if (what === 'mock') w.minds?.change(a, { rel: -12, fun: -6 }); if (what === 'ask') { this.tell(this.ask(O)); O.asked++; this.hold(8); return true; } if (what === 'mock') O.n++; const r = answer(what, O.kind, { ...this.state(), n: O.n, met: O.met }); if (what === 'praise') O.met++; w.say(line(what === 'mock' ? 'mocked' : 'praised', a.seed + O.n + O.met), 1900); this.tell(line(r.say, a.seed + O.n)); if (what === 'praise' && r.heart) w.life.mood?.shift(1.5, 0); this.then(r); return true;
   }
   /* something you can use, about what you need most */
   ask(O) {
@@ -88,8 +88,8 @@ export class Folk {
   }
   draw() {
     const w = this.w, sh = w.shell; if (!sh?.el) return; let el = this.el; if (!el || el.parentNode !== sh.el) { if (!this.on) return; el = this.el = document.createElement('div'); el.className = 'z-folk z-glass'; el.setAttribute('role', 'status'); el.onclick = e => { const b = e.target.closest('button'); if (b) this.act(+b.dataset.i); }; sh.el.append(el); this.dirty = true; }
-    const O = this.on, pad = w.a.input.pad.active; el.hidden = !O || !!w.play.panel || sh.paused; if (!O || !this.dirty && pad === this.pad && !!O.over === this.shut) return; this.dirty = false; this.pad = pad; this.shut = !!O.over; const K = pad ? ['←', '↑', '→'] : ['1', '2', '3'];
-    el.innerHTML = `<b>${esc(this.name(O.a))}</b><p>“${esc(O.line || '')}”</p>` + (O.over ? '' : `<div>${ACTS.map(([, t], i) => `<button data-i="${i}" tabindex="-1"><kbd>${K[i]}</kbd>${t}</button>`).join('')}</div>`);
+    const O = this.on, pad = w.a.input.pad.active; el.hidden = !O || !!w.play.panel || sh.paused; if (!O || !this.dirty && pad === this.pad && !!O.over === this.shut) return; this.dirty = false; this.pad = pad; this.shut = !!O.over; const K = pad ? ['←', '↑', '→', '', '', ''] : ['1', '2', '3', '4', '5', '6'];
+    el.innerHTML = `<b>${esc(this.name(O.a))}</b>${w.minds ? w.minds.card(O.a) : ''}<p>“${esc(O.line || '')}”</p>` + (O.over ? '' : `<div>${ACTS.map(([, t], i) => `<button data-i="${i}" tabindex="-1">${K[i] ? `<kbd>${K[i]}</kbd>` : ''}${t}</button>`).join('')}</div>`);
   }
   clear() { this.on = null; this.draw(); }
 }

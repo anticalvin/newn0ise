@@ -112,7 +112,7 @@ export const facadeFinish = `
   if(vFacade.z>0.0) {
     int st=int(vStyle.x+.5); bool quiet=vStyle.y<-.5; float sd=quiet?vStyle.y+2.:vStyle.y, BW=2.95;
     float height = vWP.y-vBase, top = vFacade.z-height;
-    float rows = st==8?1.:max(1.,floor(vFacade.z/3.25+.5)), H=max(.4,vFacade.z/rows);
+    float rows = st==8?1.:max(1.,floor(vFacade.z/3.25+.503)), H=max(.4,vFacade.z/rows);
     vec2 cell = vec2(uv.x,height/H), f = fract(cell), id = floor(cell), p=vec2((f.x-.5)*BW,f.y*H);
     float seed = fract(sin(dot(id+floor(sd*611.),vec2(12.9898,78.233)))*43758.5453), seed2=fract(seed*57.31+sd);
     float nightKey=floor(sd*611.)+id.x*17.+id.y*31., nightRoll=n0NightRoll(seed,nightKey,0.);
@@ -158,7 +158,7 @@ ${WEAR_GLSL}
     }
     if(windowed && (uDetail<=.5 || settle>=1.)){ diffuseColor.rgb=farC; glz=farG.x; glzMetal=farG.y; winLit=farL; winTint=farT; }
     else if(windowed){
-      bool shop=rows>=3.&&id.y<.5&&st!=6&&st!=7&&!quiet, door=vFacade.w>0.&&id.y<.5&&id.x==floor(vFacade.w*.5), last=id.y>rows-1.5;
+      bool shop=rows>=3.&&id.y<.5&&st!=6&&st!=7&&!quiet, door=vFacade.w>0.&&id.y<.5&&id.x==floor(vFacade.w*.5+.02), last=id.y>rows-1.5;
       // opening: half width, sill, head
       float hw=.72, lo=.95, hi=2.30, deep=.16, bars=2.; bool open=true;
       if(st==0){ hw=9.; lo=.92; hi=H-.62; deep=.22; bars=2.; }

@@ -1,6 +1,7 @@
 import {gameStorage} from '../../../src/core/game-storage.js';
 // The places you would know the city by: stadiums round their real pitches, lighthouses, towers, bridges, and a few things worth walking to for no reason at all. Positions and footprints come from the map; the shapes are ours and
 // approximate, with no logos and no writing. Each one is a few merged meshes, always there once the region is, so you see the stadium from the mountain. Kit, bowl feet and `spot` are plain maths (tools/icons-test.mjs).
+import { built } from './builtsurface.js';
 import * as THREE from 'three';
 const TAU = Math.PI * 2, V = (x, y, z) => new THREE.Vector3(x, y, z), clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
@@ -16,8 +17,8 @@ export class Kit {
   done(mats) { const g = new THREE.Group(); for (const k in this.by) { const b = this.by[k], q = new THREE.BufferGeometry(); q.setAttribute('position', new THREE.Float32BufferAttribute(b.p, 3)); q.setAttribute('normal', new THREE.Float32BufferAttribute(b.n, 3)); q.setAttribute('color', new THREE.Float32BufferAttribute(b.c, 3)); const o = new THREE.Mesh(q, mats[k] || mats.solid); o.castShadow = k !== 'lamp'; o.receiveShadow = true; g.add(o); } return g; }
 }
 const mats = () => ({
-  solid: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .82, metalness: .04, side: THREE.DoubleSide }), skin: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .55, metalness: .05, side: THREE.DoubleSide, emissive: 0xffffff, emissiveIntensity: 0 }),
-  turf: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .95, side: THREE.DoubleSide }), glass: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .12, metalness: .55, side: THREE.DoubleSide }), lamp: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .4, side: THREE.DoubleSide, emissive: 0xfff0cf, emissiveIntensity: 0 }), metal: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .42, metalness: .6, side: THREE.DoubleSide }),
+  solid: built(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .82, metalness: .04, side: THREE.DoubleSide })), skin: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .55, metalness: .05, side: THREE.DoubleSide, emissive: 0xffffff, emissiveIntensity: 0 }),
+  turf: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .95, side: THREE.DoubleSide }), glass: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .12, metalness: .55, side: THREE.DoubleSide }), lamp: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .4, side: THREE.DoubleSide, emissive: 0xfff0cf, emissiveIntensity: 0 }), metal: built(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .42, metalness: .6, side: THREE.DoubleSide }), { kind: 3, panel: [2.4, 1.2], glaze: false, amount: .6 }),
 });
 
 /* a bowl of seats round a pitch: long, wide are half the pitch; deep is how far the stands reach out from it */

@@ -4,6 +4,7 @@ import { paintShelfLabel, loadShelfAtlas } from './package-art.js';
 // café tables outside cafés and restaurants, fuel forecourts beside the road. Display names are original fictional identities; signage is text-only pending individually authored artwork.
 // Geometry is small and per tile; textures are disposed with the tile.
 import { shopGlass } from './shopdepth.js';
+import { isGrocery } from './grocerplan.js';
 import { shopHours } from './shop-hours.js';
 import { ShopShutters } from './shop-shutters.js';
 import { treats } from './hospitals.js';
@@ -118,6 +119,9 @@ export function shopWall(data, cent, x, z, maxD, free, roadNear, want, taken, ac
   return best;
 }
 
+/* A supermarket deep inside a shopping centre has no wall on a street. It still gets its front and its door: on the nearest outside wall that has room, looking over the parking if need be */
+export function anyWall(data, cent, x, z, free, roadNear, want, taken, clear) { const yard = () => ({ d: 9 }); return shopWall(data, cent, x, z, 60, free, roadNear, want, taken, yard, clear) || shopWall(data, cent, x, z, 170, free, roadNear, want, taken, yard, null) || shopWall(data, cent, x, z, 170, null, roadNear, 3.4, taken, yard, null); }
+
 /* many painted boxes in one mesh, written straight into arrays: a busy street has thousands of them */
 const _bx = new THREE.BoxGeometry(1, 1, 1), _bc = new THREE.Color();
 function boxes() { const P = [], N = [], C = [], I = [], bp = _bx.attributes.position.array, bn = _bx.attributes.normal.array, bi = _bx.index.array;
@@ -189,8 +193,8 @@ export class Places {
       if (k === 'amenity:fuel') { n++; continue; }
       if (slot >= MAX_SIGNS) continue;
       if (/^shop:/.test(k) && t.stations?.some(s => s.shop && Math.hypot(s.shop.x - x, s.shop.z - z) < Math.max(s.shop.hx, s.shop.hz) + 3)) continue;   // the station's own shop carries its name board
-      const f = shopWall(data, cent, x, z, 34, free, roadNear, Math.min(9, 4.2 + poi.n.length * 0.2), taken, access, clear, k === 'amenity:place_of_worship'); if (!f) continue;
-      const hours=shopHours(poi), door={ id: poi.id, k, n: poi.n, hours, x: t.ox + f.px + f.nx * 1.4, z: t.oz + f.pz + f.nz * 1.4, yaw: Math.atan2(f.nx, f.nz), w: k === 'amenity:place_of_worship' || treats(poi) ? 0 : f.w }; t.doors.push(door); if (k === 'amenity:place_of_worship' || treats(poi)) { n++; continue; }   // a door you can be sent to, not a shopfront
+      const f = shopWall(data, cent, x, z, 34, free, roadNear, Math.min(9, 4.2 + poi.n.length * 0.2), taken, access, clear, k === 'amenity:place_of_worship') || isGrocery(k, poi.sourceName || poi.n) && anyWall(data, cent, x, z, free, roadNear, Math.min(9, 5 + poi.n.length * .2), taken, clear); if (!f) continue;
+      const hours=shopHours(poi), door={ id: poi.id, k, n: poi.n, real: poi.sourceName || poi.n, hours, x: t.ox + f.px + f.nx * 1.4, z: t.oz + f.pz + f.nz * 1.4, yaw: Math.atan2(f.nx, f.nz), w: k === 'amenity:place_of_worship' || treats(poi) ? 0 : f.w }; t.doors.push(door); if (k === 'amenity:place_of_worship' || treats(poi)) { n++; continue; }   // a door you can be sent to, not a shopfront
       const fallback = isBankKind(k) ? bankStyle(poi.n) : STYLE[k] || generic(k), brand = fictionalBrandStyle(poi.n), art = retailIdentityStyle(poi.n,k) || wave2RetailIdentityStyle(poi.n,k) || wave3RetailIdentityStyle(poi.n,k), st = brand || art ? { ...fallback, ...brand, ...art, awn: fallback.awn == null ? null : art?.awn ?? brand?.awn ?? fallback.awn } : fallback, w = f.w, H1 = e => H(f.px + f.nx * 1.2 + f.ux * e * w / 2, f.pz + f.nz * 1.2 + f.uz * e * w / 2), y0 = Math.max(H1(-1), H1(0), H1(1)), low = y0 - Math.min(H1(-1), H1(0), H1(1)) + .25;
       if(hours&&door.w)shutters.push({id:door.id,k,n:door.n,hours,x:f.px,y:y0,z:f.pz,yaw:door.yaw,w});
       // sign: its own cell of the atlas, a quad on the facade facing out (u runs left to right as seen from the street)

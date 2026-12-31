@@ -1,6 +1,7 @@
 // Authored silhouettes anchored to OSM footprints. Decorative dimensions are
 // approximations. Mesh and material lifetimes follow their streaming tile.
 import * as THREE from 'three';
+import { built } from './builtsurface.js';
 export const ICONS = new Map([
   [759354705,'Ponte Tower'],[25636797,'Durban City Hall'],[158441581,'Waterfront Clock Tower'], [62930800,'Hillbrow Tower'], [172893308,'Moses Mabhida Stadium']
 ]);
@@ -15,7 +16,7 @@ export function landmark(tile,b) {
   tile.group.add(root);
   function mesh(geo,color,y=0,X=0,Z=0){
     if(!cache.has(color)){
-      const m=new THREE.MeshStandardMaterial({color,roughness:color===glass?.24:.7,metalness:color===glass?.48:.1});
+      const m=built(new THREE.MeshStandardMaterial({color:color===glass?0x1b3346:color,roughness:color===glass?.24:.7,metalness:color===glass?.48:.1}));
       cache.set(color,m);(tile.iconMats ||= []).push(m);
     }
     const o=new THREE.Mesh(geo,cache.get(color));
