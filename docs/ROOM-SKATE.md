@@ -1,47 +1,48 @@
-# Room skate controls and verification
+# Skating in the room
 
-The Room contains an original miniature skate simulation. Its input is inspired by the separate steering, weight shift and right-stick flick gestures in [EA Skate 3](https://www.ea.com/en-ca/games/skate/skate-3) and [EA's skate controls overview](https://www.ea.com/games/skate/skate/news/get-control). It is not a port of EA's game or physics. The Room keeps keyboard, touch and controller interfaces to the same simulation.
+An 8 cm skater rides a table-top park, the bedroom floor and an orange toy track. One rider metre is 4.5 cm of room. Original work, not a port of any game.
 
-## In the Room
+## Where things are
 
-Select **Skate**, then choose **Table park**, **Free skate**, or **Mega ramp**. Restart a line or exit without leaving the Room.
+| File | What it does |
+|---|---|
+| `src/room/ride/park.js` | The level: every curved surface, rail, gap and letter. The mesh you see is the mesh the wheels touch. `createHull` answers rays against it |
+| `src/room/ride/sim.js` | The physics, in fixed 1/240 s steps. No three.js and no page, so tests run it directly |
+| `src/room/ride/rider.js` | The board, the human body posed by inverse kinematics, falling, and pose capture for replays |
+| `src/room/ride/view.js` | Chase camera and the replay with its own cameras |
+| `src/room/ride/hud.js` | Words on screen |
+| `src/room/ride/index.js` | Puts it together. `createRide(scene, …)` is what the room uses |
+
+The body is `src/human.js`. If somebody has sent a character from the Character page (`localStorage["n0.core.character"]`), that one skates. Until the body has loaded, or if it cannot, N0BODY does. It loads the first time you open the park, as its own chunk.
+
+## Controls
 
 | Action | Keyboard | Controller | Touch |
 |---|---|---|---|
-| Push / brake | W / S | A or X / B or left-stick down | Push / down on direction pad |
-| Steer | A / D | Left stick | Direction pad |
-| Ollie | Hold and release Space | Load right stick down, flick straight up | Hold and release Ollie |
-| Kickflip / heelflip | J or F and a direction | Load right stick down, flick upper-left/right | Directional swipe on Ollie or Flip |
-| Varial / tre flip | J or F and a direction | Load down, lateral scoop left/right | Directional swipe |
-| Grab | K and a direction | LT/RT in the air | Grab |
-| Manual | Shift or L | Half-right-stick up/down or Y | Manual |
-| Pump transition | Hold/release C | LT/RT on ground or L3 | Pump |
-| Spin | Q / E | LB/RB or left stick in air | Direction pad |
+| Push / brake | W / S | A or X / B | Push / stick down |
+| Turn | A D | Left stick | Stick |
+| Ollie | Hold Space, let go | Right stick down, flick up | Hold Ollie, let go |
+| Flip | J or F with a direction (two keys give diagonals); again in the air for a double | Right stick down, flick diagonally or sideways | Swipe Ollie, or Flip |
+| Grab | K with a direction | Triggers in the air | Grab |
+| Spin | Q E, or turn in the air | LB RB | Stick |
+| Manual | Shift or L; up for a nose manual | Y, or half stick | Manual |
+| Pump | C on a curve | Triggers on the ground | Pump |
+| Slide | S while turning | B while turning | Stick down and sideways |
+| Replay | V | | Replay |
+| Spots | 1 table, 2 floor, 3 drop | | |
 | Restart / leave | R / Escape | Back / Start | Restart / Exit |
 
-Returning a loaded right stick to neutral without a deliberate flick cancels the gesture. A pure ollie does not trigger a flip. Pumping gives a timed downhill speed gain rather than free speed on flat ground. The automatic bail sequence lets the board roll separately from the rider, then the rider rises, retrieves the board and remounts; Reset remains available on an inaccessible perch.
+Grinds catch by themselves. The direction held when landing picks the grind. Balance with left and right.
 
-Current limits: supported tricks are not the complete Skate 3 trick library; native nollie/shuvits, walk-anywhere player locomotion, fully simulated muscles, and physical controller/iPhone testing remain separate work. The ragdoll is physics-driven; recovery is assisted animation.
+## How the physics works
+
+The board has a position, a velocity and an orientation in 3D. Four short rays find the ground under the trucks at any angle, so vert walls, the pool and the loop share one rule. The wheels roll one way: speed across the board is scrubbed off and mostly handed to the new direction. Leaving a lip at speed launches you along the wall. Air turns the board towards the surface you are about to meet. Falls come from landing across your direction, on the flip, upside down, or hitting something flat out.
 
 ## Checks
 
-Run from the repository root:
+- `node --test tools/ride-test.mjs`: ollie, flip, vert, pool, loop, gap, grind, falls, and ten minutes of random input, at 20, 60 and 144 frames a second.
+- `node tools/room-skate-input-test.mjs`: the right-stick reader driving the real physics.
+- `npm run test:room` runs both with the other room tests.
 
-- `node tools/room-skate-test.mjs` — actual simulation traversal, rail/grind, stance contact, downhill pump, chained flips, oblique landing and staged bail recovery at 20/60/120 Hz.
-- `node tools/room-ramp-contact-test.mjs` — angled four-direction approaches and actual raycasts against ramp mesh vs collision height.
-- `node tools/room-skate-camera-test.mjs` — portrait/landscape camera trajectories and collision at multiple simulation rates.
-- `node tools/room-skate-input-test.mjs` — real simulation controller neutral cancel, ollie, diagonal flip and scoop paths at 20/60/120 Hz.
-- `node tools/room-ui-layout.mjs` — responsive HTML/CSS control checks (set CHROME if needed). This does not certify touch gameplay on real hardware.
-
-## Artist direction
-
-Do not make paper flyers part of the brick material. Independent paper uses its own color, roughness, contact cues, mounting geometry and subtle curl; the wall remains a separate spray canvas. Preserve an editable and locally replaceable poster workflow.
-
-## After-hours room activities
-
-- **Posters** takes the camera to the right-wall collection of original paper artwork; the four original customizable posters still work.
-- **Hoop** or clicking the miniature basketball/backboard enters a fixed shooting view. Aim at the rim and click; adjust Power for harder or softer shots. Shoot straight is the keyboard-accessible alternative. The ball uses gravity, rim/backboard/desk/wall/floor contact, and counts only a descending pass through the rim. Reset score and Exit are separate.
-- Pick up any inspectable object, drag to rotate, scroll to zoom, and click the canvas to put it down. The click is consumed and does not activate another object.
-- In Orchard Desktop, changing the wallpaper updates the distant CRT preview. This reflects the chosen wallpaper, not a capture of app contents.
-
-Desktop Room checks: `npm run test:room`, and `CHROME=/path/to/chrome PLAYWRIGHT_MODULE=/path/to/playwright node tools/room-flex-browser.cjs`. No physical GPU or controller benchmark is implied.
+Not verified here: real controllers, phones, and frame rates on a physical GPU.
+After moving anything on the table, run the light bake again (see ROOM.md).

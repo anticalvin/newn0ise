@@ -2,9 +2,9 @@ import * as THREE from 'three';
 
 // A wall-mounted bedroom mini-hoop, in room metres. Physics and artwork
 // share these dimensions; all ball motion uses a single fixed step.
-export const HOOP=Object.freeze({x:.42,y:2.10,z:-2.16,r:.145,tube:.009,ball:.063,boardZ:-2.41,boardW:.66,boardH:.47,boardY:2.27});
+export const HOOP=Object.freeze({x:2.2,y:2.10,z:-2.16,r:.145,tube:.009,ball:.063,boardZ:-2.41,boardW:.66,boardH:.47,boardY:2.27});
 const DT=1/240,G=9.81,clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
-const START=new THREE.Vector3(.12,1.46,.43);
+const START=new THREE.Vector3(1.35,1.46,.43);
 const R=HOOP.ball, RIM=new THREE.Vector3(HOOP.x,HOOP.y,HOOP.z);
 const AABBS=[
   // rear board, desk top and CRT enclosure: prevent rolling through furniture

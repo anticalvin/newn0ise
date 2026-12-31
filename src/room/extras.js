@@ -70,22 +70,22 @@ export function createExtras({scene,camera,dom,W,sfx,toast,onUse}){
   phones.position.set(-.3,dY+.04,-2.05);phones.rotation.set(-Math.PI/2+.2,0,.4);phones.traverse(m=>{if(m.isMesh)m.castShadow=true});scene.add(phones);
   reg(phones,{name:'headphones',desc:'Closed back, one cushion is peeling. Good for the radio.',use:{label:'Listen closer',fn:()=>onUse('radio')}});
   /* ---------- a ball to throw ---------- */
-  const ballM=std({color:0xd8f03a,roughness:.85});const ball=new THREE.Mesh(new THREE.SphereGeometry(.033,20,14),ballM);ball.castShadow=true;ball.position.set(-.93,.033,.12);scene.add(ball);ball.userData.action='ball';interactive.push(ball);
+  const ballM=std({color:0xd8f03a,roughness:.85});const ball=new THREE.Mesh(new THREE.SphereGeometry(.033,20,14),ballM);ball.castShadow=true;ball.position.set(-1.32,.033,1.62);scene.add(ball);ball.userData.action='ball';interactive.push(ball);
   const bv=new THREE.Vector3();let ballLive=false;
   function throwBall(){const f=new THREE.Vector3(0,0,-1).applyQuaternion(camera.quaternion);ball.position.copy(camera.position).addScaledVector(f,.3);bv.copy(f).multiplyScalar(6.5);bv.y+=1.2;ballLive=true;sfx.pick&&sfx.pick()}
   function ballStep(dt){
     const skate=api.skate;
     if(skate&&document.body.dataset.s==='skate'){
-      const p=skate.P,dx=ball.position.x-p.x*.045,dz=ball.position.z-p.z*.045;
-      if(Math.hypot(dx,dz)<.078&&Math.abs(ball.position.y-p.y*.045)<.095&&p.sp>1&&bv.length()<p.sp*.09){
-        bv.set(Math.cos(p.h)*p.sp*.11,.68,Math.sin(p.h)*p.sp*.11);ballLive=true;sfx.bump?.()
+      const p=skate.where(hp),v=skate.P.v,sp=skate.speed,dx=ball.position.x-p.x,dz=ball.position.z-p.z;
+      if(Math.hypot(dx,dz)<.078&&Math.abs(ball.position.y-p.y)<.095&&sp>1&&bv.length()<sp*.09){
+        bv.set(v[0]*.11,.68,v[2]*.11);ballLive=true;sfx.bump?.()
       }
     }
     if(!ballLive)return;
     const before=ball.position.y;
 bv.y-=9.8*dt;ball.position.addScaledVector(bv,dt);const p=ball.position,r=.033;let hit=0;
     const deskTop=Math.abs(p.x)<.95&&p.z>-2.5&&p.z<-1.7&&p.y<DESK_Y+r&&p.y>DESK_Y-.1;
-    const surface=skate?.surface(p.x,p.z,before-r)||0;
+    const surface=skate&&p.y<1.2?skate.surface(p.x,p.z,before-r):0;
     if(surface>0&&p.y<surface+r&&bv.y<0){
       p.y=surface+r;hit=-bv.y;bv.y*=-.48;bv.x*=.9;bv.z*=.9;
       if(bv.length()<.1)ballLive=false;
@@ -99,24 +99,28 @@ bv.y-=9.8*dt;ball.position.addScaledVector(bv,dt);const p=ball.position,r=.033;l
     if(p.y<=r+.001&&bv.length()<.08){ballLive=false}if(p.y<=r+.001){bv.x*=Math.pow(.4,dt);bv.z*=Math.pow(.4,dt)}}
   /* ---------- night practicals: fairy lights on the bricks, a clamp lamp over the park ---------- */
   const fairy=new THREE.Group();scene.add(fairy);const fbM=new THREE.MeshBasicMaterial({color:0xffc070});const FN=34,fl=[];
-  for(let i=0;i<FN;i++){const u=i/(FN-1),z=-2.35+u*4.2,y=2.62-Math.sin((u*3%1)*Math.PI)*.14;const b=new THREE.Mesh(new THREE.SphereGeometry(.012,8,6),fbM);b.position.set(-2.93,y,z);fairy.add(b)}
+  for(let i=0;i<FN;i++){const u=i/(FN-1),z=-2.35+u*4.2,y=2.62-Math.sin((u*3%1)*Math.PI)*.14;const b=new THREE.Mesh(new THREE.SphereGeometry(.012,8,6),fbM);b.position.set(-2.93,y,z);b.userData.bulb='fairy';b.userData.noBake=true;fairy.add(b)}
   {const pts=fairy.children.map(b=>b.position.clone());const w=new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts),120,.0025,4),std({color:0x222}));fairy.add(w)}
   for(let k=0;k<4;k++){const L=new THREE.PointLight(0xffb060,0,3.2,1.6);L.position.set(-2.75,2.45,-2+k*1.25);scene.add(L);fl.push(L)}
   fairy.traverse(o=>{o.userData.action='fairy';o.userData.noCast=true});interactive.push(fairy);
   const clamp=new THREE.Group();clamp.position.set(2.15+.7,.652,.1-.5);scene.add(clamp);
-  {const m=std({color:0x1b1b1b,metalness:.5,roughness:.4});const a=new THREE.Mesh(new THREE.CylinderGeometry(.006,.006,.42,8),m);a.position.set(0,.21,0);clamp.add(a);const b=new THREE.Mesh(new THREE.CylinderGeometry(.006,.006,.3,8),m);b.rotation.z=1.1;b.position.set(-.12,.46,.05);clamp.add(b);
-   const h=new THREE.Mesh(new THREE.ConeGeometry(.05,.08,20,1,true),new THREE.MeshStandardMaterial({color:0x1b1b1b,metalness:.5,roughness:.4,side:THREE.DoubleSide}));h.position.set(-.26,.52,.1);h.rotation.z=-.6;clamp.add(h)}
-  const clampB=new THREE.Mesh(new THREE.SphereGeometry(.018,10,8),new THREE.MeshBasicMaterial({color:0x332e28}));clampB.position.set(-.255,.5,.1);clamp.add(clampB);
-  const parkL=new THREE.SpotLight(0xfff0dc,0,3,.75,.6,1.4);parkL.position.set(2.15+.7-.26,.652+.48,.1-.5+.1);parkL.target.position.set(2.15-.1,.66,.12);scene.add(parkL,parkL.target);parkL.castShadow=true;parkL.shadow.mapSize.set(1024,1024);parkL.shadow.bias=-.0008;parkL.shadow.radius=3;
+  /* an architect's lamp: clamp, two sprung arms, a deep head hung over the middle of the park */
+  const head=new THREE.Vector3(-.62,.66,.34);
+  {const m=new THREE.MeshPhysicalMaterial({color:0x17191c,metalness:.3,roughness:.34,clearcoat:.6}),br=std({color:0xc9a35a,metalness:1,roughness:.28}),bar=(a,b,r,mm)=>{const d=new THREE.Vector3().subVectors(b,a),c=new THREE.Mesh(new THREE.CylinderGeometry(r,r,d.length(),14),mm);c.position.copy(a).addScaledVector(d,.5);c.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),d.normalize());clamp.add(c)},P=(...a)=>new THREE.Vector3(...a);
+   const e=P(.02,.52,-.03),h=P(-.56,.77,.31);for(const o of [-.012,.012]){bar(P(.0+o,.03,0),e.clone().add(P(o,0,0)),.0042,m);bar(e.clone().add(P(0,0,o)),h.clone().add(P(0,0,o)),.0042,m)}for(const q of [P(0,.03,0),e,h]){const c=new THREE.Mesh(new THREE.CylinderGeometry(.015,.015,.036,24),br);c.rotation.x=Math.PI/2;c.position.copy(q);clamp.add(c)}
+   const b=new THREE.Mesh(new THREE.CylinderGeometry(.032,.034,.03,28),m);b.position.y=.012;clamp.add(b);
+   const sh=new THREE.Mesh(new THREE.LatheGeometry([[.018,.105],[.03,.1],[.034,.06],[.05,.035],[.078,0],[.0765,0],[.048,.034],[.031,.06]].map(a=>new THREE.Vector2(...a)),48),new THREE.MeshPhysicalMaterial({color:0x17191c,metalness:.3,roughness:.34,clearcoat:.6,side:THREE.DoubleSide}));sh.position.copy(head);sh.rotation.set(.12,0,.1);clamp.add(sh)}
+  const clampB=new THREE.Mesh(new THREE.SphereGeometry(.022,20,14),new THREE.MeshBasicMaterial({color:0x332e28}));clampB.position.copy(head).add(new THREE.Vector3(0,.028,0));clampB.userData.noBake=true;clamp.add(clampB);
+  const parkL=new THREE.SpotLight(0xfff0dc,0,3.4,1.12,.55,2);parkL.position.copy(clamp.position).add(head).add(new THREE.Vector3(0,.006,0));parkL.target.position.set(2.12,.66,.12);scene.add(parkL,parkL.target);parkL.castShadow=true;parkL.shadow.mapSize.set(2048,2048);parkL.shadow.bias=-.0009;parkL.shadow.normalBias=.0008;parkL.shadow.radius=3;parkL.shadow.camera.near=.03;
   clamp.traverse(o=>{o.userData.action='clamp';o.userData.noCast=true});interactive.push(clamp);
   let fairyOn=null,clampOn=null,nightNow=0;
   function nightLights(nk){nightNow=nk;const f=fairyOn??nk>.35,c=clampOn??nk>.35;fl.forEach((L,i)=>L.intensity=f?.55+.05*i%2:0);fbM.color.set(f?0xffc070:0x3a3026);if(f)fbM.color.multiplyScalar(3);
-    parkL.intensity=c?1.4:0;clampB.material.color.set(c?0xfff2dc:0x332e28);if(c)clampB.material.color.multiplyScalar(4)}
+    clampB.material.color.set(c?0xfff2dc:0x332e28);if(c)clampB.material.color.multiplyScalar(9)}
   /* ---------- ceiling light + switch ---------- */
   const pend=new THREE.Group();pend.position.set(.1,3,-1.1);scene.add(pend);
   {const cord=new THREE.Mesh(new THREE.CylinderGeometry(.004,.004,.3,6),std({color:0x111}));cord.position.y=-.15;pend.add(cord);
    const shade=new THREE.Mesh(new THREE.CylinderGeometry(.09,.24,.2,32,1,true),std({color:0x1d1d1f,metalness:.4,roughness:.5,side:THREE.DoubleSide}));shade.position.y=-.38;pend.add(shade);shade.userData.noCast=true}
-  const cbulbM=new THREE.MeshBasicMaterial({color:0x332e28});const cbulb=new THREE.Mesh(new THREE.SphereGeometry(.045,16,12),cbulbM);cbulb.position.y=-.42;pend.add(cbulb);
+  const cbulbM=new THREE.MeshBasicMaterial({color:0x332e28});const cbulb=new THREE.Mesh(new THREE.SphereGeometry(.045,16,12),cbulbM);cbulb.position.y=-.42;cbulb.userData.noBake=true;pend.add(cbulb);
   const ceil=new THREE.PointLight(0xffd6a0,0,7,1.6);ceil.name='room-ceiling-light';ceil.position.set(.1,2.52,-1.1);ceil.castShadow=true;ceil.shadow.mapSize.set(512,512);ceil.shadow.bias=-.002;scene.add(ceil);
   // The old plate was behind the desk's slat panel. Keep this one on the exposed wall below the left poster.
   const sw=new THREE.Group();sw.name='room-ceiling-switch';sw.position.set(-1.2,1.25,-2.48);scene.add(sw);
@@ -178,7 +182,7 @@ bv.y-=9.8*dt;ball.position.addScaledVector(bv,dt);const p=ball.position,r=.033;l
       fill.position.copy(camera.position).add(new THREE.Vector3(.15,.2,0).applyQuaternion(camera.quaternion));fill.intensity=.6*k}
     else{h.obj.position.lerpVectors(h.fp,h.wp,k);h.obj.quaternion.slerpQuaternions(h.fq,h.wq,k);h.obj.scale.lerpVectors(h.fs,h.ws,k);fill.intensity=.6*(1-k);
       if(h.t>=1){h.parent.attach(h.obj);h.obj.position.copy(h.lp);h.obj.quaternion.copy(h.lq);h.obj.scale.copy(h.ls);held=null;fill.intensity=0;api.onDrop&&api.onDrop()}}}
-  const api={throwBall,nightLights,toggleFairy(){fairyOn=!(fairyOn??nightNow>.35);nightLights(nightNow);sfx.switch&&sfx.switch();return fairyOn},toggleClamp(){clampOn=!(clampOn??nightNow>.35);nightLights(nightNow);sfx.switch&&sfx.switch();return clampOn},tick,pickUp,putDown,rotateBy,zoom:d=>{hd=Math.min(.7,Math.max(.25,hd+d))},get held(){return held&&!held.back?held:null},get busy(){return !!held},
+  const api={live:[parkL,uvL,fill],parkLight:parkL,lamps:()=>({fairy:fairyOn??nightNow>.35,park:clampOn??nightNow>.35}),throwBall,nightLights,toggleFairy(){fairyOn=!(fairyOn??nightNow>.35);nightLights(nightNow);sfx.switch&&sfx.switch();return fairyOn},toggleClamp(){clampOn=!(clampOn??nightNow>.35);nightLights(nightNow);sfx.switch&&sfx.switch();return clampOn},tick,pickUp,putDown,rotateBy,zoom:d=>{hd=Math.min(.7,Math.max(.25,hd+d))},get held(){return held&&!held.back?held:null},get busy(){return !!held},
     itemOf:o=>o&&o.userData.item,info:o=>items.get(o),
     toggleDrawer(){drawerOpen=!drawerOpen;sfx.drawer&&sfx.drawer();return drawerOpen},
     toggleKeyboard(){kbUp=!kbUp;sfx.pick&&sfx.pick();return kbUp},

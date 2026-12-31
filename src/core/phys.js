@@ -8,7 +8,7 @@ import { W, S, N } from './terrain.js';
 import { clamp } from './util.js';
 
 const IDENTITY = { x: 0, y: 0, z: 0, w: 1 };
-const HALF = 0.5, RAD = 0.35, FOOT = HALF + RAD;      // capsule: half-segment .5 + radius .35 = 1.7 m tall, centre .85 above the feet
+const HALF = 0.5, RAD = 0.35, LOW_HALF = 0.12, FOOT = HALF + RAD;      // capsule: half-segment .5 + radius .35 = 1.7 m tall, centre .85 above the feet
 const WATER_DRAG = 2.4, BUOY = 6.0;
 
 let rapierP = null;
@@ -116,11 +116,12 @@ export class Phys {
   removeBoulder(b) { if (b.body) { this.world.removeRigidBody(b.body); b.body = null; } }
   wakeAll() { this.a.boulders.items.forEach(b => b.body && b.body.wakeUp()); }
   // ---- actors: the player and every fighter share one kinematic capsule + the one CharacterController ----
-  addActor(a, scale = 1) { a.footY = FOOT * scale; a.fscale = scale; if (!this.actors.includes(a)) this.actors.push(a); if (this.ready) this.makeActorBody(a); }
+  addActor(a, scale = 1) { a.footY = (a.isLow ? LOW_HALF + RAD : FOOT) * scale; a.fscale = scale; if (!this.actors.includes(a)) this.actors.push(a); if (this.ready) this.makeActorBody(a); }
   makeActorBody(a) {
-    if (!this.ready || a.body) return; const R = this.R, sc = a.fscale || 1;
-    a.body = this.world.createRigidBody(R.RigidBodyDesc.kinematicPositionBased().setTranslation(a.pos.x, a.pos.y + FOOT * sc, a.pos.z));
-    const desc = R.ColliderDesc.capsule(HALF * sc, RAD * sc).setFriction(0)
+    if (!this.ready || a.body) return; const R = this.R, sc = a.fscale || 1, h = (a.isLow ? LOW_HALF : HALF) * sc;
+    a.footY = h + RAD * sc;
+    a.body = this.world.createRigidBody(R.RigidBodyDesc.kinematicPositionBased().setTranslation(a.pos.x, a.pos.y + a.footY, a.pos.z));
+    const desc = R.ColliderDesc.capsule(h, RAD * sc).setFriction(0)
       .setActiveEvents(R.ActiveEvents.CONTACT_FORCE_EVENTS).setContactForceEventThreshold(700);
     a.col = this.world.createCollider(desc, a.body);
     a.col.userData = { actor: a, material: 'fabric' };
@@ -131,7 +132,20 @@ export class Phys {
   }
   // crouching and sliding halve the capsule: the feet stay where they are and the head comes down, so a body really fits under what it looks like it fits under
   setActorLow(a, on) {
-    if (!a.col || !a.body) return; const sc = a.fscale || 1, h = on ? 0.12 : HALF; a.col.setHalfHeight(h * sc); a.col.setTranslationWrtParent({ x: 0, y: (h - HALF) * sc, z: 0 });
+    const sc = a.fscale || 1, h = (on ? LOW_HALF : HALF) * sc;
+    a.footY = h + RAD * sc;
+    if (!a.col || !a.body) return;
+    // A parent-relative collider offset does not update its world-space query
+    // transform immediately. Changing shape and offset together leaves a stale
+    // centre for the character controller; a crouch may fall through the floor,
+    // briefly lose ground, then expand again. Anchor the *body centre* at the
+    // actual feet instead. Keep both handles and collider settings intact.
+    a.col.setHalfHeight(h);
+    const centre = { x: a.pos.x, y: a.pos.y + a.footY, z: a.pos.z };
+    a.body.setTranslation(centre, true);
+    a.body.setNextKinematicTranslation(centre);
+    this.world.propagateModifiedBodyPositionsToColliders();
+    this.world.updateSceneQueries();
   }
   removeActor(a) {
     const i = this.actors.indexOf(a);

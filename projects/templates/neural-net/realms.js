@@ -19,7 +19,7 @@ import { AMBIENT_SPECIES, instanceFish } from './fish-art.js';
 import { prop, ambientFishShape, library } from './avatars.js';
 import { galleryImageURL } from './gallery.js';
 import { localModel, disposeModel } from './workshop-model.js';
-const HALL = { terminal: () => import('./hall-terminal.js'), stacks: () => import('./hall-stacks.js'), pictures: () => import('./hall-pictures.js'), museum: () => import('./hall-museum.js') }, HALL_OF = { terminal: 'Terminal', stacks: 'Stacks', pictures: 'PictureHouse', museum: 'Museum' };
+const HALL = { terminal: () => import('./hall-terminal.js'), stacks: () => import('./hall-stacks.js'), pictures: () => import('./hall-pictures.js'), museum: () => import('./hall-museum.js'), pool: () => import('./hall-pool.js'), globe: () => import('./hall-globe.js'), homes: () => import('./hall-homes.js'), quiz: () => import('./hall-quiz.js'), wireless: () => import('./hall-wireless.js') }, HALL_OF = { terminal: 'Terminal', stacks: 'Stacks', pictures: 'PictureHouse', museum: 'Museum', pool: 'Pool', globe: 'Observatory', homes: 'HomepageLane', quiz: 'Quiz', wireless: 'ListeningStation' };
 const V3 = THREE.Vector3, PI = Math.PI, KEEP = 3, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), rest = () => new Promise(r => setTimeout(r, 0));
 const FACE = '700 64px Futura, "Avenir Next", "Century Gothic", "Gill Sans", "Trebuchet MS", sans-serif';
 /** Words on a wall: sharp, outside the brush, in the same hand as the rest of the network. */

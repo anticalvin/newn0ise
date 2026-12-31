@@ -38,8 +38,8 @@
 <div class="panel" id="time" role="dialog" aria-label="Time of day"><div class="row"><span id="hourL"></span><button type="button" id="hourLive">use my time</button></div><input type="range" id="hourS" min="0" max="23.99" step="0.01" aria-label="Hour of day"></div>
 <div class="hud" id="score" style="opacity:0"></div><div class="hud" id="combo"></div><div class="hud" id="bal"><i></i></div><div class="hud" id="letters"></div>
 <div id="touch" aria-label="Skate touch controls"><div id="stick" aria-label="Steer, push and brake"><i></i><span aria-hidden="true">steer</span></div><div id="acts" role="group" aria-label="Skate actions"><button class="btn" id="aOllie" type="button" aria-label="Hold then release to ollie">Ollie</button><button class="btn" id="aFlip" type="button">Flip</button><button class="btn" id="aShove" type="button" aria-label="Hold to grab">Grab</button><button class="btn" id="aMan" type="button" aria-label="Hold to manual">Manual</button><button class="btn" id="aPump" type="button" aria-label="Hold then release to pump">Pump</button><button class="btn" id="aPush" type="button" aria-label="Hold to push">Push</button></div><p id="touchGuide">Hold Ollie, release to pop. Pump transitions to gain speed.</p></div>
-<div id="run" aria-label="Speed, stance and best score"></div><div id="skateActions" role="group" aria-label="Skate session"><button class="btn" id="retryLine" type="button" aria-label="Restart skate line" title="Restart line (R)"><span aria-hidden="true">↻</span><span class="sk-label">Restart</span></button><button class="btn" id="skx" type="button" aria-label="Exit skating" title="Exit skating (Escape)">Exit</button></div>
-<div id="routes" role="group" aria-label="Choose a skate course"><span class="route-label">DROP IN</span><button class="btn" id="parkGo" type="button">Table park</button><button class="btn" id="streetGo" type="button">Free skate</button><button class="btn" id="megaGo" type="button">Mega ramp</button></div>
+<div id="run" aria-label="Speed, stance and best score"></div><div id="skateActions" role="group" aria-label="Skate session"><button class="btn" id="skReplay" type="button" title="Watch the last line (V)">Replay</button><button class="btn" id="retryLine" type="button" aria-label="Restart skate line" title="Restart line (R)"><span aria-hidden="true">↻</span><span class="sk-label">Restart</span></button><button class="btn" id="skx" type="button" aria-label="Exit skating" title="Exit skating (Escape)">Exit</button></div>
+<div id="routes" role="group" aria-label="Choose a skate course"><span class="route-label">DROP IN</span><button class="btn" id="parkGo" type="button">The table</button><button class="btn" id="streetGo" type="button">The floor</button><button class="btn" id="megaGo" type="button">The drop</button></div>
 <section id="hoopHUD" aria-label="Room basketball" hidden>
  <div class="hoop-top"><div><span class="hoop-kicker">N0ISE / AFTER HOURS</span><strong>DESK HOOPS</strong><span id="hoopScore" role="status" aria-live="polite">0 baskets / 0 shots</span></div><button class="btn" id="hoopExit" type="button">Exit</button></div>
  <div class="hoop-controls"><span>Aim at the hoop with your mouse, then click to shoot.</span><label for="hoopPower">Power <output id="hoopPowerValue">60%</output></label><input id="hoopPower" type="range" min="10" max="100" step="1" value="60"><div class="hoop-actions"><button class="btn" id="hoopShoot" type="button">Shoot straight</button><button class="btn" id="hoopReset" type="button">Reset score</button></div></div>
@@ -123,11 +123,11 @@ else{
    {duration:900,easing:'cubic-bezier(.3,.1,.22,1)',fill:'forwards'}).onfinish=()=>cover.remove();
  });
  entrance.observe(sp,{attributes:true,attributeFilter:['class']});
- const ROOM='./assets/room.js?v=0a465354';
+ const ROOM='./assets/room.js?v=870e32a7';
  const hint=()=>{if(B.hinted)return;B.hinted=true;const l=document.createElement('link');l.rel='modulepreload';l.href=ROOM;document.head.appendChild(l)};
  /* the room's stylesheet comes with the room, placed before the entrance's so the cascade stays the same */
  const dress=()=>new Promise((ok,no)=>{const l=document.createElement('link');l.rel='stylesheet';l.href='ui/room.css';l.onload=()=>{document.documentElement.dataset.room='';ok()};l.onerror=no;document.querySelector('link[href^="ui/entrance.css"]').before(l)});
- const load=()=>B.p||(B.p=dress().then(()=>import('./assets/room.js?v=0a465354')).catch(()=>{
+ const load=()=>B.p||(B.p=dress().then(()=>import('./assets/room.js?v=870e32a7')).catch(()=>{
   B.p=null;B.enter=false;sp.classList.add('ready');
   // A renderer failure already supplies a useful explanation and a working hub link.
   // Failed ES module evaluation is cached: retry by reloading, not by importing the same URL.

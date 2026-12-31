@@ -21,7 +21,7 @@ export function createTV(scene,{interactive}){
   const g=new THREE.Group();g.position.set(TVPOS.x,TVPOS.y,TVPOS.z);scene.add(g);
   const body=new THREE.Mesh(new THREE.BoxGeometry(TVPOS.w+.018,TVPOS.h+.018,.022),new THREE.MeshPhysicalMaterial({color:0x0c0c0e,roughness:.35,clearcoat:.4}));g.add(body);
   const scrM=new THREE.MeshPhysicalMaterial({color:0x050506,roughness:.08,clearcoat:1,clearcoatRoughness:.05,emissive:0x000000});
-  const scr=new THREE.Mesh(new THREE.PlaneGeometry(TVPOS.w,TVPOS.h),scrM);scr.position.z=.0116;g.add(scr);
+  const scr=new THREE.Mesh(new THREE.PlaneGeometry(TVPOS.w,TVPOS.h),scrM);scr.position.z=.0116;scr.userData.glow='tv';g.add(scr);
   const led=new THREE.Mesh(new THREE.SphereGeometry(.003,8,8),new THREE.MeshBasicMaterial({color:0xff2020}));led.position.set(TVPOS.w/2-.01,-TVPOS.h/2-.005,.012);g.add(led);
   const arm=new THREE.Mesh(new THREE.BoxGeometry(.08,.08,.04),new THREE.MeshStandardMaterial({color:0x222,metalness:.6,roughness:.4}));arm.position.z=-.03;g.add(arm);
   body.castShadow=true;g.traverse(o=>o.userData.action='tv');interactive.push(g);
