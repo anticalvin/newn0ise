@@ -25,7 +25,7 @@
   /* what the panel edits: the chosen layers, or the members of a chosen group */
   const targets = () => {
     const d = doc(), sel = new Set(M().selection), out = [];
-    for (const l of d.layers) if ((sel.has(l.id) || sel.has(l.group)) && l.type !== 'group' && !['background','adjustment','crt'].includes(l.type) && !l.locked) out.push(l);
+    const inside = StudioDocument.familyOf(d.layers,[...sel]); for (const l of d.layers) if (inside.has(l.id) && l.type !== 'group' && !['background','adjustment','crt'].includes(l.type) && !l.locked) out.push(l);
     return out;
   };
   const clipStart = l => l.start || 0, clipEnd = l => l.dur === undefined ? doc().duration : clipStart(l)+l.dur;

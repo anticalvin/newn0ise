@@ -25,7 +25,7 @@ const StudioDocument = (() => {
     id:id(),type,name:labels[type],visible:true,opacity:100,blend:'source-over',
     x:0,y:0,scale:100,rotation:0,...props
   });
-  const minSize = 64, maxSize = 4096, maxPixels = 8388608;
+  const minSize = 64, maxSize = 8192, maxPixels = 16777216;   // the largest picture Safari on a phone can hold: A4 at 300 PPI with bleed, and 5K artwork, fit
   const validSize = size => Array.isArray(size) && size.length === 2 &&
     size.every(n => Number.isInteger(n) && n >= minSize && n <= maxSize) && size[0]*size[1] <= maxPixels;
   const dimensions = doc => doc.ratio === 'custom' ? doc.size : sizes[doc.ratio];
@@ -36,22 +36,25 @@ const StudioDocument = (() => {
     const [w,h] = doc.size.map(n => n/a);
     return w <= 100 && h <= 100 ? w+':'+h : 'CUSTOM';
   }
-  /* Groups are flat: a layer of type "group" is the header, and its members (layer.group = header id) sit directly below it in the list.
-     repairGroups restores that shape after any edit: members follow their header in their existing order, members of a missing header are freed,
-     groups cannot nest, and empty groups disappear. Pure; returns a new array (layer objects are reused). */
+  /* Groups nest. A layer of type "group" is a header; its members (layer.group = header id), which may be groups too, sit directly below it in the list.
+     repairGroups restores that order after any edit: members follow their header in their existing order, members of a missing header are freed, a loop is
+     opened at the header that closes it, nesting stops at MAX_DEPTH, and empty groups disappear. Pure; returns a new array (layer objects are reused). */
+  const MAX_DEPTH = 10;
+  /* the headers around a layer, nearest first */
+  function parentsOf(layers,l) { const by = new Map(layers.filter(g => g.type === 'group').map(g => [g.id,g])), out = [], seen = new Set([l?.id]); let g = by.get(l?.group); while (g && !seen.has(g.id)) { out.push(g); seen.add(g.id); g = by.get(g.group); } return out; }
+  /* every layer inside these ids, at any depth, the ids themselves included, as a Set */
+  function familyOf(layers,ids) { const out = new Set(ids), kids = new Map(); for (const l of layers) if (l.group) (kids.get(l.group) || kids.set(l.group,[]).get(l.group)).push(l.id); const stack = [...out]; while (stack.length) for (const k of kids.get(stack.pop()) || []) if (!out.has(k)) { out.add(k); stack.push(k); } return out; }
+  /* on screen: visible itself and in every group around it */
+  const reveals = (layers,l) => !!l && l.visible && parentsOf(layers,l).every(g => g.visible && g.opacity !== 0);
   function repairGroups(layers) {
     const headers = new Map(layers.filter(l => l.type === 'group').map(l => [l.id,l]));
     const members = new Map([...headers.keys()].map(k => [k,[]]));
     for (const l of layers) {
-      if (l.type === 'group') { delete l.group; continue; }
+      if (l.group && l.type === 'group') { let d = 1; for (let g = headers.get(l.group); g; g = headers.get(g.group)) if (g === l || ++d > MAX_DEPTH) { delete l.group; break; } }
       if (l.group && headers.has(l.group)) members.get(l.group).push(l); else delete l.group;
     }
-    const out = [];
-    for (const l of layers) {
-      if (l.type === 'group') { const m = members.get(l.id); if (m.length) out.push(l,...m); }
-      else if (!l.group) out.push(l);
-    }
-    return out;
+    const walk = list => list.flatMap(l => { if (l.type !== 'group') return [l]; const inside = walk(members.get(l.id)); return inside.length ? [l,...inside] : []; });
+    return walk(layers.filter(l => !l.group));
   }
   /* A duplicated selection, group or whole artboard keeps its internal links;
      any target outside the copied set remains shared. Originals are never mutated. */
@@ -265,7 +268,7 @@ const StudioDocument = (() => {
         }
       }
       if (l.type === 'group' && item.collapsed === true) l.collapsed = true;
-      if (l.type !== 'group' && typeof item.group === 'string' && item.group) l.group = item.group.slice(0,80);
+      if (typeof item.group === 'string' && item.group) l.group = item.group.slice(0,80);
       if (l.type === 'background' && /^#[0-9a-f]{6}$/i.test(item.fill)) l.fill = item.fill.toLowerCase();
       if (l.type === 'shape' || l.type === 'text' || l.type === 'path' || l.type === 'brush') {
         l.fill = l.type === 'path' && item.fill === null ? null : color(item.fill,l.type === 'shape' ? '#d5d0c5' : '#e9e5db');
@@ -438,8 +441,7 @@ const StudioDocument = (() => {
     if (!adj?.clip) return 'none';
     const t = layers.find(x => x.id === adj.clip);
     if (!t || clipRefusal(layers,adj,adj.clip)) return 'missing';
-    const g = t.group && layers.find(x => x.id === t.group);
-    if (!t.visible || !t.opacity || (g && (!g.visible || !g.opacity)) || (t.dur !== undefined && t.start !== undefined && !(time >= t.start && time < t.start+t.dur))) return 'hidden';
+    if (!t.opacity || !reveals(layers,t) || (t.dur !== undefined && t.start !== undefined && !(time >= t.start && time < t.start+t.dur))) return 'hidden';
     return 'ok';
   }
   /* Picture clipping is a separate, nondestructive alpha link, not an adjustment clip
@@ -472,8 +474,8 @@ const StudioDocument = (() => {
   function pictureClipState(layers,l,time = 0) {
     if (!l?.pictureClip) return 'none';
     if (pictureClipRefusal(layers,l,l.pictureClip)) return 'missing';
-    const t = layers.find(x => x.id === l.pictureClip), g = t.group && layers.find(x => x.id === t.group);
-    if (!t.visible || !opacityAt(t,time) || (g && (!g.visible || !opacityAt(g,time))) ||
+    const t = layers.find(x => x.id === l.pictureClip);
+    if (!opacityAt(t,time) || !reveals(layers,t) ||
         (t.dur !== undefined && t.start !== undefined && !(time >= t.start && time < t.start+t.dur))) return 'hidden';
     const state = pictureClipState(layers,t,time);
     return state === 'none' ? 'ok' : state;
@@ -487,13 +489,12 @@ const StudioDocument = (() => {
       while (owner.pictureClip && !pictureClipRefusal(all,owner,owner.pictureClip)) {
         const t = all.find(x => x.id === owner.pictureClip);
         if (!use.has(t.id)) {
-          const g = t.group && all.find(x => x.id === t.group);
-          use.set(t.id,{...t,__clipOnly:true,visible:t.visible && (!g || g.visible && !!g.opacity)});
+          use.set(t.id,{...t,__clipOnly:true,visible:reveals(all,t)});
         }
         owner=t;
       }
     }
     return all.filter(l => use.has(l.id)).map(l => use.get(l.id));
   }
-  return {pictureClippable,pictureClipRefusal,pictureClipBelow,pictureClipState,pictureClipRenderList,keyTick,cleanOpacityKeys,localKeyTime,keyValue,opacityAt,copyLayers,selectableLayers,solidFill,matchingFill,inverseSelection,clipRefusal,clipState,repairGroups,sizes,ratios,minSize,maxSize,validSize,dimensions,ratioName,labels,create,layer,sceneLayer,normalize,copy,clamp,id,history,connect,pipeline,outputConnected:g => pipeline(g) !== null};
+  return {pictureClippable,pictureClipRefusal,pictureClipBelow,pictureClipState,pictureClipRenderList,keyTick,cleanOpacityKeys,localKeyTime,keyValue,opacityAt,copyLayers,selectableLayers,solidFill,matchingFill,inverseSelection,clipRefusal,clipState,repairGroups,parentsOf,familyOf,reveals,maxPixels,sizes,ratios,minSize,maxSize,validSize,dimensions,ratioName,labels,create,layer,sceneLayer,normalize,copy,clamp,id,history,connect,pipeline,outputConnected:g => pipeline(g) !== null};
 })();

@@ -38,14 +38,14 @@
     (c,a) => { const l = L(c,a,['image']); if (a.left+a.right >= 1 || a.top+a.bottom >= 1) fail('The crop leaves nothing: left+right and top+bottom must each be under 1.');
       const w = 1-a.left-a.right, h = 1-a.top-a.bottom; const prev = l.crop || [0,0,1,1]; const aw = l.width/prev[2], ah = l.height/prev[3];
       l.crop = [a.left,a.top,w,h]; l.width = round(aw*w); l.height = round(ah*h); return {layer:l.id,crop:l.crop}; },{target:'layer',example:{layer:'image-1',left:.1,right:.1}});
-  R.define('layer.group','Group layers','Layout','Put layers in a named group. The group sits where the highest member was; members keep their order.',
+  R.define('layer.group','Group layers','Layout','Put layers, or whole groups, in a named group. The group sits where the highest member was; members keep their order.',
     {layers:{type:'array',items:{type:'string'},minItems:1,maxItems:60,required:true,description:'Ids of the layers to group.'},name:{...P.name,default:'Group'},id:P.id},
-    (c,a) => { const ls = a.layers.map(id => c.find(id)); if (ls.some(l => l.type === 'group' || l.type === 'background')) fail('Backgrounds and groups cannot be grouped.');
-      const all = c.project.layers, top = Math.min(...ls.map(l => all.indexOf(l))); const ordered = all.filter(l => ls.includes(l)); ordered.forEach(l => all.splice(all.indexOf(l),1));
+    (c,a) => { const picked = a.layers.map(id => c.find(id)); if (picked.some(l => l.type === 'background')) fail('The background cannot be grouped.');
+      const all = c.project.layers, ls = picked.filter(l => !D.parentsOf(all,l).some(g => picked.includes(g))), family = D.familyOf(all,ls.map(l => l.id)), top = Math.min(...ls.map(l => all.indexOf(l))), around = ls.map(l => D.parentsOf(all,l).map(g => g.id)), common = around[0].find(id => around.every(p => p.includes(id))); const ordered = all.filter(l => family.has(l.id)); ordered.forEach(l => all.splice(all.indexOf(l),1));
       if (all.length+ordered.length+1 > MAX_LAYERS) fail(`A project holds at most ${MAX_LAYERS} layers.`);
-      const g = D.layer('group',{id:c.newId(a.id,'group'),name:a.name}); ordered.forEach(l => { l.group = g.id; }); all.splice(top,0,g,...ordered); return {layer:g.id}; },{target:'new',example:{layers:['text-1','shape-1']}});
+      const g = D.layer('group',{id:c.newId(a.id,'group'),name:a.name}); ls.forEach(l => { l.group = g.id; }); if (common) g.group = common; all.splice(top,0,g,...ordered); return {layer:g.id}; },{target:'new',example:{layers:['text-1','shape-1']}});
   R.define('layer.ungroup','Ungroup','Layout','Dissolve a group, keeping its layers.',{layer:{...P.layer,required:true}},
-    (c,a) => { const g = L(c,a,['group']); for (const l of c.project.layers) if (l.group === g.id) delete l.group; c.project.layers.splice(c.project.layers.indexOf(g),1); return {deleted:g.id}; },{target:'layer',example:{layer:'group-1'},skipExample:true});
+    (c,a) => { const g = L(c,a,['group']); for (const l of c.project.layers) if (l.group === g.id) { if (g.group) l.group = g.group; else delete l.group; } c.project.layers.splice(c.project.layers.indexOf(g),1); return {deleted:g.id}; },{target:'layer',example:{layer:'group-1'},skipExample:true});
   R.define('adjust.clip','Clip an adjustment to a layer','Adjust · Other','Make an adjustment layer affect only the pixels of one layer (instead of everything below). Pass target:"" to unclip.',
     {layer:{...P.layer,required:true},target:{type:'string',description:'Id of the layer whose pixels it should affect; empty to remove.'}},
     (c,a) => { const l = L(c,a,['adjustment']); if (!a.target) delete l.clip; else { const why = D.clipRefusal(c.project.layers,l,a.target); if (why) fail(why); l.clip = a.target; } return {layer:l.id,clip:l.clip || null}; },{target:'layer',example:{layer:'exposure-1',target:'text-1'}});

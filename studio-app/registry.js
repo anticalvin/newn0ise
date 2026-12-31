@@ -75,9 +75,9 @@ const StudioRegistry = (() => {
   const layerCommon = a => ({...(a.opacity !== undefined ? {opacity:a.opacity} : {}),...(a.rotation !== undefined ? {rotation:a.rotation} : {}),...(a.blend ? {blend:a.blend} : {})});
   const COMMON = {opacity:n(0,100,undefined,'Opacity, percent.'),rotation:n(-360,360,undefined,'Rotation in degrees.'),blend:{type:'string',enum:null,description:'Blend mode id (see enums.blend).'},name:P.name,id:P.id};
 
-  def('canvas.resize','Resize the canvas','Canvas','Change the artboard size in pixels (64 to 4096 per side, up to 8 megapixels). Layers keep their centre offsets.',
-    {width:{...n(64,4096,undefined,'Width in pixels.','integer'),required:true},height:{...n(64,4096,undefined,'Height in pixels.','integer'),required:true}},
-    (c,a) => { if (!D.validSize([a.width,a.height])) fail('The canvas must be 64 to 4096 pixels per side and at most 8 megapixels.'); c.project.ratio = 'custom'; c.project.size = [a.width,a.height]; return {size:[a.width,a.height]}; },{target:'canvas',example:{width:1080,height:1350}});
+  def('canvas.resize','Resize the canvas','Canvas','Change the artboard size in pixels (64 to 8192 per side, up to 16.7 megapixels). Layers keep their centre offsets.',
+    {width:{...n(64,8192,undefined,'Width in pixels.','integer'),required:true},height:{...n(64,8192,undefined,'Height in pixels.','integer'),required:true}},
+    (c,a) => { if (!D.validSize([a.width,a.height])) fail('The canvas must be 64 to 8192 pixels per side and at most 16.7 megapixels.'); c.project.ratio = 'custom'; c.project.size = [a.width,a.height]; return {size:[a.width,a.height]}; },{target:'canvas',example:{width:1080,height:1350}});
   def('canvas.rename','Name the project','Canvas','Set the project name.',{name:{...P.name,required:true}},(c,a) => { c.project.name = a.name.slice(0,120); return {name:c.project.name}; },{target:'canvas',example:{name:'Summer poster'}});
   def('background.set','Set the background colour','Canvas','Make the bottom layer a solid colour background (creates it if the project has none).',
     {fill:{...P.colour('#000000'),required:true}},
@@ -107,10 +107,10 @@ const StudioRegistry = (() => {
   def('layer.resize','Resize a layer','Layers','Resize a shape (width, height), an image (width) or set the scale percent of any layer. Text size is set with text.edit fontSize.',
     {layer:{...P.layer,required:true},width:n(1,16384,undefined,'Pixels.'),height:n(1,16384,undefined,'Pixels (shapes).'),scale:n(1,2000,undefined,'Scale, percent.')},
     (c,a) => { const l = c.find(a.layer,['shape','image','text','group']); if (a.scale !== undefined) l.scale = a.scale; if (a.width !== undefined) { if (l.type === 'image') { const r = l.height/l.width; l.width = a.width; l.height = round(a.width*r); } else if (l.type === 'shape') l.width = a.width; else fail('Only shapes and images have a width.'); } if (a.height !== undefined) { if (l.type !== 'shape') fail('Only shapes take a height.'); l.height = a.height; } return {layer:l.id}; },{target:'layer',example:{layer:'shape-1',width:400,height:400}});
-  def('layer.delete','Delete a layer','Layers','Remove a layer from the project.',{layer:{...P.layer,required:true}},(c,a) => { const l = c.find(a.layer); c.project.layers.splice(c.project.layers.indexOf(l),1); return {deleted:l.id}; },{target:'layer',example:{layer:'shape-1'}});
+  def('layer.delete','Delete a layer','Layers','Remove a layer from the project.',{layer:{...P.layer,required:true}},(c,a) => { const l = c.find(a.layer); const family = D.familyOf(c.project.layers,[l.id]); c.project.layers = c.project.layers.filter(k => !family.has(k.id)); return {deleted:l.id}; },{target:'layer',example:{layer:'shape-1'}});
   def('layer.duplicate','Duplicate a layer','Layers','Copy a layer above itself. For a group, copy its members and reconnect internal references.',{layer:{...P.layer,required:true},id:P.id,dx:n(-32768,32768,0,'Offset right in pixels.'),dy:n(-32768,32768,0,'Offset down in pixels.')},
     (c,a) => {
-      const l = c.find(a.layer), layers = c.project.layers, source = l.type === 'group' ? [l,...layers.filter(k => k.group === l.id)] : [l];
+      const l = c.find(a.layer), layers = c.project.layers, family = D.familyOf(layers,[l.id]), source = layers.filter(k => family.has(k.id));
       if (layers.length+source.length > MAX_LAYERS) fail(`A project holds at most ${MAX_LAYERS} layers.`);
       const reserved = new Set();
       const copies = D.copyLayers(source,item => {
@@ -156,7 +156,7 @@ const StudioRegistry = (() => {
     /* a validated copy of a project (the same checks as File > Open) */
     normalize: p => D.normalize(clone(p),() => { fail('Procedural layers cannot be edited with these tools.'); }),
     blank(width,height,fill = '#111111') {
-      if (!D.validSize([width,height])) fail('The canvas must be whole pixels, 64 to 4096 per side, up to 8 megapixels.');
+      if (!D.validSize([width,height])) fail('The canvas must be whole pixels, 64 to 8192 per side, up to 16.7 megapixels.');
       const doc = D.create('custom',false,[width,height]); doc.name = 'n0ise design'; doc.layers = [D.layer('background',{id:'background',name:'Background',fill:hex(fill,'background')})]; return api.normalize(doc);
     },
     define: def,

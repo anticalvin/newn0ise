@@ -13,9 +13,13 @@ test('repairGroups pulls members under their header in their existing order',() 
   assert.equal(ids(D.repairGroups([L('a'),G('g'),L('b',{group:'g'}),L('x'),L('c',{group:'g'})])),'a,g,b,c,x');
   assert.equal(ids(D.repairGroups([L('b',{group:'g'}),L('a'),G('g'),L('c',{group:'g'})])),'a,g,b,c','a member above its header is pulled below it');
 });
-test('repairGroups frees members of a missing header, drops empty groups, never nests',() => {
+test('repairGroups frees members of a missing header, drops empty groups, keeps nesting and opens loops',() => {
   const out = D.repairGroups([L('a',{group:'gone'}),G('g'),G('h',{group:'g'}),L('b',{group:'h'})]);
-  assert.equal(ids(out),'a,h,b'); assert.ok(!out[0].group,'orphan freed'); assert.ok(!out[1].group,'a group cannot be a member');
+  assert.equal(ids(out),'a,g,h,b'); assert.ok(!out[0].group,'orphan freed'); assert.equal(out[2].group,'g','a group can sit in a group');
+  const loop = D.repairGroups([G('p',{group:'q'}),G('q',{group:'p'}),L('x',{group:'p'}),L('y',{group:'q'})]); assert.equal(ids(loop).split(',').sort().join(),'p,q,x,y','nothing is lost when two groups contain each other');
+  assert.equal(ids(D.repairGroups([G('a'),G('b',{group:'a'}),G('c',{group:'b'}),L('z')])),'z','groups with nothing inside vanish at every level');
+  const deep = [G('1'),L('m',{group:'1'}),G('2',{group:'1'}),L('n',{group:'2'}),G('3',{group:'2'}),L('o',{group:'3'})]; assert.equal(ids(D.repairGroups(deep)),'1,m,2,n,3,o');
+  assert.equal([...D.familyOf(deep,['2'])].join(),'2,n,3,o'); assert.equal(D.parentsOf(deep,deep[5]).map(g => g.id).join(),'3,2,1');
 });
 test('normalize keeps groups and collapsed state, and old projects are unchanged',() => {
   const base = {format:'n0ise-studio',version:2,ratio:'square'};

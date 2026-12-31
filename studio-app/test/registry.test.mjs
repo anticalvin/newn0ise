@@ -64,7 +64,7 @@ test('canvas, background and layer properties', () => {
   const r = run([{tool:'canvas.resize',args:{width:1920,height:1080}},{tool:'background.set',args:{fill:'#ffffff'}},{tool:'text.add',args:{text:'a',id:'tx'}},{tool:'layer.set',args:{layer:'tx',opacity:40,blend:'multiply',visible:false,locked:true}}]);
   same(r.project.size,[1920,1080]); assert.equal(r.project.layers.find(l => l.type === 'background').fill,'#ffffff');
   const t = r.project.layers.find(l => l.id === 'tx'); assert.equal(t.opacity,40); assert.equal(t.blend,'multiply'); assert.equal(t.visible,false); assert.equal(t.locked,true);
-  assert.match(msg(() => run([{tool:'canvas.resize',args:{width:5000,height:100}}])),/from 64 to 4096/);
+  assert.match(msg(() => run([{tool:'canvas.resize',args:{width:9000,height:100}}])),/from 64 to 8192/);
 });
 test('adjust.set changes only what is given', () => {
   const p = run([{tool:'adjust.exposure',args:{exposure:1,gamma:1.5,id:'exp'}}]).project;

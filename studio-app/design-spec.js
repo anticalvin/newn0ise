@@ -53,8 +53,8 @@ const StudioDesign = (() => {
   function validate(raw,assets = {}) {
     if (!raw || typeof raw !== 'object' || Array.isArray(raw)) fail('The design spec must be an object.');
     if (raw.version !== VERSION) fail(`Unsupported spec version. Use version ${VERSION}.`);
-    const W = num(raw.canvas?.width,'canvas.width',64,4096), H = num(raw.canvas?.height,'canvas.height',64,4096);
-    if (!Number.isInteger(W) || !Number.isInteger(H) || W*H > 8388608) fail('The canvas must be whole pixels, 64 to 4096 per side, up to 8 megapixels.');
+    const W = num(raw.canvas?.width,'canvas.width',64,8192), H = num(raw.canvas?.height,'canvas.height',64,8192);
+    if (!Number.isInteger(W) || !Number.isInteger(H) || W*H > 16777216) fail('The canvas must be whole pixels, 64 to 8192 per side, up to 16.7 megapixels.');
     if (!Array.isArray(raw.layers) || !raw.layers.length) fail('The design needs at least one layer.');
     if (raw.layers.length > MAX_LAYERS) fail(`Use at most ${MAX_LAYERS} layers.`);
     const seen = new Set(), layers = raw.layers.map((l,i) => {

@@ -19,7 +19,7 @@ const StudioPsd = (() => {
   }).catch(e => { lib = null; throw e; }));
   const isPsd = f => /\.(psd|psb)$/i.test(f.name || '') || /photoshop/i.test(f.type || '');
   const phone = () => matchMedia('(pointer:coarse)').matches && Math.min(screen.width, screen.height) < 820;
-  const LIMITS = { file: () => phone() ? 120 * 1048576 : 500 * 1048576, memory: () => phone() ? 300 * 1048576 : 1100 * 1048576, side: 4096, pixels: 8388608 };
+  const LIMITS = { file: () => phone() ? 120 * 1048576 : 500 * 1048576, memory: () => phone() ? 300 * 1048576 : 1100 * 1048576, side: 8192, pixels: 16777216 };
   const tick = () => new Promise(r => setTimeout(r, 0));
 
   /* ---------- blend modes ---------- */
@@ -96,7 +96,7 @@ const StudioPsd = (() => {
     const W = Math.max(64, Math.round(w0 * k)), H = Math.max(64, Math.round(h0 * k));
     const need = (info.pixels + w0 * h0) * 4;                       // layer pixels plus the merged picture, 8 bits per channel
     const mode = need > LIMITS.memory() ? 'composite' : 'layers';
-    if (k < 1) notes.push('Scaled to ' + Math.round(k * 100) + '% (' + w0 + ' × ' + h0 + ' px to ' + W + ' × ' + H + ' px): Studio works up to 4096 px a side and 8.4 megapixels.');
+    if (k < 1) notes.push('Scaled to ' + Math.round(k * 100) + '% (' + w0 + ' × ' + h0 + ' px to ' + W + ' × ' + H + ' px): Studio works up to 8192 px a side and 16.7 megapixels.');
     if (head.colorMode != null && head.colorMode !== 3) notes.push('This file is ' + (['bitmap', 'grayscale', 'indexed', 'RGB', 'CMYK', '', '', 'multichannel', 'duotone', 'Lab'][head.colorMode] || 'not RGB') + '. Colours were converted to RGB without the file’s colour profile, so they may shift.');
     if (head.bitsPerChannel && head.bitsPerChannel !== 8) notes.push('This file is ' + head.bitsPerChannel + ' bits per channel. It was reduced to 8 bits.');
     onProgress(0.2, mode === 'layers' ? 'Decoding ' + info.layers + ' layer' + (info.layers === 1 ? '' : 's') : 'Decoding the merged picture');
@@ -157,11 +157,8 @@ const StudioPsd = (() => {
         const l = list[i];
         if (l.children) {
           counts.groups++;
-          if (groupId) {   /* nested: members go into the outer group */
-            notes.push('The group "' + l.name + '" sits inside another group; Studio groups are one level deep, so its layers were moved up into the outer group.');
-            items.push(...await convert(l.children, groupId, hiddenAbove || l.hidden, 1));
-          } else {
-            const g = mk('group', { name: (l.name || 'Group').slice(0, 120), visible: !l.hidden, opacity: Math.round((l.opacity ?? 1) * 100), blend: BLEND[l.blendMode] || 'source-over', collapsed: l.opened === false });
+          {
+            const g = mk('group', { name: (l.name || 'Group').slice(0, 120), visible: !l.hidden, opacity: Math.round((l.opacity ?? 1) * 100), blend: BLEND[l.blendMode] || 'source-over', collapsed: l.opened === false, ...(groupId ? { group: groupId } : {}) });
             const kids = await convert(l.children, g.id, false, 1);
             if (l.blendMode && l.blendMode !== 'pass through' && l.blendMode !== 'normal' && !BLEND[l.blendMode]) counts.blendFallback++;
             if (kids.length) items.push(g, ...kids);
@@ -271,16 +268,15 @@ const StudioPsd = (() => {
       return o;
     };
     const children = [];
-    for (let i = layers.length - 1; i >= 0; i--) {                         /* bottom first */
-      const l = layers[i];
-      if (l.group && members.has(l.group)) continue;                       /* members are written inside their group */
+    const put = async (l, into) => {                                       /* groups inside groups are written as they are */
       if (l.type === 'group') {
-        const kids = []; for (const m of members.get(l.id).slice().reverse()) { const o = await one(m); if (o) kids.push(o); }
-        if (kids.length) children.push({ name: String(l.name || 'Group').slice(0, 255), opened: l.collapsed !== true, hidden: l.visible === false, opacity: (l.opacity ?? 100) / 100, blendMode: l.blend && BLEND_BACK[l.blend] ? BLEND_BACK[l.blend] : 'pass through', children: kids });
-        continue;
+        const kids = []; for (const m of members.get(l.id).slice().reverse()) await put(m, kids);
+        if (kids.length) into.push({ name: String(l.name || 'Group').slice(0, 255), opened: l.collapsed !== true, hidden: l.visible === false, opacity: (l.opacity ?? 100) / 100, blendMode: l.blend && BLEND_BACK[l.blend] ? BLEND_BACK[l.blend] : 'pass through', children: kids });
+        return;
       }
-      const o = await one(l); if (o) children.push(o);
-    }
+      const o = await one(l); if (o) into.push(o);
+    };
+    for (let i = layers.length - 1; i >= 0; i--) if (!(layers[i].group && members.has(layers[i].group))) await put(layers[i], children);   /* bottom first */
     if (!children.length) throw Object.assign(new Error('There is nothing to put in a Photoshop file yet. Add a layer first.'), { psd: true });
     const ppi = doc.ppi || 72;
     onProgress(0.9, 'Writing the file');

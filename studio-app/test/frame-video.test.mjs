@@ -6,14 +6,18 @@ test('native portrait pixels and exact temporal sample count',()=>{
   assert.deepEqual(framePlan(doc,[1080,1920]),{plan:{width:1080,height:1920,fps:30,frames:60,seconds:2,writer:'n0ise Studio'}});
 });
 test('video and graph state explicitly stay on the real-time recorder',()=>{
-  for(const layer of [{type:'video'},{type:'scene'},{type:'adjustment'},{type:'procgraph',graph:{nodes:[{type:'feedback'}]}},{type:'procgraph',graph:{nodes:[{type:'lag'}]}}]){
+  for(const layer of [{type:'video'},{type:'shape',look:{code:'return [Math.random(),g,b]'}},{type:'procgraph',graph:{nodes:[{type:'feedback'}]}},{type:'procgraph',graph:{nodes:[{type:'lag'}]}}]){
     assert.ok(framePlan({...doc,layers:[...doc.layers,layer]},[1080,1920]).reason);
   }
 });
-test('bounds duration and memory before encoding',()=>{
-  assert.ok(framePlan({...doc,duration:600},[1080,1920]).reason);
+test('3D layers, adjustments and looks follow the timeline clock, so they export exactly',()=>{
+  for(const layer of [{type:'scene'},{type:'adjustment'},{type:'text',look:{code:'return [r,g,Math.sin(t)]'}}])assert.ok(framePlan({...doc,layers:[...doc.layers,layer]},[1920,1080]).plan);
+  assert.ok(framePlan({...doc,duration:61},[3840,2160]).plan,'a minute and more, in 4K');
+});
+test('bounds duration and memory before encoding, and says which limit',()=>{
+  assert.match(framePlan({...doc,duration:1300},[1080,1920]).reason,/39000 frames.*36000/);
   assert.ok(framePlan(doc,[4096,4096]).reason);
-  assert.ok(framePlan({...doc,fps:90},[1080,1920]).reason);
+  assert.match(framePlan({...doc,fps:144},[1080,1920]).reason,/144/);
 });
 
 test('an explicit silent render accepts only file-backed clips, never live camera',()=>{

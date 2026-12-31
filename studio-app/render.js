@@ -10,10 +10,8 @@ function studioSvgPlan(doc) {
     const children = groups.get(l.group);
     if (children) children.push(l); else roots.push(l);
   }
-  for (const l of roots) {
-    if (l.type !== 'group') shown.push(l);
-    else if (groups.get(l.id).length) shown.push(l,...groups.get(l.id));
-  }
+  const gather = l => { if (l.type !== 'group') return [l]; const inside = groups.get(l.id).flatMap(gather); return inside.length ? [l,...inside] : []; };
+  for (const l of roots) shown.push(...gather(l));
   const vector = l => ['shape','text','path','brush','procedure'].includes(l.type) && !(l.mask || l.pictureClip || StudioLayerFx.hasStyle(l)) && !l.look &&
     !(l.type === 'text' && l.warp?.bend && !l.flow) && l.paint?.kind !== 'angle' && !(l.paint && l.flow) && !l.chain?.nodes.some(n => n.type === 'effect');
   const reasons = [];
@@ -23,7 +21,7 @@ function studioSvgPlan(doc) {
     if (l.blend === 'destination-out') reasons.push(name(l)+' — erases the backdrop');
     if (StudioBlend.isCustom(l.blend)) reasons.push(name(l)+' — custom blend');
     if (l.type === 'adjustment') reasons.push(name(l)+' — adjustment');
-    if (l.group && !vector(l)) reasons.push(name(l)+' — raster or styled layer in a group');
+    if (l.group && l.type !== 'group' && !vector(l)) reasons.push(name(l)+' — raster or styled layer in a group');
     if (l.mask?.kind === 'layer') reasons.push(name(l)+' — mask from another layer');
     if (l.pictureClip) reasons.push(name(l)+' — clipping mask');
   }
@@ -425,7 +423,7 @@ function createStudioRender(vector) {
   const procPeek = (layerId,nodeId) => { const e = procEntries.get(layerId), r = e?.rt.peek(nodeId); return r && e.size ? {...r,size:e.size} : null; };
   const setExact = on => { exact = !!on; exactNote = ''; };
 
-  let groupCv = null, adjSnap = null, clipOut = null, blendScratch = null;
+  const groupCvs = []; let adjSnap = null, clipOut = null, blendScratch = null;
   /* Coverage is captured from the already rendered base, before its blend
      into the backdrop. Unlike a bitmap mask this follows transforms, live
      video, animated opacity, crops and all existing layer effects. */
@@ -630,10 +628,10 @@ function createStudioRender(vector) {
       if (l.group && headers.has(l.group)) continue;   /* members are drawn by their group */
       if (l.type === 'group') {
         if (!l.visible || !l.opacity) continue;
-        const kids = doc.layers.filter(k => k.group === l.id); if (!kids.length) continue;
-        if (!groupCv) groupCv = document.createElement('canvas');
+        const family = StudioDocument.familyOf(doc.layers,[l.id]), kids = doc.layers.filter(k => k !== l && family.has(k.id)); if (!kids.length) continue;
+        const groupCv = groupCvs.pop() || document.createElement('canvas');   /* one surface per level that is being drawn */
         draw(groupCv,{...doc,layers:kids},gpu,scale,true,masks);
-        compositeSurface(ctx,groupCv,l.blend,l.opacity);
+        compositeSurface(ctx,groupCv,l.blend,l.opacity); groupCvs.push(groupCv);
         continue;
       }
       const keep = targets.has(l.id);
