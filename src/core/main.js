@@ -13,7 +13,7 @@ import './stillmatrix.js';
 import { MATERIALS } from './physmaterials.js';
 import { take as takeHandoff } from '../handoff.js';
 import { readWorldFile } from '../n0world-file.js';
-import { FIXED as FIX, FixedStepper } from './engine/clock.js';
+import { FIXED as FIX, gameplayClock } from './engine/clock.js';
 import { createImporter } from './glbimport.js';
 import { Registry } from './resources.js';
 import { PlaySession } from './playsession.js';
@@ -531,7 +531,8 @@ new MutationObserver(() => setQuality(document.documentElement.dataset.quality))
 const tele = createTelemetry(app); app.tele = tele;
 const v3 = new THREE.Vector2();
 let last = performance.now(), tsc = 1, fixedInput, fixedModal;
-const stepper = new FixedStepper(() => fixedStep(fixedInput, fixedModal), { maxFrame: .05, maxSteps: 2 });   // at most 2 catch-up steps: a slow frame drops time instead of spiralling (more steps per frame = longer frames = more steps)
+const stepper = gameplayClock(() => fixedStep(fixedInput, fixedModal));
+app.clockStats = () => ({ ticks: stepper.steps, seconds: stepper.t, dropped: stepper.dropped });
 // one fixed step: intent -> actors and fighters -> grab -> physics. Intents come from the latched input edges, so no tap is lost between frames.
 app.fixedStep = (inp, modal) => fixedStep(inp, modal);
 // The fixed step is an ordered list of systems (session.systems); each can be switched off and is timed under ?debug=1.
@@ -614,7 +615,7 @@ function frame(now) {
   const nowMs = performance.now(), slowOn = nowMs < app.slow.until; tsc += ((slowOn ? app.slow.s : 1) - tsc) * Math.min(1, dt * (slowOn ? 20 : 6));
   // the weapon wheel stops the world, GTA style: time eases to zero while it is open and back to one when it closes (the wheel itself keeps running in real time)
   { const wOn = !!((app.gamemode && app.gamemode.wheelOn) || (app.geo?.active && (app.geo.play?.panel || app.geo.shell?.paused))); /* an open panel in the streamed world stops the people too */ app.wheelTs = (app.wheelTs ?? 1) + ((wOn ? 0 : 1) - (app.wheelTs ?? 1)) * Math.min(1, dt * (wOn ? 9 : 7)); if (app.wheelTs < 0.004) app.wheelTs = 0; }
-  const sdt = ui.xmbPause ? 0 : dt * tsc * TUNE.timeScale * (app.lv.rt?.soma?.rate ?? 1) * (app.wheelTs ?? 1);
+  const sdt = ui.xmbPause ? 0 : elapsed * tsc * TUNE.timeScale * (app.lv.rt?.soma?.rate ?? 1) * (app.wheelTs ?? 1);
   fixedInput = inp;
   fixedModal = startOpen;
   const { alpha } = stepper.advance(sdt);

@@ -33,3 +33,8 @@ export class FixedStepper {
 
   reset() { this.acc = 0; this.t = 0; this.dropped = 0; this.steps = 0; }
 }
+
+// Four ticks cover 15 Hz. Discard longer stalls instead of replaying stale input.
+export function gameplayClock(tick) {
+  return new FixedStepper(tick, { maxFrame: .5, maxSteps: 4 });
+}
