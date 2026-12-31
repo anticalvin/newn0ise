@@ -1,7 +1,7 @@
 // Scripted models in Core: write a short script (src/model, the same language as the 3D page), get a real model resource.
 //   modelscript.build     script → GLB → the model importer → a model resource you can place, with the script kept on the model
 //   modelscript.get/list  read a script back, list the scripted models
-//   modelscript.examples  the ten worked examples
+//   modelscript.examples  the worked examples and model families
 // The script is stored in the model's metadata, so it travels with the project (.n0project) and can be edited and rebuilt.
 // Rebuilding under the same id replaces the geometry; entities already in the scene keep the old shape until the scene is reloaded.
 import { evaluate } from '../model/eval.js';
@@ -16,7 +16,7 @@ export const MODELSCRIPT_COMMANDS = {
   'modelscript.build': '{id?, name?, script, place?:[x,z], collider?:"mesh"|"bbox"|"none"} → Promise: evaluate the script (see docs/MODELING.md), make a model resource from it and keep the script. Errors come back with line and col. Rebuilds the model if the id was built before.',
   'modelscript.get': '{id} → {script, name, size} of a scripted model.',
   'modelscript.list': '{} → the scripted models in this browser.',
-  'modelscript.examples': '{id?} → the ten worked example scripts (flange, bracket, table, lamp, crate, door, window, pipe, gear, building), or one by id.',
+  'modelscript.examples': '{id?} → the worked example and model-family scripts, or one by id.',
 };
 
 const slug = s => String(s || 'model').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^[^a-z]+/, '').replace(/-+$/, '').slice(0, 36) || 'model';
@@ -27,8 +27,8 @@ export async function modelScriptCommand(app, core, c) {
   const scripted = () => (I && I.list ? I.list() : []).filter(m => typeof m.script === 'string');
   switch (c.cmd) {
     case 'modelscript.examples': {
-      if (c.id) { const e = EXAMPLES.find(x => x.id === c.id); return e ? { ok: true, id: e.id, title: e.title, about: e.about, script: e.script } : fail('modelscript.example', `No example "${c.id}". Use ${EXAMPLES.map(x => x.id).join(', ')}.`); }
-      return { ok: true, examples: EXAMPLES.map(e => ({ id: e.id, title: e.title, about: e.about })) };
+      if (c.id) { const e = EXAMPLES.find(x => x.id === c.id); return e ? { ok: true, id: e.id, title: e.title, about: e.about, ...(e.variantFamily ? { variantFamily: e.variantFamily, sourceExample: e.sourceExample } : {}), script: e.script } : fail('modelscript.example', `No example "${c.id}". Use ${EXAMPLES.map(x => x.id).join(', ')}.`); }
+      return { ok: true, examples: EXAMPLES.map(e => ({ id: e.id, title: e.title, about: e.about, ...(e.variantFamily ? { variantFamily: e.variantFamily, sourceExample: e.sourceExample } : {}) })) };
     }
     case 'modelscript.list': return { ok: true, models: scripted().map(m => ({ id: m.id, name: m.name, size: m.size, tris: m.tris })) };
     case 'modelscript.get': { const m = scripted().find(x => x.id === c.id); return m ? { ok: true, id: m.id, name: m.name, script: m.script, size: m.size } : fail('modelscript.unknown', `"${c.id}" is not a scripted model. Run {"cmd":"modelscript.list"}.`); }

@@ -126,3 +126,50 @@ tw('save: a version 1 project (old manifest, bare asset ids) still opens and sav
   const cur = a.projects.current; if (!cur || cur.scene !== 'main') return 'scene id not set: ' + JSON.stringify(cur);
   const s = await a.projects.save(); if (!s.ok) return s.msg; const p = await store.loadProject(cur.id); if (!p.scenes.main || p.manifest.version !== 3) return 'not saved as v3'; return true;
 });
+
+// Mission continuations: one real Blank Play session, exported .n0save bytes,
+// fresh Core page/project store, the same save/load methods as the XMB resume menu.
+tw('mission-save: Blank timed mission keeps exact rule clock, objectives and once guards through slot export', '/core.html?start=blank', async () => {
+  const a=n0.app; await wipe(a);
+  n0.exec({cmd:'scene.new',preset:'blank'});
+  const rules=[
+    {when:{event:'mission.started',mission:'course'},then:[{add:'starts'},{objective:'one',text:'One token'},{objective:'two',text:'Timer'},{timer:'end',seconds:90}]},
+    {id:'unique',once:true,when:{event:'check.token'},then:[{add:'tokens'},{done:'one'}]},
+    {when:{event:'timer',timer:'end'},then:[{done:'two'},{complete:'Finished'}]},
+  ];
+  const ent=n0.exec({cmd:'entity.create',id:'course',prefab:'logic.mission',position:[3,0,3],parameters:{title:'Checkpoint Course',limit:120,autostart:true,rules:JSON.stringify(rules)}});
+  if(!ent.ok)return ent.msg;
+  const save=await a.projects.save('Mission checkpoint test');if(!save.ok)return save.msg;
+  n0.exec({cmd:'level.play'});for(let i=0;i<120&&!a.lv.rt;i++)await wait(50);
+  if(!a.lv.rt)return 'Play runtime missing';
+  n0.exec({cmd:'rules.emit',event:'check.token'});
+  const r=await a.save.saveSlot(1,'mid-course');if(!r.ok)return r.msg;
+  const slot=await store.getSlot(save.id,1);if(!slot?.missionState)return 'slot missing durable checkpoint';
+  if(slot.missionState.missions[0].counts.tokens!==1)return 'token not captured';
+  let exported;const deliver=a.files.deliver;a.files.deliver=async(name,bytes)=>{exported=bytes;};
+  try{const e=await a.save.exportSlot(save.id,1);if(!e.ok||!exported)return 'export failed';}finally{a.files.deliver=deliver;}
+  sessionStorage.setItem('mission-save-file',new TextDecoder().decode(exported));
+  return true;
+});
+
+tw('mission-save: fresh Blank imports .n0save, rejects corrupt checkpoint without scene replacement, resumes exactly once', '/core.html?start=blank', async()=>{
+  const a=n0.app, raw=sessionStorage.getItem('mission-save-file');if(!raw)return 'export test did not run';await wipe(a);
+  n0.exec({cmd:'scene.new',preset:'blank'});
+  const sentinel=n0.exec({cmd:'entity.create',id:'sentinel',prefab:'prim.box',position:[1,0,1]});if(!sentinel.ok)return sentinel.msg;
+  const j=JSON.parse(raw), damaged=structuredClone(j);damaged.missionState.version=999;
+  let refused=false;try{await a.save.importSave(new File([JSON.stringify(damaged)],'bad.n0save'));}catch(e){refused=/checkpoint/i.test(e.message);}
+  if(!refused||!a.entities.recs.has('sentinel'))return 'damaged import replaced scene or was accepted';
+  const imp=await a.save.importSave(new File([raw],'course.n0save'));if(!imp.ok)return imp.msg;
+  const good=await store.getSlot(imp.project,imp.slot);
+  await store.putSlot({...good,missionState:damaged.missionState});
+  const blocked=await a.save.loadSlot(imp.project,imp.slot);if(blocked.ok||!a.entities.recs.has('sentinel'))return 'damaged local checkpoint replaced scene';
+  await store.putSlot(good);
+  const l=await a.save.loadSlot(imp.project,imp.slot);if(!l.ok)return l.msg;
+  const w=a.lv.rt.rules,m=w.find('course'),old=j.missionState.missions[0];
+  if(m.status!=='active'||m.counts.tokens!==1||m.counts.starts!==1||m.obj.get('one')?.done!==true||!m.fired.has('unique'))return 'durable state not loaded: '+JSON.stringify(w.snapshot());
+  if(m.t<old.elapsed||m.t>old.elapsed+2||m.timers[0]?.at!==old.timers[0]?.at)return 'clock or timer changed';
+  n0.exec({cmd:'rules.emit',event:'check.token'});if(m.counts.tokens!==1)return 'once token replayed';
+  w.tick(90);if(m.status!=='complete'||m.obj.get('two')?.done!==true)return 'timer did not complete';
+  n0.exec({cmd:'level.stop'});if(!a.entities.recs.has('course')||a.entities.recs.has('sentinel'))return 'Stop restored wrong authoring baseline';
+  return true;
+});

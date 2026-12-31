@@ -8,7 +8,7 @@ The ideas (pipe syntax, semantic selectors, strict booleans, a lint report) were
 
 ## In the app
 
-- **3D page, Model tab**: a code editor with line numbers, live build (about half a second after you stop typing), plain-language errors you can click to jump to the line, Undo and Redo, ten example scripts, the Checks report, and GLB, STL and OBJ export. **Add to scene** makes a real object (move, scale, paint). With a scripted object selected, **Update selected** rebuilds it in place. The script is saved with the scene and the object is rebuilt on load. Ctrl or Cmd plus Enter builds at once.
+- **3D page, Model tab**: a code editor with line numbers, live build (about half a second after you stop typing), plain-language errors you can click to jump to the line, Undo and Redo, worked examples and editable model families, the Checks report, and GLB, STL and OBJ export. **Add to scene** makes a real object (move, scale, paint). With a scripted object selected, **Update selected** rebuilds it in place. The script is saved with the scene and the object is rebuilt on load. Ctrl or Cmd plus Enter builds at once.
 
 **Recipe parameters** in the 3D Model tab: expose a top-level numeric literal using `width = 0.6 # @param 0.3 1.2 0.01` (minimum, maximum, step). Apply changes the script in one undoable edit only after a successful build. Nothing changes in the placed scene until you explicitly Add to scene or Update selected. [Recipe controls and CLI](MODEL-RECIPE-PARAMETERS.md).
 
@@ -240,7 +240,7 @@ Each part: size, volume, area, watertight, pieces, holes (genus), wall thickness
 - `fixed_to(a, b, tol=none)`: Say the first part is fixed to the second (a handle on a door). Contact or overlap is fine.
 - `allow_overlap(a, b, tol=none)`: Allow two parts to overlap, up to tol deep (default 5 mm): allow_overlap("sofa", "rug", 0.02). Deeper than that is still reported.
 
-## Ten worked examples
+## Worked examples and model families
 
 Every one evaluates cleanly in the tests (watertight, no lint warnings).
 
@@ -771,3 +771,319 @@ lace = filament(2, 0.82, 0.032, strands=6, spread=0.171, turns=24, steps=576, si
 ```
 
 Parts: core, lace. 86400 triangles.
+
+### Bistro table
+
+Compact square café table, round steel posts and warm timber.
+
+```
+# N0ISE original model family: Tables / cafe_table
+# Native derivative of the "table" worked example. Static geometry; no gameplay behaviour inferred.
+width = 0.72 # @param 0.48 2.8 0.02
+depth = 0.72 # @param 0.42 1.25 0.02
+height = 0.74 # @param 0.38 1.12 0.02
+top_thickness = 0.04 # @param 0.035 0.09 0.005
+leg_width = 0.045 # @param 0.035 0.09 0.005
+top_finish = material("top_finish", "#c49c71", metallic=0, roughness=0.68)
+base_finish = material("base_finish", "#39434a", metallic=0.85, roughness=0.5)
+top = box(width, top_thickness, depth) | bevel(0.008, top_rim) | mat(top_finish) | move(0, height - top_thickness / 2, 0)
+_leg = cyl(leg_width / 2, height - top_thickness, 24) | on(top, bottom) | mat(base_finish)
+x = width / 2 - leg_width / 2 - 0.025
+z = depth / 2 - leg_width / 2 - 0.025
+leg_a = _leg | move(-x, 0, -z)
+leg_b = _leg | move(x, 0, -z)
+leg_c = _leg | move(-x, 0, z)
+leg_d = _leg | move(x, 0, z)
+```
+
+Parts: top, leg_a, leg_b, leg_c, leg_d. 388 triangles.
+
+### Communal table
+
+Six-to-eight-seat long dining table, pale oak and eased graphite posts.
+
+```
+# N0ISE original model family: Tables / communal_table
+# Native derivative of the "table" worked example. Static geometry; no gameplay behaviour inferred.
+width = 2.4 # @param 0.48 2.8 0.02
+depth = 0.96 # @param 0.42 1.25 0.02
+height = 0.76 # @param 0.38 1.12 0.02
+top_thickness = 0.06 # @param 0.035 0.09 0.005
+leg_width = 0.075 # @param 0.035 0.09 0.005
+top_finish = material("top_finish", "#bd9a6b", metallic=0, roughness=0.68)
+base_finish = material("base_finish", "#33373b", metallic=0.7, roughness=0.5)
+top = box(width, top_thickness, depth) | bevel(0.008, top_rim) | mat(top_finish) | move(0, height - top_thickness / 2, 0)
+_leg = box(leg_width, height - top_thickness, leg_width) | bevel(0.004, vertical) | on(top, bottom) | mat(base_finish)
+x = width / 2 - leg_width / 2 - 0.025
+z = depth / 2 - leg_width / 2 - 0.025
+leg_a = _leg | move(-x, 0, -z)
+leg_b = _leg | move(x, 0, -z)
+leg_c = _leg | move(-x, 0, z)
+leg_d = _leg | move(x, 0, z)
+```
+
+Parts: top, leg_a, leg_b, leg_c, leg_d. 132 triangles.
+
+### Low lounge table
+
+Low, broad walnut coffee table with tapering bronze-brown supports.
+
+```
+# N0ISE original model family: Tables / low_table
+# Native derivative of the "table" worked example. Static geometry; no gameplay behaviour inferred.
+width = 1.2 # @param 0.48 2.8 0.02
+depth = 0.68 # @param 0.42 1.25 0.02
+height = 0.44 # @param 0.38 1.12 0.02
+top_thickness = 0.06 # @param 0.035 0.09 0.005
+leg_width = 0.065 # @param 0.035 0.09 0.005
+top_finish = material("top_finish", "#805539", metallic=0, roughness=0.68)
+base_finish = material("base_finish", "#73503b", metallic=0.3, roughness=0.5)
+top = box(width, top_thickness, depth) | bevel(0.008, top_rim) | mat(top_finish) | move(0, height - top_thickness / 2, 0)
+_leg = box(leg_width, height - top_thickness, leg_width) | taper(0.65, 1) | on(top, bottom) | mat(base_finish)
+x = width / 2 - leg_width / 2 - 0.025
+z = depth / 2 - leg_width / 2 - 0.025
+leg_a = _leg | move(-x, 0, -z)
+leg_b = _leg | move(x, 0, -z)
+leg_c = _leg | move(-x, 0, z)
+leg_d = _leg | move(x, 0, z)
+```
+
+Parts: top, leg_a, leg_b, leg_c, leg_d. 68 triangles.
+
+### Standing work table
+
+Tall utility work surface with robust square grey steel legs.
+
+```
+# N0ISE original model family: Tables / work_table
+# Native derivative of the "table" worked example. Static geometry; no gameplay behaviour inferred.
+width = 1.7 # @param 0.48 2.8 0.02
+depth = 0.75 # @param 0.42 1.25 0.02
+height = 0.94 # @param 0.38 1.12 0.02
+top_thickness = 0.07 # @param 0.035 0.09 0.005
+leg_width = 0.08 # @param 0.035 0.09 0.005
+top_finish = material("top_finish", "#a68f76", metallic=0, roughness=0.68)
+base_finish = material("base_finish", "#59676e", metallic=0.9, roughness=0.5)
+top = box(width, top_thickness, depth) | bevel(0.008, top_rim) | mat(top_finish) | move(0, height - top_thickness / 2, 0)
+_leg = box(leg_width, height - top_thickness, leg_width) | on(top, bottom) | mat(base_finish)
+x = width / 2 - leg_width / 2 - 0.025
+z = depth / 2 - leg_width / 2 - 0.025
+leg_a = _leg | move(-x, 0, -z)
+leg_b = _leg | move(x, 0, -z)
+leg_c = _leg | move(-x, 0, z)
+leg_d = _leg | move(x, 0, z)
+```
+
+Parts: top, leg_a, leg_b, leg_c, leg_d. 68 triangles.
+
+### Produce crate
+
+Shallow market tray with bright timber boards and dark corner posts.
+
+```
+# N0ISE original model family: Crates / produce_crate
+# Native derivative of the "crate" worked example. Static geometry; no gameplay behaviour inferred.
+width = 0.62 # @param 0.4 1.2 0.02
+depth = 0.45 # @param 0.35 1 0.02
+height = 0.34 # @param 0.32 0.9 0.02
+rows = 3
+post_w = 0.055
+board_t = 0.024
+step_y = height / rows
+board_h = step_y - 0.018
+boards_finish = material("boards_finish", "#bd985e", metallic=0, roughness=0.8)
+posts_finish = material("posts_finish", "#624834", metallic=0, roughness=0.55)
+_post = box(post_w, height, post_w) | mat(posts_finish)
+_posts = join(_post | move(-width / 2 + post_w / 2, height / 2, -depth / 2 + post_w / 2), _post | move(width / 2 - post_w / 2, height / 2, -depth / 2 + post_w / 2), _post | move(-width / 2 + post_w / 2, height / 2, depth / 2 - post_w / 2), _post | move(width / 2 - post_w / 2, height / 2, depth / 2 - post_w / 2))
+_board_x = box(width, board_h, board_t) | mat(boards_finish)
+_board_z = box(board_t, board_h, depth - board_t * 2) | mat(boards_finish)
+_front = _board_x | move(0, step_y / 2, depth / 2) | pattern_linear(rows, [0, step_y, 0])
+_back = mirror(_front, "z", keep=false)
+_right = _board_z | move(width / 2, step_y / 2, 0) | pattern_linear(rows, [0, step_y, 0])
+_left = mirror(_right, "x", keep=false)
+_floor = box(width - board_t * 2, board_t, depth - board_t * 2) | ground() | mat(boards_finish)
+crate = join(_posts, _front, _back, _right, _left, _floor)
+```
+
+Parts: crate. 204 triangles.
+
+### Warehouse crate
+
+Deep shipping crate, worn timber and muted steel corners.
+
+```
+# N0ISE original model family: Crates / warehouse_crate
+# Native derivative of the "crate" worked example. Static geometry; no gameplay behaviour inferred.
+width = 0.92 # @param 0.4 1.2 0.02
+depth = 0.78 # @param 0.35 1 0.02
+height = 0.78 # @param 0.32 0.9 0.02
+rows = 5
+post_w = 0.055
+board_t = 0.024
+step_y = height / rows
+board_h = step_y - 0.018
+boards_finish = material("boards_finish", "#8a6b43", metallic=0, roughness=0.8)
+posts_finish = material("posts_finish", "#6e777b", metallic=0.78, roughness=0.55)
+_post = box(post_w, height, post_w) | mat(posts_finish)
+_posts = join(_post | move(-width / 2 + post_w / 2, height / 2, -depth / 2 + post_w / 2), _post | move(width / 2 - post_w / 2, height / 2, -depth / 2 + post_w / 2), _post | move(-width / 2 + post_w / 2, height / 2, depth / 2 - post_w / 2), _post | move(width / 2 - post_w / 2, height / 2, depth / 2 - post_w / 2))
+_board_x = box(width, board_h, board_t) | mat(boards_finish)
+_board_z = box(board_t, board_h, depth - board_t * 2) | mat(boards_finish)
+_front = _board_x | move(0, step_y / 2, depth / 2) | pattern_linear(rows, [0, step_y, 0])
+_back = mirror(_front, "z", keep=false)
+_right = _board_z | move(width / 2, step_y / 2, 0) | pattern_linear(rows, [0, step_y, 0])
+_left = mirror(_right, "x", keep=false)
+_floor = box(width - board_t * 2, board_t, depth - board_t * 2) | ground() | mat(boards_finish)
+crate = join(_posts, _front, _back, _right, _left, _floor)
+```
+
+Parts: crate. 300 triangles.
+
+### Retail display crate
+
+Narrow painted display crate for shop interiors.
+
+```
+# N0ISE original model family: Crates / retail_crate
+# Native derivative of the "crate" worked example. Static geometry; no gameplay behaviour inferred.
+width = 0.46 # @param 0.4 1.2 0.02
+depth = 0.42 # @param 0.35 1 0.02
+height = 0.48 # @param 0.32 0.9 0.02
+rows = 4
+post_w = 0.055
+board_t = 0.024
+step_y = height / rows
+board_h = step_y - 0.018
+boards_finish = material("boards_finish", "#76928b", metallic=0, roughness=0.8)
+posts_finish = material("posts_finish", "#4c645c", metallic=0.1, roughness=0.55)
+_post = box(post_w, height, post_w) | mat(posts_finish)
+_posts = join(_post | move(-width / 2 + post_w / 2, height / 2, -depth / 2 + post_w / 2), _post | move(width / 2 - post_w / 2, height / 2, -depth / 2 + post_w / 2), _post | move(-width / 2 + post_w / 2, height / 2, depth / 2 - post_w / 2), _post | move(width / 2 - post_w / 2, height / 2, depth / 2 - post_w / 2))
+_board_x = box(width, board_h, board_t) | mat(boards_finish)
+_board_z = box(board_t, board_h, depth - board_t * 2) | mat(boards_finish)
+_front = _board_x | move(0, step_y / 2, depth / 2) | pattern_linear(rows, [0, step_y, 0])
+_back = mirror(_front, "z", keep=false)
+_right = _board_z | move(width / 2, step_y / 2, 0) | pattern_linear(rows, [0, step_y, 0])
+_left = mirror(_right, "x", keep=false)
+_floor = box(width - board_t * 2, board_t, depth - board_t * 2) | ground() | mat(boards_finish)
+crate = join(_posts, _front, _back, _right, _left, _floor)
+```
+
+Parts: crate. 252 triangles.
+
+### Wide harvest crate
+
+Long transport crate, untreated timber and warm brown posts.
+
+```
+# N0ISE original model family: Crates / wide_crate
+# Native derivative of the "crate" worked example. Static geometry; no gameplay behaviour inferred.
+width = 1.14 # @param 0.4 1.2 0.02
+depth = 0.72 # @param 0.35 1 0.02
+height = 0.5 # @param 0.32 0.9 0.02
+rows = 4
+post_w = 0.055
+board_t = 0.024
+step_y = height / rows
+board_h = step_y - 0.018
+boards_finish = material("boards_finish", "#c0a478", metallic=0, roughness=0.8)
+posts_finish = material("posts_finish", "#866845", metallic=0, roughness=0.55)
+_post = box(post_w, height, post_w) | mat(posts_finish)
+_posts = join(_post | move(-width / 2 + post_w / 2, height / 2, -depth / 2 + post_w / 2), _post | move(width / 2 - post_w / 2, height / 2, -depth / 2 + post_w / 2), _post | move(-width / 2 + post_w / 2, height / 2, depth / 2 - post_w / 2), _post | move(width / 2 - post_w / 2, height / 2, depth / 2 - post_w / 2))
+_board_x = box(width, board_h, board_t) | mat(boards_finish)
+_board_z = box(board_t, board_h, depth - board_t * 2) | mat(boards_finish)
+_front = _board_x | move(0, step_y / 2, depth / 2) | pattern_linear(rows, [0, step_y, 0])
+_back = mirror(_front, "z", keep=false)
+_right = _board_z | move(width / 2, step_y / 2, 0) | pattern_linear(rows, [0, step_y, 0])
+_left = mirror(_right, "x", keep=false)
+_floor = box(width - board_t * 2, board_t, depth - board_t * 2) | ground() | mat(boards_finish)
+crate = join(_posts, _front, _back, _right, _left, _floor)
+```
+
+Parts: crate. 252 triangles.
+
+### Cottage casement
+
+Ivory cross-bar casement with clear blue glazing.
+
+```
+# N0ISE original model family: Windows / cottage_window
+# Native derivative of the "window" worked example. Static geometry; no gameplay behaviour inferred.
+width = 1.2 # @param 0.55 2.4 0.02
+height = 1.4 # @param 0.65 2.2 0.02
+trim = 0.1 # @param 0.045 0.12 0.005
+iw = width - trim * 2
+ih = height - trim * 2
+frame_finish = material("frame_finish", "#dfd9c7", metallic=0, roughness=0.47)
+glazing_finish = material("glazing_finish", "#abd6e2", roughness=0.08, opacity=0.35)
+frame = box(width, height, 0.10) | cut(box(iw, ih, 0.3)) | mat(frame_finish)
+bars = join(box(iw, 0.04, 0.05), box(0.04, ih, 0.05)) | mat(frame_finish)
+glass = box(iw, ih, 0.012) | move(0, 0, 0.031) | mat(glazing_finish)
+sill = box(width + 0.18, 0.05, 0.22) | on(frame, bottom) | align("z", "min", 0) | mat(frame_finish)
+```
+
+Parts: frame, bars, glass, sill. 80 triangles.
+
+### Workshop clerestory
+
+Wide dark-steel glazing with a divided upper light.
+
+```
+# N0ISE original model family: Windows / workshop_window
+# Native derivative of the "window" worked example. Static geometry; no gameplay behaviour inferred.
+width = 2.1 # @param 0.55 2.4 0.02
+height = 1.05 # @param 0.65 2.2 0.02
+trim = 0.07 # @param 0.045 0.12 0.005
+iw = width - trim * 2
+ih = height - trim * 2
+frame_finish = material("frame_finish", "#39464b", metallic=0.85, roughness=0.47)
+glazing_finish = material("glazing_finish", "#a8c9cf", roughness=0.08, opacity=0.35)
+frame = box(width, height, 0.10) | cut(box(iw, ih, 0.3)) | mat(frame_finish)
+bars = join(box(iw, 0.04, 0.05), box(0.04, ih / 2 - 0.02, 0.05) | move(-iw / 4, ih / 4 + 0.01, 0), box(0.04, ih / 2 - 0.02, 0.05) | move(iw / 4, ih / 4 + 0.01, 0)) | mat(frame_finish)
+glass = box(iw, ih, 0.012) | move(0, 0, 0.031) | mat(glazing_finish)
+sill = box(width + 0.18, 0.05, 0.22) | on(frame, bottom) | align("z", "min", 0) | mat(frame_finish)
+```
+
+Parts: frame, bars, glass, sill. 92 triangles.
+
+### Stairwell window
+
+Tall vertical opening with three horizontal divisions.
+
+```
+# N0ISE original model family: Windows / stair_window
+# Native derivative of the "window" worked example. Static geometry; no gameplay behaviour inferred.
+width = 0.82 # @param 0.55 2.4 0.02
+height = 1.98 # @param 0.65 2.2 0.02
+trim = 0.075 # @param 0.045 0.12 0.005
+iw = width - trim * 2
+ih = height - trim * 2
+frame_finish = material("frame_finish", "#696d65", metallic=0.15, roughness=0.47)
+glazing_finish = material("glazing_finish", "#b6ced7", roughness=0.08, opacity=0.35)
+frame = box(width, height, 0.10) | cut(box(iw, ih, 0.3)) | mat(frame_finish)
+bars = join(box(iw, 0.04, 0.05), box(iw, 0.04, 0.05) | move(0, ih / 3, 0), box(iw, 0.04, 0.05) | move(0, -ih / 3, 0)) | mat(frame_finish)
+glass = box(iw, ih, 0.012) | move(0, 0, 0.031) | mat(glazing_finish)
+sill = box(width + 0.18, 0.05, 0.22) | on(frame, bottom) | align("z", "min", 0) | mat(frame_finish)
+```
+
+Parts: frame, bars, glass, sill. 92 triangles.
+
+### Shop display window
+
+Wide warm-bronze display glazing with upper division.
+
+```
+# N0ISE original model family: Windows / shop_window
+# Native derivative of the "window" worked example. Static geometry; no gameplay behaviour inferred.
+width = 2.25 # @param 0.55 2.4 0.02
+height = 1.65 # @param 0.65 2.2 0.02
+trim = 0.09 # @param 0.045 0.12 0.005
+iw = width - trim * 2
+ih = height - trim * 2
+frame_finish = material("frame_finish", "#8b7057", metallic=0.65, roughness=0.47)
+glazing_finish = material("glazing_finish", "#c2d5de", roughness=0.08, opacity=0.35)
+frame = box(width, height, 0.10) | cut(box(iw, ih, 0.3)) | mat(frame_finish)
+bars = join(box(iw, 0.04, 0.05), box(0.04, ih / 2 - 0.02, 0.05) | move(-iw / 4, ih / 4 + 0.01, 0), box(0.04, ih / 2 - 0.02, 0.05) | move(iw / 4, ih / 4 + 0.01, 0)) | mat(frame_finish)
+glass = box(iw, ih, 0.012) | move(0, 0, 0.031) | mat(glazing_finish)
+sill = box(width + 0.18, 0.05, 0.22) | on(frame, bottom) | align("z", "min", 0) | mat(frame_finish)
+```
+
+Parts: frame, bars, glass, sill. 92 triangles.

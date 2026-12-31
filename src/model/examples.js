@@ -1,5 +1,6 @@
-// Ten worked examples for the modeling kit. Each one is a complete script that evaluates cleanly (tools/model-test.mjs checks that).
+// Worked examples and editable asset-family variants for the modeling kit. Each one is a complete script that evaluates cleanly (tools/model-test.mjs checks that).
 // Y is up. Everything is in metres unless the script says units("mm").
+import { ASSET_VARIANTS } from './asset-variants.js';
 export const EXAMPLES = [
   { id: 'flange', title: 'Flange', about: 'A plate with a centre bore and four bolt holes, edges eased.', script:
 `# A round-cornered plate with a centre bore and four bolt holes.
@@ -403,4 +404,5 @@ body = rbox(width, height, depth, corner) | ground() | mat("paint", "#218275", m
 `core = filament(2, 0.82, 0.125, steps=432, sides=20) | mat("ink", "#184968", metallic=0.65, roughness=0.18)
 lace = filament(2, 0.82, 0.032, strands=6, spread=0.171, turns=24, steps=576, sides=10) | mat("gold_wire", "#ffc071", metallic=0.9, roughness=0.23)
 ` },
+  ...ASSET_VARIANTS,
 ];

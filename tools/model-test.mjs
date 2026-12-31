@@ -181,3 +181,49 @@ test('registry: every part and scene builds clean, watertight, in budget', () =>
     const tris = r.parts.reduce((s, p) => s + p.mesh.idx.length / 3, 0); assert.ok(tris < 5000, `${e.id} has ${tris} triangles`); assert.ok(Date.now() - t < 6000, `${e.id} took ${Date.now() - t} ms`);
   }
 });
+
+test('native model families retain semantic parts/materials across variants, editable ranges and GLB/bundle round trips', async () => {
+  const { ASSET_VARIANTS } = await import('../src/model/asset-variants.js');
+  const { recipeParameters, rewriteRecipeParameters } = await import('../src/model/recipe-parameters.js');
+  const { makeBundle, readBundle } = await import('../src/model/p5bridge.js');
+  const { modelScriptCommand } = await import('../src/core/modelscript.js');
+  const families = ['Tables','Crates','Windows'], previous = ['table','crate','window'];
+  assert.equal(ASSET_VARIANTS.length,12);
+  const catalogue = await modelScriptCommand({}, {}, {cmd:'modelscript.examples'});
+  const coreVariants = catalogue.examples.filter(e => e.variantFamily);
+  assert.equal(coreVariants.length, ASSET_VARIANTS.length);
+  for (const [i,family] of families.entries()) {
+    const entries = ASSET_VARIANTS.filter(e => e.variantFamily===family);
+    assert.equal(entries.length, 4); assert.ok(entries.every(e=>e.sourceExample===previous[i]));
+    const semanticParts = EXAMPLES.find(e=>e.id===previous[i]);
+    const names = ok(semanticParts.script).parts.map(p=>p.name);
+    const meshes = new Set(), materials = new Set();
+    for (const e of entries) {
+      const initial=ok(e.script);
+      assert.deepEqual(initial.parts.map(p=>p.name),names);
+      assert.ok(initial.materials.length>=2);
+      meshes.add(JSON.stringify(initial.parts.map(p=>p.bbox)));
+      materials.add(JSON.stringify(initial.materials.map(m=>m.color)));
+      const info=recipeParameters(e.script); assert.ok(info.ok); assert.ok(info.parameters.length>=3);
+      const original=toGLB(initial);
+      const saved=JSON.stringify(makeBundle({script:e.script,name:e.title}));
+      const reopened=readBundle(saved);assert.ok(reopened.ok);
+      assert.equal(reopened.script,e.script);assert.ok(reopened.script.includes('Native derivative'));
+      assert.deepEqual(toGLB(ok(reopened.script)),original);
+      const inspect=await modelScriptCommand({}, {}, {cmd:'modelscript.examples',id:e.id});assert.equal(inspect.script,e.script);assert.equal(inspect.sourceExample,e.sourceExample);
+      for (const boundary of ['min','max']) {
+        const patch=rewriteRecipeParameters(e.script,Object.fromEntries(info.parameters.map(p=>[p.name,p[boundary]])));
+        assert.ok(patch.ok);const out=ok(patch.source);
+        assert.deepEqual(out.parts.map(p=>p.name),names);
+        assert.deepEqual(out.report.warnings.filter(w=>w.level!=='info'),[],e.id);
+        assert.deepEqual(out.materials.map(m=>m.name),initial.materials.map(m=>m.name));
+        assert.ok(out.parts.every(p=>analyze(p.mesh).watertight),e.id);
+        assert.notDeepEqual(toGLB(out),original);
+      }
+      const first=info.parameters[0], reject=rewriteRecipeParameters(e.script,{[first.name]:first.max*2});
+      assert.equal(reject.ok,false);assert.equal(reject.source,e.script);
+    }
+    assert.equal(meshes.size,4, family+' geometry varies, not just a recolour');
+    assert.equal(materials.size,4, family+' coherent material palettes');
+  }
+});

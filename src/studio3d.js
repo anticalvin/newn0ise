@@ -21,6 +21,7 @@ import {STLLoader} from 'three/addons/loaders/STLLoader.js';
 import {PLYLoader} from 'three/addons/loaders/PLYLoader.js';
 import {GLTFExporter} from 'three/addons/exporters/GLTFExporter.js';
 import {glbMaterialLimits,glbMaterialWarningText} from './glb-material-limits.js';
+import {isBlenderBridgeFile,inspectBlenderBridgeGLB,BLENDER_BRIDGE_MAX_BYTES} from './blender-bridge.js';
 import {createApi} from './studio-api.js';
 import {createWalk} from './walk.js';
 import {createSim} from './sim.js';
@@ -973,14 +974,19 @@ async function importOne(f){
   if(type.startsWith('audio/')||['mp3','wav','m4a','ogg','flac','aac','opus'].includes(ext)){await loadAudio(f);if(!S.objs.some(x=>x.kind==='viz'))addViz('waterfall');setTab('scene');toast('Playing '+f.name);return;}
   if(type.startsWith('image/')||['png','jpg','jpeg','webp','gif','bmp','avif'].includes(ext)){await photoToRelief(f);return;}
   const wait=setTimeout(()=>toast('Loading '+f.name+' …',3000),700); // only slow files need saying
-  const buf=await f.arrayBuffer();try{
+  try{
+  const bridge=isBlenderBridgeFile(f.name);
+  if(bridge&&f.size>BLENDER_BRIDGE_MAX_BYTES)throw new Error('Blender bridge: file exceeds 64 MiB. Reduce geometry or textures.');
+  const buf=await f.arrayBuffer();
+  const bridgeInfo=bridge?inspectBlenderBridgeGLB(buf):null;
   if(ext==='glb'||ext==='gltf'){
     MISSING.clear();
     const g=await new Promise((res,rej)=>gltfLoader.parse(ext==='gltf'?new TextDecoder().decode(buf):buf,'',res,rej));
     const root=g.scene||g.scenes[0];prepMesh(root);
     if(MISSING.size)toast((MISSING.size===1?'A texture file':MISSING.size+' texture files')+' could not be found, so some surfaces are plain: '+[...MISSING].slice(0,3).join(', ')+'. Pick the .gltf, its .bin and the textures folder together.',7000);
     // a .glb is self-contained, so the project embeds the original bytes (a .gltf may point at outside files and can't be)
-    registerObject(baseName(f.name),root,'mesh',{meta:{collide:'mesh',src:ext==='glb'?{name:f.name,ext:'glb',buf:new Uint8Array(buf)}:await packGLB(root,f.name,g.animations)}});
+    registerObject(bridge?f.name.slice(0,-'.n0blender.glb'.length):baseName(f.name),root,'mesh',{meta:{collide:'mesh',src:ext==='glb'?{name:f.name,ext:'glb',buf:new Uint8Array(buf)}:await packGLB(root,f.name,g.animations)}});
+    if(bridgeInfo){toast('Blender: '+bridgeInfo.meshes+' meshes, '+bridgeInfo.triangles.toLocaleString()+' triangles. Baked geometry; original Blender add-on stays in Blender.',6000);return;}
   }else if(ext==='obj'){
     const L=new OBJLoader(manager);
     const mtlName=baseName(f.name)+'.mtl';
@@ -2490,6 +2496,11 @@ function buildScenePane(){
   const sources=el('div','source-row');
   sources.append(btn('Import files','pri',()=>$('#file').click()),btn('Browse models','',()=>browseModels()),btn('World','',()=>window.__openWorlds()));
   s1.prepend(sources,gS);
+  const bridge=disclosure(add,'Blender bridge');
+  bridge.append(el('div','note','Use trusted Blender add-ons, modifiers or Geometry Nodes on your computer. Export the evaluated static mesh into this 3D scene; no Blender Python or add-on code runs in n0ise. The original Blender controls stay in your .blend file.'));
+  const bl=el('div','chips'),download=el('a','btn','Get Blender add-on');download.href='plugins/blender/n0ise_blender_bridge.py';download.download='n0ise_blender_bridge.py';
+  bl.append(download,btn('Import Blender output','pri',()=>{const f=document.createElement('input');f.type='file';f.accept='.glb';f.onchange=()=>{const x=f.files[0];if(!x)return;if(!isBlenderBridgeFile(x.name)){toast('Choose a .n0blender.glb from the Blender bridge. Use Import files for ordinary GLB.',5000);return;}importFiles([x]);};f.click();}));bridge.append(bl);
+  bridge.append(el('div','note','In Blender 4.3+: Preferences → Add-ons → Install from Disk. Enable n0ise 3D Bridge; select meshes, File → Export → n0ise 3D. Imported models use n0ise’s normal fit-to-scene placement, and keep their original GLB in a saved project. Use Save project to reopen.'));
   machiningPanel(s1);
   {const h=el('div','mod-h','Make'),w=el('div','mod-grid');for(const [k,G] of Object.entries(MX.GENS)){if(k==='path')continue;const b=el('button');b.type='button';b.title=G.hint;b.dataset.make=k;b.innerHTML=modIcon(k)+'<span>'+G.label+'</span>';b.onclick=()=>MX.start(k);w.append(b);}gS.after(h,w);}
   const extra=disclosure(s1,'More shapes');
@@ -3495,7 +3506,7 @@ async function sendToStudio(o){
 }
 async function assetFromBytes(name,ext,u8,file){
   const copy=new Uint8Array(u8),ab=copy.buffer;let root,kind='mesh';
-  if(ext==='glb'){const g=await new Promise((res,rej)=>gltfLoader.parse(ab,'',res,rej));root=g.scene||g.scenes[0];prepMesh(root);}
+  if(ext==='glb'){if(isBlenderBridgeFile(file||name))inspectBlenderBridgeGLB(copy);const g=await new Promise((res,rej)=>gltfLoader.parse(ab,'',res,rej));root=g.scene||g.scenes[0];prepMesh(root);}
   else if(ext==='stl'){const g=new STLLoader().parse(ab);g.computeVertexNormals();root=new THREE.Mesh(g,new THREE.MeshStandardMaterial({color:g.attributes.color?0xffffff:0xcfcac2,roughness:.55,metalness:.1,vertexColors:!!g.attributes.color}));}
   else if(ext==='ply'){const g=new PLYLoader().parse(ab);g.computeVertexNormals();root=new THREE.Mesh(g,new THREE.MeshStandardMaterial({color:g.attributes.color?0xffffff:0xcfcac2,roughness:.6,vertexColors:!!g.attributes.color,side:THREE.DoubleSide}));}
   else throw new Error('Unknown model type .'+ext);

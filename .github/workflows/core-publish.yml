@@ -8,6 +8,8 @@ on:
       - 'examples/core/lantern-relay/**'
       - 'tools/core-lantern-relay-*.mjs'
       - 'tools/core-publish-ui.mjs'
+      - 'tools/core-smoke-save.mjs'
+      - 'tools/mission-checkpoint-test.mjs'
       - 'ui/core-xmb.css'
       - 'tools/cdp.mjs'
       - '.github/workflows/core-publish.yml'
@@ -22,7 +24,8 @@ jobs:
       - uses: actions/setup-node@v4.4.0
         with: { node-version: 22 }
       - run: npm ci
-      - run: node --test tools/core-lantern-relay-test.mjs
+      - run: node --test tools/core-lantern-relay-test.mjs tools/mission-checkpoint-test.mjs
+      - run: node tools/core-smoke.mjs 'mission-save:'
       - run: node tools/core-lantern-relay-browser.mjs
       - run: node tools/core-publish-ui.mjs
       - run: node tools/core-smoke.mjs 'ASTRA local demo access and relock'

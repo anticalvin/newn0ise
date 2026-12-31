@@ -1,0 +1,42 @@
+name: Blender bridge
+on:
+  pull_request:
+    paths:
+      - 'plugins/blender/**'
+      - 'src/blender-bridge.js'
+      - 'src/studio3d.js'
+      - 'assets/studio.js'
+      - '3d.html'
+      - 'tools/blender-*-test.*'
+      - 'tools/model-fixtures/blender-bridge.n0blender.glb'
+      - 'studio-app/test/3d-blender-bridge.cjs'
+      - '.github/workflows/blender-bridge.yml'
+  workflow_dispatch:
+permissions: { contents: read }
+jobs:
+  bridge:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4.2.2
+        with:
+          sparse-checkout: |
+            tools
+            ui
+            assets/brand
+            assets/engine
+            src/model
+            studio-app/test
+            plugins/blender
+      - uses: actions/setup-node@v4.4.0
+        with: { node-version: 22 }
+      - run: npm ci
+      - run: N0ISE_BLENDER_FIXTURE=tools/model-fixtures/blender-bridge.n0blender.glb node --test tools/blender-bridge-test.mjs
+      # Existing test-only browser driver; no new production dependency.
+      - run: npm install --no-save --package-lock=false playwright-core@1.57.0
+      - run: |
+          export PLAYWRIGHT_MODULE=playwright-core
+          export CHROME="$(command -v google-chrome || command -v chromium)"
+          export N0ISE_BLENDER_FIXTURE=tools/model-fixtures/blender-bridge.n0blender.glb
+          test -n "$CHROME"
+          node studio-app/test/3d-blender-bridge.cjs

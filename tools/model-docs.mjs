@@ -13,7 +13,7 @@ The ideas (pipe syntax, semantic selectors, strict booleans, a lint report) were
 
 ## In the app
 
-- **3D page, Model tab**: a code editor with line numbers, live build (about half a second after you stop typing), plain-language errors you can click to jump to the line, Undo and Redo, ten example scripts, the Checks report, and GLB, STL and OBJ export. **Add to scene** makes a real object (move, scale, paint). With a scripted object selected, **Update selected** rebuilds it in place. The script is saved with the scene and the object is rebuilt on load. Ctrl or Cmd plus Enter builds at once.
+- **3D page, Model tab**: a code editor with line numbers, live build (about half a second after you stop typing), plain-language errors you can click to jump to the line, Undo and Redo, worked examples and editable model families, the Checks report, and GLB, STL and OBJ export. **Add to scene** makes a real object (move, scale, paint). With a scripted object selected, **Update selected** rebuilds it in place. The script is saved with the scene and the object is rebuilt on load. Ctrl or Cmd plus Enter builds at once.
 
 **Recipe parameters** in the 3D Model tab: expose a top-level numeric literal using \x60width = 0.6 # @param 0.3 1.2 0.01\x60 (minimum, maximum, step). Apply changes the script in one undoable edit only after a successful build. Nothing changes in the placed scene until you explicitly Add to scene or Update selected. [Recipe controls and CLI](MODEL-RECIPE-PARAMETERS.md).
 
@@ -74,7 +74,7 @@ function reference() {
   return out;
 }
 function examples() {
-  let out = '\n## Ten worked examples\n\nEvery one evaluates cleanly in the tests (watertight, no lint warnings).\n';
+  let out = '\n## Worked examples and model families\n\nEvery one evaluates cleanly in the tests (watertight, no lint warnings).\n';
   for (const e of EXAMPLES) {
     const r = evaluate(e.script);
     out += `\n### ${e.title}\n\n${e.about}\n\n\`\`\`\n${e.script.trim()}\n\`\`\`\n\nParts: ${r.parts.map(p => p.name).join(', ')}. ${r.parts.reduce((s, p) => s + p.mesh.idx.length / 3, 0)} triangles.\n`;
