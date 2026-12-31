@@ -64,6 +64,8 @@ function street() {
   const P = base('street', sky, { lift: [0.002, 0.004, 0.011], gain: [0.98, 1.02, 1.10], vig: [0.42, 0.37, 0.44], ink: '#172234', sat: 1.04, paint: 1.0, style:'console2' }), { scene, b, g } = P, S = SECTORS.street, r = rand(41); P.lit_ = { wet: 0.19, haze: 0.0021, air: 0.0017, glow: 0.39, bounce: 0.48 }; sky.nnWall.value = 0.28;
   const d = dome('float y=max(d.y,0.); float f=F(q*vec2(2.2,5.)+vec2(t*.008,-t*.004)); c=mix(X(77.,91.,118.),X(103.,122.,155.),smoothstep(0.,.32,y)); c=mix(c,X(34.,54.,94.),smoothstep(.28,.95,y)); c=mix(c,X(175.,142.,145.),smoothstep(.52,.78,f)*.55*(1.-smoothstep(.2,.7,y))); c=mix(c,X(42.,58.,93.),smoothstep(.62,.8,F(q*vec2(3.,9.)+9.-t*.006))*.5);'); scene.add(d);
   scene.add(new THREE.HemisphereLight('#96b9e9', '#4f4650', 0.65)); sun(scene, '#efb397', .72, [-42, 18, 24], [0, 0, -2], 44, 110);
+  // the way back to the Open City: a finger post at the near end of the street
+  { b.box(.16, 3.1, .16, '#3b2a20', { at: [3.4, 0, 29] }); b.box(2.3, .52, .1, '#e8d9b4', { at: [2.7, 2.35, 29] }); const t = card(460, 100, c => { c.fillStyle = '#e8d9b4'; c.fillRect(0, 0, 460, 100); c.fillStyle = '#2a1d14'; c.font = '600 54px Georgia, serif'; c.textAlign = 'center'; c.fillText('The Open City', 230, 68); }); for (const [z, y] of [[28.86, Math.PI], [29.14, 0]]) plane(scene, 2.24, .48, cel({ map: t, clean: true, glow: .35, brush: 0 }, sky), [2.7, 2.61, z], [0, y, 0]); } P.local = [{ at: [2.8, 28.4], reach: 2, label: 'Go to the Open City', go: 'city' }];
   // Material-resolved road, closer aggregate, curb drainage and repair seams.
   streetGround(P,card);for (const s of [-1,1]) b.box(.22,.17,80,'#a18f75',{at:[s*4.55,0,0]});
   // houses: straight as far as a shoulder reaches, then they start to listen

@@ -23,7 +23,7 @@ Each section is a room, up to six. The words are on the left, the pictures on th
 
 ## The older places
 
-Five of them were rebuilt around what was already there, so every address, seat, parcel and door is where it was. `rework.js`.
+Seven of them were rebuilt around what was already there, so every address, seat, parcel and door is where it was. `rework.js`.
 
 | Place | What it is now |
 | --- | --- |
@@ -31,9 +31,15 @@ Five of them were rebuilt around what was already there, so every address, seat,
 | Television District | a round square with a wall of forty channels, each one a page you can step into |
 | The Mainframe | a round reading room. Real changes fall through the eye of the dome and are written up on the boards; press E at one to go to that page |
 | The Flooded City | a drowned nave along the pier |
+| Bay Line | a departures board of where people are going today; E takes the next train there. Another train goes to the Open City |
+| Afterimage Cinema | the programme is the pictures from today's pages, with their makers named, until you come close enough to see into the film |
 | Rooftops | chimneys, glasshouses, washing, and the Open City's tower on the horizon |
 
+A signpost at the near end of Sulphur Street leads back to the city.
+
 ![The Mainframe](mainframe.jpg)
+
+![The Bay Line](bay-line.jpg)
 
 ## State of it
 

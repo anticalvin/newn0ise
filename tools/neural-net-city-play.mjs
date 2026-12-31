@@ -25,6 +25,14 @@ const solo = async () => {
   await step('one looks up a page and the other goes there too', async () => { await C.send({ k: 'dial', to: '~w:22780' }); await C.until(`${S}.sector==='~w:22780'&&!${S}.moving`, 25000); await D.send({ k: 'dial', to: '~w:22780' }); await D.until(`${S}.sector==='~w:22780'&&!${S}.moving`, 25000); await C.until(`${G}.bodies.size===2`, 9000); await sleep(900); await shot(C, '09-together-in-a-page'); });
   await step('and leaves the same way', async () => { await D.send({ k: 'dial', to: 'city' }); await D.until(`${S}.sector==='city'&&!${S}.moving`, 25000); await C.until(`${G}.bodies.size===1`, 9000); });
   await step('no errors when together', async () => { const e = [...C.errors, ...D.errors].filter(x => !/404/.test(x)); need(!e.length, [...new Set(e)].slice(0, 4).join('\n')); });
+}, older = async () => {
+    const E = await b.page(`http://127.0.0.1:${srv.port}/neural-net.html?alone&at=street`), go = async id => { await E.send({ k: 'dial', to: id }); await E.until(`${S}.sector==='${id}'&&!${S}.moving`, 30000); }, take = async (find, what) => { await E.until(`${G}.P().local.some(l=>${find})`, 25000, what); const l = await E.eval(`const l=${G}.P().local.find(l=>${find});return {at:l.at,go:l.go}`); await place(E, l.at[0], l.at[1], 0); await E.until(`${G}.hint&&${G}.hint.kind==='local'`, 5000); const label = (await E.state()).prompt; await E.eval(`${G}.use()`); await E.until(`${S}.sector!==undefined&&/^~w:|^city$/.test(${S}.sector)&&!${S}.moving`, 30000); return label; };
+  await step('a signpost on Sulphur Street leads to the city', async () => { await enter(E, true); return take("l.go==='city'", 'the signpost'); });
+  await step('a channel in the Television District opens onto its page', async () => { await go('tvs'); await sleep(1500); await shot(E, '10-channels'); return take("/^~w:/.test(l.go||'')", 'the channels'); });
+  await step('the Mainframe writes up changes as they happen, and a board takes you to one', async () => { await go('main'); await sleep(4000); await shot(E, '11-mainframe'); return take("/^~w:/.test(l.go||'')", 'the boards'); });
+  await step('the board on the Bay Line sends you where people are going', async () => { await go('railway'); await sleep(1500); await shot(E, '12-bay-line'); return take("/^~w:/.test(l.go||'')", 'the departures'); });
+  await step('the market, the cinema, the drowned nave and the roofs are standing', async () => { for (const id of ['market', 'cinema', 'flood', 'roofs']) await go(id); });
+  await step('no errors in the older places', async () => { const e = E.errors.filter(x => !/404/.test(x)); need(!e.length, [...new Set(e)].slice(0, 4).join('\n')); });
 };
-try { await Promise.all([solo(), pair()]); } finally { clearTimeout(kill); await b.close(); await srv.close(); }
+try { await Promise.all([solo(), pair(), older()]); } finally { clearTimeout(kill); await b.close(); await srv.close(); }
 console.log(`${bad ? bad + ' failed' : 'all passed'} in ${Math.round((Date.now() - t0) / 1000)} s`); process.exit(bad ? 1 : 0);
