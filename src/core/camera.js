@@ -1,3 +1,4 @@
+import {playerMovement} from './movement-profile.js';
 // Camera rig: critically damped follow with look-ahead, smoothed look input, soft lock-on framing, terrain-aware boom, speed FOV, and trauma shake.
 import * as THREE from 'three';
 import { TUNE } from './tune.js';
@@ -24,23 +25,23 @@ export class CamRig {
   // gun kick: a small pitch impulse on a critically damped spring (about 1 degree for a shotgun, then it settles in ~0.25 s): the view answers a shot without shaking or rolling
   kickView(rad) { this.kv += Math.min(0.03, rad) * 49; }
   // a landing pushes the view down and lets it rise again (a spring, so two quick landings add up instead of restarting)
-  land(v) { this.dipV -= clamp((v - 3) * 0.16, 0, 1.7) * TUNE.shake; }
+  land(v) { this.dipV -= clamp((v - 3) * 0.16, 0, 1.7) * playerMovement(this.a.player).shake; }
   addTrauma(v) { this.trauma = Math.min(1, this.trauma + v); }
   setView(yaw, pitch, dist) { this.yaw = this.tYaw = yaw; this.tPitch = this.pitch = pitch; this.tDist = this.dist = this.eff = dist; this.commit(); }
   snap() { this.f.copy(this.target); this.vx.v = this.vy.v = this.vz.v = 0; }
   update(dt, c) {
-    const A = this.a, cam = A.camera; this.t += dt; this.lookIdle += dt; this.adopt();
+    const A = this.a, cam = A.camera, move=c.explore?playerMovement(A.player):TUNE; this.t += dt; this.lookIdle += dt; this.adopt();
     // targets
     if (c.explore && !c.viewLock) {
       if (c.lock) { const dx = c.lock.x - c.player.x, dz = c.lock.z - c.player.z, d = Math.hypot(dx, dz) || 1; const want = Math.atan2(-dx, -dz); this.tYaw += wrap(want - this.tYaw) * (1 - Math.exp(-3.5 * dt)); this.tPitch += (0.3 + Math.min(0.15, d * 0.01) - this.tPitch) * (1 - Math.exp(-2 * dt)); this.tDist += (clamp(5.6 + d * 0.28, 5.2, 9) - this.tDist) * (1 - Math.exp(-2 * dt)); }
       else if (this.lookIdle > 1.1 && c.speed > 2.2 && !c.combat) { const want = Math.atan2(-c.vel.x, -c.vel.z), diff = wrap(want - this.tYaw), w = sstep((Math.cos(diff) + 0.1) / 0.6) * sstep((this.lookIdle - 1.1) / 0.8); this.tYaw += diff * w * Math.min(1, dt * (0.7 + 0.14 * Math.min(6, c.speed))); }   // eases in, so the view never snatches when the mouse rests
     }
     if (this.tPitch < 0.03 && this.pLo() > 0) this.tPitch += (0.03 - this.tPitch) * (1 - Math.exp(-6 * dt));   // holstered: ease back above the horizon
-    this.yaw += wrap(this.tYaw - this.yaw) * (1 - Math.exp(-TUNE.camRot * dt)); this.pitch += (this.tPitch - this.pitch) * (1 - Math.exp(-TUNE.camRot * dt)); this.dist += (this.tDist - this.dist) * (1 - Math.exp(-TUNE.camZoom * dt));
+    this.yaw += wrap(this.tYaw - this.yaw) * (1 - Math.exp(-move.camRot * dt)); this.pitch += (this.tPitch - this.pitch) * (1 - Math.exp(-move.camRot * dt)); this.dist += (this.tDist - this.dist) * (1 - Math.exp(-move.camZoom * dt));
     // focus: critically damped, vertical slower so stairs and hops don't jolt the view
     const la = c.explore ? 0.14 : 0; this.ahead.set(clamp(c.vel.x * la, -1.2, 1.2), 0, clamp(c.vel.z * la, -1.2, 1.2));
-    const fx = this.target.x + this.ahead.x, fy = this.target.y, fz = this.target.z + this.ahead.z, st = c.explore ? TUNE.camFollow : 0.06;
-    this.f.x = damp(this.f.x, this.vx, fx, st, dt); this.f.z = damp(this.f.z, this.vz, fz, st, dt); this.f.y = damp(this.f.y, this.vy, fy, c.explore ? TUNE.camFollowY : 0.08, dt);
+    const fx = this.target.x + this.ahead.x, fy = this.target.y, fz = this.target.z + this.ahead.z, st = c.explore ? move.camFollow : 0.06;
+    this.f.x = damp(this.f.x, this.vx, fx, st, dt); this.f.z = damp(this.f.z, this.vz, fz, st, dt); this.f.y = damp(this.f.y, this.vy, fy, c.explore ? move.camFollowY : 0.08, dt);
     { const h = Math.min(dt, 0.05); this.dipV += (-170 * this.dip - 19 * this.dipV) * h; this.dip = clamp(this.dip + this.dipV * h, -0.22, 0.08); if (!c.explore) this.dip = this.dipV = 0; }
     this.pull += ((c.explore && !c.lock ? 0.7 * sstep((c.speed - 4.2) / 2) : 0) - this.pull) * (1 - Math.exp(-2.6 * dt));   // a sprint opens the frame a little
     // boom with terrain check (shrinks instantly, grows back slowly)
@@ -61,7 +62,7 @@ export class CamRig {
     const floor = Math.max(A.terrain.hAt(cam.position.x, cam.position.z), c.explore ? A.water.level : -99) + .45;
     cam.position.y = Math.max(cam.position.y + this.dip, floor);
     this.trauma = Math.max(0, this.trauma - dt * 1.7);
-    const s = this.trauma * this.trauma * TUNE.shake, t = this.t;
+    const s = this.trauma * this.trauma * move.shake, t = this.t;
     if (s > .0005) {
       cam.position.x += Math.sin(t * 53) * s * .14;
       cam.position.y += Math.sin(t * 61 + 1) * s * .12;
@@ -72,7 +73,7 @@ export class CamRig {
     if (s > .0005) cam.rotateZ(Math.sin(t * 39) * s * .04);
     { const w = 18, h = Math.min(dt, 0.05); this.kv += (-w * w * this.kp - 2 * w * this.kv) * h; this.kp = clamp(this.kp + this.kv * h, -0.06, 0.06); if (Math.abs(this.kp) + Math.abs(this.kv) < 1e-5) this.kp = this.kv = 0; if (this.kp) cam.rotateX(this.kp); }
     // FOV: wider when fast / dodging, tighter on heavy impacts
-    const tf = TUNE.fov + 6 * sstep((c.speed - 3) / 3) + (c.dodge ? 5 : 0) - this.trauma * 2.5 - 7 * aw; this.fov += (tf - this.fov) * (1 - Math.exp(-6 * dt)); if (!(A.shooter && A.shooter.active) && !(A.worldModes && A.worldModes.photo.on) && Math.abs(cam.fov - this.fov) > 0.02) { cam.fov = this.fov; cam.updateProjectionMatrix(); }
+    const tf = move.fov + 6 * sstep((c.speed - 3) / 3) + (c.dodge ? 5 : 0) - this.trauma * 2.5 - 7 * aw; this.fov += (tf - this.fov) * (1 - Math.exp(-6 * dt)); if (!(A.shooter && A.shooter.active) && !(A.worldModes && A.worldModes.photo.on) && Math.abs(cam.fov - this.fov) > 0.02) { cam.fov = this.fov; cam.updateProjectionMatrix(); }
     this.commit();
   }
 }

@@ -31,6 +31,7 @@ function shapeOf(mesh,id){
 }
 export function draftFromCore(a){
   if(!a||a.mode!=='edit'||a.play?.snap||a.online||a.geo?.active||a.firstLight?.active)fail('Open an editable local Core level first.');
+  if(a.lv?.movement)fail('The static Neural-Net draft cannot carry this authored Core movement controller. Keep the original Core project.');
   let doc,notice;
   const records=a.entities?.serialize?.()||[];
   if(a.film?.spec){

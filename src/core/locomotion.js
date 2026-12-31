@@ -43,6 +43,7 @@ export function blankWalkRoute(a) {
   const p=a?.app;
   return !!(a?.isPlayer&&p?.level&&p.mode==='explore'&&p.terrain?.preset==='blank'&&!p.geo?.active&&!p.worldGen&&!p.lv?.rt?.soma&&!p.driving&&!p.aimv?.armed?.()&&!a.board&&!a.swimming&&!a.fall&&!(a.combatT>.05));
 }
+export function unarmedBlankRoute(a){return blankWalkRoute(a)&&!(a.app.shooter?.active&&a.app.shooter.armed);}
 export function blankWalker(a){return blankWalkRoute(a)&&a.state==='free';}
 export function walkAcceleration(base,moving,speed,run,reverse) {
   const heft=1-.26*clamp(speed/Math.max(.1,run),0,1);

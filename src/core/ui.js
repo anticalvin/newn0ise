@@ -1,4 +1,5 @@
 import {checkpointInspector} from './checkpoint-authoring.js';
+import {playtestPanel, syncPlaytest} from './playtest-ui.js';
 // UI: warm graphite glass. Bottom dock (Land / Surface / Nature / Sky), mode switch, one-line hint, console, guide with honest status table.
 import { gamePanel } from './gamepanel.js';
 import { schemaForm, TRANSFORM_FIELDS, transformValues } from './inspector.js';
@@ -69,15 +70,15 @@ export class UI {
     el('file').onchange = e => { const f = e.target.files[0]; if (f) app.importScene(f); e.target.value = ''; };
     el('conf').onsubmit = e => { e.preventDefault(); const v = el('cin').value; if (!v.trim()) return; el('cin').value = ''; const r = app.core.run(v); this.log('> ' + v, ''); this.log(r.msg, r.ok ? 'ok' : 'bad'); };
     el('cin').addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Escape') this.toggleConsole(false); });
-    {const jump=el('bJump');jump.addEventListener('pointerdown', e => {e.preventDefault();if(app.input.touchJump)return;try{jump.setPointerCapture(e.pointerId);}catch{} app.input.jumpEdge=true;app.input.edge.jump=true;app.input.touchJump=app.input.jumpHeld=true;});const release=()=>{app.input.touchJump=false;app.input.jumpHeld=!!(app.input.padJump||app.input.keys.has(' '));};for(const ev of ['pointerup','pointercancel','lostpointercapture'])jump.addEventListener(ev,release);}
+    {const jump=el('bJump');jump.addEventListener('pointerdown', e => {e.preventDefault();if(app.play?.paused||app.input.touchJump)return;try{jump.setPointerCapture(e.pointerId);}catch{} app.input.jumpEdge=true;app.input.edge.jump=true;app.input.touchJump=app.input.jumpHeld=true;});const release=()=>{app.input.touchJump=false;app.input.jumpHeld=!!(app.input.padJump||app.input.keys.has(' '));};for(const ev of ['pointerup','pointercancel','lostpointercapture'])jump.addEventListener(ev,release);}
     el('chips').onclick = e => { const k = e.target.dataset && e.target.dataset.k; if (!k) return; if (k === 'fps') { if (app.shooter.active) app.shooter.exit(); else app.shooter.enter({}); e.target.blur(); return; } if (k === 'clear') app.core.exec({ cmd: 'actor.clear' }); else { const p = app.player, d = 4, r = app.core.exec({ cmd: 'actor.spawn', kind: k, x: p.pos.x + Math.sin(p.yaw) * d, z: p.pos.z + Math.cos(p.yaw) * d }); if (!r.ok) this.toast(r.msg); } this.updHist(); };
-    this.root.querySelector('.acts').addEventListener('pointerdown', e => { const b = e.target.closest('[data-a]'); if (!b) return; e.preventDefault(); const a = b.dataset.a, I = app.input; if (a === 'punch') I.edge.punch = true; else if (a === 'kick') I.edge.kick = true; else if (a === 'dodge') I.edge.dodge = true; else if (a === 'block') I.touchBlock = true; });
-    const rel = () => { app.input.touchBlock = false; }; this.root.querySelector('.acts').addEventListener('pointerup', rel); this.root.querySelector('.acts').addEventListener('pointercancel', rel); this.root.querySelector('.acts').addEventListener('pointerleave', rel); el('bRock').addEventListener('pointerdown', e => { e.preventDefault(); app.boulderAtCursor(); }); el('bUse').addEventListener('pointerdown', e => { e.preventDefault(); app.interact(); });
+    this.root.querySelector('.acts').addEventListener('pointerdown', e => { if(app.play?.paused)return; const b = e.target.closest('[data-a]'); if (!b) return; e.preventDefault(); const a = b.dataset.a, I = app.input; if (a === 'punch') I.edge.punch = true; else if (a === 'kick') I.edge.kick = true; else if (a === 'dodge') { I.edge.dodge = true; I.touchCrouch=true; } else if (a === 'block') I.touchBlock = true; });
+    const rel = () => { app.input.touchBlock = false; app.input.touchCrouch=false; }; this.root.querySelector('.acts').addEventListener('pointerup', rel); this.root.querySelector('.acts').addEventListener('pointercancel', rel); this.root.querySelector('.acts').addEventListener('pointerleave', rel); el('bRock').addEventListener('pointerdown', e => { e.preventDefault(); if(!app.play?.paused)app.boulderAtCursor(); }); el('bUse').addEventListener('pointerdown', e => { e.preventDefault(); if(!app.play?.paused)app.interact(); });
     // virtual stick
     const st = el('stick'), nub = st.firstChild; let id = null;
     const mv = e => { const r = st.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2; let dx = (e.clientX - cx) / (r.width / 2), dy = (e.clientY - cy) / (r.height / 2); const m = Math.hypot(dx, dy); if (m > 1) { dx /= m; dy /= m; }
       app.input.stick = [dx, dy]; nub.style.transform = `translate(${dx * 34}px,${dy * 34}px)`; };
-    st.addEventListener('pointerdown', e => { id = e.pointerId; st.setPointerCapture(id); mv(e); }); st.addEventListener('pointermove', e => { if (e.pointerId === id) mv(e); });
+    st.addEventListener('pointerdown', e => { if(app.play?.paused)return; id = e.pointerId; st.setPointerCapture(id); mv(e); }); st.addEventListener('pointermove', e => { if (!app.play?.paused && e.pointerId === id) mv(e); });
     const end = e => { if (e.pointerId === id) { id = null; app.input.stick = [0, 0]; nub.style.transform = ''; } }; st.addEventListener('pointerup', end); st.addEventListener('pointercancel', end);
     this.booting = true; this.setGroup(0); this.booting = false; this.setMode('explore'); this.updHist();
     this.hintT = 0; this.startOpen = false;
@@ -333,6 +334,10 @@ export function mountWorkspace(n0) {
   mode.setAttribute('aria-label', 'Runtime mode');
   mode.querySelector('[data-m=explore]').title = 'Play the scene (E)'; mode.querySelector('[data-m=edit]').title = 'Edit the scene (E)';
   // one menu for everything that acts on the file or the app; the toolbar keeps only what is used while working
+  const playtestButton = add(top.querySelector('.tr'), Object.assign(el('button', 'ib', ico('chart', 18)+'<span>Playtest</span>'), { id: 'ws-playtest', title: 'Playtest and inspect Blank' }));
+  playtestButton.setAttribute('aria-label','Playtest and inspect Blank');
+  on(playtestButton,'click',()=>setWorkspace('Diagnostics'));
+  on(playtestButton,'keydown',e=>e.stopPropagation());
   const more = add(top.querySelector('.tr'), Object.assign(el('button', 'ib', ico('more', 20)), { id: 'ws-more', title: 'File and tools' }));
   more.setAttribute('aria-label', 'File and tools'); more.setAttribute('aria-haspopup', 'menu'); more.setAttribute('aria-expanded', 'false');
   const FILE = [['save', 'save', 'Save project'], ['open', 'folder', 'Open file'], ['import', 'download', 'Import scene'], ['export', 'upload', 'Export scene'], ['publish', 'game', 'Publish game'], null, ['project', 'layers', 'All projects'], ['snap', 'camera', 'Screenshot', 'P'], ['console', 'terminal', 'Console', '/'], ['tune', 'settings', 'Tune movement', 'T'], ['help', 'help', 'Controls and guide']];
@@ -515,7 +520,7 @@ export function mountWorkspace(n0) {
     } else if (workspace === 'Content') {
       body = '<div id="ws-content" class="ws-content"></div>';
     } else if (workspace === 'Diagnostics') {
-      body = `<div class="ws-detail-section"><h4>Live telemetry</h4><div id="ws-metrics" class="ws-metrics"></div></div><div class="ws-detail-section"><button data-action="console" class="ws-detail-action">${ico('terminal', 17)} Command console ${ico('arrow', 15)}</button><button data-action="snap" class="ws-detail-action">${ico('camera', 17)} Capture screenshot ${ico('arrow', 15)}</button><button data-action="describe" class="ws-detail-action">${ico('layers', 17)} Discover engine commands ${ico('arrow', 15)}</button></div>`;
+      body = playtestPanel() + `<div class="ws-detail-section"><h4>Live telemetry</h4><div id="ws-metrics" class="ws-metrics"></div></div><div class="ws-detail-section"><button data-action="console" class="ws-detail-action">${ico('terminal', 17)} Command console ${ico('arrow', 15)}</button><button data-action="snap" class="ws-detail-action">${ico('camera', 17)} Capture screenshot ${ico('arrow', 15)}</button><button data-action="describe" class="ws-detail-action">${ico('layers', 17)} Discover engine commands ${ico('arrow', 15)}</button></div>`;
     } else if (workspace === 'Spawn' && a.biomes) {
       body = Object.entries(a.biomes.SPAWN).map(([cat, l]) => `<div class="ws-detail-section"><h4>${cat}</h4><div class="ws-spawn-grid">${l.map(([id, n]) => `<button data-spawn="${id}">${n}</button>`).join('')}</div></div>`).join('') + `<div class="ws-detail-section"><h4>New world</h4><div class="ws-spawn-grid">${a.biomes.BIOMES.map(([id, n]) => `<button data-biome="${id}">${n}</button>`).join('')}</div><p>Spawns land 6 m in front of the player. ${a.lv && a.lv.rt ? 'Live now.' : 'They come alive when you press Play.'}</p></div>`;
     } else {
@@ -567,6 +572,10 @@ export function mountWorkspace(n0) {
   });
   on(details, 'click', e => {
     const b = e.target.closest('button'); if (!b) return;
+    if (b.dataset.ptcmd) {
+      const result=a.core.exec({cmd:'play.'+b.dataset.ptcmd}); if(!result.ok)ui.toast(result.msg,3500);
+      syncPlaytest(a,details); return;
+    }
     if (b.dataset.buildTab) { buildTab = b.dataset.buildTab; renderDetails(); return; }
     if (b.dataset.entity) {
       const id = b.dataset.entity, focused = b === document.activeElement;
@@ -612,7 +621,7 @@ export function mountWorkspace(n0) {
       case 'geo': ui.showStart(a.core.hasSave()); break;
     }
   });
-  on(details, 'keydown', e => { if (e.target.matches('input')) e.stopPropagation(); });
+  on(details, 'keydown', e => { if (e.target.matches('input') || e.target.closest('[data-playtest]')) e.stopPropagation(); });
   // the editor's lists behave like the XMB lists: arrows move focus row to row with the same tick, Enter opens
   const vlist = (host, sel) => on(host, 'keydown', e => {
     if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return; const rows = [...host.querySelectorAll(sel)].filter(b => !b.disabled && !b.hidden && b.getClientRects().length), i = rows.indexOf(document.activeElement); if (i < 0) return;
@@ -622,6 +631,11 @@ export function mountWorkspace(n0) {
 
   // ---- live status (real telemetry only; unavailable values show a dash) ----
   function updateMetrics() {
+    const inspect = workspace==='Diagnostics'&&!root.classList.contains('ws-tools-closed')&&!!a.play?.localBlank();
+    a.play?.measure(inspect);
+    playtestButton.hidden=!a.play?.localBlank();
+    playtestButton.setAttribute('aria-pressed',String(!!(inspect)));
+    syncPlaytest(a,details);
     let t = {}; try { t = n0.telemetry() || {}; } catch (e) { /* telemetry not ready */ }
     const set = (id, val) => { const e = document.getElementById(id); if (e) e.textContent = val; };
     set('ws-fps', t.fps == null ? 'FPS —' : `${Math.round(t.fps)} FPS`); set('ws-phys', 'Physics ' + (t.physics || '—')); set('ws-scene', a.name || 'Core'); set('ws-runtime', a.geo?.loading ? 'Loading world' : a.geo?.active ? 'Streamed world' : 'Ready');
@@ -656,6 +670,7 @@ export function mountWorkspace(n0) {
   const timer = setInterval(updateMetrics, 750);
 
   function dispose() {
+    a.play?.measure(false);
     delete a.lv.confirmOpen;
     a.editor.onSelection = null;
     dock.insertBefore(ui.el('panel'), ui.el('groups'));

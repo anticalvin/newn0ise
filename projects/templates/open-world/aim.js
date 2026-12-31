@@ -1,5 +1,6 @@
 // Looking and aiming on foot in the open world. One click in the world takes the mouse, so you look by moving it; Esc gives it back. Left is fire (or punch, or paint), held right is aim, in any order. I toggles aim without a mouse-button chord; right click can also toggle through Settings.
 // The camera sits over the right shoulder whenever something is in your hands, so you never stand under your own mark, and comes in smoothly when you aim. The mark is as wide as the shot really spreads.
+import { OPEN } from './takedown.js';
 import * as THREE from 'three';
 import { geoModeAllowed } from '../../../src/core/geo-pad.mjs';
 
@@ -136,7 +137,27 @@ export class Aim {
   /* the view: how far it sits to the right, how far back, how high, and the lens */
   place(dist) { const o = this.out[0], i = this.in[0], F = FEEL[this.w.brawl.weapon] || FEEL.pistol; const can = this.w.brawl.weapon === 'spray' || this.w.brawl.weapon === 'ball'; return { side: (can ? .36 : .5) * o + (can ? 0 : .1) * i, dist: lerp(lerp(dist, Math.min(dist, 3.5), o), can ? 2.7 : 1.95, i), up: (can ? .3 : .1) * o + (can ? 0 : .06) * i, zoom: (can ? F.zoom : this.w.brawl.def(this.w.brawl.weapon)?.zoom ?? F.zoom) * i }; }
   draw(el, D, fov) {
-    const w = this.w, B = w.brawl; el.hidden = B.weapon === 'fists' || !B.canAttack() || this.out[0] < .3; if (!el.hidden && w.eyes.k > .6 && this.hitT <= 0) el.hidden = true; if (el.hidden) return; const F = FEEL[B.weapon] || FEEL.pistol, i = this.in[0];
-    const gap = D ? Math.tan(spreadOf(D, { aim: i, speed: w.walker.speed, bloom: B.recoil * D.steady })) * innerHeight / 2 / Math.tan(fov * Math.PI / 360) : 4, hit = this.hitT > 0 ? this.hit : null; if (B.weapon === 'spray' || B.weapon === 'ball') { const p = (B.weapon === 'ball' ? w.ball : w.graffiti).nib(fov), k = 'can' + p.key; if (k !== this.key) { this.key = k; el.innerHTML = p.svg(); } return; } const key = F.mark + gap.toFixed(0) + i.toFixed(1) + hit; if (key !== this.key) { this.key = key; el.innerHTML = mark(F.mark, gap, i, hit); }
+    const w = this.w, B = w.brawl, fists = B.weapon === 'fists';
+    const ammo = B.arsenal.state, loading = B.arsenal.reloading;
+    const low = ammo && D && ammo.mag <= D.mag * .25;
+    const text = fists ? (B.down.open > 0 ? 'COUNTER' : B.streak > 1 ? B.streak + ' HITS' : '')
+      : loading ? 'RELOADING' : low ? (ammo.mag ? ammo.mag + ' LEFT' : ammo.reserve ? 'RELOAD' : 'EMPTY') : '';
+    const fill = fists ? (B.down.open > 0 ? B.down.open / OPEN : B.comboT / .95)
+      : loading ? B.arsenal.reloadProgress : low ? ammo.mag / D.mag : 0;
+    const bare = fists || this.out[0] < .3 || (w.eyes.k > .6 && this.hitT <= 0);
+    el.hidden = !B.canAttack() || (bare && !text);
+    if (el.hidden) return;
+    const F = FEEL[B.weapon] || FEEL.pistol, i = this.in[0];
+    const gap = D ? Math.tan(spreadOf(D, { aim: i, speed: w.walker.speed, bloom: B.recoil * D.steady })) * innerHeight / 2 / Math.tan(fov * Math.PI / 360) : 4, hit = this.hitT > 0 ? this.hit : null; if (B.weapon === 'spray' || B.weapon === 'ball') { const p = (B.weapon === 'ball' ? w.ball : w.graffiti).nib(fov), k = 'can' + p.key; if (k !== this.key) { this.key = k; el.innerHTML = p.svg(); } return; }
+    const width = Math.round(60 * Math.min(1, Math.max(0, fill)));
+    const key = (bare ? 'bare' : F.mark + gap.toFixed(0) + i.toFixed(1) + hit) + text + width;
+    if (key === this.key) return;
+    this.key = key;
+    const svg = bare ? '<svg viewBox="-70 -70 140 140" width="140" height="140"></svg>' : mark(F.mark, gap, i, hit);
+    const ink = fists ? '#a6f5df' : loading ? '#93cfff' : '#ffce72';
+    const badge = `<g fill="${ink}"><rect x="-44" y="43" width="88" height="23" rx="4" fill="#080f19" opacity=".83"/>
+      <text x="0" y="56" text-anchor="middle" font-family="system-ui" font-weight="750" font-size="10" letter-spacing="1">${text}</text>
+      <rect x="-30" y="60" width="60" height="2" opacity=".22"/><rect x="-30" y="60" width="${width}" height="2"/></g>`;
+    el.innerHTML = text ? svg.replace('</svg>', badge + '</svg>') : svg;
   }
 }

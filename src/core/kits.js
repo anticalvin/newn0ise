@@ -1,3 +1,4 @@
+import {canAuthorMovement,checkMovement,MOVEMENT_PRESETS} from './movement-profile.js';
 import {roadGeometry,roadAt} from './driving-road.js';
 // Set pieces and game starts for the level creator. A set is a function that lists ordinary entity specs, so whatever it places can be moved, recoloured, deleted and undone like
 // anything built by hand. A game start is a whole small level of a type (shooter, platformer, race ...) that plays at once and is meant to be pulled apart.
@@ -109,6 +110,34 @@ function scenicDrive(K,sand=false){
  if(!sand){for(let i=0;i<12;i++){const q=roadAt(path,path.distance*i/12,6.2);K.m('street.lamp.old',q.x,q.z,q.yaw/D);} }
 }
 export const GAMES = [
+  ['skyline-run', 'Skyline Run', 'Sprint across the freight roofs. Bank 12 coins in 75 seconds.', K => {
+    K.start(0, 8);
+    K.g('sign', 2, 6, -22, {text:'Shift to sprint · Space to jump · 12 coins'});
+    const amber = '#ff902e', blue = '#29cfd9';
+    // Low steps back onto the line from the service lane, on either side of halfway.
+    for (const [x,z] of [[0,3],[-2,-27]]) {
+      for (let i=0;i<6;i++) K.box(x,z-i*.65,4,.18*(i+1),.65,'#9aa1ab');
+    }
+    const roofs = [[0,-4,1.08],[2,-12,1.45],[-1,-20,1.8],[-2,-34,1.08],[1,-42,1.55],[3,-50,2], [0,-58,2.4]];
+    roofs.forEach(([x,z,h],i)=>{
+      const accent = i%2 ? amber : blue;
+      K.box(x,z,5,h,6,'#7f8a92').box(x,z-2.8,5,.04,.32,accent,h);
+      K.coins(3,x,z+1.8,x,z-1.8,h);
+      for(const side of [-1,1]) K.box(x+side*2.42,z,.14,.15,4,accent,h);
+    });
+    K.g('checkpoint',-2,-25,180,{order:1});
+    K.g('goal',0,-60,0,{title:'Skyline Run · bank 12 coins',needs:'coin',count:12,limit:75},2.4);
+    K.m('sport.arch',0,-60,0,{y:2.4});
+    for(const side of [-1,1]) {
+      K.row(6,i=>{
+        const x=side*10,z=5-i*13;
+        K.m(i%2?'industry.container.red':'industry.container.blue',x,z,90);
+        K.box(side*19,z,12,7+((i*7+side+1)%5)*3,11,'#8e98a6');
+        if(i%2===0) K.light(side*5,3,z,side<0?blue:amber,48);
+      });
+    }
+    K.m('industry.crane',-12,-66).m('industry.tank',10,-64);
+  }, {session:{mode:'default',weapons:'none'},movement:'parkour',ground:'concrete',time:17.5}],
   ['scenic-drive','Scenic driving loop','An editable continuous road, forest edges and a real drivable coupe. Drive as long as you like.',K=>scenicDrive(K,false),{session:{mode:'default',weapons:'none'},ground:'grass',time:16.1}],
   ['sand-drive','Reactive sand driving loop','A closed paved circuit with loose-sand shoulders and off-road space. Actual wheel ruts; no timed finish.',K=>scenicDrive(K,true),{session:{mode:'default',weapons:'none'},ground:'reactive-sand',time:16.5}],
   ['shooter', 'First-person shooter', 'Clear the yard, wave after wave', K => {
@@ -168,10 +197,16 @@ export function createKits(app) {
     // replace the level with a playable start. One undo brings the old level back.
     start(c) {
       const g = GAMES.find(x => x[0] === c.id); if (!g) return fail('level.start', `No game start called "${c.id}". Use one of ${GAMES.map(x => x[0]).join(', ')}.`); if (!app.level) return fail('level.blank', 'Open a blank level first (level.new).'); if (app.mode === 'explore' && app.lv.rt) app.setMode('edit');
-      const opt = g[4] || {}, was = { plan: structuredClone(app.lv.plan), time: app.env.p.time, name: app.name, ground: app.levelSurface }, now = () => { core().exec({ cmd: 'session.set', mode: 'default' }); if (opt.session) core().exec({ cmd: 'session.set', ...opt.session }); app.env.set({ time: opt.time || 12 }); app.name = g[1]; app.setLevelSurface && app.setLevelSurface(opt.ground || 'grid'); app.ui.brand && app.ui.brand(); };
+      const opt = g[4] || {};
+      // Validate before changing entities. A start with an authored controller
+      // is local Blank only; do not silently change an unrelated runtime.
+      if (opt.movement && (!canAuthorMovement(app) || !Object.hasOwn(MOVEMENT_PRESETS,opt.movement))) return fail('level.movement','Open stopped native Blank to build this start.');
+      const movement=opt.movement?checkMovement(MOVEMENT_PRESETS[opt.movement]):null;
+      const was = { plan: structuredClone(app.lv.plan), movement:structuredClone(app.lv.movement), time: app.env.p.time, name: app.name, ground: app.levelSurface };
+      const now = () => { core().exec({ cmd: 'session.set', mode: 'default' }); if (opt.session) core().exec({ cmd: 'session.set', ...opt.session }); if (movement) app.lv.movement=structuredClone(movement); app.env.set({ time: opt.time || 12 }); app.name = g[1]; app.setLevelSurface && app.setLevelSurface(opt.ground || 'grid'); app.ui.brand && app.ui.brand(); };
       const r = core().batch('Start ' + g[1].toLowerCase(), () => {
         for (const x of app.entities.list().map(e => e.id)) if (app.entities.recs.has(x)) core().exec({ cmd: 'entity.remove', id: x });
-        now(); core().push({ label: 'game settings', undo: () => { app.lv.plan = was.plan; app.env.set({ time: was.time }); app.name = was.name; app.setLevelSurface && app.setLevelSurface(was.ground); app.ui.brand && app.ui.brand(); }, redo: now }); return build(specsOf(c.id), 'start');
+        now(); core().push({ label: 'game settings', undo: () => { app.lv.plan = structuredClone(was.plan); if(movement)app.lv.movement=structuredClone(was.movement); app.env.set({ time: was.time }); app.name = was.name; app.setLevelSurface && app.setLevelSurface(was.ground); app.ui.brand && app.ui.brand(); }, redo: now }); return build(specsOf(c.id), 'start');
       });
       return { ok: true, id: c.id, placed: r.ids.length, ...(r.bad.length ? { warnings: r.bad } : {}), msg: g[1] + ' ready. Press E to play it, then change anything. Undo brings the old level back.' };
     },

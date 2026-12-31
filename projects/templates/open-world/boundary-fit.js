@@ -29,3 +29,52 @@ export function ribbonRows(path,width=1){
  const M=P.map((_,i)=>{const a=D[i-1]||D[i],b=D[i]||D[i-1];if(!a||!b)return null;if(a!==b&&(a.x*b.x+a.z*b.z<-.45||Math.min(a.l,b.l)<width*1.6))return null;let x=-a.z-b.z,z=a.x+b.x,n=Math.hypot(x,z);if(n<.10)return [-b.z,b.x];x/=n;z/=n;let m=Math.min(1.7,1/Math.max(.1,-x*b.z+z*b.x));const u=Math.abs(x*a.x+z*a.z),v=Math.abs(x*b.x+z*b.z);if(u>1e-6)m=Math.min(m,a.l*.42/(width*u));if(v>1e-6)m=Math.min(m,b.l*.42/(width*v));return [x*m,z*m];});
  return {P,D,M};
 }
+
+// The one-metre ownership raster can leave a single dogleg between two long,
+// nearly parallel runs. This is an inferred parcel line, not mapped surveyed
+// geometry. Only remove a short, sub-metre wiggle when both flanks point the
+// same way and the entire replacement chord is still on safe private ground.
+// Street and explicit building/side-wall geometry must never enter this pass.
+export function regularizeFenceRun(points, safe, clearChord = () => true) {
+ const out=points.slice(),cos8=Math.cos(8*Math.PI/180),cos30=Math.cos(Math.PI/6);
+ for(let i=0;i+3<out.length;){
+  const [a,b,c,d]=out.slice(i,i+4),ab=[b[0]-a[0],b[1]-a[1]],bc=[c[0]-b[0],c[1]-b[1]],cd=[d[0]-c[0],d[1]-c[1]],len=v=>Math.hypot(...v),la=len(ab),lb=len(bc),lc=len(cd),dot=(u,v)=>u[0]*v[0]+u[1]*v[1];
+  if(la<5||lc<5||lb<=.1||lb>2.5||dot(ab,cd)/(la*lc)<cos8||dot(ab,bc)/(la*lb)>cos30||dot(cd,bc)/(lc*lb)>cos30){i++;continue;}
+  const ref=[ab[0]/la+cd[0]/lc,ab[1]/la+cd[1]/lc];if(Math.abs(bc[0]*ref[1]-bc[1]*ref[0])/len(ref)>1.55){i++;continue;}
+  const chord=[d[0]-a[0],d[1]-a[1]],L=len(chord);if(L<10){i++;continue;}
+  const along=p=>dot([p[0]-a[0],p[1]-a[1]],chord)/L,off=p=>Math.abs((p[0]-a[0])*chord[1]-(p[1]-a[1])*chord[0])/L,ub=along(b),uc=along(c);
+  // Never bridge a fold-back, significant setback, or real corner. Endpoints
+  // remain fixed; the replaced middle is within one ownership raster cell.
+  if(ub<=0||uc<=ub||uc>=L||Math.max(off(b),off(c))>1.05){i++;continue;}
+  let clear=true;const n=Math.ceil(L/.5);for(let k=1;k<n;k++){const u=k/n;if(!safe(a[0]+chord[0]*u,a[1]+chord[1]*u)){clear=false;break;}}
+  if(!clear||!clearChord(a,d)){i++;continue;}out.splice(i+1,2);i=Math.max(0,i-1);
+ }return out;
+}
+
+// A visible gate is an actual leaf folded alongside a surviving wall bay. Its
+// centred mesh must not be rotated in the middle of the passage (it has no
+// hinge at that point). Return null if we cannot place it without occupying the
+// passage, another gap, a driveway/building or unsupported wall. The opening
+// itself is independent and always remains traversable. Both wall directions
+// use the same tangent calculation, including a side gate drawn backwards.
+export const YARD_GATE_BOUNDS=Object.freeze([-.678,0,-.038,.678,1.35,.038]);
+export const YARD_GATE_HALF=YARD_GATE_BOUNDS[3];
+export function foldedYardGate(g,bays,valid,ground,clear=()=>true){
+ const w=g.w,L=Math.hypot(w.x1-w.x0,w.z1-w.z0);if(L<.1)return null;
+ const ux=(w.x1-w.x0)/L,uz=(w.z1-w.z0)/L,u=(g.x-w.x0)*ux+(g.z-w.z0)*uz;
+ const gaps=w.gaps||[],gap=gaps.find(([c,r])=>Math.abs(c-u)<.02&&r>=YARD_GATE_HALF);if(!gap)return null;
+ const span=YARD_GATE_HALF*2,intervals=bays.filter(([q])=>q[0]).map(([q,l])=>{const t=(q[1]-w.x0)*ux+(q[3]-w.z0)*uz;return[t-l/2,t+l/2];});
+ const sides=[-1,1].sort((a,b)=>(b===1?L-u:u)-(a===1?L-u:u));
+ for(const side of sides){const jamb=u+side*gap[1],end=jamb+side*span,lo=Math.min(jamb,end),hi=Math.max(jamb,end);if(lo<-.02||hi>L+.02||gaps.some(p=>p!==gap&&p[0]+p[1]>lo+.015&&p[0]-p[1]<hi-.015))continue;
+  // Check the actual surviving placement, not merely the inferred line.
+  if(![0,.25,.5,.75,1].every(f=>intervals.some(([a,b])=>{const t=jamb+side*span*f;return t>=a-.12&&t<=b+.12;})))continue;
+  // Inward side is determined by valid lot ground; both sides of an internal
+  // side wall can belong to the same lot. Select a deterministic valid face.
+  for(const n of [-1,1])for(const inset of [.34,.5,.68]){
+   const x=w.x0+ux*(jamb+side*YARD_GATE_HALF)-uz*n*inset,z=w.z0+uz*(jamb+side*YARD_GATE_HALF)+ux*n*inset;
+   if(![-YARD_GATE_HALF,0,YARD_GATE_HALF].every(d=>[-.04,.04].every(e=>valid(x+ux*d-uz*e,z+uz*d+ux*e))))continue;
+   const y0=ground(x-ux*YARD_GATE_HALF,z-uz*YARD_GATE_HALF),y1=ground(x+ux*YARD_GATE_HALF,z+uz*YARD_GATE_HALF);if(!Number.isFinite(y0)||!Number.isFinite(y1)||Math.abs(y0-y1)>.45)continue;
+   const p={x,z,y:Math.min(y0,y1),yaw:Math.atan2(-uz*side,ux*side),jamb,end,inset};if(clear(p))return p;
+  }
+ }return null;
+}

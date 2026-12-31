@@ -206,3 +206,8 @@ Nothing here is copied into the site except short lists of titles and addresses.
 - Books: texts from English Wikisource (`assets/neural/books.json`), public domain or CC BY-SA 4.0 as marked on each page.
 - Art: The Metropolitan Museum of Art Open Access, CC0 (`assets/neural/art.json`).
 - Weather: Open-Meteo.com, CC BY 4.0. Free for non-commercial use; a commercial launch needs their paid plan.
+- Coastlines: Natural Earth 1:110m land, public domain, from world-atlas 2.0.2 (`assets/neural/land.json`).
+- Earthquakes: United States Geological Survey feeds, public domain.
+- Space station position: wheretheiss.at.
+- Homepage Lane: the official Hacker News API. Comments belong to the people who wrote them, are shown as plain text with their names, and link back.
+- Radio: station list from Radio Browser, public domain. Sound plays straight from each station.
