@@ -1,3 +1,4 @@
+import { fields, styles, movement } from './movement.js';
 // Build, test and package the same level without switching to the console.
 export function gamePanel(app, host) {
   const level = app.lv, records = [...app.entities.recs.values()];
@@ -6,6 +7,14 @@ export function gamePanel(app, host) {
     <h4>Game settings</h4>
     <label class="ws-field"><span>Title</span><input maxlength="90" data-game-name></label>
     <label class="ws-field"><span>Player</span><select data-game-camera><option value="default">Third person</option><option value="fps">First person</option></select></label>
+    <label class="ws-field"><span>Movement</span><select data-motion>
+      <option value="">Use local Tune</option>
+      ${Object.keys(styles).map(k=>`<option>${k}</option>`).join('')}
+      <option disabled>Custom</option></select></label>
+    <details data-motion-fields><summary>Fine-tune movement</summary>
+      <p>Third person · Shift to sprint, Z to walk. Changes save with the level.</p>
+      ${fields.map(([key,label,min,max,step])=>`<label class="ws-field"><span>${label}</span><input type="number" data-motion-key="${key}" min="${min}" max="${max}" step="${step}"></label>`).join('')}
+    </details>
     <label class="ws-field"><span>Weapons · third person</span><select data-game-arms><option value="all">All of them</option><option value="none">Pickups only</option></select></label>
     <label class="ws-field"><span>First-person loadout</span><select data-game-weapon><option value="">Pickups only</option><option value="pistol">Pistol</option><option value="rifle">Rifle</option><option value="shotgun">Shotgun</option></select></label>
     <label class="ws-field"><span>SOMA balance · third person</span><select data-soma><option value="regular">Regular · 70 kg</option><option value="light">Light · 54 kg</option><option value="heavy">Heavy · 94 kg</option></select></label>
@@ -75,11 +84,38 @@ export function gamePanel(app, host) {
   weapon.disabled = camera.value !== 'fps';
   arms.value = level.plan?.weapons || 'all'; arms.disabled = !weapon.disabled;
   soma.disabled = !weapon.disabled;
-  camera.onchange = weapon.onchange = arms.onchange = () => {
+  const style = q('[data-motion]'), inputs = host.querySelectorAll('[data-motion-key]');
+  function applyPlan(plan) {
+    level.plan = plan;
+    camera.value = plan?.mode || 'default';
+    weapon.value = plan?.loadout?.[0] || '';
+    arms.value = plan?.weapons || 'all';
     weapon.disabled = camera.value !== 'fps';
-    soma.disabled = arms.disabled = !weapon.disabled;
-    const skate = level.plan?.skate, plan = weapon.disabled ? arms.value === 'none' || skate ? {mode:'default',weapons:arms.value,...(skate ? {skate} : {})} : null : {mode:'fps',loadout:weapon.value ? [weapon.value] : []};
-    change('Player settings',level.plan,plan,value => app.core.exec({cmd:'session.set',mode:value?.mode || 'default',loadout:value?.loadout,weapons:value?.weapons,skate:value?.skate}));
+    soma.disabled = arms.disabled = style.disabled = !weapon.disabled;
+    q('[data-motion-fields]').hidden = style.disabled;
+    const values = movement(plan?.movement);
+    style.value = !plan?.movement ? '' : Object.keys(styles).find(k =>
+      JSON.stringify(movement(styles[k])) === JSON.stringify(values)) || 'Custom';
+    for (const input of inputs) input.value = values[input.dataset.motionKey];
+  }
+  applyPlan(level.plan);
+  function setMotion(values) {
+    const plan = {...(level.plan || {mode:'default',weapons:'all'})};
+    if (values) plan.movement = movement(values);
+    else delete plan.movement;
+    change('Movement',level.plan,plan,applyPlan);
+    applyPlan(level.plan);
+  }
+  style.onchange = () => setMotion(styles[style.value]);
+  for (const input of inputs) input.onchange = () => {
+    if (!Number.isFinite(input.valueAsNumber)) return applyPlan(level.plan);
+    setMotion({...level.plan?.movement,[input.dataset.motionKey]:input.valueAsNumber});
+  };
+  camera.onchange = weapon.onchange = arms.onchange = () => {
+    const plan = camera.value === 'fps' ? {mode:'fps',loadout:weapon.value ? [weapon.value] : []}
+      : {mode:'default',weapons:arms.value,...(level.plan?.skate ? {skate:true} : {})};
+    if (level.plan?.movement) plan.movement = level.plan.movement;
+    change('Player settings',level.plan,plan,applyPlan);
   };
   coursePanel(app,q('[data-course-panel]'),records);
   q('[data-test-game]').onclick = level.play;

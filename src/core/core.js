@@ -1,3 +1,4 @@
+import { movement as normalizeMovement } from './movement.js';
 import {localWorkspaceKey,workspaceScope} from './creator-workspace.js';
 import {checkCreatorBody} from './creator-body.js';
 import {checkpointRules,checkpointZones,readCheckpointRules} from './checkpoint-authoring.js';
@@ -201,6 +202,7 @@ function restoreGame(a,doc) {
   a.setLevelSurface?.(doc.levelSurface);
   const s = doc.session;
   a.lv.plan = s?.mode === 'fps' ? {mode:'fps',loadout:Array.isArray(s.loadout) ? s.loadout.map(String) : []} : s?.mode === 'default' && (['all','none'].includes(s.weapons) || s.skate) ? {mode:'default',weapons:s.weapons === 'none' ? 'none' : 'all',...(s.skate ? {skate:true} : {})} : null;
+  if (a.lv.plan && s?.movement) a.lv.plan.movement = normalizeMovement(s.movement);
   a.lv.profile = ['regular','light','heavy'].includes(doc.soma) ? doc.soma : 'regular';
 }
 const HIST = [[/^terrain\.stroke (\w+)/, (m) => m[1] + ' terrain'], [/^terrain\.reset/, () => 'terrain reset'], [/^terrain\.erode/, () => 'erosion'], [/^scatter\.add (\w+) x(\d+)/, m => m[2] + ' ' + m[1] + 's added'], [/^scatter\.erase x(\d+)/, m => m[1] + ' scattered items removed'], [/^prop\.drop (\w+)/, m => m[1] + ' dropped'], [/^actor\.spawn (\w+)/, m => m[1] + ' added'], [/^actor\.clear/, () => 'fighters cleared'], [/^spawn\.set/, () => 'spawn point'], [/^world\.remove (.+)/, m => 'removed ' + m[1]], [/^entity\.remove (.+)/, m => 'removed ' + m[1]], [/^entity\.physics (.+)/, m => 'physics on ' + m[1]], [/^entity\.set (.+)/, m => 'edit to ' + m[1]], [/^mechanics\.(set|pin) /, () => 'tuning change'], [/^environment\.set/, () => 'sky and sea']];

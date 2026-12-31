@@ -3,6 +3,35 @@ const base=process.env.BLANK_ASSET_ROOT||resolve(process.cwd(),'../core-photogra
 const s=createServer(async(q,r)=>{const p=decodeURIComponent(q.url.split('?')[0]);if(p.includes('..'))return r.writeHead(404).end();for(const dir of [process.cwd(),base])try{const b=await readFile(dir+(p==='/'?'/core.html':p));return r.writeHead(200,{'content-type':M[extname(p)]||'application/octet-stream'}).end(b);}catch{}r.writeHead(404).end();});
 await new Promise(r=>s.listen(0,'127.0.0.1',r));const b=await browser({software:true,w:1120,h:700});await mkdir('previews',{recursive:true});
 try{const p=await b.page('http://127.0.0.1:'+s.address().port+'/core.html?start=blank','window.n0&&n0.app.phys.ready&&n0.app.level&&!n0.app.ui.modalOpen()');
+const authored = await p.eval(`
+  const a=n0.app, q=s=>document.querySelector(s);
+  q('[data-workspace=Build]').click();
+  q('[data-build-tab=game]').click();
+  const choose=(selector,value)=>{
+    const el=q(selector);
+    el.value=value;
+    el.dispatchEvent(new Event('change',{bubbles:true}));
+  };
+  choose('[data-motion]','Parkour');
+  choose('[data-motion-key=run]','9');
+  const doc=JSON.parse(JSON.stringify(a.lv.exportDoc()));
+  choose('[data-motion]','Lunar');
+  const loaded=n0.exec({cmd:'level.load',doc});
+  if(!loaded.ok) throw Error(loaded.msg);
+  a.setMode('explore');
+  a.hold=true;
+  a.input.mv.y=1;
+  a.input.mv.run=true;
+  for(let i=0;i<90;i++) a.fixedStep({},false);
+  const result={run:a.player.motionSettings.run,jump:a.player.motionSettings.jump,speed:a.player.speed};
+  a.input.mv.y=0;a.input.mv.run=false;
+  a.hold=false;a.setMode('edit');
+  return result;
+`);
+console.log('Authored movement after reopen',authored);
+assert.equal(authored.run,9);
+assert.equal(authored.jump,8.6);
+assert.ok(Math.abs(authored.speed-9)<.2);
 const setup=await p.eval(`const a=n0.app;n0.exec({cmd:'session.set',mode:'default',weapons:'none'});a.setMode('explore');a.rig.setView(0,.22,5.2);return {level:a.level,terrain:a.terrain.preset,mode:a.mode,worldGen:a.worldGen,owner:a.session.owner()}`);console.log('native Blank',setup);assert.equal(setup.terrain,'blank');assert.equal(setup.mode,'explore');
 await sleep(600);
 await p.key('w');await sleep(500);await p.key('w',false);await sleep(500);
