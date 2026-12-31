@@ -76,8 +76,8 @@ try {
   // Select the visible Projects menu and prepare the explicit single-scene variant first.
   // Current desktop toolbar groups Projects under File and Tools.
   await click(editor,'#ws-more');await click(editor,'[data-file=project]');
-  await until(editor,'n0.xmb.isOpen && n0.xmb.state.layer==="list" && document.getElementById("xmb").classList.contains("on")','Projects launcher settled');
-  const cat=await editor.eval(`[...document.querySelectorAll('.x-cat')].find(x=>x.textContent.trim()==='Projects')?.dataset.c`);assert(cat!==undefined);
+  await until(editor,'n0.xmb.isOpen && n0.xmb.state.layer==="list" && document.getElementById("xmb").classList.contains("on")','My Developments launcher settled');
+  const cat=await editor.eval(`[...document.querySelectorAll('.x-cat')].find(x=>x.textContent.trim()==='My Developments')?.dataset.c`);assert(cat!==undefined);
   // The animated XMB rail changes hit positions. Follow its real Tab / Shift+Tab controls.
   for(let i=0;i<20;i++){
     const selected=await editor.eval('n0.xmb.state.cat');
@@ -86,11 +86,11 @@ try {
     await editor.send('Input.dispatchKeyEvent',{type:'keyDown',key:'Tab',code:'Tab',modifiers,windowsVirtualKeyCode:9});
     await frames(editor,2);
     await editor.send('Input.dispatchKeyEvent',{type:'keyUp',key:'Tab',code:'Tab',modifiers,windowsVirtualKeyCode:9});
-    await until(editor,`+n0.xmb.state.cat!==${+selected}`,'Projects rail moved');   // one press, one step, however slow the machine is
+    await until(editor,`+n0.xmb.state.cat!==${+selected}`,'My Developments rail moved');   // one press, one step, however slow the machine is
     await frames(editor,2);
   }
-  await until(editor,'document.querySelector(".x-col.cur")?.getAttribute("aria-label")==="Projects"','Projects selected');
-  console.log('Projects category selected by visible XMB keyboard route');
+  await until(editor,'document.querySelector(".x-col.cur")?.getAttribute("aria-label")==="My Developments"','My Developments selected');
+  console.log('My Developments category selected by visible XMB keyboard route');
   const row=await editor.eval(`[...document.querySelectorAll('.x-col.cur .x-item')].find(x=>x.querySelector('.x-lb')?.textContent==='Publish game (HTML)')?.dataset.j`);assert(row!==undefined);
   const item='.x-col.cur .x-item[data-j="'+row+'"]';
   let lastURL;
@@ -114,7 +114,7 @@ try {
     console.log('save result:',await editor.eval('document.querySelector("#ws-pub-status").textContent'));
     let file;for(let i=0;i<400&&!file;i++){const f=(await readdir(dir)).find(p=>p.endsWith('.html'));if(f&&(await readFile(join(dir,f),'utf8')).trimEnd().endsWith('</html>'))file=f;else await editor.sleep(100);}   // the name shows up before the last byte does
     assert(file,'No completed player download: '+JSON.stringify(await readdir(dir)));await click(editor,'[data-pub=close]');
-    await until(editor,'!document.querySelector(".ws-publish").open','return to Projects');
+    await until(editor,'!document.querySelector(".ws-publish").open','return to My Developments');
     assert.equal(await editor.eval('document.querySelector("[data-pub=save]").hasAttribute("href") || document.querySelector("[data-pub=save]").hasAttribute("download")'),false,'closed dialog retained a stale download');
     return join(dir,file);
   }
