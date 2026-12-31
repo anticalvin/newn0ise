@@ -1,3 +1,4 @@
+import {localWorkspaceKey} from './creator-workspace.js';
 // Files: how projects and saves get in and out of the browser. Opens .n0project / .n0save / .n0scene / .n0world from a picker, a drop on the page or the OS (PWA file handler);
 // writes a project back to the same file where the File System Access API exists, shares to Files on iOS, and downloads everywhere else; makes project thumbnails;
 // requests persistent storage; autosaves on a timer and when the page is hidden, and offers to restore unsaved work after a crash.
@@ -7,7 +8,7 @@ import { entropy } from './rng.js';
 
 const ALIVE = 'n0.core.alive', CLEAN = 'n0.core.clean', TAB = entropy().toString(36);
 const EXT = /\.(n0project|n0save|n0scene|n0world|json)$/i;
-const ls = { get: k => { try { return localStorage.getItem(k); } catch (e) { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch (e) { /* private mode */ } } };
+const ls = { get: k => { try { return localStorage.getItem(localWorkspaceKey(k)); } catch (e) { return null; } }, set: (k, v) => { try { localStorage.setItem(localWorkspaceKey(k), v); } catch (e) { /* private mode */ } } };
 
 export function createFiles(app) {
   const F = { thumbs: new Map(), handles: new Map(), tab: TAB };

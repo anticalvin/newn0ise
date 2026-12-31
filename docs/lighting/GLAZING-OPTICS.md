@@ -1,0 +1,18 @@
+# Mapped glazing: practical glass and virtual interior optics
+
+## Source audit
+The existing mapped building meshes have genuine shallow window frames and ledges, and a near-window shader already projects a ray through a virtual 4m room, with curtains and shop shelf decoration. The old material blends a pale static tint into the exterior wall diffuse response and uses a quantized grain lookup as "skyline". The night light is added as uniform room emission on top. Exterior surfaces and the virtual interior are therefore lit as though they were one painted wall.
+
+## Change
+- Existing aperture, recess, frame, curtain, shutter, signage and shop-opening rules retained. No change to any authored mesh, region palette, source building record, material list, collision, or native window-frame triangle count.
+- Close intact panes in cinematic mapped facades only use virtual interior radiance through an effective double-glazed dielectric Fresnel lobe (.075 ordinary panes, .095 coated curtain wall). Native PBR direct specular and the existing real sky environment's PMREM indirect specular are evaluated once; no added fake metallic glass. Slightly varied micro-roughness preserves pane character. A directional smooth skyline mask attenuates native sky near the horizon; this is a deliberately bounded **urban skyline proxy**, not local scene reflection or real mapped neighboring buildings. It has no camera-facing texture or world-origin dependency.
+- Window interiors continue to be a parallax impostor, not navigable/statically modeled rooms. For eligible near open non-shop windows the existing eye ray intersects up to three small virtual silhouettes (desk/cabinet or seating/sideboard) within the existing architectural room, without adding meshes. The curtain still hides it. Distinct day transmission, lit night lamps and dark unlit rooms have soft corners, depth and subtle pane tints. No fictional silhouettes of people or claimed interior data.
+- Opaque wood, spandrels, shutters, cracked openings, frames, signage, and far/legacy passes are unchanged. Existing post-processing exposure and sky remain fixed. New close-only shading math; no additional texture allocation, extra render pass, reflection capture, or extra draw call. Existing far simplification remains unchanged. Very close mobile quality costs require device profiling; no FPS claim.
+
+## Verification
+Run `node --test tools/glazing-optics-test.mjs tools/core-photographic-test.mjs tools/mz-fixture-surface-test.mjs`.
+Run `LONG_STREET_TILE=... GLAZING_ASSETS=... CHROME=... node tools/glazing-optics-browser.mjs output-dir`, from the repo root. Provide a genuine Cape Town t_-2_4 packed tile and existing city/surface atlases when sparse checkout omits data.
+The browser proof fixes camera, time, scene geometry, material atlas, native sky PMREM and photographic display path. Two genuine packed records (821812830, 821449451) at face-on day, angled day and night. Actual shader visual comparisons, not synthetic mock-ups. Day/night/angle pixel differences are expected inside the near pane; far and legacy toggles are exact equality. The fixture isolates the actual packed building, omits adjacent city blocks, and looks intentionally at real generated facades, not a claim of photographic replicas of their real interiors.
+
+## Remaining work
+Real local reflections would require bounded reflection probes or another world-geometry visibility/capture system and a proper parallax-corrected probe transform. This patch does not introduce those costs. More accurate citywide glass requires authored materials and window-opening references per building; large flat balcony slabs and façade relief are separate geometry tasks.

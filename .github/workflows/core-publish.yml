@@ -16,7 +16,7 @@ permissions: { contents: read }
 jobs:
   lantern-relay:
     runs-on: ubuntu-24.04
-    timeout-minutes: 12
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4.2.2
       - uses: actions/setup-node@v4.4.0
@@ -26,3 +26,7 @@ jobs:
       - run: node tools/core-lantern-relay-browser.mjs
       - run: node tools/core-publish-ui.mjs
       - run: node tools/core-smoke.mjs 'ASTRA local demo access and relock'
+      - run: node tools/core-creator-flow-browser.mjs
+        env:
+          N0_CREATOR_HUMAN: "1"
+      - run: node tools/core-xmb-navigation-browser.mjs

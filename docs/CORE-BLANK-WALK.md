@@ -1,0 +1,12 @@
+# Blank: grounded Human movement
+
+The native `Actor`, Rapier capsule KCC, SOMA foot planner and existing Builder character adapter already support grounded movement. Reuse them; do not replace player simulation or introduce a second rig. This slice applies only to ordinary unarmed local Blank Explore movement, not MZANZI, Neural-Net, vehicles, SOMA lab, streamed/generated worlds or combat. The camera treatment is a noncombat observer view.
+
+- Measured displacement after KCC, relative to a moving support: animation speed no longer follows a blocked request.
+- Deliberate acceleration, braking and reversal in the existing fixed-step solver; native capsule stair/ground contact and jump gravity retained.
+- Interpolated/scaled observer eye, stance-sensitive height, bounded step/landing smoothing (honors reduced-motion), clearance, no third-person direction-follow steering in first-person. Existing third-person view and input rotation remain.
+- Existing saved Builder bottom and shoe slots can be visible in first-person without rendering the head or neck into the camera. Unknown/one-piece or stock rigs retain their existing hands-only first-person view. Restores original camera masks after exit. This does not create a new body, rig or clothing asset.
+- Correct native Control key gating for peaceful local Blank; separate touch/gamepad jump holds and edge/release; pointercancel releases the mobile jump.
+- No weapon behavior changes, no claim of complete body awareness, realistic movement in every authored world, or an independent controller.
+
+Verification: 23 deterministic tests across `tools/{core-blank-walk-test,locomotion-test,soma-walk-test}.mjs`, including 30/60/120 Hz helper tests. Actual native Blank browser harness: `CHROME=/path/to/chrome node tools/core-blank-walk-browser.mjs`. It holds W on the native page, moves the real KCC toward a newly authored native block and checks blocked speed, jumps once with held input, climbs four 0.18m stairs, turns, and tests unarmed observer camera and input. The first native run measured 0.277 / 1.875 / 3.6 m/s progression, 0.00002 m/s after braking, 0.00934 m/s into a wall (requested 3.6), one held jump (1.309m apex and grounded again), 0.741m stair climb, 1.571 rad turn. That first run also exposed the legacy Control self-modifier filter, addressed in the final candidate. The browser uses the default stock rig; exact saved-Builder garment layer identity and restoration are exercised as a separate deterministic unit fixture, not a claim about a particular saved user's look.

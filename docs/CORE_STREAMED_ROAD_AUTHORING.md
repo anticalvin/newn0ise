@@ -1,0 +1,18 @@
+# Core: build a real streamed driving road from Blank
+
+The **Streamed road (finite)** item under the District palette is an ordinary `drive.stream` entity. Its parameters, not generated geometry or a game-template host, are stored in the scene and project. It uses Core's existing `createWindingRoad` centerline, the same `Streaming` sector scheduler/residency/retirement/guard and existing Rapier Car. No separate physics or vehicle controller.
+
+1. Start an ordinary flat Blank project. Place one Streamed road (finite) recipe. Inspect and edit seed, route length (512–4096m in 64m steps), coarse and fine bend spacing and amplitude, width, shoulder width, center markings and climate. Road heading is +Z; position may move horizontally but keep y=0, no rotation, scale=1, unparented. The editor shows the first 64m as a **preview**, not an eagerly materialized multi-kilometre road. Other standard road pieces remain available.
+2. Place an ordinary **Car** at the route start and a **Player start** beside it; use the existing vehicle interface and camera. Press Play. The active provider creates real 64m ground slabs with Rapier colliders and clipped road/marking strips. Near/far resources are scheduled by the existing bounded profile and retired as the car moves. Road surfaces and color use the absolute deterministic seed, so neighboring strips agree and props can be authored in the first editable area. Climate is a continuous ground-color expression, not a full simulated biome or new plant pack.
+3. Stop restores editable recipe/preview; streaming resources/colliders are discarded. Undo and redo parameter changes normally. Save/export `.n0project` and reopen; the recipe creates the same road again. Example:
+
+```js
+n0.exec({cmd:'entity.create',id:'road',prefab:'drive.stream',position:[0,0,0],parameters:{seed:250,length:1536,span:240,amplitude:12,detailSpan:120,detailAmplitude:2,width:8,shoulder:.7,biome:'changing'}});
+n0.exec({cmd:'entity.create',id:'car',prefab:'vehicle.car',position:[0,0,6],parameters:{model:'compact'}});
+n0.exec({cmd:'entity.create',id:'driver',prefab:'spawn.player',position:[-2,0,6]});
+n0.exec({cmd:'level.play'});
+```
+
+**Boundaries:** this is an authored finite route, not an infinite editable terrain. Sculpting/paint at distances beyond the existing 256m editable heightfield, arbitrary yaw/grade/junctions, nav/pedestrian populations across chunks, persistent edits beyond the editable area, full road surface material/friction discrimination, streamed properties, vehicle ownership/driver state persistence and public Neural-Net interactive publication are not implemented here. Only a single recipe can own the local streaming provider; invalid/sculpted/voxel/reactive-sand scene combinations are refused rather than silently rebuilding existing terrain. The route has finite bounds; don't drive off the generated region (future authorable endpoint/edge policies). Normal Blank road ribbons and all MZANZI/NN template routes stay unchanged. Mid-play save restoration is not proven; authored project reopen is.
+
+Tests: `node --test tools/core-streamed-road-test.mjs`, then `node tools/core-smoke.mjs creator-road:` with current Core bundle/Chrome. Initial actual Chromium fixture passed real vehicle seat boarding, over 500m continuous Rapier drive, eight or more resident movement sectors (64m), real retirement, wheel-ground contact, bounded full cache, Stop cleanup and exact ZIP recipe roundtrip. Subsequent source-only validation adds explicit refusal for sculpted/fallback-physics scene and interpolated climate color. Physical phone frame rate not verified.

@@ -1,3 +1,5 @@
+import {checkCreatorBody} from './creator-body.js';
+import {workspaceKey,workspaceKeys} from './creator-workspace.js';
 // Projects: manifest format, IndexedDB store (autosave, named projects, save slots), and the .n0project / .n0save zips.
 // A project is {format:'n0ise.project', version, name, template, startScene, scenes[], assets[], saves[], rules, tests}. Scenes are n0ise.core.scene documents (same as Save).
 // .n0project (version 2 and 3; 3 adds manifest.resources, the registry of stable ids and dependencies) is one zip holding everything: the manifest, every scene, every asset actually used (GLB/OBJ/VRM packed to GLB, with their textures inside; sounds and images the scene references),
@@ -42,10 +44,10 @@ function db() {
 export const isQuota = e => /quota|full/i.test((e && (e.name + ' ' + e.message)) || '');
 const quota = e => isQuota(e) ? Object.assign(new Error('Storage is full. Download the project as a .n0project file, delete something you do not need, then try again.'), { code: 'quota' }) : e;
 async function tx(mode, fn) { const d = await db(); return new Promise((ok, no) => { const t = d.transaction(STORE, mode); let out; try { out = fn(t.objectStore(STORE)); } catch (e) { return no(quota(e)); } t.oncomplete = () => ok(out && 'result' in out ? out.result : out); t.onerror = () => no(quota(t.error)); t.onabort = () => no(quota(t.error)); }); }
-export const kvPut = (k, v) => tx('readwrite', s => { s.put(v, k); });
-export const kvGet = k => tx('readonly', s => s.get(k));
-export const kvDel = k => tx('readwrite', s => { s.delete(k); });
-const keys = () => tx('readonly', s => s.getAllKeys());
+export const kvPut = (k, v) => tx('readwrite', s => { s.put(v, workspaceKey(k)); });
+export const kvGet = k => tx('readonly', s => s.get(workspaceKey(k)));
+export const kvDel = k => tx('readwrite', s => { s.delete(workspaceKey(k)); });
+const keys = async () => workspaceKeys(await tx('readonly', s => s.getAllKeys()));
 export const kvKeys = keys;
 export const kvKeysWith = async prefix => (await keys()).filter(k => String(k).startsWith(prefix));
 
@@ -72,7 +74,7 @@ export async function saveProject(p) {
     await tx('readwrite', s => {
       const probe = n => {
         id = n === 1 ? base : base + '-' + n;
-        const key = 'project:' + id, req = s.getKey(key);
+        const key = workspaceKey('project:' + id), req = s.getKey(key);
         req.onsuccess = () => { if (req.result === undefined) s.add({ ...record, id }, key); else probe(n + 1); };
       };
       probe(1);
@@ -95,7 +97,7 @@ export async function listSlots(pid) { const out = []; for (const k of await kvK
 // prev (optional) is the package being replaced: no scene it had may go missing, and its start scene, rules and tests must carry over.
 export function validatePackage(manifest, scenes, prev) {
   const ids = Object.keys(scenes || {}); if (!ids.length) throw new Error('The project would have no scenes, so nothing was written.');
-  for (const id of ids) { const d = scenes[id]; if (!d || typeof d !== 'object' || Array.isArray(d)) throw new Error('Scene "' + id + '" is not a scene document, so nothing was written.'); if (d.format && d.format !== 'n0ise.core.scene') throw new Error('Scene "' + id + '" has an unknown format, so nothing was written.'); }
+  for (const id of ids) { const d = scenes[id]; if (!d || typeof d !== 'object' || Array.isArray(d)) throw new Error('Scene "' + id + '" is not a scene document, so nothing was written.'); if (d.format && d.format !== 'n0ise.core.scene') throw new Error('Scene "' + id + '" has an unknown format, so nothing was written.');if(d.creatorBody!=null)checkCreatorBody(d.creatorBody); }
   const start = manifest.startScene && manifest.startScene.scene; if (!start || !Object.hasOwn(scenes, start)) throw new Error('The start scene "' + start + '" is missing from the project, so nothing was written.');
   for (const id of manifest.scenes || []) if (!Object.hasOwn(scenes, id)) throw new Error('The declared scene "' + id + '" is missing from the project, so nothing was written.');
   if (prev) { for (const id of Object.keys(prev.scenes || {})) if (!scenes[id]) throw new Error('Saving would drop the scene "' + id + '", so nothing was written.'); }

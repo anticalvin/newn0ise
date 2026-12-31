@@ -10,7 +10,7 @@ import { Character } from './character.js';
 import { clamp } from './util.js';
 import { TUNE } from './tune.js';
 import { STRIKES, MAX_CHAIN, choose, vary } from './moves.js';
-import { gaitSpeed } from './locomotion.js';
+import { gaitSpeed,blankWalker,walkAcceleration,contactTravel } from './locomotion.js';
 import { stream } from './rng.js';
 const RND = stream('core/actor');
 
@@ -193,7 +193,7 @@ export class Actor {
     this.crouching = (!!it.crouch || under) && free && this.onGround && !this.swimming && !this.blocking; this.setLow(this.crouching || st === 'slide');
     this.airT = this.onGround ? 0 : this.airT + dt; if (this.crouching) { mul *= 0.5; tgtSpeed = Math.min(tgtSpeed, 1.4); }
     if (this.blocking) mul *= 0.45; if (this.stance > 0.5 && free) mul *= (this.isPlayer ? 0.78 : 1); if (st === 'attack') mul *= 0.12;
-    const canMove = free || st === 'attack';
+    const canMove = free || st === 'attack', embodied=blankWalker(this);
     const wx = canMove ? dirx * tgtSpeed * mul : 0, wz = canMove ? dirz * tgtSpeed * mul : 0;
     const riding = this.board && free && !this.swimming && !this.frozen;
     const boardYaw = riding ? ride(this,dt,it.mx,it.mz,it.run,it.crouch || this.blocking) : null;
@@ -203,6 +203,7 @@ export class Actor {
       // weight: the push fades as the body nears sprint speed, so a start snaps off the line and a sprint builds, and a sprint takes a couple of steps to stop
       const heft = 1 - 0.42 * clamp(Math.hypot(this.vel.x, this.vel.z) / TUNE.run, 0, 1);
       let acc = this.onGround ? ((mag > 0.04 && canMove) ? TUNE.accel : TUNE.decel) * rev * (this.stance > 0.5 ? 1 : heft) : TUNE.airAccel;
+      if(embodied&&this.onGround)acc=walkAcceleration(mag>.04?TUNE.accel:TUNE.decel,mag>.04,Math.hypot(this.vel.x,this.vel.z),TUNE.run,rev>1);
       if (st === 'hit' || st === 'down' || st === 'dead') acc = this.onGround ? 11 : 1.5;   // slide: knockback carries
       if (st === 'attack' && (this.atkT < 0.12 || this.atk && this.atk.hop && !this.onGround)) acc = 0;
       if (!this.onGround && this.vel.y < -8) acc *= 0.35;   // falling fast: little steering left
@@ -227,14 +228,16 @@ export class Actor {
     if (this.onGround && !this.wasGround && A.hitphys) A.hitphys.land(this, -vyBefore * (this.state === 'roll' ? 0.7 : 1));   // a long fall hurts, a longer one is a ragdoll (hitphys.js)
     this.landT *= Math.exp(-7 * dt);
     // ---- facing ----
-    const spd = Math.hypot(this.vel.x, this.vel.z), lastYaw = this.yaw;
+    const travel=embodied?contactTravel(this.prev,this.pos,dt,this.onGround&&this.soma?.deck?this.soma.support:null):null;
+    const motionX=travel?.x??this.vel.x,motionZ=travel?.z??this.vel.z,spd=travel?.speed??Math.hypot(this.vel.x,this.vel.z),lastYaw=this.yaw;
     if (st === 'free' || st === 'attack' && this.atkT >= 0.16) {
-      if (this.faceTarget && this.target && this.target.alive && (this.stance > 0.4 || this.isPlayer === false)) { const ty = Math.atan2(this.target.pos.x - this.pos.x, this.target.pos.z - this.pos.z); this.yaw += wrap(ty - this.yaw) * (1 - Math.exp(-14 * dt)); }
+      if(embodied&&A.shooter?.active){const ty=A.cam.yaw+Math.PI;this.yaw+=wrap(ty-this.yaw)*(1-Math.exp(-13*dt));}
+      else if (this.faceTarget && this.target && this.target.alive && (this.stance > 0.4 || this.isPlayer === false)) { const ty = Math.atan2(this.target.pos.x - this.pos.x, this.target.pos.z - this.pos.z); this.yaw += wrap(ty - this.yaw) * (1 - Math.exp(-14 * dt)); }
       else if (free && mag > 0.1 && spd > 0.25) { const ty = Math.atan2(dirx, dirz), rate = 17 - 7 * Math.min(1, spd / TUNE.run); this.yaw += wrap(ty - this.yaw) * (1 - Math.exp(-rate * dt)); }
     }
     this.yaw = wrap(riding ? boardYaw : this.yaw);
     const yawRate = wrap(this.yaw - lastYaw) / Math.max(dt, 1e-4), fx = Math.sin(this.yaw), fz = Math.cos(this.yaw), lx = Math.cos(this.yaw), lz = -Math.sin(this.yaw);
-    this.speed = spd; this.vf = this.vel.x * fx + this.vel.z * fz; this.vs = this.vel.x * lx + this.vel.z * lz;
+    this.speed = spd; this.vf = motionX * fx + motionZ * fz; this.vs = motionX * lx + motionZ * lz;
     const accF = ((this.vf - (this.lastVf || 0)) / Math.max(dt, 1e-4)); this.lastVf = this.vf;
     this.low += ((st === 'slide' ? 1 : this.crouching ? 0.55 : 0) - this.low) * Math.min(1, dt * 11);
     this.leanF += (clamp(accF / 22, -1, 1) - this.leanF) * Math.min(1, dt * 9); this.leanR += (clamp(-yawRate * spd / 32, -0.8, 0.8) - this.leanR) * Math.min(1, dt * 8);

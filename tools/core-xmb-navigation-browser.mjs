@@ -21,12 +21,12 @@ try{
  await b.send('Page.addScriptToEvaluateOnNewDocument',{source:`try{sessionStorage.setItem('n0.core.started','1');localStorage.setItem('n0.core.xmb',JSON.stringify({theme:'auto',wave:false,booted:true,startup:false}));localStorage.setItem('n0ise-quality','low'); document.documentElement.dataset.motion='reduce'}catch{}`});
  await setSize(390,844);
  await b.open('/core.html','!!window.n0?.xmb?.isOpen');await wait("document.documentElement.dataset.coreBoot==='ready'");await b.sleep(650);
- assert.equal(await category(),'home');
- assert.equal(await label(),'New level');
+ assert.equal(await category(),'create');
+ assert.equal(await label(),'Blank level');
  await checkFit();
  await shot('02-after-portrait');
- await touch('#x-hints [data-action=next]'); assert.equal(await category(),'create');assert.equal(await label(),'Blank level');
- await touch('#x-hints [data-action=down]');assert.equal(await label(),'First person');
+ await touch('#x-hints [data-action=next]');assert.equal(await category(),'home');assert.equal(await label(),'New level');await touch('#x-hints [data-action=prev]');assert.equal(await category(),'create');
+ await touch('#x-hints [data-action=down]');assert.equal(await label(),'Import a world');
  await touch('#x-hints [data-action=up]');assert.equal(await label(),'Blank level');
  await touch('#x-hints [data-action=options]');await wait("n0.xmb.state.layer==='ctx'");assert.equal(await b.eval('document.activeElement.getAttribute("role")'),'menuitem');
  await shot('03-options-portrait');
@@ -39,14 +39,15 @@ try{
  await setSize(844,390);await checkFit();await shot('04-after-landscape');
  await setSize(320,568);await checkFit();await shot('05-after-compact');
  await setSize(1280,800,false);await checkFit();await shot('06-after-desktop');
- // Because the shared switcher is only shown at the fresh Home menu, back first.
- await b.tap('Escape');assert.equal(await category(),'home');
+ // Because the shared switcher is only shown at the fresh Create menu, back first.
+ await b.tap('Escape');assert.equal(await category(),'create');
  const tools=await coord('#x-hints [data-action=back]');await b.click(tools.x,tools.y);
  await wait("!!document.querySelector('#n-switch:not([hidden])')");
  await b.tap('Escape');await wait("!!document.querySelector('#n-switch[hidden]')");
- assert.equal(await category(),'home');
- await b.tap('PageDown');assert.equal(await category(),'create');await b.tap('ArrowDown');assert.equal(await label(),'First person');await b.tap('ArrowUp');assert.equal(await label(),'Blank level');
+ assert.equal(await category(),'create');
+ await b.tap('PageDown');assert.equal(await category(),'home');await b.tap('PageUp');assert.equal(await category(),'create');await b.tap('ArrowDown');assert.equal(await label(),'Import a world');await b.tap('ArrowUp');assert.equal(await label(),'Blank level');
  await setSize(390,844);await checkFit();await touch('#x-hints [data-action=ok]');
+ await wait("n0.xmb.state.layer==='dlg'");await shot('07-blank-body-chooser');await touch('#x-dlg-r [data-k="1"]');
  await wait("!n0.xmb.isOpen && !n0.app.ui.startOpen",45000);
  assert.match(await b.eval('n0.app.name||""'),/blank/i);
  console.log('PASS: real UI navigation on 390×844, 844×390, 320×568, 1280×800; native touch categories, rows, Options, Search and Blank open; keyboard PageDown/arrow/Escape, shared Tools and close. Boot/menu preserved.');

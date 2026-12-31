@@ -1,3 +1,4 @@
+import {checkpointInspector} from './checkpoint-authoring.js';
 // UI: warm graphite glass. Bottom dock (Land / Surface / Nature / Sky), mode switch, one-line hint, console, guide with honest status table.
 import { gamePanel } from './gamepanel.js';
 import { schemaForm, TRANSFORM_FIELDS, transformValues } from './inspector.js';
@@ -68,7 +69,7 @@ export class UI {
     el('file').onchange = e => { const f = e.target.files[0]; if (f) app.importScene(f); e.target.value = ''; };
     el('conf').onsubmit = e => { e.preventDefault(); const v = el('cin').value; if (!v.trim()) return; el('cin').value = ''; const r = app.core.run(v); this.log('> ' + v, ''); this.log(r.msg, r.ok ? 'ok' : 'bad'); };
     el('cin').addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Escape') this.toggleConsole(false); });
-    el('bJump').addEventListener('pointerdown', e => { e.preventDefault(); app.input.jumpEdge = true; app.input.edge.jump = true; app.input.jumpHeld = true; }); el('bJump').addEventListener('pointerup', () => { app.input.jumpHeld = false; });
+    {const jump=el('bJump');jump.addEventListener('pointerdown', e => {e.preventDefault();if(app.input.touchJump)return;try{jump.setPointerCapture(e.pointerId);}catch{} app.input.jumpEdge=true;app.input.edge.jump=true;app.input.touchJump=app.input.jumpHeld=true;});const release=()=>{app.input.touchJump=false;app.input.jumpHeld=!!(app.input.padJump||app.input.keys.has(' '));};for(const ev of ['pointerup','pointercancel','lostpointercapture'])jump.addEventListener(ev,release);}
     el('chips').onclick = e => { const k = e.target.dataset && e.target.dataset.k; if (!k) return; if (k === 'fps') { if (app.shooter.active) app.shooter.exit(); else app.shooter.enter({}); e.target.blur(); return; } if (k === 'clear') app.core.exec({ cmd: 'actor.clear' }); else { const p = app.player, d = 4, r = app.core.exec({ cmd: 'actor.spawn', kind: k, x: p.pos.x + Math.sin(p.yaw) * d, z: p.pos.z + Math.cos(p.yaw) * d }); if (!r.ok) this.toast(r.msg); } this.updHist(); };
     this.root.querySelector('.acts').addEventListener('pointerdown', e => { const b = e.target.closest('[data-a]'); if (!b) return; e.preventDefault(); const a = b.dataset.a, I = app.input; if (a === 'punch') I.edge.punch = true; else if (a === 'kick') I.edge.kick = true; else if (a === 'dodge') I.edge.dodge = true; else if (a === 'block') I.touchBlock = true; });
     const rel = () => { app.input.touchBlock = false; }; this.root.querySelector('.acts').addEventListener('pointerup', rel); this.root.querySelector('.acts').addEventListener('pointercancel', rel); this.root.querySelector('.acts').addEventListener('pointerleave', rel); el('bRock').addEventListener('pointerdown', e => { e.preventDefault(); app.boulderAtCursor(); }); el('bUse').addEventListener('pointerdown', e => { e.preventDefault(); app.interact(); });
@@ -292,7 +293,7 @@ export function mountWorkspace(n0) {
     if (a.engine && a.engine.hasRoute(choice) && choice !== 'world' && !a.engine.keepsMode(choice)) return base(choice);
     const r = await base(choice); clean = sig(); return r;
   }));
-  async function go(choice) {
+  async function go(choice, options = {}) {
     if (busy()) { ui.toast('South Africa is still loading. Try again in a moment.'); return; }
     lastErr = '';
     if (choice === 'import') { if (a.files) a.files.openFile(); else picker.click(); return; }
@@ -300,7 +301,7 @@ export function mountWorkspace(n0) {
     if (a.engine && a.engine.hasRoute(choice) && choice !== 'world' && !a.engine.keepsMode(choice)) { ui.hideStart(); await a.start(choice); return; }
     if (choice === 'continue' && !a.core.hasSave()) { ui.toast('There is no autosaved scene yet'); return; }
     if (opened && !a.geo?.active && !(await okToReplace(choice === 'continue' ? 'Continuing the autosave' : 'A new scene'))) return;
-    if (choice.startsWith('project:')) { const r = await loading(() => a.projects.open(choice.slice(8))); if (!r.ok) { lastErr = r.msg; ui.toast(r.msg); } return; }
+    if (choice.startsWith('project:')) { const r = await loading(async()=>{const result=await a.projects.open(choice.slice(8));if(result.ok&&options.creatorBody){a.bchars.chooseCreator(options.creatorBody,{fresh:true});a.core.dirty();clean=sig();}return result;}); if (!r.ok) { lastErr = r.msg; ui.toast(r.msg); } return r; }
     ui.hideStart(); await a.start(choice);
   }
   // ---- import: parse and validate first, change nothing until the file is known good ----
@@ -458,7 +459,8 @@ export function mountWorkspace(n0) {
     }
     host.appendChild(el('h4', '', 'Transform'));
     host.appendChild(schemaForm(TRANSFORM_FIELDS, transformValues(rec), { idPrefix: 'tf', onCommit: (n, v) => send({ [n]: v }) }));
-    const pf = def && def.schema || []; if (pf.length) { host.appendChild(el('h4', '', esc(def.label || rec.prefab))); host.appendChild(schemaForm(pf, rec.parameters, { idPrefix: 'pp', assets: models, onCommit: (n, v) => send({ parameters: { [n]: v } }) })); }
+    const pf = def && def.schema || []; if (pf.length) { host.appendChild(el('h4', '', esc(def.label || rec.prefab))); host.appendChild(schemaForm(rec.prefab==='logic.mission'?pf.filter(f=>f.name!=='rules'):pf, rec.parameters, { idPrefix: 'pp', assets: models, onCommit: (n, v) => send({ parameters: { [n]: v } }) })); }
+    if(rec.prefab==='logic.mission'){host.appendChild(el('h4','','Ordered checkpoint course'));host.appendChild(checkpointInspector({mission:rec.id,records:E.recs.values(),raw:rec.parameters.rules,onApply:steps=>{const r=a.core.exec({cmd:'mission.checkpoints',id:rec.id,steps});ui.toast(r.ok?'Checkpoint course saved':r.msg,5000);ui.updHist();renderDetails();}}));const advanced=el('details','ws-form');advanced.appendChild(el('summary','','Advanced rules (JSON)'));advanced.appendChild(schemaForm(pf.filter(f=>f.name==='rules'),rec.parameters,{idPrefix:'mission-rules',onCommit:(n,v)=>send({parameters:{[n]:v}})}));host.appendChild(advanced);}
     const cd = a.core.exec({ cmd: 'component.list' }).components || {};
     for (const [cn, cdef] of Object.entries(cd)) { const have = rec.components && rec.components[cn]; if (!have || !cdef.parameters || !cdef.parameters.length) continue; host.appendChild(el('h4', '', esc(cdef.label || cn))); host.appendChild(schemaForm(cdef.parameters.map(f => ({ ...f, label: f.label || f.name[0].toUpperCase() + f.name.slice(1) })), have, { idPrefix: 'c-' + cn, assets: models, onCommit: (n, v) => send({ components: { [cn]: { [n]: v } } }) })); }
     host.querySelectorAll('input,select').forEach(i => { i.addEventListener('keydown', e => e.stopPropagation()); });
@@ -662,5 +664,5 @@ export function mountWorkspace(n0) {
     const m = mode.querySelector('[data-m=explore]'); if (m) m.textContent = modeText[0] || 'Explore'; const e2 = mode.querySelector('[data-m=edit]'); if (e2) e2.textContent = modeText[1] || 'Edit';
     delete root.dataset.workspace; delete n0.workspace;
   }
-  return (n0.workspace = { dispose, selectWorkspace: setWorkspace, openLauncher: () => ui.showStart(a.core.hasSave()), publishGame, get workspace() { return workspace; }, get dirty() { return dirty(); }, markClean: () => { clean = sig(); }, launch: go, importFile });
+  return (n0.workspace = { dispose, selectWorkspace: setWorkspace, openLauncher: () => ui.showStart(a.core.hasSave()), publishGame, get workspace() { return workspace; }, get dirty() { return dirty(); }, markClean: () => { clean = sig(); }, launch: go, confirmReplacement:okToReplace, importFile });
 }

@@ -104,7 +104,7 @@ void main(){
   vec3 refl;
   if (uCape > 0.0) {   // far waves are smaller than a pixel: together they mirror a higher, broader patch of sky than one flat surface would
     R.y += 0.04 + 1.5 * sqrt(rough); vec3 rd = normalize(R); refl = n0Cape(rd, n0Sky(rd, 0.0, 0.0)); float ov = smoothstep(0.62, 1.0, uCloud);
-    refl = mix(mix(refl, refl * 0.8 + 0.16 * uDay, smoothstep(0.2, 0.6, uCloud)), vec3(0.30, 0.34, 0.38) * (0.08 + 0.92 * uDay), ov); F *= mix(0.7, 1.0, fadeD);
+    if(uSkyPhoto>.5)refl=mix(refl,vec3(.25,.30,.36)*(.065+.78*uDay),ov*.72);else refl = mix(mix(refl, refl * 0.8 + 0.16 * uDay, smoothstep(0.2, 0.6, uCloud)), vec3(0.30, 0.34, 0.38) * (0.08 + 0.92 * uDay), ov); F *= mix(0.7, 1.0, fadeD);
   } else refl = n0Sky(normalize(R), 0.0, 1.0);
   float kk = 1.0 - exp(-depth * 0.26);
   vec3 body = mix(vec3(0.05, 0.30, 0.29), vec3(0.006, 0.055, 0.105), kk);
@@ -168,7 +168,12 @@ export class Water {
     this.u = THREE.UniformsUtils.merge([THREE.UniformsLib.fog, {
       uTime: shared.uTime, uSea: { value: 0.5 }, uWindAng: { value: 0 }, uLevel: { value: 0 }, uSwash: shared.uSwash, uTC: { value: new THREE.Vector2() }, uCenter: { value: new THREE.Vector2() },
       uLightDir: { value: new THREE.Vector3(0, 1, 0) }, uLightCol: { value: new THREE.Color() }, uDay: { value: 1 }, uCape: { value: 0 }, uDeep: { value: new THREE.Vector3(0.004, 0.062, 0.115) }, uClear: { value: new THREE.Vector3(0.52, 0.075, 0.055) }, uDrift: { value: new THREE.Vector4() }, uOff: { value: new THREE.Vector2() },
-      uSun: shared.uSun, uCloud: shared.uCloud, uCloudOff: shared.uCloudOff }]);
+      uSun: shared.uSun, uCloud: shared.uCloud, uCloudOff: shared.uCloudOff,uTown:shared.uTown,uMoon:shared.uMoon,uMoonPhase:shared.uMoonPhase,uSkyPhoto:shared.uSkyPhoto }]);
+    // UniformsUtils.merge clones holders; the optical sky must actually follow the live
+    // shared celestial state. Keep the exact legacy holders (including the prior
+    // water reflection behavior) and swap references only while optical sky is active.
+    this.skyKeys=['uSun','uCloud','uCloudOff','uTown','uMoon','uMoonPhase','uSkyPhoto'];
+    this.legacySky=Object.fromEntries(this.skyKeys.map(k=>[k,this.u[k]]));this.opticalSky=false;
     const v4 = () => ({ value: Array.from({ length: 6 }, () => new THREE.Vector4()) }); Object.assign(this.u, terrain.uniforms, this.wake.u, { uHulls: { value: 0 }, uHullA: v4(), uHullB: v4(), uHullC: v4() });
     this.mat = new THREE.ShaderMaterial({ uniforms: this.u, vertexShader: VERT, fragmentShader: FRAG, transparent: true, depthWrite: false, side: THREE.DoubleSide, fog: true });
     this.mesh = new THREE.Mesh(g, this.mat); this.mesh.frustumCulled = false; this.mesh.renderOrder = 5;
@@ -190,8 +195,9 @@ export class Water {
     if (this.renderer?.isWebGLRenderer) { this.wake.drop(x, z, .35 + s * .45, .1 + s * .12); return; }   // the wave field makes the rings
     const r = this.ripples.reduce((a, b) => (b.t > a.t ? b : a)); r.t = 0; r.s = s; r.m.visible = true; r.m.position.set(x, this.level + 0.04, z);
   }
+  syncOpticalSky(){const on=this.shared.uSkyPhoto?.value>.5;if(on===this.opticalSky)return;this.opticalSky=on;for(const k of this.skyKeys)this.u[k]=on?this.shared[k]:this.legacySky[k];}
   update(dt, cam, p, env) {
-    this.level = p.tide; this.shared.uWater.value = p.tide; this.u.uLevel.value = p.tide;
+    this.syncOpticalSky();this.level = p.tide; this.shared.uWater.value = p.tide; this.u.uLevel.value = p.tide;
     this.u.uSea.value = p.sea; this.u.uWindAng.value = p.windAng; this.u.uCenter.value.set(cam.position.x, cam.position.z);
     this.u.uLightDir.value.copy(env.lightDir); this.u.uLightCol.value.copy(env.sun.color).multiplyScalar(Math.min(1, env.sun.intensity / 3.4 + 0.02)); this.u.uDay.value = env.day; this.u.uCape.value = env.sky?.material.uniforms.uCape?.value || 0;
     this.u.fogDensity.value = env.scene.fog.density; this.wake.near = this.terrain.hAt(cam.position.x, cam.position.z) < p.tide + .5; { const e = cam.matrixWorld.elements, d = this.focus ? 0 : 16, f = this.focus || cam.position; this.wake.update(dt, this.renderer, f.x - e[8] * d, f.z - e[10] * d, p.tide, this.rain); }

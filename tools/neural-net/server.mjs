@@ -29,7 +29,7 @@ const frame = (op, body) => { const n = body.length, h = n < 126 ? Buffer.from([
 
 for (const [id, m] of readPublished()) { const bad = publish(id, m); if (bad.length) console.error('Not published: ' + id + ' (' + bad.join(', ') + ')'); }
 export async function serve({ port = 8790, host = '127.0.0.1', data = null, origins = [], files = true, rules, hz = 60, quiet = false } = {}) {
-  const store = data ? fileStore(data) : memoryStore(), room = createRoom({ store, rules }), socks = new Set(), perIp = new Map();
+  const store = data ? fileStore(data) : memoryStore(), room = createRoom({ store, rules, rankRandom: () => ({token:crypto.randomBytes(16).toString('hex'),seed:crypto.randomInt(1,0x7fffffff)}), rankOwner:key=>crypto.createHash('sha256').update('nn-ranked-v1:'+key).digest('hex') }), socks = new Set(), perIp = new Map();
   const server = http.createServer((q, r) => {
     const send = (code, body, type = 'text/plain') => { r.writeHead(code, { 'content-type': type, 'x-content-type-options': 'nosniff', 'cache-control': 'no-cache' }); r.end(body); };
     if (q.method !== 'GET' && q.method !== 'HEAD') return send(405, 'GET only');

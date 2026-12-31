@@ -156,6 +156,7 @@ export function createProjects(app) {
     for (const file of ['chair','fire_hydrant','metal_trash_can','painted_wooden_bench','sofa','table']) want.add('assets/core/props/' + file + '.glb');
     for (const u of opt.assets || []) want.add(u);
     const docs = opt.project ? Object.values(opt.project.scenes) : opt.scene ? [opt.scene] : [];
+    if(docs.some(d=>d.creatorBody?.mode==='human'&&!d.characters?.player))throw Error('Standalone HTML does not package Character Builder assets yet. Save or download the editable .n0project to keep your human.');
     const ids = store.assetIds(docs), imported = app.importer.bundle(ids), embeddedIds = new Set(imported.map(x => x.meta.id));
     const imp = [];
     for (const x of imported) { files['imported/' + x.meta.id + '.glb'] = b64(x.bytes); imp.push(x.meta); }

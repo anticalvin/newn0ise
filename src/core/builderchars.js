@@ -1,3 +1,4 @@
+import {checkCreatorBody} from './creator-body.js';
 // Builder characters in Core. The Character page (src/human.js, MakeHuman mesh, 163-bone rig) is the one body system: the player is the character the user sent from the
 // Character page (localStorage "n0.core.character"), and every pedestrian, enemy and fighter gets one of a set of looks made by that same builder (sex, build, age, skin, hair,
 // clothes), picked by a stable hash of the actor so the same person keeps the same face.
@@ -100,13 +101,34 @@ export class BuilderChars {
   }
   async init() {
     if (this.h || this.busy) return; this.busy = true;
-    try { this.h = await createHuman({ THREE, base: 'assets/human/', onTex: () => {} }); this.h.setTier && this.h.setTier('low'); } catch (e) { this.failed = String(e.message || e); this.busy = false; return; }
+    try { this.h = await createHuman({ THREE, base: 'assets/human/', onTex: () => {} }); this.h.setTier && this.h.setTier('low'); } catch (e) { this.failed = String(e.message || e); this.busy = false;if(this.a.creatorBody?.mode==='human')this.a.ui?.toast('Chosen human could not load: '+this.failed+'. Project retains the look.'); return; }
     this.busy = false; await this.buildUser();
   }
-  userLook() { try { const launch = gameProfile(); if (launch) { if (launch.kind !== 'custom') return {...structuredClone(DEFAULT),...structuredClone(MZANZI_PRESETS[launch.kind === 'sienna' ? 'Sienna' : 'Jules'])}; const own=read(sessionStorage,CUSTOM); if (own && !this.h.validateCharacter(own).length) return own.look; if(launch.mode==='online')return {...structuredClone(DEFAULT),...structuredClone(MZANZI_PRESETS.Sienna)}; } const o = JSON.parse(localStorage.getItem('n0.core.character') || 'null'); if (o && !this.h.validateCharacter(o).length) return o.look; } catch (e) { /* none */ } return null; }
+  userLook() { if(this.a.creatorBody?.mode==='human')return structuredClone(this.a.creatorBody.character.look); try { const launch = gameProfile(); if (launch) { if (launch.kind !== 'custom') return {...structuredClone(DEFAULT),...structuredClone(MZANZI_PRESETS[launch.kind === 'sienna' ? 'Sienna' : 'Jules'])}; const own=read(sessionStorage,CUSTOM); if (own && !this.h.validateCharacter(own).length) return own.look; if(launch.mode==='online')return {...structuredClone(DEFAULT),...structuredClone(MZANZI_PRESETS.Sienna)}; } const o = JSON.parse(localStorage.getItem('n0.core.character') || 'null'); if (o && !this.h.validateCharacter(o).length) return o.look; } catch (e) { /* none */ } return null; }
+  chooseCreator(value,{fresh=false}={}) {
+    const body=checkCreatorBody(value), A=this.a, P=A.player;
+    if(!body&&!A.creatorBody)return;
+    this.userRevision=(this.userRevision||0)+1;A.creatorBody=body;const previous=this.userT;this.userT=null;this.userSent=false;this.failed=null;
+    if(P?.modelAsset==='builder'||P?.trying){this.detach(P);P.builderT=null;P.builderUser=false;}
+    if(fresh&&A.models?.playerModel){A.models.clearActor(P);A.models.playerModel=null;}
+    this.releaseUser(previous);
+    if(body?.mode==='basic')return;
+    if(A.models?.playerModel)return;
+    if(body?.mode==='human')A.ui?.toast('Preparing your Character Builder human…',5000);
+    if(this.h)this.buildUser();else if(!this.busy){this.started=true;this.init();}
+  }
+  releaseUser(T){if(!T?.root)return;const geometry=new Set(),materials=new Set(),skeletons=new Set();T.root.traverse(m=>{if(m.isMesh){geometry.add(m.geometry);for(const mt of [].concat(m.material))materials.add(mt);}if(m.isSkinnedMesh&&m.skeleton)skeletons.add(m.skeleton);});for(const g of geometry)g?.dispose();for(const m of materials)m?.dispose();for(const s of skeletons)s.dispose();}
   async buildUser() {
-    const look = this.userLook(); this.userSent = !!look; const l = this.a.myLook?.(look || makeLook(0, 3)) || look || makeLook(0, 3); try { this.userT = await this.makeTemplate(l, look ? 'you' : 'reference'); this.stats.built++; } catch (e) { this.failed = String(e.message || e); }
-    this.userT && this.attach(this.a.player, this.userT, true);
+    const revision=this.userRevision||0;
+    if(this.a.creatorBody?.mode==='basic'||this.a.models?.playerModel)return;
+    const choice=this.a.creatorBody,look=this.userLook();this.userSent=!!look;
+    const l=choice?.mode==='human'?look:this.a.myLook?.(look || makeLook(0,3)) || look || makeLook(0,3);
+    try {
+      if(choice?.mode==='human'){const issues=this.h.validateCharacter(choice.character);if(issues.length)throw Error(issues[0]);}
+      const T=await this.makeTemplate(l,look?'you':'reference');
+      if(revision!==(this.userRevision||0)||this.a.creatorBody?.mode==='basic'||this.a.models?.playerModel){this.releaseUser(T);return;}
+      this.userT=T;this.stats.built++;this.attach(this.a.player,T,true);
+    }catch(e){if(revision===(this.userRevision||0)){this.failed=String(e.message||e);if(choice?.mode==='human')this.a.ui?.toast('Chosen human could not load: '+this.failed+'. Project retains the look.');}}
   }
   /* a new body is made ready out of sight and put on in one go; until then the person keeps the figure they had */
   attach(actor, T, user = false, over = false) {
@@ -117,7 +139,7 @@ export class BuilderChars {
     if (!user) { this.dye(actor, drv.group, T); this.lift(drv.group); } else drv.group.traverse(n => { if (n.isMesh && n.userData.kind === 'clothes') for (const m of [].concat(n.material)) if (m.color && m.map && !(m.cloth?.clLift?.value > 1.01)) { const v = Math.max(m.color.r, m.color.g, m.color.b, .001); if (v < .3) m.color.multiplyScalar(Math.min(4, Math.sqrt(.3 / v))); } });   /* the cloth has a colour of its own under the dye: twice dark is black */ actor.trying = { drv, user, t: this.t };
     if (this.a.shaderWarm?.on) drv.group.userData.ready = () => this.wear(actor, drv); else this.wear(actor, drv); return true;
   }
-  wear(actor, drv) { if (actor.trying?.drv !== drv) return; const user = actor.trying.user; actor.trying = null; drv.group.userData.ready = null; const old = actor.modelAsset === 'builder' ? actor.character.model : null; actor.character.useModel(drv); this.shed(old); actor.modelAsset = 'builder'; actor.builderUser = user; this.stats.worn++; if (user) { this.strands?.dispose(); this.strands = actor.builderT.groom ? new Strands(this.a, drv, actor.builderT.groom) : null; } }
+  wear(actor, drv) { if (actor.trying?.drv !== drv) return; const user = actor.trying.user; actor.trying = null; drv.group.userData.ready = null; const old = actor.modelAsset === 'builder' ? actor.character.model : null; actor.character.useModel(drv); this.shed(old); actor.modelAsset = 'builder'; actor.builderUser = user; this.stats.worn++; if (user) { this.strands?.dispose(); this.strands = actor.builderT.groom ? new Strands(this.a, drv, actor.builderT.groom) : null; if(this.a.creatorBody?.mode==='human')this.a.ui?.toast('Your human is ready to play-test.',4000); } }
   lift(group) { readable(group); }
   shed(m) { m && m.group && m.group.traverse(n => { if (n.isMesh) for (const mt of [].concat(n.material)) mt.dispose(); }); }
   /* another body or other clothes on somebody who has one: the old one stays on until the new one is ready, so nobody turns into the plain figure in between */
@@ -137,11 +159,12 @@ export class BuilderChars {
   /** Called from the fixed step. Builds looks in the background, then dresses the nearest actors. */
   step(dt) {
     const inWorld=!!this.a.geo?.active; ACTIVE_WORLD.value=inWorld?1:0; if(!inWorld)SOAK.value=0;else SOAK.value += ((this.soak || 0) - SOAK.value) * Math.min(1, dt * .25);   // clothes take a few seconds to soak, and to dry
+    if(this.a.creatorBody?.mode==='basic'&&!this.started&&!this.a.combat.actors.some(a=>!a.isPlayer))return;
     if (!this.on || (window.__N0_PLAYER__ && !window.__N0_FILES__?.['assets/human/human.json'])) return; this.t += dt; const A = this.a, P = A.player; if (!P) return;
     if (!this.started) { if (this.t > 1.5) { this.started = true; this.init(); } return; }
     if (!this.h || this.busy) return;
     if (this.tries < this.want && !this.building && this.t > 3) { this.building = true; const n = this.nextLook() + 1; this.tries++; const part = this.cast?.[n - 1] || null; this.makeTemplate(makeLook(n, 11, this.skins, part), 'npc' + n).then(T => { T.tag = part?.tag || null; T.also = part?.also || null; T.dyes = part?.dyes || null; return T; }).then(T => (this.a.shaderWarm?.prepare(T.root) || Promise.resolve()).then(() => T)).then(T => { this.templates[n - 1] = T; this.stats.built++; }).catch(e => { this.failed = String(e.message || e); }).finally(() => { this.tried.add(n - 1); this.building = false; }); }
-    if (this.userT && P.modelAsset !== 'builder' && !P.trying) this.attach(P, this.userT, true);
+    if (this.userT && this.a.creatorBody?.mode!=='basic' && !this.a.models?.playerModel && !P.modelAsset && !P.trying) this.attach(P, this.userT, true);
     this.tick = (this.tick || 0) - dt; if (this.tick > 0) return; this.tick = 0.4;
     const near = []; for (const ac of A.combat.actors) { if (ac.isPlayer || !ac.character) continue; if (ac.modelAsset && ac.modelAsset !== 'builder') continue; const d = Math.hypot(ac.pos.x - P.pos.x, ac.pos.z - P.pos.z); if (d < this.range + 4) near.push([d, ac]); }
     for (const q of near) { const ac = q[1]; if (ac.modelAsset === 'builder') q[0] -= 7; if (ac.officer || ac.hp <= 0 || ac.brain?.aggro || ac.state && ac.state !== 'free') q[0] -= 14; }   /* whoever you are fighting, or have just dropped, is who you are looking at */ near.sort((a, b) => a[0] - b[0]);   /* whoever has a body keeps it until somebody is clearly nearer: two people at the same distance do not take turns */
@@ -152,6 +175,6 @@ export class BuilderChars {
   }
   inView(ac) { const c = this.a.camera; if (!c) return true; const e = c.matrixWorld.elements, dx = ac.pos.x - e[12], dy = ac.pos.y + 1 - e[13], dz = ac.pos.z - e[14], d = Math.hypot(dx, dy, dz) || 1; return -(dx * e[8] + dy * e[9] + dz * e[10]) / d > .3; }
   worn() { return this.a.combat.actors.filter(a => a.modelAsset === 'builder').length; }
-  state() { return { ready: this.templates.filter(Boolean).length, want: this.want, user: this.userSent ? 'sent' : this.userT ? 'reference' : null, worn: this.worn(), max: this.max, range: this.range, failed: this.failed, buildMs: this.stats.buildMs, swapped: this.stats.swapped }; }
+  state() { return { ready: this.templates.filter(Boolean).length, want: this.want, user: this.a.creatorBody?.mode==='basic'?'basic':this.userSent ? 'sent' : this.userT ? 'reference' : null, worn: this.worn(), max: this.max, range: this.range, failed: this.failed, buildMs: this.stats.buildMs, swapped: this.stats.swapped }; }
 }
 void RND;

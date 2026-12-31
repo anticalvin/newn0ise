@@ -2,6 +2,7 @@
 // 16 bytes each, written by tools/world/blocks.mjs, sorted by tile: x, z (m), ground (dm), height (dm) as int16; width, depth (half metres), turn (1/255 of half a turn), kind; wall rgb, roof (index).
 // A tile whose own buildings are on screen is left out; the list is only rebuilt when that set changes.
 import * as THREE from 'three';
+import { PHOTO_SURFACE } from '../../../src/core/photographic.js';
 import { GROUND, AIR, FIELD_GLSL, gateSun } from './ground.js';
 export const BYTES = 16, ROOFS = [0x8a5a44, 0x9a4f38, 0x6e6f70, 0x8d8b86, 0xb4b1a8, 0x5b5f63, 0xa39a88, 0x7a6a58], KINDS = { house: 0, block: 1, tower: 2, shed: 3 };
 /* a box with a ridge that stays flat unless the building is a house: `position.y` 0..1 is the wall, 2 marks the ridge */
@@ -9,14 +10,14 @@ function box() {
   const q = [], face = (...v) => { for (const i of [0, 1, 2, 0, 2, 3]) q.push(...v[i]); }, tri = (...v) => { for (const p of v) q.push(...p); }, h = .5;
   face([-h, 0, h], [h, 0, h], [h, 1, h], [-h, 1, h]); face([h, 0, -h], [-h, 0, -h], [-h, 1, -h], [h, 1, -h]); face([h, 0, h], [h, 0, -h], [h, 1, -h], [h, 1, h]); face([-h, 0, -h], [-h, 0, h], [-h, 1, h], [-h, 1, -h]);
   face([-h, 1, h], [h, 1, h], [h, 2, 0], [-h, 2, 0]); face([h, 1, -h], [-h, 1, -h], [-h, 2, 0], [h, 2, 0]); tri([h, 1, h], [h, 1, -h], [h, 2, 0]); tri([-h, 1, -h], [-h, 1, h], [-h, 2, 0]);
-  const g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(q, 3)); return g;
+  const g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(q, 3)); g.computeVertexNormals(); return g;
 }
 const SECTOR = 4;   // km: the city is cut into squares, so the part behind you is not drawn, and a street that loads only rewrites its own square
 export class Blocks {
   constructor(buffer) {
     this.i16 = new Int16Array(buffer); this.u8 = new Uint8Array(buffer); const n = this.count = buffer.byteLength / BYTES; this.ranges = [];
     let key = '', at = 0; for (let i = 0; i < n; i++) { const k = Math.floor(this.i16[i * 8] / 1000) + '_' + Math.floor(this.i16[i * 8 + 1] / 1000); if (k !== key) { if (key) this.ranges.push([key, at, i]); key = k; at = i; } } if (key) this.ranges.push([key, at, n]);
-    this.mesh = new THREE.Group(); this.mesh.name = 'distant city'; this.mat = material(); this.lampMat = lampPoints(); const by = new Map();
+    this.mesh = new THREE.Group(); this.mesh.name = 'distant city'; this.mat = skylineMaterial(); this.lampMat = lampPoints(); const by = new Map();
     for (const r of this.ranges) { const [x, z] = r[0].split('_').map(Number), k = Math.floor(x / SECTOR) + '_' + Math.floor(z / SECTOR); if (!by.has(k)) by.set(k, []); by.get(k).push(r); }
     this.sectors = [...by.values()].map(ranges => this.sector(ranges)); this.stamp = ''; this.tally();
   }
@@ -27,7 +28,7 @@ export class Blocks {
     s.lamps = new THREE.BufferGeometry(); s.lamps.setAttribute('position', s.lp); s.points = new THREE.Points(s.lamps, this.lampMat); s.points.visible = false; s.points.name = 'distant street lights';
     const A = this.i16, b = new THREE.Box3(), v = new THREE.Vector3(); for (const [, from, to] of ranges) for (let i = from; i < to; i++) { const q = i * 8; b.expandByPoint(v.set(A[q], A[q + 2] / 10 - 5, A[q + 1])); v.y += 5 + Math.max(12, A[q + 3] / 10 * 1.3 + 40); b.expandByPoint(v); } b.expandByVector(v.set(130, 0, 130));
     g.boundingBox = b; g.boundingSphere = b.getBoundingSphere(new THREE.Sphere()); s.lamps.boundingSphere = g.boundingSphere.clone();
-    s.mesh = new THREE.Mesh(g, this.mat); s.mesh.name = 'distant city part'; s.mesh.add(s.points); this.mesh.add(s.mesh); this.fill(s, new Set()); return s;
+    s.mesh = new THREE.Mesh(g, this.mat); s.mesh.name = 'distant city part'; s.mesh.receiveShadow = true; s.mesh.add(s.points); this.mesh.add(s.mesh); this.fill(s, new Set()); return s;
   }
   fill(s, skip) {
     const P = s.pos.array, S = s.size.array, T = s.tint.array, L = s.lp.array, A = this.i16, B = this.u8; let k = 0;
@@ -50,30 +51,56 @@ function lampPoints() {
       #include <colorspace_fragment>
     }` });
 }
-function material() {
-  const m = new THREE.MeshLambertMaterial({ side: THREE.DoubleSide }); m.customProgramCacheKey = () => 'geo-blocks-2';
-  m.onBeforeCompile = sh => { Object.assign(sh.uniforms, GROUND, { uRoof: { value: ROOFS.map(c => new THREE.Color(c)) } });
-    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 iPos, iSize, iTint; varying vec3 vP, vT; varying vec2 vWall; varying float vUp, vTop, vRoof, vKind, vSeed;')
-      .replace('#include <beginnormal_vertex>', 'vec3 objectNormal = vec3(0., 1., 0.);')
+// Same linear pigments, dielectric response and per-fragment sun as streamed
+// buildings; the legacy packed record remains 16 bytes, no new per-building
+// texture, instance, light or shadow caster. Normals are corrected for the
+// exact rotated box (and variable house ridge), including shadow normal bias.
+export function skylineMaterial() {
+  const m = new THREE.MeshStandardMaterial({ side: THREE.DoubleSide, roughness:.85, metalness:.02 }); m.customProgramCacheKey = () => 'geo-blocks-physical-1';
+  m.onBeforeCompile = sh => { Object.assign(sh.uniforms, GROUND, { uPhoto: PHOTO_SURFACE, uRoof: { value: ROOFS.map(c => new THREE.Color(c)) } });
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 iPos, iSize, iTint; varying vec3 vP, vT, vN; varying vec2 vWall; varying float vTop, vRoof, vKind, vSeed;')
+      .replace('#include <beginnormal_vertex>', `
+        float kindN=floor(iSize.w/8.), ridgeN=kindN<.5?iSize.y*.28:0., cN=cos(iSize.z),sN=sin(iSize.z);
+        vec3 nLocal=normal.y>.1?normalize(vec3(0.,1.,sign(normal.z)*ridgeN/max(iSize.y*.5,.01))):normal;
+        vec3 objectNormal=vec3(nLocal.x*cN-nLocal.z*sN,nLocal.y,nLocal.x*sN+nLocal.z*cN);
+        vN=objectNormal;`)
       .replace('#include <begin_vertex>', `
         float kind = floor(iSize.w / 8.), ridge = kind < .5 ? iSize.y * .28 : 0.; float c = cos(iSize.z), s = sin(iSize.z);
         vec3 transformed = vec3(position.x * iSize.x, position.y < .5 ? -4. : iPos.w + (position.y > 1.5 ? ridge : 0.), position.z * iSize.y);
-        vWall = vec2(0., transformed.y); vUp = position.y; transformed.xz = vec2(transformed.x * c - transformed.z * s, transformed.x * s + transformed.z * c); transformed += vec3(iPos.x, iPos.y, iPos.z);
+        // Face-relative distance, not screen derivatives across world origin.
+        vWall=vec2(abs(normal.x)>.5?(position.z+.5)*iSize.y:(position.x+.5)*iSize.x,transformed.y);
+        transformed.xz = vec2(transformed.x * c - transformed.z * s, transformed.x * s + transformed.z * c); transformed += vec3(iPos.x, iPos.y, iPos.z);
         vP = transformed; vT = iTint.rgb * iTint.rgb; vTop = iPos.w; vRoof = iSize.w - kind * 8.; vKind = kind; vSeed = fract(sin(iPos.x * 12.9898 + iPos.z * 78.233) * 43758.5453);`);
-    sh.fragmentShader = gateSun(sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uNight; uniform vec3 uRoof[8]; varying vec3 vP, vT; varying vec2 vWall; varying float vUp, vTop, vRoof, vKind, vSeed; float lit = 0.;\nfloat bh(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }\n' + FIELD_GLSL)
-      .replace('#include <normal_fragment_begin>', 'vec3 fN = normalize(cross(dFdx(vP), dFdy(vP))); vec3 normal = normalize((viewMatrix * vec4(fN, 0.)).xyz); normal *= sign(dot(normal, normalize(vViewPosition))); vec3 nonPerturbedNormal = normal;')
+    sh.fragmentShader = gateSun(sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uNight; uniform float uPhoto; uniform vec3 uRoof[8]; varying vec3 vP,vT,vN; varying vec2 vWall; varying float vTop,vRoof,vKind,vSeed; float lit=0.,glass=0.; vec3 lightTint=vec3(1.,.62,.27);\nfloat bh(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}\n' + FIELD_GLSL)
       .replace('#include <color_fragment>', `
-        { vec3 n = cross(dFdx(vP), dFdy(vP)); float up = abs(normalize(n).y); vec3 col = vT;
-          if (up > .5) { col = uRoof[int(vRoof + .5)] * (.8 + .3 * vSeed); }
-          else { vec2 t = normalize(vec2(-n.z, n.x) + 1e-5); float u = dot(vP.xz, t), y = vWall.y; vec2 q = vec2(u / 3.1, y / 3.3), fw = fwidth(q), id = floor(q), f = abs(fract(q) - .5); float fade = smoothstep(.35, 1.1, max(fw.x, fw.y));
-            float w = (1. - smoothstep(.27, .27 + fw.x, f.x)) * (1. - smoothstep(.24, .24 + fw.y, f.y)), share = vKind > 2.5 ? .05 : vKind < .5 ? .16 : .34; w *= step(vKind > 2.5 ? .85 : .06, bh(id + vSeed * 91.));
-            /* past the distance where one window is a pixel, groups of windows, floor bands, bays and roof edges carry the building instead of a flat face */
-            vec2 qb = vec2(u / 9.3 + vSeed * 3., y / 9.9), fb = fwidth(qb), ib = floor(qb), gb = abs(fract(qb) - .5); float gone = smoothstep(.3, .95, max(fb.x, fb.y)), tall = vKind < .5 || vKind > 2.5 ? 0. : smoothstep(9., 20., vTop), pick = bh(ib + vSeed * 53.), side = bh(vec2(floor(atan(n.x, n.z) * 1.3), vSeed * 71.));
-            float band = (1. - smoothstep(.3, .3 + fb.y, gb.y)) * mix(1. - smoothstep(.4, .4 + fb.x, gb.x), 1., step(.5, side)), coarse = tall * mix(band * (.75 + .5 * pick), .72, gone);
-            col *= mix(1. - .62 * w, 1. - mix(.62 * share, .5 * coarse, tall), fade); col *= .86 + .2 * side; col = mix(col, vec3(dot(col, vec3(.3, .59, .11))), .22 * fade);
-            col *= mix(1., .7, smoothstep(vTop - 1.6, vTop - .9, y) * step(y, vTop) * (1. - gone)); col *= .74 + .26 * smoothstep(0., 11., y);
-            float on = step(vKind < .5 ? .72 : .6, bh(id * 1.7 + vSeed * 37.)), onb = step(.42, bh(ib * 2.3 + vSeed * 19.)) * (.5 + pick); lit = mix(w * on * 1.5, mix(share, mix(band * onb * .8, share, gone), tall) * mix(.34, .62, tall), fade) * (vKind > 2.5 ? .3 : 1.); }
-          diffuseColor.rgb = col; }`)
-      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += diffuseColor.rgb * fogColor * .3 + lit * uNight * mix(vec3(1., .72, .4), vec3(.86, .92, 1.), step(.66, vSeed));').replace('#include <fog_fragment>', AIR), 'vP'); };
+        { vec3 n=normalize(vN); vec3 col=vT;
+          if(n.y>.5){ col=uRoof[int(vRoof+.5)]*(.94+.12*vSeed); }
+          else{ float u=vWall.x,y=vWall.y,rows=max(1.,floor(vTop/3.25+.5)),H=max(.4,vTop/rows);
+            vec2 q=vec2(u/2.95,y/H),fw=max(fwidth(q),vec2(.0001)),id=floor(q),f=fract(q);
+            float fade=smoothstep(.35,1.1,max(fw.x,fw.y)),hw=vKind>2.5?.12:vKind<.5?.20:vKind>1.5?.43:.30,lo=vKind>1.5&&vKind<2.5?.12:.27,hi=vKind>1.5&&vKind<2.5?.90:.74;
+            float face=bh(vec2(floor(atan(n.x,n.z)*1.3),vSeed*71.)), aperture=(1.-smoothstep(hw-fw.x*.5,hw+fw.x*.5,abs(f.x-.5)))*smoothstep(lo-fw.y*.5,lo+fw.y*.5,f.y)*(1.-smoothstep(hi-fw.y*.5,hi+fw.y*.5,f.y));
+            aperture*=step(vKind>2.5?.55:.10,bh(id+vSeed*91.+face*29.))*step(0.,y)*step(.3,vTop-y);
+            float share=2.*hw*(hi-lo)*(vKind>2.5?.45:.9);
+            vec2 qb=vec2(u/9.3+vSeed*3.,y/(3.*H)),fb=fwidth(qb),ib=floor(qb),gb=abs(fract(qb)-.5);float lost=smoothstep(.3,.95,max(fb.x,fb.y)),tall=smoothstep(9.,20.,vTop)*(1.-step(2.5,vKind)),pick=bh(ib+vSeed*53.);
+            float band=(1.-smoothstep(.27,.27+max(.001,fb.y),gb.y))*mix(1.-smoothstep(.36,.36+max(.001,fb.x),gb.x),1.,step(.5,face));
+            float cover=clamp(mix(aperture,mix(share,mix(share*band*(.65+.7*pick),share,lost),tall),fade),0.,1.);
+            vec3 pane=mix(vec3(.055,.075,.095),vec3(.20,.28,.35),vKind>1.5&&vKind<2.5?.8:.4)*(1.-.75*uNight);
+            col=mix(col,pane,cover*.82);
+            col*=.95+.08*face; col*=mix(.72,1.,smoothstep(0.,max(.9,min(2.2,vTop*.10)),y));
+            col*=1.-.18*smoothstep(.45,1.,1.-abs(vTop-y-.9)/.9)*(1.-lost); col*=1.-.5*uNight;
+            glass=cover*.5;
+            float on=step(vKind<.5?.72:.58,bh(id*1.7+vSeed*37.+face*19.)),onb=step(.52,bh(ib*2.3+vSeed*19.))*(.45+.55*pick);
+            // Blend occupancy before an individual pane drops below a pixel.
+            // Different tenants retain warm/cool tones; do not make an entire
+            // tower a single cold luminaire.
+            float occupancyFade=smoothstep(.17,.65,max(fw.x,fw.y));
+            lit=uNight*mix(aperture*mix(on,.32,occupancyFade)*.67,mix(share*.18,mix(share*band*onb*.55,share*.18,lost),tall),fade);
+            float warm=mix(bh(id+vSeed*79.+face*17.),bh(ib+vSeed*43.),occupancyFade);
+            lightTint=mix(vec3(1.,.62,.27),vec3(.78,.9,1.),smoothstep(.68,.88,warm)); }
+          diffuseColor.rgb=col; }`)
+      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor=mix(roughnessFactor,mix(.07,.18,uPhoto),glass);')
+      .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\nmetalnessFactor=max(metalnessFactor,glass*.24*(1.-uPhoto));')
+      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance+=lit*.95*lightTint;')
+      .replace('#include <fog_fragment>', AIR.replace('vP.y','max(0.,vWall.y)')), 'vP'); };
   return m;
 }

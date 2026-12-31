@@ -7,6 +7,7 @@ import { rust } from './rustcore.js';   // Rust kernels (engine/); every use bel
 
 export const BIOMES = ['city', 'desert', 'highlands'];
 import { SURF, SURF_NAMES } from './surf.js';
+import { grassSurface } from './grass-surface.js';
 import { realTexture } from './flmaterials.js';
 export { SURF, SURF_NAMES };
 const SURF_GREEN = new Set([SURF.LANDSCAPED, SURF.PARK, SURF.LAWN]);
@@ -22,7 +23,7 @@ vec3 objectNormal = normalize(vec3(n0l - n0r, 2.0 * uS / uN, n0d - n0u));`;
 const VBEGIN = `vec3 transformed = vec3(position.x, n0c, position.z); vWP = transformed; vONorm = objectNormal;`;
 
 const FHEAD = `vec2 n0bump(sampler2D t, vec2 uv, vec2 gx, vec2 gy, vec2 e) { return vec2(textureGrad(t, uv + vec2(e.x, 0.0), gx, gy).b - textureGrad(t, uv - vec2(e.x, 0.0), gx, gy).b, textureGrad(t, uv + vec2(0.0, e.y), gx, gy).b - textureGrad(t, uv - vec2(0.0, e.y), gx, gy).b); }
-uniform sampler2D uSandH; uniform float uSandOn; uniform sampler2D uPaint; uniform sampler2D uSurf; uniform float uSurfOn; uniform sampler2D uDetA; uniform sampler2D uDetC; uniform float uDetOn; uniform sampler2D uPrints; uniform float uS; uniform float uTime; uniform float uWater; uniform float uSwash;
+uniform sampler2D uTurf; uniform sampler2D uSandH; uniform float uSandOn; uniform sampler2D uPaint; uniform sampler2D uSurf; uniform float uSurfOn; uniform sampler2D uDetA; uniform sampler2D uDetC; uniform float uDetOn; uniform sampler2D uPrints; uniform float uS; uniform float uTime; uniform float uWater; uniform float uSwash;
 varying vec3 vWP; varying vec3 vONorm;`;
 const FCOLOR = `
 vec3 n0N = normalize(vONorm);
@@ -89,10 +90,13 @@ if (n0s > 0.5 && n0s < 14.5) {
   else { uc = vec3(0.34, 0.30, 0.25) * (1.0 + fine * 0.2 + mid * 0.35); ur = 0.98; }
   diffuseColor.rgb = uc; n0rough = ur;
 }
+float n0turf = (n0s>9.5 && n0s<12.5 ? 1. : n0s<.5 ? n0grassW*(1.-n0sub) : 0.) * (1.-smoothstep(9.,35.,n0dist));
+vec2 n0tn=vec2(0.);
+if(n0turf>.004){vec3 t=textureGrad(uTurf,vWP.xz/.64,n0gx/.64,n0gy/.64).rgb;diffuseColor.rgb*=mix(1.,.54+t.r*.72,n0turf*.95);n0tn=(t.gb*2.-1.)*.24*n0turf;}
 `;
 const FROUGH = `float roughnessFactor = n0rough;`;
 const FNORMAL = `{
-  vec3 dn = vec3(0.0);
+  vec3 dn = vec3(n0tn.x,0.,n0tn.y);
   if (uSandOn > 0.5) {   // granular sand sim: light the 0.25 m surface (ruts, footprints, heap faces), not the 1 m mesh
     float se = 1.0 / 1024.0; vec2 sg = n0uv;
     float sc = texture2D(uSandH, sg).r, sl = texture2D(uSandH, sg - vec2(se, 0.0)).r, sr = texture2D(uSandH, sg + vec2(se, 0.0)).r, sd = texture2D(uSandH, sg - vec2(0.0, se)).r, su = texture2D(uSandH, sg + vec2(0.0, se)).r;
@@ -125,7 +129,7 @@ export class Terrain {
     this.pTex.minFilter = this.pTex.magFilter = THREE.LinearFilter;
     this.fTex = new THREE.DataTexture(this.prints, FN, FN, THREE.RedFormat, THREE.UnsignedByteType);
     this.fTex.minFilter = this.fTex.magFilter = THREE.LinearFilter;
-    this.uniforms = { uHeight: { value: this.hTex }, uPaint: { value: this.pTex }, uPrints: { value: this.fTex }, uSurf: { value: this.sTex }, uSurfOn: { value: 0 }, uN: { value: N }, uS: { value: S }, uSandH: { value: new THREE.DataTexture(new Float32Array(1), 1, 1, THREE.RedFormat, THREE.FloatType) }, uSandOn: { value: 0 }, uDetA: { value: null }, uDetC: { value: null }, uDetOn: { value: 0 } };
+    this.uniforms = { uTurf:{value:grassSurface()}, uHeight: { value: this.hTex }, uPaint: { value: this.pTex }, uPrints: { value: this.fTex }, uSurf: { value: this.sTex }, uSurfOn: { value: 0 }, uN: { value: N }, uS: { value: S }, uSandH: { value: new THREE.DataTexture(new Float32Array(1), 1, 1, THREE.RedFormat, THREE.FloatType) }, uSandOn: { value: 0 }, uDetA: { value: null }, uDetC: { value: null }, uDetOn: { value: 0 } };
     if (typeof document !== 'undefined' && document.documentElement.dataset.quality !== 'low') { const ta = realTexture('asphalt'), tc = realTexture('concrete'); this.uniforms.uDetA.value = ta; this.uniforms.uDetC.value = tc; Promise.all([ta.userData.ready, tc.userData.ready]).then(([a, c]) => { if (a && c) this.uniforms.uDetOn.value = 1; }); }
     // grid geometry: vertex positions only, height is displaced in the shader from uHeight
     const pos = new Float32Array(W * W * 3); let k = 0;

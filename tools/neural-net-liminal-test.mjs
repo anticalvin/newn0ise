@@ -109,11 +109,18 @@ test('each Interline architecture changes shape; twelve portal approaches and al
 test('First Light optical grade is local, with four practicals and unchanged authored geometry',()=>{
  const r=resolve('reservoir'),u=resolve('unsent');
  assert.deepEqual([r.look.light,r.look.haze,r.look.air,r.look.environment],[.48,.00035,.00045,.48]);assert.equal(r.look.style,'architectural');
- assert.deepEqual([u.look.light,u.look.haze,u.look.fog,u.look.style],[.48,.0018,undefined,'deep']);
+ assert.deepEqual([u.look.light,u.look.haze,u.look.fog,u.look.style],[.48,.0018,undefined,'web-liminal']);
  const f=compile(r.spec());assert.equal(f.counts.triangles,14166);assert.equal(f.counts.lamps,4);assert.equal(f.sea,-.22);assert.equal(r.spec().fog,.0032);
  assert.deepEqual(r.anchors.start,[0,15.5,Math.PI]);assert.deepEqual(Object.keys(r.things),['west','east']);
  const geometryHash=f=>{const h=createHash('sha256');for(const m of f.meshes){h.update(Buffer.from(m.pos.buffer,m.pos.byteOffset,m.pos.byteLength));h.update(Buffer.from(m.nrm.buffer,m.nrm.byteOffset,m.nrm.byteLength));}for(const c of f.copies){h.update(String(c.mesh));h.update(Buffer.from(c.m.buffer,c.m.byteOffset,c.m.byteLength));}return h.digest('hex');};
  // Exact compiled position, normal and copy transform hashes pinned to ninth baseline 324efa0.
  assert.equal(geometryHash(f),'f59033f31966bd1bf0d3d2c65029c86df36fcf01fa595dd5ad3328167f8c0ad7');
  assert.equal(geometryHash(compile(u.spec())),'0f889e68330315ceb9abf37b2e4c9ddfabcdd1fc13c4669782b2f64b0cd75a28');
+});
+
+test('Early-web realms have explicit distinct screen identities without altering existing travel or gravity',()=>{
+ const profiles={archive:'web-terminal',unsent:'web-liminal',over:'print',tvs:'painted','~liminal:passage:0':'web-dream','~liminal:passage:2':'web-terminal','~liminal:passage:3':'web-liminal',reservoir:'architectural',long:'console'};
+ for(const [id,style] of Object.entries(profiles))assert.equal(resolve(id).look.style,style,id);
+ const a=resolve('archive'),o=resolve('over'),t=resolve('tvs');assert.deepEqual(a.links.back.to,['railway','archive']);assert.deepEqual(o.laws,{flip:60,g:.34,jump:1.75});assert.deepEqual(t.links.back.to,['market','tvs']);assert.deepEqual(resolve('reservoir').anchors.start,[0,15.5,Math.PI]);
+ const r=createRoom(),p=visitor(r,'Visitor');p.p.sector='railway';stand(p,...resolve('railway').links.archive.at);p.send({k:'go',link:'archive'});assert.equal(p.p.sector,'archive');settle(r);stand(p,...a.links.back.at);p.send({k:'go',link:'back'});assert.equal(p.p.sector,'railway');
 });

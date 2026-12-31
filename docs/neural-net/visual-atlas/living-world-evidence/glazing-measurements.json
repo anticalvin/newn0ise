@@ -1,0 +1,314 @@
+[
+  {
+    "meta": {
+      "id": 821812830,
+      "style": 5,
+      "count": 1,
+      "triangles": 701,
+      "details": {
+        "windows": 16,
+        "bands": 0,
+        "plant": 1,
+        "accessPanels": 1,
+        "blockedPanels": 0,
+        "triangles": 424
+      },
+      "face": {
+        "x": 585.05,
+        "z": 391.20000000000005,
+        "dx": -0.7592566023652964,
+        "dz": -0.6507913734559688,
+        "nx": 0.6507913734559688,
+        "nz": -0.7592566023652964
+      },
+      "y": 34.759575783706055,
+      "recordName": null
+    }
+  },
+  {
+    "id": 821812830,
+    "label": "day",
+    "a": {
+      "hash": -838335089,
+      "mean": 129.91883201088592,
+      "changed": 0,
+      "distance": 0,
+      "error": 0,
+      "env": true,
+      "day": 1,
+      "quality": 1,
+      "photo": 1
+    },
+    "z": {
+      "hash": 1101636122,
+      "mean": 129.51934325426907,
+      "changed": 0.15098214285714287,
+      "distance": 1.421831349206362,
+      "error": 0,
+      "env": true,
+      "day": 1,
+      "quality": 1,
+      "photo": 1
+    }
+  },
+  {
+    "id": 821812830,
+    "label": "grazing",
+    "a": {
+      "hash": 1420202083,
+      "mean": 151.5114153443047,
+      "changed": 0,
+      "distance": 0,
+      "error": 0,
+      "env": true,
+      "day": 1,
+      "quality": 1,
+      "photo": 1
+    },
+    "z": {
+      "hash": 1854494431,
+      "mean": 151.49007671996804,
+      "changed": 0.06755555555555555,
+      "distance": 0.7162804232804162,
+      "error": 0,
+      "env": true,
+      "day": 1,
+      "quality": 1,
+      "photo": 1
+    }
+  },
+  {
+    "id": 821812830,
+    "label": "night",
+    "a": {
+      "hash": -493906016,
+      "mean": 51.691437169455604,
+      "changed": 0,
+      "distance": 0,
+      "error": 0,
+      "env": true,
+      "day": 0,
+      "quality": 1,
+      "photo": 1
+    },
+    "z": {
+      "hash": -1988737987,
+      "mean": 45.83348015873489,
+      "changed": 0.17476785714285714,
+      "distance": 6.278959656084563,
+      "error": 0,
+      "env": true,
+      "day": 0,
+      "quality": 1,
+      "photo": 1
+    }
+  },
+  {
+    "id": 821812830,
+    "label": "far",
+    "a": {
+      "hash": 928696325,
+      "mean": 142.90734391589197,
+      "changed": 0,
+      "distance": 0,
+      "error": 0,
+      "env": true,
+      "day": 1,
+      "quality": 0,
+      "photo": 1
+    },
+    "z": {
+      "hash": 928696325,
+      "mean": 142.90734391589197,
+      "changed": 0,
+      "distance": 0,
+      "error": 0,
+      "env": true,
+      "day": 1,
+      "quality": 0,
+      "photo": 1
+    }
+  },
+  {
+    "id": 821812830,
+    "label": "legacy",
+    "a": {
+      "hash": 702729770,
+      "mean": 129.9624212966067,
+      "changed": 0,
+      "distance": 0,
+      "error": 0,
+      "env": true,
+      "day": 1,
+      "quality": 1,
+      "photo": 0
+    },
+    "z": {
+      "hash": 702729770,
+      "mean": 129.9624212966067,
+      "changed": 0,
+      "distance": 0,
+      "error": 0,
+      "env": true,
+      "day": 1,
+      "quality": 1,
+      "photo": 0
+    }
+  },
+  {
+    "meta": {
+      "id": 821449451,
+      "style": 0,
+      "count": 1,
+      "triangles": 121,
+      "details": {
+        "windows": 0,
+        "bands": 5,
+        "plant": 4,
+        "accessPanels": 1,
+        "blockedPanels": 0,
+        "triangles": 884
+      },
+      "face": {
+        "x": 522.4,
+        "z": 400,
+        "dx": -0.7611222121121907,
+        "dz": -0.6486084937999546,
+        "nx": -0.6486084937999546,
+        "nz": 0.7611222121121907
+      },
+      "y": 35.55419151000976,
+      "recordName": null
+    }
+  },
+  {
+    "id": 821449451,
+    "label": "day",
+    "a": {
+      "hash": 1717948011,
+      "mean": 112.01053439157508,
+      "changed": 0,
+      "distance": 0,
+      "error": 0,
+      "env": true,
+      "day": 1,
+      "quality": 1,
+      "photo": 1
+    },
+    "z": {
+      "hash": -793296983,
+      "mean": 124.13578042325601,
+      "changed": 0.34280555555555553,
+      "distance": 12.147041005291156,
+      "error": 0,
+      "env": true,
+      "day": 1,
+      "quality": 1,
+      "photo": 1
+    }
+  },
+  {
+    "id": 821449451,
+    "label": "grazing",
+    "a": {
+      "hash": -1243860317,
+      "mean": 126.68956084654556,
+      "changed": 0,
+      "distance": 0,
+      "error": 0,
+      "env": true,
+      "day": 1,
+      "quality": 1,
+      "photo": 1
+    },
+    "z": {
+      "hash": -225129389,
+      "mean": 137.40933597878973,
+      "changed": 0.303593253968254,
+      "distance": 10.733621693121611,
+      "error": 0,
+      "env": true,
+      "day": 1,
+      "quality": 1,
+      "photo": 1
+    }
+  },
+  {
+    "id": 821449451,
+    "label": "night",
+    "a": {
+      "hash": 361646496,
+      "mean": 36.852319444452235,
+      "changed": 0,
+      "distance": 0,
+      "error": 0,
+      "env": true,
+      "day": 0,
+      "quality": 1,
+      "photo": 1
+    },
+    "z": {
+      "hash": -1917388297,
+      "mean": 31.919625661424114,
+      "changed": 0.25981746031746034,
+      "distance": 6.636167328041975,
+      "error": 0,
+      "env": true,
+      "day": 0,
+      "quality": 1,
+      "photo": 1
+    }
+  },
+  {
+    "id": 821449451,
+    "label": "far",
+    "a": {
+      "hash": -2098343944,
+      "mean": 133.92510251315275,
+      "changed": 0,
+      "distance": 0,
+      "error": 0,
+      "env": true,
+      "day": 1,
+      "quality": 0,
+      "photo": 1
+    },
+    "z": {
+      "hash": -2098343944,
+      "mean": 133.92510251315275,
+      "changed": 0,
+      "distance": 0,
+      "error": 0,
+      "env": true,
+      "day": 1,
+      "quality": 0,
+      "photo": 1
+    }
+  },
+  {
+    "id": 821449451,
+    "label": "legacy",
+    "a": {
+      "hash": -656186612,
+      "mean": 112.21757209000015,
+      "changed": 0,
+      "distance": 0,
+      "error": 0,
+      "env": true,
+      "day": 1,
+      "quality": 1,
+      "photo": 0
+    },
+    "z": {
+      "hash": -656186612,
+      "mean": 112.21757209000015,
+      "changed": 0,
+      "distance": 0,
+      "error": 0,
+      "env": true,
+      "day": 1,
+      "quality": 1,
+      "photo": 0
+    }
+  }
+]

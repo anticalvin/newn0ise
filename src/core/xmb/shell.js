@@ -2,6 +2,7 @@
 // a live wave background (or a blurred scene when a scene is loaded), a boot sequence, and the pause overlay over a frozen scene.
 // It owns no engine state: it reads and drives the app through ui.on('before:/after:') hooks, app.projects, app.files, app.save and n0.workspace.
 // Input: keyboard, gamepad and touch all become the same actions (up down left right ok back options pause next prev) in act(). The session's input ownership comes from ui.modalOpen() (see ui.js).
+import {savedCreatorBody} from '../creator-body.js';
 import { GAMES } from '../kits.js';
 import { sendCoreDraft } from '../neural-export.js';
 import { xi } from './icons.js';
@@ -85,6 +86,15 @@ export function mountXmb(n0) {
   // ---------- items ----------
   const std = (it, extra = []) => { const c = []; if (it.open) c.push({ id: 'open', label: it.step ? 'Change' : 'Open', icon: 'open', run: it.open }); c.push(...extra); c.push({ id: 'info', label: 'Info', icon: 'info', run: () => showInfo(it.label, it.info ? it.info() : [['Name', it.label], ['About', String(it.desc || '').replace(/<[^>]+>/g, '')], ...(it.value ? [['Now', it.value()]] : [])]) }); return c; };
   const launch = (choice) => () => { if(choice==='world' && !a.geo?.active){ location.href='mzanzi.html'; return; } ws.launch(choice); };
+  async function newBlank() {
+    if(S.layer!=='list')return;
+    let human=null;try{human=savedCreatorBody(localStorage);}catch{}const buttons=[{label:'Cancel'},{label:'Basic body',def:!human},...(human?[{label:'Use saved human',cls:'ok',def:true}]:[]),{label:'Open Character Builder'}];
+    dlgEl.dataset.creator='1';const i=await dialog({title:'Create a Blank world',body:'<p>Start with an empty editable scene. Choose how you want to play-test what you build.</p><p><b>Basic body</b> · Lightweight local rig; same movement and physics.</p><p><b>Saved human</b> · '+(human?'Your latest character sent from Character Builder. A copy is saved in this project.':'No sent character found. Open Character Builder to make or choose one.')+'</p><p><b>Character Builder</b> · Customize or load a look, then choose Use in Core.</p><p>You can start without an account.</p>',buttons});delete dlgEl.dataset.creator;
+    if(i<1)return;
+    if(buttons[i].label==='Open Character Builder') {if(await ws.confirmReplacement('Opening Character Builder'))location.href='character.html?from=core-blank';return;}
+    const body=buttons[i].label==='Use saved human'?human:{version:1,mode:'basic'};
+    return ws.launch('project:blank-level',{creatorBody:body});
+  }
   const need = (cond, msg) => { if (!cond) { ui.toast(msg); snd('error'); } return cond; };
 
   function slotItems(mode) {
@@ -115,7 +125,9 @@ export function mountXmb(n0) {
   }
 
   function projectItems() {
-    const out = [], cur = a.projects.current, f = a.files;
+    const out = [], cur = a.projects.current, f = a.files, cw=a.creatorWorkspace;
+    if(cw?.enabled)out.push({id:'developer-account',label:cw.owner?'Account developments · this device':'Connect account · optional',icon:'person',desc:cw.owner?'Saved to this account on this browser. No cross-device sync. Switch to Guest to open older anonymous projects.':'Create and save freely here. Connect your n0ise account for a separate account workspace on this device. Existing guest drafts will stay here.',...(cw.owner?{info:()=>[['Storage','This device, account workspace'],['Cross-device sync','Not available yet']]}:{open:()=>cw.switchTo('account',ws.confirmReplacement)})});
+    if(cw?.owner)out.push({id:'developer-guest',label:'Switch to guest drafts',icon:'folderopen',desc:'Keep account projects separate from older anonymous drafts.',open:()=>cw.switchTo('guest',ws.confirmReplacement)});
     out.push({ id: 'openfile', label: 'Open file', icon: 'folderopen', desc: 'Open a .n0project or .n0save from your device. You can also drop one onto the page.', open: () => f.openFile() });
     out.push({ id: 'save', label: cur && cur.id ? 'Save' : 'Save project', icon: 'save', desc: cur && cur.id ? 'Save "' + esc(cur.name) + '"' + (cur.file ? ' back to ' + esc(cur.file) : ' in this browser') + '.' : 'Save this scene as a project in this browser.', open: () => need(canSaveScene(), 'There is nothing to save yet. Start or open a scene first.') && f.save() });
     out.push({ id: 'saveas', label: 'Save as / Download', icon: 'saveas', desc: 'Download the project as one .n0project file with every scene and asset inside.', open: () => need(canSaveScene(), 'There is nothing to save yet. Start or open a scene first.') && f.saveAs() });
@@ -138,9 +150,6 @@ export function mountXmb(n0) {
         { id: 'rename', label: 'Rename', icon: 'rename', run: async () => { const n = await askText('Rename project', p.name); if (n && n !== p.name) { const r = await a.projects.rename(p.id, n); ui.toast(r.msg); refresh(); } } },
         { id: 'delete', label: 'Delete', icon: 'delete', danger: true, run: async () => { if (await ask({ title: 'Delete "' + p.name + '"?', body: 'This removes the project, its assets and its save slots from this browser. It cannot be undone. Download it first if you may want it back.', ok: 'Delete', danger: true })) { const r = await a.projects.remove(p.id); ui.toast(r.msg); refresh(); } } },
         { id: 'info', label: 'Info', icon: 'info', run: () => projectInfo(p.id) }] });
-    if (S.unlocked) for (const p of S.data.registry) out.push({ id: 's:' + p.id, label: p.name, icon: 'cube', svg: seedThumb(p), thumb: (a.files && a.files.thumbFor(p.id)) || null, desc: esc(p.about), meta: 'Seed · ' + esc(p.status), open: () => openProject(p.id),
-      info: () => [['Template', p.template], ['Status', p.status], ['Systems', p.systems.join(', ')], ['About', p.about]],
-      ctx: [{ id: 'open', label: 'Open', icon: 'open', run: () => openProject(p.id) }, { id: 'duplicate', label: 'Duplicate', icon: 'duplicate', run: async () => { const r = await a.projects.duplicate(p.id); ui.toast(r.msg); refresh(); } }, { id: 'info', label: 'Info', icon: 'info', run: () => showInfo(p.name, [['Template', p.template], ['Status', p.status], ['Systems', p.systems.join(', ')], ['About', p.about]]) }] });
     const e = S.data.est; out.push({ id: 'storage', label: 'Storage', icon: 'storage', desc: e ? fmtBytes(e.usage) + ' of ' + fmtBytes(e.quota) + ' used' + (S.data.persisted ? ' · kept safe' : ' · the browser may clear it when space runs low') : 'This browser does not report storage use.', meta: S.data.persisted ? 'Persistent' : 'Not persistent',
       open: async () => { const ok = await f.persist(); ui.toast(ok ? 'This browser will now keep your projects.' : 'The browser did not grant persistent storage. Download projects you care about.'); refresh(); },
       info: () => [['Used', e ? fmtBytes(e.usage) : '—'], ['Quota', e ? fmtBytes(e.quota) : '—'], ['Persistent', S.data.persisted ? 'Yes' : 'No'], ['Projects', String(S.data.stored.length)], ['Save slots', String(S.data.slots.length)]] });
@@ -260,16 +269,15 @@ export function mountXmb(n0) {
         ...outlinerItems(),
         { id: 'shot', label: 'Screenshot', icon: 'camera', desc: 'Save a picture of the scene.', open: () => { close(); setTimeout(() => a.snap(), 200); } },
         { id: 'console', label: 'Console', icon: 'console', desc: 'Type commands, the same ones an AI can send.', open: () => { close(); ui.toggleConsole(true); } }] });
-      cats.push({ id: 'projects', label: 'Projects', icon: 'projects', items: projectItems() });
+      cats.push({ id: 'projects', label: 'My Developments', icon: 'projects', items: projectItems() });
     } else {
       const recents = S.data.stored.slice(0, 4).map(p => ({ id: 'r:' + p.id, label: p.name, icon: 'cube', thumb: p.thumb, desc: 'Edited ' + ago(p.updated) + ' · ' + p.scenes + ' scene' + (p.scenes === 1 ? '' : 's'), open: () => openProject(p.id), info: () => projectInfo(p.id) }));
       cats.push({ id: 'home', label: 'Home', icon: 'home', items: [
+        { id:'home-new',pic:pic('blank'),label:'New level',icon:'blank',desc:'Create your own world, then play-test it.',open:newBlank },
         ...(scene ? [{ id: 'resume', label: 'Resume', icon: 'resume', desc: 'Back to ' + esc(a.name || 'your scene') + '.', open: () => close() }] : []),
         ...(a.geo && a.geo.active ? [{ id: 'leave', label: 'Return to local scene', icon: 'back', desc: 'Leave South Africa and go back to the scene you were editing.', open: () => { a.geo.close(); render(true); } }] : []),
         ...(a.core.hasSave() ? [{ id: 'continue', label: 'Continue', icon: 'recent', desc: 'Pick up your last autosaved scene.', open: launch('continue') }] : []),
         ...slotItems('load').slice(0, 4), ...recents,
-        { id: 'home-new', pic: pic('blank'), label: 'New level', icon: 'blank', desc: 'An empty grid and a sky. Build it, then press Play.', open: launch('project:blank-level') },
-        { id: 'home-play', pic: pic('third'), label: 'Play the course', icon: 'person', desc: 'Run, climb the stairs and ride the platform to the orange arch.', open: launch('project:starter-third') },
         { id: 'home-open', label: 'Open a file', icon: 'folderopen', desc: 'A .n0project, .n0save, .n0scene or .n0world from your device. You can also drop one onto the page.', open: () => a.files.openFile() }] });
       cats.push({ id: 'play', label: 'Development', icon: 'lab', items: [
         { id:'demo-lock', label:S.unlocked ? 'Lock demos' : 'Unlock demos', icon:'game', desc:'Experimental worlds and labs. Enter the demo code or use your existing personal password. This only changes the menu.', open:toggleDemos },
@@ -279,10 +287,6 @@ export function mountXmb(n0) {
         { id:'harbour-run', label:'Breakwater', icon:'car', desc:'Race the dock clock. Cross Amber, Teal and Coral in 90 seconds. F to drive, hold Q for weapons.', open:launch('breakwater') },
         { id:'blackwater', label:'Edit Blackwater', icon:'car', desc:'Change the shop, streets, guards and boathouse, then play your version.', open:launch('project:blackwater') },
         { id:'breakwater', label:'Edit Breakwater', icon:'car', desc:'Inspect the harbour course, change checkpoints in Build → Game, then export your own version.', open:launch('project:breakwater') },
-        ...LABS.map(([id, n, ic, d]) => ({ id: 'l:' + id, label: n, icon: ic === 'game' ? 'lab' : ic, desc: d, open: launch(id) })),
-        ...EXAMPLES.map(([id, name, ic, d]) => ({ id: 'ex:' + id, label: name, icon: ic, desc: d, open: launch(id), ctx: [{ id: 'open', label: 'Open', icon: 'open', run: launch(id) }, { id: 'duplicate', label: 'Duplicate to Projects', icon: 'duplicate', hidden: ['world', 'leviathan', 'first-light', 'horde', 'horde-tps'].includes(id), run: async () => { await ws.launch(id); setTimeout(async () => { const r = await a.projects.save(name + ' copy'); ui.toast(r.msg); }, 2500); } }, { id: 'info', label: 'Info', icon: 'info', run: () => showInfo(name, [['Name', name], ['About', d]]) }] }))] : [])] });
-      cats.push({ id: 'create', label: 'Create', icon: 'create', items: [
-        { id: 'blank', pic: pic('blank'), label: 'Blank level', icon: 'blank', desc: 'An empty grid floor and a sky. Build a level from pieces, props, pickups, fighters and a car, then Play it.', open: launch('project:blank-level') },
         { id: 'first', pic: pic('first'), label:'First person', icon:'target', desc:'A practice range with weapons, health pickups and a timed mission.', open:launch('project:starter-fps') },
         { id: 'third', pic: pic('third'), label:'Third person', icon:'person', desc:'Edit the course or press E to climb the stairs and ride the platform to the orange arch.', open:launch('project:starter-third') },
         { id: 'drive', pic: pic('drive'), label:'Driving', icon:'car', desc:'Start with a car, a ramp and a block. Press F beside the car to drive.', open:launch('project:vehicle-yard') },
@@ -290,10 +294,15 @@ export function mountXmb(n0) {
         ...GAMES.map(([id, n, d]) => ({ id: 'g:' + id, label: n, icon: { racer: 'car', 'scenic-drive':'car','sand-drive':'car', stunts: 'car', brawler: 'person', shooter: 'target', open: 'city' }[id] || 'game', desc: d + '. Plays at once; every piece can be changed.', open: async () => { await ws.launch('project:blank-level'); for (let i = 0; i < 60 && !a.level; i++) await new Promise(r => setTimeout(r, 100)); a.editor.startGame(id, n); } })),
         ...a.film.places.map(([id, n, d]) => ({ id: 'pl:' + id, pic: pic('place-' + id), label: n, icon: 'island', desc: d + '. A finished place to walk in and build on.', open: launch('place:' + id) })),
         ...BIOMES.map(([id, n, ic, d]) => ({ id: 'b:' + id, pic: pic(id), label: n, icon: ic, desc: d, open: launch('biome:' + id) })),
+        ...S.data.registry.filter(p=>!['blank-level','starter-fps','starter-third','vehicle-yard','coin-run','blackwater','breakwater','soma-03','coast-demo'].includes(p.id)).map(p=>({id:'s:'+p.id,label:p.name,icon:'cube',svg:seedThumb(p),desc:esc(p.about),meta:'Seed · '+esc(p.status),open:()=>openProject(p.id),info:()=>[['Template',p.template],['Status',p.status],['Systems',p.systems.join(',')],['About',p.about]]})),
+        ...LABS.map(([id, n, ic, d]) => ({ id: 'l:' + id, label: n, icon: ic === 'game' ? 'lab' : ic, desc: d, open: launch(id) })),
+        ...EXAMPLES.map(([id, name, ic, d]) => ({ id: 'ex:' + id, label: name, icon: ic, desc: d, open: launch(id), ctx: [{ id: 'open', label: 'Open', icon: 'open', run: launch(id) }, { id: 'duplicate', label: 'Duplicate to Projects', icon: 'duplicate', hidden: ['world', 'leviathan', 'first-light', 'horde', 'horde-tps'].includes(id), run: async () => { await ws.launch(id); setTimeout(async () => { const r = await a.projects.save(name + ' copy'); ui.toast(r.msg); }, 2500); } }, { id: 'info', label: 'Info', icon: 'info', run: () => showInfo(name, [['Name', name], ['About', d]]) }] }))] : [])] });
+      cats.push({ id: 'create', label: 'Create', icon: 'create', items: [
+        { id: 'blank', pic: pic('blank'), label: 'Blank level', icon: 'blank', desc: 'Your empty editable world. Pick a body, build, play-test and save a local project.', open: newBlank },
         ...(scene ? [{ id: 'edit', label: 'Edit this scene', icon: 'edit', desc: 'Sculpt, place and build in ' + esc(a.name || 'the scene') + '.', open: () => { close(true); if (a.mode !== 'edit') a.setMode('edit'); } }] : []),
         ...(scene && editing ? [{ id: 'neural-draft', label: 'Send to Neural-Net', icon: 'world', desc: 'Prepare a compatible static world draft from this Core level. Nothing is published until you review it.', open: () => sendCoreDraft(a) }] : []),
         { id: 'import', label: 'Import a world', icon: 'upload', desc: 'Open a .n0world or .n0scene file.', open: () => a.files.openFile() }] });
-      cats.push({ id: 'projects', label: 'Projects', icon: 'projects', items: projectItems() });
+      cats.push({ id: 'projects', label: 'My Developments', icon: 'projects', items: projectItems() });
       cats.push({ id: 'library', label: 'Library', icon: 'library', items: [
         ...['retail', 'street', 'nature', 'vehicle'].map(t => ({ id: 'a:' + t, label: t[0].toUpperCase() + t.slice(1), icon: t === 'vehicle' ? 'car' : t === 'nature' ? 'island' : t === 'street' ? 'city' : 'cube', desc: 'Browse and place ' + t + ' assets in the editor.', open: () => { close(true); ui.placeTag = t; if (!scene) { ws.launch('project:blank-level'); } else { if (a.mode !== 'edit') a.setMode('edit'); ui.setGroup(3); } } })),
         ...(a.importer ? a.importer.list().map(m => ({ id: 'm:' + m.id, label: m.name, icon: 'cube', desc: (m.license || 'No licence') + ' · ' + (m.tris || '?') + ' triangles', open: () => { if (scene) { close(true); a.core.exec({ cmd: 'asset.place', assetId: m.id }); } }, info: () => [['Id', m.id], ['Licence', m.license], ['Evidence', m.licenseEvidence], ['Source', m.source], ['Triangles', String(m.tris || '—')]],
@@ -311,6 +320,7 @@ export function mountXmb(n0) {
       { id: 'cmd', label: 'Console', icon: 'console', desc: 'Type commands, the same ones an AI can send.', open: () => { close(true); ui.toggleConsole(true); } },
       { id: 'about', label: 'About and licences', icon: 'info', desc: 'Third-party code and assets, with their licences.', open: () => { window.open('THIRD_PARTY.md', '_blank'); } }] });
     if (S.mode !== 'pause') {
+      cats.unshift(cats.splice(cats.findIndex(c => c.id === 'create'),1)[0]);
       cats.push(cats.splice(cats.findIndex(c => c.id === 'play'), 1)[0]);   // experiments sit last, behind their lock
     }
     return cats;
@@ -361,8 +371,8 @@ export function mountXmb(n0) {
   const hints = () => {
     const pad = hasPad, item = curItem(), index = selOf(S.cat), fresh = S.mode === 'menu' && !S.hasScene;
     const k = (action, text, label, key, disabled, primary = false) => `<button type="button" data-action="${action}" data-sound="none" aria-label="${esc(label)}" title="${esc(label)}${key ? ' · ' + key : ''}"${disabled ? ' disabled' : ''}${primary ? ' class="x-primary"' : ''}><span>${text}</span>${key ? '<kbd>' + key + '</kbd>' : ''}</button>`;
-    const back = fresh ? S.cat === 0 ? 'Tools' : 'Home' : 'Resume';
-    return k('back', back, fresh && S.cat === 0 ? 'Back to n0ise tools' : fresh ? 'Back to Home' : 'Resume scene', fresh && S.cat === 0 ? '' : pad ? '○' : 'Esc', false)
+    const back = fresh ? S.cat === 0 ? 'Tools' : 'Create' : 'Resume';
+    return k('back', back, fresh && S.cat === 0 ? 'Back to n0ise tools' : fresh ? 'Back to Create' : 'Resume scene', fresh && S.cat === 0 ? '' : pad ? '○' : 'Esc', false)
       + k('prev', '‹', 'Previous category', pad ? 'LB' : 'PgUp', S.cat === 0)
       + k('up', '↑', 'Previous item', '', index === 0)
       + k('ok', item?.step ? 'Change' : 'Open', (item?.step ? 'Change ' : 'Open ') + (item?.label || 'item'), pad ? '✕' : 'Enter', !item?.open || item.disabled, true)
@@ -524,7 +534,7 @@ export function mountXmb(n0) {
   results.addEventListener('focusin', e => { const index = [...results.children].indexOf(e.target); if (index >= 0) { cursor = index; markMatch(); } });
   search.onclick = e => { if (e.target === search) dismissSearch(); };
   function act(name) {
-    if (document.querySelector('.ws-publish[open]')) return;
+    if (document.querySelector('.ws-publish[open],#n-account-dialog[open],#creator-locked')) return;
     if (S.layer === 'search') {
       if (name === 'back') dismissSearch();
       else if (name === 'ok') chooseMatch(cursor);
@@ -537,7 +547,7 @@ export function mountXmb(n0) {
     if (S.layer === 'boot') { endBoot(); return; }
     if (S.layer === 'dlg') {
       if (dlgEl.querySelector('input') && (name === 'left' || name === 'right')) return;
-      if (name === 'left') { dlgSel = Math.max(0, dlgSel - 1); markDlg(); snd('tick'); } else if (name === 'right') { dlgSel = Math.min(dlgBtns.length - 1, dlgSel + 1); markDlg(); snd('tick'); }
+      if (name === 'left' || name === 'up') { dlgSel = Math.max(0, dlgSel - 1); markDlg(); snd('tick'); } else if (name === 'right' || name === 'down') { dlgSel = Math.min(dlgBtns.length - 1, dlgSel + 1); markDlg(); snd('tick'); }
       else if (name === 'ok') { snd(dlgSel === dlgBtns.length - 1 ? 'chime' : 'back'); closeDlg(dlgSel); } else if (name === 'back') { snd('back'); closeDlg(-1); } return;
     }
     if (S.layer === 'ctx') {
@@ -556,7 +566,7 @@ export function mountXmb(n0) {
   // keyboard. A sheet that closes itself on Escape (earlier listeners run first) must not also open the pause overlay: remember who was modal when the key arrived.
   { const ca = ui.closeAll && ui.closeAll.bind(ui); if (ca) ui.closeAll = function () { const was = ui.modalOpen(); const r = ca(); if (was) S.closedAt = performance.now(); return r; }; }
   addEventListener('keydown', e => {
-    if (document.querySelector('.ws-publish[open]')) return;
+    if (document.querySelector('.ws-publish[open],#n-account-dialog[open],#creator-locked')) return;
     if (e.target.closest?.('#dr.on, #n-switch, #n-cmdk, .n-overlay')) return; // another focused overlay owns the keys
     if (a.geo?.active && (a.geo.prompting || (!S.open && a.geo.play?.panel))) return;
     const typing = e.target.matches && e.target.matches('input,textarea,select,[contenteditable]');
@@ -623,7 +633,7 @@ export function mountXmb(n0) {
     if (!gp) return;
     const b = i => !!(gp.buttons[i] && gp.buttons[i].pressed);
     const st = { up: b(12) || gp.axes[1] < -0.55, down: b(13) || gp.axes[1] > 0.55, left: b(14) || gp.axes[0] < -0.55, right: b(15) || gp.axes[0] > 0.55, ok: b(0), back: b(1), options: b(3), prev: b(4), next: b(5), start: b(9) };
-    if ((S.open || S.layer === 'boot') && !document.querySelector('#n-switch:not([hidden])')) {
+    if ((S.open || S.layer === 'boot') && !document.querySelector('#n-switch:not([hidden]),#n-account-dialog[open],#creator-locked')) {
       for (const k of ['ok', 'back', 'options', 'prev', 'next']) if (st[k] && !pprev[k]) act(k);
       for (const k of ['up', 'down', 'left', 'right']) { if (st[k]) { if (!pprev[k]) { rep[k] = now + 380; act(k); } else if (now > rep[k]) { rep[k] = now + 110; act(k); } } }
       if (st.start && !pprev.start) { if (S.layer === 'boot') endBoot(); else if (S.layer === 'list') act('pause'); }

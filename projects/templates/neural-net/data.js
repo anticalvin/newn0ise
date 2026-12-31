@@ -3,6 +3,7 @@
 import { BODIES } from './bodies.js';
 import { CHARLIES_NEW_THINGS, CHARLIES_NEW_SOLID } from './charlies-layout.js';
 import { attachStreetInteriors, streetEastAllowed } from './street-interiors.js';
+import {attachReturnCourt,streetWestAllowed,RETURN_NEIGHBOURS} from './street-return-plan.js';
 export const PROTOCOL = 2;
 export const LIMITS = { players: 64, name: 18, say: 120, speed: 10.5, slack: 6, reach: 3.4, bytes: 6144, rate: 60, here: 24, look: 5200, home: 80 };
 
@@ -143,6 +144,7 @@ export const PEOPLE = {
 /** Where somebody is right now: people with more than one round change place every six minutes by the clock, the same on every machine. */
 export const roundOf = (d, now) => { if (!d.rounds) return d; const all = [d, ...d.rounds]; return all[Math.floor(now / 360000) % all.length]; };
 attachStreetInteriors(SECTORS.street);
+attachReturnCourt(SECTORS.street);Object.assign(PEOPLE,RETURN_NEIGHBOURS);
 export const KID = { name: 'The Enamel Kid', avatar: 'tv', tint: '#efe3c2' };
 
 // ---------- shared movement: where the floor is and what stops you ----------
@@ -166,7 +168,7 @@ export function collide(id, p, r) {
   return clampTo(id, p);
 }
 export function clampTo(id, p) {
-  const s = world(id), b = s.bounds; p.x = Math.max(b[0], Math.min(id==='street'&&!streetEastAllowed(p.z)?8.7:b[1], p.x)); p.z = Math.max(b[2], Math.min(b[3], p.z));
+  const s = world(id), b = s.bounds; p.x = Math.max(id==='street'&&!streetWestAllowed(p.z)?-16.4:b[0], Math.min(id==='street'&&!streetEastAllowed(p.z)?8.7:b[1], p.x)); p.z = Math.max(b[2], Math.min(b[3], p.z));
   if (s.round) { const d = Math.hypot(p.x, p.z); if (d > s.round) { p.x *= s.round / d; p.z *= s.round / d; } }
   return p;
 }

@@ -1,6 +1,7 @@
 // The ground's real textures, and the light the mountains take away. Two things every outdoor material shares:
 //  - surfaces: five generated, tiling layers (tools/world/surfaces.py) in two texture arrays. Rock is projected from the sides, everything else from above, each at two scales so nothing visibly repeats.
 //  - field: one height map of the whole city region with how enclosed each place is (kloofs are dark) and, redrawn as the sun moves, the height the mountains' shadow reaches there. One lookup says whether the sun gets in.
+import { grassSurface } from '../../../src/core/grass-surface.js';
 import * as THREE from 'three';
 export const LAYER = { rock: 0, scree: 1, fynbos: 2, veld: 3, tar: 4 };
 const N = 1024, L = 5, MEAN = [[128, 116, 100], [112, 102, 88], [86, 90, 56], [146, 124, 84], [72, 72, 72]];
@@ -8,6 +9,7 @@ const array = (data, n, srgb, deep = L) => { const t = new THREE.DataArrayTextur
 const flat = () => new THREE.DataTexture(new Float32Array([-9999, 0]), 1, 1, THREE.RGFormat, THREE.FloatType);
 const empty = flat(); empty.needsUpdate = true; const dark = new THREE.DataTexture(new Float32Array([-9999]), 1, 1, THREE.RedFormat, THREE.FloatType); dark.needsUpdate = true;
 export const GROUND = {
+ uTurf:{value:grassSurface()},
   uSurfC: { value: array(new Uint8Array(MEAN.flatMap(c => [...c, 255])), 1, true) }, uSurfR: { value: array(new Uint8Array(MEAN.flatMap(() => [128, 128, 128, 255])), 1, false) },
   uCity: { value: array(new Uint8Array([0, 1, 2, 3].flatMap(() => [128, 128, 128, 255])), 1, false, 4) },   // plaster, brick, concrete, sheet metal (tools/world/city.py): slope in r and g, light and dark in b
   uField: { value: empty }, uShade: { value: dark }, uFieldBox: { value: new THREE.Vector4(0, 0, 0, 0) },   // region metres: west, north, 1 / width, 1 / height; zero width = no field
@@ -149,7 +151,7 @@ uniform sampler2DArray uSurfC, uSurfR;
 `;
 export const SURFACE_GLSL = `
 precision highp sampler2DArray;
-uniform sampler2DArray uSurfC, uSurfR; uniform vec4 uRock; uniform vec2 uHigh; uniform float uFlood;
+uniform sampler2DArray uSurfC, uSurfR; uniform sampler2D uTurf; uniform vec4 uRock; uniform vec2 uHigh; uniform float uFlood;
 vec3 gX, gY; float hG = .5, awayG = 0.;   // gX, gY: how far the ground moves per pixel, taken once outside every branch
 float sh1(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 float sn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(sh1(i), sh1(i + vec2(1., 0.)), f.x), mix(sh1(i + vec2(0., 1.)), sh1(i + 1.), f.x), f.y); }
@@ -177,6 +179,13 @@ vec3 dress(vec3 P, vec3 N, vec3 base, float k){
   float cliff = 1. - smoothstep(.60, .74, ny), steep = 1. - smoothstep(.74, .93, ny); vec3 b = vec3(0.), c = base;
   if (cliff < .995) {
     vec3 v = over(3., P.xz, 6., .2, .42, b); c = base * mix(1., clamp(lum(v) / .2, .45, 1.7), .55);
+    float turf = (1.-smoothstep(9.,35.,awayG))*smoothstep(.68,.94,N.y)*smoothstep(-.018,.025,base.g - base.r*.94);
+    if(turf>.004){
+      vec2 p=P.xz/.64;vec3 t=textureGrad(uTurf,p,gX.xz/.64,gY.xz/.64).rgb;
+      // Preserve regional ground pigment and broad patches, but give the
+      // near land the directional microstructure of actual overlapping blades.
+      c *= mix(1.,.54+t.r*.72,turf*.95);b += vec3(t.g*2.-1.,0.,t.b*2.-1.)*.28*turf;
+    }
     if (high > .004) {
       vec3 bf = vec3(0.), f = over(2., P.xz, 17., .08, 1., bf); float hf = hG; f = mix(f * 1.05, base * clamp(lum(f) / .08, .2, 2.2), 1. - uRock.w); f *= vec3(1.12, .98, .98) * clamp(lum(base) / .17, .42, 1.12);
       float runs = smoothstep(.42, .66, n2 * .55 + n1 * .3 + n3 * .15 + steep * .16 - shut * .12), top = smoothstep(780., 960., P.y) * smoothstep(.86, .96, N.y); float s = clamp(max(steep * runs, top * smoothstep(.45, .7, n1 * .6 + n3 * .4)), 0., 1.);

@@ -1,3 +1,4 @@
+import {writeBlankHandoff} from './core/creator-body.js';
 import {PRINTS} from './prints.js';
 import {separate,RETIRED} from './separates.js';
 import {bakeCloth} from './clothbake.js';
@@ -890,6 +891,11 @@ try{
   if(chosenNative){const issues=H.validateCharacter(chosenNative);if(issues.length)throw new Error(issues[0]);await H.importCharacter(chosenNative);const p=drafts.stage(cur());ownedDraft=p?.id||null;if(!p?.durable)storageWarning();show(tab,true);}
   if(ownedDraft){const result=drafts.commit(cur(),ownedDraft);if(result.ok){ownedDraft=null;if(transfer==='edit')sessionStorage.removeItem('n0.editCharacter');if(transfer==='edit'||transfer==='look')history.replaceState(null,'',location.pathname+location.search);}else storageWarning();}
   draftReady=true;loading.hidden=true;fstate('ready');
+  if(new URLSearchParams(location.search).get('from')==='core-blank'){
+    const b=document.createElement('button');b.type='button';b.className='b go';b.textContent='Use in Core';b.id='use-core-blank';
+    b.onclick=async()=>{b.disabled=true;try{await lookQueue;save();const v=H.validate();if(!v.ok)throw Error(v.errs[0]);writeBlankHandoff(sessionStorage,H.exportCharacter());location.href='core.html?start=creator-blank';}catch(e){b.disabled=false;toast('Could not prepare your character: '+e.message,5000);}};
+    document.querySelector('#factOutput').prepend(b);
+  }
   if(new URLSearchParams(location.search).get('from')==='mzanzi'){
     const b=document.createElement('button');b.type='button';b.className='b go';b.textContent='Use in Mzanzi';
     b.onclick=async()=>{await lookQueue;save();const v=H.validate();if(!v.ok){toast('Character did not pass the rig check: '+v.errs[0],5000);return;}try{const look=JSON.stringify(H.exportCharacter());sessionStorage.setItem('n0.mzanzi.custom.v1',look);try{localStorage.setItem('n0.mzanzi.custom.v1',look)}catch{}location.href='mzanzi.html';}catch(e){toast('Could not save this game look: '+e.message,5000);}};

@@ -21,6 +21,16 @@ on:
       - 'src/film/three.js'
       - 'src/core/local-lights.js'
       - 'src/core/road-stream.js'
+      - 'src/core/grass*'
+      - 'src/core/glazing-optics.js'
+      - 'src/core/stream/road-provider.js'
+      - 'src/core/locomotion.js'
+      - 'src/core/walk-view.js'
+      - 'projects/templates/open-world/buildings.js'
+      - 'projects/templates/open-world/skyline.js'
+      - 'src/core/creator-*'
+      - 'projects/templates/open-world/finish.js'
+      - 'projects/templates/open-world/roads.js'
       - 'src/core/driving-road.js'
       - 'src/core/prefabs/driving.js'
       - 'src/core/planar-surface.js'
@@ -47,6 +57,16 @@ on:
       - 'src/film/three.js'
       - 'src/core/local-lights.js'
       - 'src/core/road-stream.js'
+      - 'src/core/grass*'
+      - 'src/core/glazing-optics.js'
+      - 'src/core/stream/road-provider.js'
+      - 'src/core/locomotion.js'
+      - 'src/core/walk-view.js'
+      - 'projects/templates/open-world/buildings.js'
+      - 'projects/templates/open-world/skyline.js'
+      - 'src/core/creator-*'
+      - 'projects/templates/open-world/finish.js'
+      - 'projects/templates/open-world/roads.js'
       - 'src/core/driving-road.js'
       - 'src/core/prefabs/driving.js'
       - 'src/core/planar-surface.js'
@@ -68,3 +88,4 @@ jobs:
           done
           node --test tools/neural-reality-capabilities.test.mjs tools/n0ise-shared-username-test.mjs tools/n0ise-official-username-test.mjs
           node --test tools/core-render-profile-test.mjs tools/surface-detail-test.mjs tools/wheelwake-test.mjs tools/core-planar-surface-test.mjs tools/sand-imprint-test.mjs tools/atmosphere-profile-test.mjs tools/night-local-test.mjs tools/core-authored-driving-test.mjs tools/beams-test.mjs tools/core-photographic-test.mjs tools/practical-shadow-test.mjs tools/architecture-detail-test.mjs tools/film-material-uv-test.mjs tools/mz-fixture-surface-test.mjs tools/street-light-glare-test.mjs
+          node --test --test-concurrency=1 tools/core-atmosphere-state-test.mjs tools/shared-grass-test.mjs tools/mz-boundary-material-test.mjs tools/glazing-optics-test.mjs tools/neural-net-arcade-art-test.mjs tools/neural-net-ranked-arcade-test.mjs tools/neural-net-return-court-test.mjs tools/core-blank-walk-test.mjs tools/checkpoint-authoring-test.mjs tools/core-streamed-road-test.mjs tools/mz-skyline-light-test.mjs tools/creator-body-test.mjs

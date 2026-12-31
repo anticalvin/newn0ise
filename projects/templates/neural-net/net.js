@@ -32,11 +32,11 @@ export function connect({ url, net, hello, on, status, privateStart, account }) 
   if (!url && net) { const me=whoami(),prefix=account?'account:'+account.uid+':':'solo:';return new Line({ net, account, me, hello: () => ({ k: 'hello', v: PROTOCOL, ...hello(), ...me }), on, status, store: { get: k => memory.get(prefix + k), set: (k, v) => memory.set(prefix + k, v) } }); }
   const hi = () => ({ k: 'hello', v: PROTOCOL, ...hello(), ...whoami() });
   if (!url) { const room = createRoom({ store: { get: k => memory.get('solo:' + k), set: (k, v) => memory.set('solo:' + k, v) }, every: 1 / 60 }); let id = null; const q = []; return { online: false, room, open() { id = room.join(m => q.push(m), hi()); }, send: m => room.message(id, m), step(dt) { room.step(dt); while (q.length) on(q.shift()); }, close() { room.leave(id); } }; }
-  let ws = null, dead = false, tries = 0, timer = 0, up = false;
+  let ws = null, dead = false, tries = 0, timer = 0, up = false; let native;
   const dial = () => {
     ws = new WebSocket(url); ws.onopen = () => { ws.send(JSON.stringify(hi())); };
     ws.onmessage = e => { let m; try { m = JSON.parse(e.data); } catch { return; } if (m.k === 'welcome') { up = true; tries = 0; status(null, 'up'); } if (m.k === 'full' || m.k === 'old') { dead = true; status(m.k === 'full' ? 'This room is full. Try again in a minute, or enter alone.' : 'The game was updated. Reload the page.', 'refused'); return; } on(m); };
-    ws.onclose = () => { up = false; if (dead) return; if (++tries > 7) { dead = true; return status('The line is dead. Reload the page to dial again.', 'lost'); } status('Line dropped. Redialling…', 'down'); timer = setTimeout(dial, Math.min(6000, 350 * 1.7 ** tries)); };
+    ws.onclose = () => { up = false; if(native)native.rankedArcade=false; if (dead) return; if (++tries > 7) { dead = true; return status('The line is dead. Reload the page to dial again.', 'lost'); } status('Line dropped. Redialling…', 'down'); timer = setTimeout(dial, Math.min(6000, 350 * 1.7 ** tries)); };
   };
-  return { online: true, room: null, open: dial, send: m => { if (up && ws.readyState === 1) ws.send(JSON.stringify(m)); }, step() {}, close() { dead = true; clearTimeout(timer); if (ws) ws.close(); }, drop() { if (ws) ws.close(); } };
+  return native = { online: true, rankedArcade:false, room: null, open: dial, send: m => { if (up && ws.readyState === 1) ws.send(JSON.stringify(m)); }, step() {}, close() { dead = true; clearTimeout(timer); if (ws) ws.close(); }, drop() { if (ws) ws.close(); } };
 }
