@@ -7,7 +7,7 @@ export const DETAIL_PROFILES = Object.freeze({
   lacquer: Object.freeze({scale: 115, grain: .025, rough: .10, relief: .00012, space: 'object', shape: 'flake'}),
   tyre: Object.freeze({scale: 92, grain: .12, rough: .14, relief: .0006, space: 'object', shape: 'stone'}),
   vinyl: Object.freeze({scale: 148, grain: .12, rough: .18, relief: .00042, space: 'object', shape: 'stone'}),
-  upholstery: Object.freeze({scale: 205, grain: .17, rough: .12, relief: .00055, space: 'object', shape: 'weave'}),
+  upholstery: Object.freeze({scale: 192, grain: .17, rough: .12, relief: .00055, space: 'object', shape: 'weave'}),
   carAlloy: Object.freeze({scale: 110, grain: .065, rough: .13, relief: .00012, space: 'object', shape: 'brushed'}),
 });
 export function surfaceDetailEnabled() {

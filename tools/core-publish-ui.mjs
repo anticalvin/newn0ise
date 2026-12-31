@@ -38,8 +38,18 @@ async function awaitFile(ext) {
 async function xmbItem(b,label) {
   const q=await b.eval(`[...document.querySelectorAll('.x-col.cur .x-item')].find(x=>x.querySelector('.x-lb')?.textContent===${JSON.stringify(label)})?.dataset.j`);
   assert(q!==undefined,'No '+label);
-  const sel='.x-col.cur .x-item[data-j="'+q+'"]'; await click(b,sel);if(await b.eval(`document.querySelector(${JSON.stringify(sel)})?.classList.contains('cur') && n0.xmb.state.layer==='list'`))return sel;
-  await until(b,`document.querySelector(${JSON.stringify(sel)})?.classList.contains('cur')`,'select '+label);return sel;
+  const sel='.x-col.cur .x-item[data-j="'+q+'"]';
+  // Use the real keyboard-operated list: animation may move a pointer onto a
+  // different row, and clicking an already-selected row can activate it twice.
+  for(let i=0;i<100;i++){
+    const selected=await b.eval('document.querySelector(".x-col.cur .x-item.cur")?.dataset.j');
+    assert(selected!==undefined,'No selected row for '+label);
+    if(+selected===+q)break;
+    await b.tap(+selected<+q?'ArrowDown':'ArrowUp');
+    await until(b,`+document.querySelector(".x-col.cur .x-item.cur")?.dataset.j!==${+selected}`,'Move toward '+label);
+  }
+  await until(b,`document.querySelector(${JSON.stringify(sel)})?.classList.contains('cur') && n0.xmb.state.layer==='list'`,'select '+label);
+  await b.tap('Enter');
 }
 let editor,reopened,player,phone;
 try {
@@ -78,7 +88,7 @@ try {
     await frames(editor,2);
   }
   await until(editor,'document.querySelector(".x-col.cur")?.getAttribute("aria-label")==="My Developments"','My Developments selected');
-  const item=await xmbItem(editor,'Save as / Download');await click(editor,item);
+  await xmbItem(editor,'Save as / Download');
   const archive=await awaitFile('.n0project');console.log('saved:',archive);
   editor.close();editor=null;
 
