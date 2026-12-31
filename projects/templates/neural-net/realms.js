@@ -11,6 +11,7 @@ import { resolve, eastOrder, eastSlot } from './worlds.js';
 import { weather, glowing } from './surface.js';
 import { lampsOf } from './light.js';
 import { Screens } from './screens.js';
+import { rework, REWORKED } from './rework.js';
 import { decorateBroadcast } from './broadcast-art.js';
 import { authoredFilm } from './afterline-film.js';
 import { SYMBOLS, hash, dice } from './symbols.js';
@@ -28,11 +29,11 @@ export class Realms {
   load() { return (this.kit ||= (globalThis.n0THREE = THREE, Promise.all([import(/* @vite-ignore */ new URL('./filmkit.js', import.meta.url).href), loadRapier()])).then(async ([K, R]) => ({ K, R, wasm: await K.engine() })).catch(e => { this.kit = null; throw e; })); }
   get(id) { const p = this.built.get(id); if (p) p.used = performance.now(); return p || null; }
   /** Builds once however many ask. `hold` are places that must not be dropped to make room. */
-  open(id, hold = []) { const p = this.get(id); if (p) return Promise.resolve(p); if (!this.pending.has(id)) this.pending.set(id, this.make(id).then(q => { this.built.set(id, q); q.used = performance.now(); this.trim([id, ...hold]); return q; }).finally(() => this.pending.delete(id))); return this.pending.get(id); }
+  open(id, hold = []) { const p = this.get(id); if (p) return Promise.resolve(p); if (!this.pending.has(id)) this.pending.set(id, this.make(id).then(q => { this.built.set(id, q); q.used = performance.now(); this.trim([id, ...(id.startsWith('~w:') ? ['city'] : []), ...hold]); return q; }).finally(() => this.pending.delete(id))); return this.pending.get(id); }
   trim(hold = []) { const all = [...this.built].filter(([k]) => !hold.includes(k)).sort((a, b) => a[1].used - b[1].used); while (this.built.size > KEEP && all.length) { const [k, p] = all.shift(); this.built.delete(k); p.dispose(); this.stats.dropped++; } }
   drop(id) { const p = this.built.get(id); if (p) { this.built.delete(id); p.dispose(); } }
   async make(id) {
-    const w = resolve(id); if (!w?.film) throw Error('There is no place called ' + id); const { K, R, wasm } = await this.load(), t0 = performance.now(), { film, art } = await authoredFilm(w, K.compile); await rest(); const P = new Place(w, film, { K, R, wasm, renderer: this.renderer }); P.art = art; try { await P.build(); } catch (e) { P.dispose(); throw e; } this.stats.built++; this.stats.ms[id] = Math.round(performance.now() - t0); return P;
+    const w = resolve(id); if (!w?.film) throw Error('There is no place called ' + id); if (w.city || w.page) { const t = performance.now(), M = await (w.city ? import('./citybuild.js') : import('./folio.js')), base = new URL('../../../assets/', import.meta.url), Q = w.city ? new M.OpenCity(w, this.app, base) : new M.Folio(w, this.app, base); try { await Q.build(); } catch (e) { Q.dispose(); throw e; } this.stats.built++; this.stats.ms[id] = Math.round(performance.now() - t); return Q; } const { K, R, wasm } = await this.load(), t0 = performance.now(), { film, art } = await authoredFilm(w, K.compile); await rest(); const P = new Place(w, film, { K, R, wasm, renderer: this.renderer }); P.art = art; try { await P.build(); } catch (e) { P.dispose(); throw e; } this.stats.built++; this.stats.ms[id] = Math.round(performance.now() - t0); return P;
   }
   dispose() { for (const p of this.built.values()) p.dispose(); this.built.clear(); }
 }
@@ -54,7 +55,7 @@ class Place {
       if (Math.max(Math.abs(b.min.x),Math.abs(b.max.x),Math.abs(b.min.z),Math.abs(b.max.z)) > Math.max(...w.bounds.map(Math.abs)) || b.max.y>110 || b.min.y < -20) throw Error('Model '+m.name+' crosses the world boundary. Move or resize it.');
       if (a[0]>b.min.x-.5&&a[0]<b.max.x+.5&&a[1]>b.min.z-.5&&a[1]<b.max.z+.5&&b.max.y>0.2&&b.min.y<2.2) throw Error('Model '+m.name+' blocks the starting point. Move the model or the start.');
       this.solid(loaded.triangles,null,this.fixed); await rest();
-    } } if (w.parts) await this.pieces(); this.bake = null; S.updateMatrixWorld(true); this.world.step();
+    } } if (w.parts) await this.pieces(); if (REWORKED.includes(w.id)) await rework(this); this.bake = null; S.updateMatrixWorld(true); this.world.step();
   }
   // ---------- what can be stood on ----------
   phys(R) {
@@ -124,7 +125,7 @@ class Place {
   }
   /** env: {camera, tall, p (who the light follows), tick (seconds of stopped time to let through)} */
   update(dt, t, env) { const slow = this.w.laws.time ?? 1, let_ = env?.tick > 0 ? 1 : slow; this.now += dt * let_; this.sky.nnTime.value = this.now; if (env?.p) this.air.aim(env.p); if (env?.camera) { this.live.practicalShadows = !this.w.snap && !!env.practicalShadows; const prev=this.live.shadowBudget?.chosen; this.live.update(env.camera, env.tall || 900); if(this.live.shadowBudget?.chosen!==prev)this.kit.renderer.shadowMap.needsUpdate=true; } this.live.at(this.now); this.glass?.step(dt, this.now, env?.camera?.position); for (const f of this.ticks) f(dt * let_, this.now, env || {}); }
-  dispose() { if (this.gone) return; this.gone = true; this.live?.dispose(); for (const l of new Set(this.parts.map(q => q?.live))) l?.dispose(); this.air?.dispose(); for (const h of this.hung || []) {h.pic?.dispose();if(h.caption){h.caption.geometry.dispose();h.caption.material.map?.dispose();h.caption.material.dispose();}}this.clearTending(); for (const o of this.own) o.dispose?.(); this.scene.traverse(o => { if (o.isLight) o.shadow?.map?.dispose(); }); this.ctrl && this.world.removeCharacterController(this.ctrl); this.world?.free(); this.world = null; this.scene.clear(); }
+  dispose() { this.dropped = true; if (this.gone) return; this.gone = true; this.live?.dispose(); for (const l of new Set(this.parts.map(q => q?.live))) l?.dispose(); this.air?.dispose(); for (const h of this.hung || []) {h.pic?.dispose();if(h.caption){h.caption.geometry.dispose();h.caption.material.map?.dispose();h.caption.material.dispose();}}this.clearTending(); for (const o of this.own) o.dispose?.(); this.scene.traverse(o => { if (o.isLight) o.shadow?.map?.dispose(); }); this.ctrl && this.world.removeCharacterController(this.ctrl); this.world?.free(); this.world = null; this.scene.clear(); }
 }
 /** The triangles of a film scene that a body can touch, in batches. Leaves, water, paper and stand-ins for shadows are left out. */
 export function triangles(film, B) {

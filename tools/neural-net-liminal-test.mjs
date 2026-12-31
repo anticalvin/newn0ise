@@ -119,7 +119,7 @@ test('First Light optical grade is local, with four practicals and unchanged aut
 });
 
 test('Early-web realms have explicit distinct screen identities without altering existing travel or gravity',()=>{
- const profiles={archive:'web-terminal',unsent:'web-liminal',over:'print',tvs:'painted','~liminal:passage:0':'web-dream','~liminal:passage:2':'web-terminal','~liminal:passage:3':'web-liminal',reservoir:'architectural',long:'console'};
+ const profiles={archive:'web-terminal',unsent:'web-liminal',over:'print',tvs:'photo','~liminal:passage:0':'web-dream','~liminal:passage:2':'web-terminal','~liminal:passage:3':'web-liminal',reservoir:'architectural',long:'console'};
  for(const [id,style] of Object.entries(profiles))assert.equal(resolve(id).look.style,style,id);
  const a=resolve('archive'),o=resolve('over'),t=resolve('tvs');assert.deepEqual(a.links.back.to,['railway','archive']);assert.deepEqual(o.laws,{flip:60,g:.34,jump:1.75});assert.deepEqual(t.links.back.to,['market','tvs']);assert.deepEqual(resolve('reservoir').anchors.start,[0,15.5,Math.PI]);
  const r=createRoom(),p=visitor(r,'Visitor');p.p.sector='railway';stand(p,...resolve('railway').links.archive.at);p.send({k:'go',link:'archive'});assert.equal(p.p.sector,'archive');settle(r);stand(p,...a.links.back.at);p.send({k:'go',link:'back'});assert.equal(p.p.sector,'railway');

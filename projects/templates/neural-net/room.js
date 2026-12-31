@@ -48,7 +48,7 @@ export function createRoom(o = {}) {
 
   function put(p, sector, anchor, spread = 0) {
     const w = at(sector), a = w.anchors[anchor] || w.anchors.start || Object.values(w.anchors)[0], s = spread ? (spread % 2 ? 1 : -1) * Math.ceil(spread / 2) * 0.95 : 0;
-    p.sector = sector; p.x = a[0] + Math.cos(a[2]) * s; p.z = a[1] - Math.sin(a[2]) * s; clampTo(sector, p); p.yaw = a[2]; p.y = 0; p.flip = p.u = 0; p.seat = null; p.budget = LIMITS.slack; p.epoch++;
+    p.sector = sector; p.x = a[0] + Math.cos(a[2]) * s; p.z = a[1] - Math.sin(a[2]) * s; clampTo(sector, p); p.yaw = a[2]; p.y = 0; p.flip = p.u = 0; p.seat = null; p.budget = w.laws?.slack || LIMITS.slack; p.epoch++;
     if (!p.seen.includes(sector)) { p.seen.push(sector); const made = p.seen.filter(s => s[0] === '~'); if (made.length > 40) p.seen.splice(p.seen.indexOf(made[0]), 1); save(p); you(p); }
   }
   function travel(p, link) {
@@ -131,7 +131,7 @@ export function createRoom(o = {}) {
       if (fighting(p) || m.epoch !== p.epoch) return; if (p.seat) { if (m.seat) return; p.seat = null; }
       const x = num(m.x, p.x), z = num(m.z, p.z), d = Math.hypot(x - p.x, z - p.z);
       if (d > p.budget) { p.epoch++; return tell(p, { k: 'place', x: r2(p.x), z: r2(p.z), yaw: r2(p.yaw), epoch: p.epoch }); }
-      p.budget -= d; p.x = x; p.z = z; clampTo(p.sector, p); { const w = at(p.sector); p.y = Math.max(w.low ?? 0, Math.min(w.high ?? 8, num(m.y))); } p.u = m.u ? 1 : 0; p.yaw = num(m.yaw) % (Math.PI * 2); p.v = Math.max(0, Math.min(LIMITS.speed, num(m.v))); p.air = m.air ? 1 : 0;
+      p.budget -= d; p.x = x; p.z = z; clampTo(p.sector, p); { const w = at(p.sector); p.y = Math.max(w.low ?? 0, Math.min(w.high ?? 8, num(m.y))); } p.u = m.u ? 1 : 0; p.yaw = num(m.yaw) % (Math.PI * 2); p.v = Math.max(0, Math.min(at(p.sector).laws?.fast || LIMITS.speed, num(m.v))); p.air = m.air ? 1 : 0;
     },
     go(p, m) { if (own(at(p.sector).links, m.link)) travel(p, m.link); },
     use(p, m) { if (!fighting(p)) use(p, m.id); },
@@ -185,7 +185,7 @@ export function createRoom(o = {}) {
       const was = (key && store.get('p:' + key)) || {}, id = 'v' + ++seq, items = Array.isArray(was.items) ? was.items.filter(i => own(ITEMS, i)) : [];
       const p = { id, key, tab, send, name: cleanText(hello.name, LIMITS.name) || was.name || 'Visitor ' + seq, avatar: own(AVATARS, hello.avatar) ? hello.avatar : own(AVATARS, was.avatar) ? was.avatar : 'human', look: cleanLook(hello.look) || cleanLook(was.look), echo: typeof was.echo === 'string' ? was.echo : null, pid: key ? o.pid || publicId(key) : 'guest' + String(seq).padStart(4, '0'), tint: TINTS.includes(hello.tint) ? hello.tint : was.tint || TINTS[seq % TINTS.length],
         items, wins: num(was.wins), losses: num(was.losses), seen: Array.isArray(was.seen) ? was.seen.filter(s => resolve(s)) : [], x: 0, y: 0, z: 0, yaw: 0, v: 0, seat: null, hold: null, party: back ? back.party : null, stay: false, sim: { coins: Math.max(0, num(was.sim?.coins)), rep: Math.max(0, num(was.sim?.rep)), job: was.sim?.job && Number.isInteger(was.sim.job.to) ? was.sim.job : null }, asks: new Map(), budget: LIMITS.slack, talk: 4, epoch: 1, away: 0, msgs: 0 };
-      if (p.avatar === 'mine' && !p.look) p.avatar = 'human'; players.set(id, p); if (back) { put(p, back.sector, null); p.x = back.x; p.z = back.z; p.yaw = back.yaw; } else put(p, o.privateStart || 'street', 'start', players.size - 1);
+      if (p.avatar === 'mine' && !p.look) p.avatar = 'human'; players.set(id, p); if (back) { put(p, back.sector, null); p.x = back.x; p.z = back.z; p.yaw = back.yaw; } else put(p, o.privateStart || (hello.at === 'city' ? 'city' : 'street'), 'start', players.size - 1);
       tell(p, { k: 'welcome', id, name: p.name, sector: p.sector, x: r2(p.x), z: r2(p.z), yaw: r2(p.yaw), epoch: p.epoch, guest: !key && !!hello.key, rankedArcade: ranked.enabled && !!key }); you(p); tell(p, worldView()); for (const q of players.values()) if (q.look && q !== p) tell(p, { k: 'look', id: q.id, look: q.look }); if (p.look) all({ k: 'look', id, look: p.look }); rooms(p); simView(p); roster(); save(p); return id;
     },
     /** Somebody's rooms changed elsewhere: tell whoever is standing in them. */
@@ -194,7 +194,7 @@ export function createRoom(o = {}) {
     message(id, m) { const p = players.get(id); if (!p || !m || typeof m !== 'object' || !own(HANDLE, m.k)) return; if (++p.msgs > LIMITS.rate * 2) return; HANDLE[m.k](p, m); },
     step(dt) {
       dt = Math.min(0.25, Math.max(0, dt)); world.t += dt;
-      for (const p of players.values()) { p.budget = Math.min(LIMITS.slack, p.budget + LIMITS.speed * dt); p.talk = Math.min(4, p.talk + dt * 0.5); p.msgs = Math.max(0, p.msgs - LIMITS.rate * dt); p.away = Math.max(0, p.away - dt); }
+      for (const p of players.values()) { const law = at(p.sector)?.laws || {}; p.budget = Math.min(law.slack || LIMITS.slack, p.budget + (law.fast || LIMITS.speed) * dt); p.talk = Math.min(4, p.talk + dt * 0.5); p.msgs = Math.max(0, p.msgs - LIMITS.rate * dt); p.away = Math.max(0, p.away - dt); }
       ranked.tick(players.values()); sim.tick(players.values()); calm = Math.max(0, calm - dt); if (gravT > 0 && (gravT -= dt) <= 0 && world.gravity) { world.gravity = 0; all(worldView()); all({ k: 'note', text: 'Gravity is back to normal.' }); }
       const e = east(); if (e.epoch !== epoch) { const from = epoch; epoch = e.epoch; warned = false; all({ k: 'defrag', from, epoch }); all(worldView()); } else if (!warned && e.left < DEFRAG.warn) { warned = true; all({ k: 'defrag', soon: Math.round(e.left), epoch }); }
       for (const n of people) {
