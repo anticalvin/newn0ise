@@ -18,7 +18,7 @@ try{
  assert.match(await p.eval(`return document.querySelector('.nn-where').textContent`),/private · offline/);
  await sleep(1500);assert.equal(await p.eval(`return JSON.stringify(JSON.parse(localStorage.getItem('n0.neural-net.v1')||'{}'))`),before);
  await p.shot('/tmp/workshop-preview.jpg');
- await p.eval(`${G}.hud.dial(true)`);await click('Return to network');await p.until(`['city','street'].includes(${G}.sector)&&! ${G}.busy()`,60000);
+ await p.eval(`${G}.hud.dial(true)`);await click('Return to network');await p.until(`['terminal','city','street'].includes(${G}.sector)&&! ${G}.busy()`,60000);
  await p.goto(url);await p.eval(`const g=${G};g.opt.calm=true;g.hud.goBtn.click()`);await p.until(`${G}.phase==='in'&&! ${G}.busy()`,60000);
  await p.eval(`${G}.hud.dial(true,'workshop')`);await p.until(`[...document.querySelectorAll('.nn-workshop button')].some(b=>b.textContent==='Private orbit')`);await click('Private orbit');await p.until(`${G}.workshopUIState?.draft?.name==='Private orbit'`);
  console.log('private room isolated and notebook reopening verified in narrow browser',p.errors.filter(s=>!/404/.test(s)));

@@ -19,6 +19,7 @@ import { AMBIENT_SPECIES, instanceFish } from './fish-art.js';
 import { prop, ambientFishShape, library } from './avatars.js';
 import { galleryImageURL } from './gallery.js';
 import { localModel, disposeModel } from './workshop-model.js';
+const HALL = { terminal: () => import('./hall-terminal.js'), stacks: () => import('./hall-stacks.js'), pictures: () => import('./hall-pictures.js'), museum: () => import('./hall-museum.js') }, HALL_OF = { terminal: 'Terminal', stacks: 'Stacks', pictures: 'PictureHouse', museum: 'Museum' };
 const V3 = THREE.Vector3, PI = Math.PI, KEEP = 3, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), rest = () => new Promise(r => setTimeout(r, 0));
 const FACE = '700 64px Futura, "Avenir Next", "Century Gothic", "Gill Sans", "Trebuchet MS", sans-serif';
 /** Words on a wall: sharp, outside the brush, in the same hand as the rest of the network. */
@@ -33,7 +34,7 @@ export class Realms {
   trim(hold = []) { const all = [...this.built].filter(([k]) => !hold.includes(k)).sort((a, b) => a[1].used - b[1].used); while (this.built.size > KEEP && all.length) { const [k, p] = all.shift(); this.built.delete(k); p.dispose(); this.stats.dropped++; } }
   drop(id) { const p = this.built.get(id); if (p) { this.built.delete(id); p.dispose(); } }
   async make(id) {
-    const w = resolve(id); if (!w?.film) throw Error('There is no place called ' + id); if (w.city || w.page) { const t = performance.now(), M = await (w.city ? import('./citybuild.js') : import('./folio.js')), base = new URL('../../../assets/', import.meta.url), Q = w.city ? new M.OpenCity(w, this.app, base) : new M.Folio(w, this.app, base); try { await Q.build(); } catch (e) { Q.dispose(); throw e; } this.stats.built++; this.stats.ms[id] = Math.round(performance.now() - t); return Q; } const { K, R, wasm } = await this.load(), t0 = performance.now(), { film, art } = await authoredFilm(w, K.compile); await rest(); const P = new Place(w, film, { K, R, wasm, renderer: this.renderer }); P.art = art; try { await P.build(); } catch (e) { P.dispose(); throw e; } this.stats.built++; this.stats.ms[id] = Math.round(performance.now() - t0); return P;
+    const w = resolve(id); if (!w?.film) throw Error('There is no place called ' + id); if (w.city || w.page || w.hall) { const t = performance.now(), M = await (w.hall ? HALL[w.hall]() : w.city ? import('./citybuild.js') : import('./folio.js')), base = new URL('../../../assets/', import.meta.url), Q = w.hall ? new M[HALL_OF[w.hall]](w, this.app, base) : w.city ? new M.OpenCity(w, this.app, base) : new M.Folio(w, this.app, base); try { await Q.build(); } catch (e) { Q.dispose(); throw e; } this.stats.built++; this.stats.ms[id] = Math.round(performance.now() - t); return Q; } const { K, R, wasm } = await this.load(), t0 = performance.now(), { film, art } = await authoredFilm(w, K.compile); await rest(); const P = new Place(w, film, { K, R, wasm, renderer: this.renderer }); P.art = art; try { await P.build(); } catch (e) { P.dispose(); throw e; } this.stats.built++; this.stats.ms[id] = Math.round(performance.now() - t0); return P;
   }
   dispose() { for (const p of this.built.values()) p.dispose(); this.built.clear(); }
 }

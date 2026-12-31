@@ -15,6 +15,7 @@ import { DISTRICTS, LOCALS, lit } from './districts.js';
 import { attachFrontier } from './frontier.js';
 import { attachLiminal, liminalAddress, liminalRecipe } from './liminal.js';
 import { OPEN_CITY, pageAddress, pageManifest } from './citymap.js';
+import { HALLS, filmAddress, filmManifest } from './hallmap.js';
 import { SYMBOLS, SHAPES as S, hash, dice, leads } from './symbols.js';
 const PI = Math.PI, { sin, cos, floor, max, min } = Math, TAU = PI * 2;
 const at = (t, x, z, y = 0, o = {}) => ({ ...t, at: [x, y, z], ...o }), kit = (k, x, z, o = {}, y = 0) => ({ kit: k, at: [x, y, z], ...o }), cyl = (r, h, material, x, y, z, o = {}) => ({ shape: 'cylinder', size: [r * 2, h, r * 2], material, at: [x, y, z], ...o }), box = (w, h, d, material, x, y, z, o = {}) => ({ shape: 'box', size: [w, h, d], material, at: [x, y, z], ...o });
@@ -29,6 +30,8 @@ const lampRow = (n, x, z0, gap, o) => [...Array(n)].map((_, i) => kit('streetlam
 const LINES = [['Second Moon', -8.95, 3.3, -24, 90], ['Eastern District', -8.95, 3.3, -4, 90], ['The Exchange', -8.95, 3.3, 16, 90], ['Elm Close', 8.95, 3.3, -24, -90], ['Overhead', 8.95, 3.3, -4, -90], ['Long Moon', 8.95, 3.3, 16, -90], ['Sulphur Street', 0, 3.3, 40, 180], ['Archive', 0, 3.3, -40, 0]];
 // ---------- places somebody thought about ----------
 export const AUTHORED = {
+  // Whole buildings for the things people do on the internet. The Terminal is where everybody arrives. hallmap.js has their plans and hall-*.js put them up.
+  ...HALLS,
   // The first thing anybody sees: a harbour town whose buildings are the pages people are reading and changing. Its plan is citybowl.js and it is put up by citybuild.js, not by a film scene.
   city: OPEN_CITY,
 
@@ -231,12 +234,12 @@ const cache = new Map();
 /** The one question everything asks: what is at this address? null when there is nothing. */
 export function resolve(id) {
   if (typeof id !== 'string' || id.length > 60) return null; if (id.startsWith('private:')) return workshops.get(id) || null; if (Object.hasOwn(SECTORS, id)) return SECTORS[id]; if (Object.hasOwn(AUTHORED, id)) return AUTHORED[id]; if (cache.has(id)) return cache.get(id);
-  let w = null; if (id.startsWith('~w:')) return pageManifest(id); if (id.startsWith('~v2:') || id.startsWith('~liminal:')) w = liminalRecipe(id, make, door, sym); else if (id[0] === '~') { const c = cleanWords(id.slice(1)); if (!c) return null; if ('~' + c !== id) return resolve('~' + c); w = dream(c); } else if (/^home:[a-z0-9]{6,16}$/.test(id)) w = home(id.slice(5)); else if (id.startsWith('pub:')) return published.get(id.slice(4)) || null;
+  let w = null; if (id.startsWith('~w:')) return pageManifest(id); if (id.startsWith('~film:')) return filmManifest(id); if (id.startsWith('~v2:') || id.startsWith('~liminal:')) w = liminalRecipe(id, make, door, sym); else if (id[0] === '~') { const c = cleanWords(id.slice(1)); if (!c) return null; if ('~' + c !== id) return resolve('~' + c); w = dream(c); } else if (/^home:[a-z0-9]{6,16}$/.test(id)) w = home(id.slice(5)); else if (id.startsWith('pub:')) return published.get(id.slice(4)) || null;
   if (w) { if (cache.size > 400) cache.delete(cache.keys().next().value); cache.set(id, w); } return w;
 }
 finder.find = resolve;
 /** What somebody typed: a name, a channel, or any words. */
-export function dial(text) { const t = String(text ?? '').trim(), low = t.toLowerCase(); if (!t) return null; for (const [id, w] of [...Object.entries(SECTORS), ...Object.entries(AUTHORED), ...[...published].map(([k, v]) => ['pub:' + k, v])]) if (id === low || w.name.toLowerCase() === low || w.address.toLowerCase() === low) return id; if (t.startsWith('~w:')) return pageAddress(t); if (t.startsWith('~v2:') || t.startsWith('~liminal:')) return liminalAddress(t); const c = cleanWords(t); return c ? (t.startsWith('~') ? '~' + c : liminalAddress(c) || '~' + c) : null; }
+export function dial(text) { const t = String(text ?? '').trim(), low = t.toLowerCase(); if (!t) return null; for (const [id, w] of [...Object.entries(SECTORS), ...Object.entries(AUTHORED), ...[...published].map(([k, v]) => ['pub:' + k, v])]) if (id === low || w.name.toLowerCase() === low || w.address.toLowerCase() === low) return id; if (t.startsWith('~w:')) return pageAddress(t); if (t.startsWith('~film:')) return filmAddress(t); if (t.startsWith('~v2:') || t.startsWith('~liminal:')) return liminalAddress(t); const c = cleanWords(t); return c ? (t.startsWith('~') ? '~' + c : liminalAddress(c) || '~' + c) : null; }
 export const PERMANENT = [...Object.keys(SECTORS), ...Object.keys(AUTHORED)];
 /** Three addresses near where somebody has been: the next symbols of the places they called, so a session has a thread. Worked out from their own list and from nothing else. */
 export function suggest(seen, here) { const from = [...seen.filter(s => s[0] === '~').slice(-3), ...(here?.[0] === '~' ? [here] : [])].flatMap(s => resolve(s)?.syms || []), base = from.length ? from : ['telephone', 'moon', 'train'], n = hash(seen.join(), here || ''), out = []; for (let i = 0; out.length < 4 && i < 20; i++) { const s = leads(base[(n + i) % base.length], n, i), w = ADJ[hash(n, i) % ADJ.length] + ' ' + s; if (!out.includes(w)) out.push(w); } return out; }
