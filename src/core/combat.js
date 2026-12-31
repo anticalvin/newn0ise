@@ -76,13 +76,27 @@ export class Combat {
   strike(att) {
     const def = att.atk, A = this.a, fx = Math.sin(att.yaw), fz = Math.cos(att.yaw); let any = false;
     for (const t of this.actors) {
-      if (t === att || t.team === att.team || !t.alive || att.hitSet.has(t)) continue;
+      if (t.hidden || t === att || t.team === att.team || !t.alive || att.hitSet.has(t)) continue;
       const dx = t.pos.x - att.pos.x, dz = t.pos.z - att.pos.z, d = Math.hypot(dx, dz), dy = Math.abs(t.pos.y - att.pos.y);
       if (d > def.reach * att.scale + 0.38 * t.scale + 0.1 || dy > 1.5 || (def.air ? false : dy > 1.2)) continue;
       const dot = d > 0.01 ? (dx * fx + dz * fz) / d : 1; if (dot < 0.3 && d > 0.55) continue;
-      att.hitSet.add(t); const dir = { x: d > 0.01 ? dx / d : fx, z: d > 0.01 ? dz / d : fz }; const res = t.receiveHit(att, def, dir); if (res === 'ignore') continue; any = true;
+      att.hitSet.add(t); const dir = { x: d > 0.01 ? dx / d : fx, z: d > 0.01 ? dz / d : fz };
+      // A precise evade or parry buys one committed return strike against that attacker.
+      const counter = att.isPlayer && this.returnTarget === t && this.t < this.returnUntil;
+      const blow = counter ? { ...def, dmg: def.dmg * 1.65, kb: def.kb * 1.35 } : def;
+      const res = t.receiveHit(att, blow, dir, counter ? { unblockable: true, knock: true } : {});
+      if (t.isPlayer && (res === 'parry' || (t.state === 'dodge' && t.stateT < .16 && (res === 'ignore' || res === 'dodge')))) {
+        this.returnTarget = att;
+        this.returnUntil = this.t + 1.05;
+        if (res !== 'parry') { if (res === 'ignore') A.fx.play('whoosh', .8); this.slowmoHint(); }
+      }
+      if (counter && res !== 'ignore' && res !== 'dodge') {
+        this.returnTarget = null;
+        A.ui.flash('COUNTER');
+      }
+      if (res === 'ignore') continue; any = true;
       const lp = att.character.limb(def.limb, new THREE.Vector3()), cx = t.pos.x * 0.5 + lp.x * 0.5, cy = t.pos.y + 1.15 * t.scale, cz = t.pos.z * 0.5 + lp.z * 0.5;
-      if (res === 'dodge') { A.fx.play('whoosh', 0.8); if (t.isPlayer) this.slowmoHint(); continue; }
+      if (res === 'dodge') { A.fx.play('whoosh', 0.8); if (t.isPlayer && this.returnTarget !== att) this.slowmoHint(); continue; }
       if (res === 'parry') { A.fx.spark(lp.x, lp.y, lp.z, dir.x, dir.z, 22, [0.8, 0.95, 1], 7); A.fx.ring(lp.x, lp.y, lp.z, 1.6, 0xbfe6ff); A.fx.play('parry', 1); att.freeze = 0.14; t.freeze = 0.14; A.slowmo(0.2, 0.22); A.ui.flash('PARRY'); this.shakeFor(att, t, 0.3); continue; }
       if (res === 'block') { A.fx.spark(lp.x, lp.y, lp.z, dir.x, dir.z, 8, [1, 0.9, 0.6], 4); A.fx.play('block', 0.9); att.freeze = def.hs * 0.7; this.shakeFor(att, t, 0.08); continue; }
       const heavy = def.dmg >= 11 || res === 'knock';
@@ -104,7 +118,7 @@ export class Combat {
   shakeFor(a, b, v) { if ((a && a.isPlayer) || (b && b.isPlayer)) this.a.rig.addTrauma(v); else if (this.player && this.player.pos.distanceTo((a || b).pos) < 9) this.a.rig.addTrauma(v * 0.4); }
   slowmoHint() { this.a.slowmo(0.45, 0.16); }
   onKO(ac) { if (ac.isPlayer) { this.a.ui.flash('KO'); setTimeout(() => this.player && this.respawnPlayer(), 2600); } else { ac.koAt = this.t; } }
-  respawnPlayer() { if (this.a.geo?.active) return; const p = this.player, s = this.a.spawn; if (p && !p.alive) { p.respawn(s[0], s[1], s[2], s[3]); this.a.rig.snap(); } }
+  respawnPlayer() { this.returnTarget = null; if (this.a.geo?.active) return; const p = this.player, s = this.a.spawn; if (p && !p.alive) { p.respawn(s[0], s[1], s[2], s[3]); this.a.rig.snap(); } }
   // ---- fast props hurt ----
   propDamage(dt) {
     const A = this.a;
@@ -121,6 +135,7 @@ export class Combat {
   }
   // ---- fixed step ----
   step(dt, level) {
+    if (this.returnTarget && (this.t >= this.returnUntil || !this.returnTarget.alive || !this.actors.includes(this.returnTarget))) this.returnTarget = null;
     this.t += dt; const P = this.player; if (this.combo.t > 0) { this.combo.t -= dt; if (this.combo.t <= 0) this.combo.n = 0; }
     const live = this.a.mode === 'explore' && !this.a.ui.modalOpen();   // fighters hold still while you edit or a sheet is open
     if (P && this.a.terrain.preset === 'city') this.cityActors.tick(this.actors, P, dt); else this.cityActors.clear();

@@ -62,8 +62,8 @@ export class Actor {
   }
   tryAttack(kind) {   // kind 'p' punch | 'k' kick
     if (!this.alive || this.state === 'down' || this.state === 'hit' || this.state === 'getup') return false;
-    if (this.state === 'attack') { this.queued = kind; this.queuedT = 0.4; return true; }
-    if (this.state === 'dodge' && this.stateT < 0.3) { this.queued = kind; this.queuedT = 0.3; return true; }
+    if (this.state === 'attack') { this.queued = kind; this.queuedT = Math.max(.4, this.atk.cancel - this.atkT + .05); return true; }
+    if (this.state === 'dodge') { this.queued = kind; this.queuedT = .56 - this.stateT; return true; }
     if (this.state === 'slide' || this.state === 'mantle' || this.state === 'roll') return false;
     if (!this.onGround) { if (kind !== 'k') return false; this.startAttack('airkick'); return true; }
     const going = this.app.combat.t - this.lastEnd < 0.2 && this.chain < MAX_CHAIN && this.chain > 0; if (!going) this.chain = 0;
@@ -156,8 +156,8 @@ export class Actor {
     this.prev.copy(this.pos); this.prevYaw = this.yaw; const A = this.app, T = A.terrain;
     this.inv = Math.max(0, this.inv - dt); this.flinchT = Math.max(0, this.flinchT - dt); this.hurtT = Math.max(0, this.hurtT - dt); this.combatT = Math.max(0, this.combatT - dt);
     if (this.fall) { tickPhysicalFall(this, dt); return; }
-    this.queuedT -= dt; if (this.queuedT <= 0) this.queued = null;
     if (this.freeze > 0) { this.freeze -= dt; return; }
+    this.queuedT -= dt; if (this.queuedT <= 0) this.queued = null;
     this.stateT += dt; this.blockT += this.blocking ? dt : 0; if (this.state !== 'attack') this.comboT += dt; if (this.comboT > 1.4) this.comboN = 0;
     if (this.blocking && this.state !== 'free') this.blocking = false;
     // ---- state machine ----

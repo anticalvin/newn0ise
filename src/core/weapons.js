@@ -1,3 +1,4 @@
+import { magazine } from './combat-readout.js';
 import { shotOffset, cone } from './shot-pattern.js';
 // First-person shooting for Core: hitscan weapons with a real viewmodel (drawn in its own pass so it never clips into walls), aim down sights with a
 // reflex red-dot, recoil that kicks the view and settles, bloom on muzzle flash, tracers and the sight, sparks, bullet decals, hit markers, ammo and reload.
@@ -173,7 +174,9 @@ export function createShooter(app) {
     const hold = (b, on, off) => { b.addEventListener('pointerdown', e => { e.preventDefault(); b.setPointerCapture(e.pointerId); on(); }); const up = () => off && off(); b.addEventListener('pointerup', up); b.addEventListener('pointercancel', up); };
     hold(r.querySelector('.fire'), () => pull(true), () => { S.trigger = false; }); hold(r.querySelector('.aim'), () => { S.adsHold = !S.adsHold; }); hold(r.querySelector('.rel'), () => reload()); hold(r.querySelector('.sw2'), () => cycle());
   }
-  function refreshHud() { if (!hud.root) return; hud.amm.style.display = S.armed ? '' : 'none'; if (!S.armed) return; const W = WEAPONS[S.wid], A = S.ammo[S.wid] || { mag: 0, reserve: 0 }; const melee = !!(ALL_WEAPON_STATS[S.wid] && ALL_WEAPON_STATS[S.wid].melee); hud.amm.querySelector('b').textContent = melee ? '' : A.mag + ' / ' + W.mag; hud.amm.querySelector('span').textContent = melee ? W.name : W.name + ' · ' + A.reserve + ' in reserve'; }
+  function refreshHud() { if (!hud.root) return; hud.amm.style.display = S.armed ? '' : 'none'; if (!S.armed) return; const W = WEAPONS[S.wid], A = S.ammo[S.wid] || { mag: 0, reserve: 0 }; const melee = !!(ALL_WEAPON_STATS[S.wid] && ALL_WEAPON_STATS[S.wid].melee); if (melee) delete hud.amm.dataset.mag;
+    else magazine(hud.amm, A, W.mag, arsenal);
+    hud.amm.querySelector('b').textContent = melee ? '' : A.mag + ' / ' + W.mag; hud.amm.querySelector('span').textContent = melee ? W.name : W.name + ' · ' + A.reserve + ' in reserve'; }
   S.hurt = () => { if (!hud.dmg) return; hud.dmg.style.opacity = 1; setTimeout(() => { hud.dmg.style.opacity = 0; }, 160); };
   function cycle() { if (!S.loadout.length) return; const i = S.loadout.indexOf(S.wid); equip(S.loadout[(i + 1) % S.loadout.length]); play('snd-weapon_change.ogg', 0.4, 1); }
 
@@ -278,6 +281,7 @@ export function createShooter(app) {
     for (let i = 0; i < NS; i++) { if (sp.life[i] > 0) { sp.life[i] -= dt; sp.vel[i * 3 + 1] -= 9 * dt; sp.pos[i * 3] += sp.vel[i * 3] * dt; sp.pos[i * 3 + 1] += sp.vel[i * 3 + 1] * dt; sp.pos[i * 3 + 2] += sp.vel[i * 3 + 2] * dt; if (sp.life[i] <= 0) sp.pos[i * 3 + 1] = -999; } }
     sg.attributes.position.needsUpdate = true;
     if (hud.root) { const kind = RETICLES[S.wid] || 'three', gap = Math.round(((W.spread + S.spread) * 700 * (1 - S.ads)) / 2), rk = S.armed ? kind + ':' + gap : 'dot'; if (hud.rk !== rk) { hud.rk = rk; hud.ch.innerHTML = S.armed ? reticleSvg(kind, gap) : '<svg viewBox="-40 -40 80 80" width="80" height="80"><circle r="1.8" fill="#fff"/></svg>'; }
+    if (S.armed && arsenal.reloading && hud.amm) magazine(hud.amm, arsenal.state, W.mag, arsenal);
     const scoped = 0; hud.scope.style.opacity = '0'; hud.vig.style.opacity = '0'; /* no black ring when aiming down the sights */ hud.ch.style.opacity = String(!S.armed ? 0.5 : app.aimv && app.aimv.blocked ? 0.25 : Math.max(0.55, 1 - S.ads * (scoped ? 0.2 : 1))); hud.rl.style.opacity = S.reloading > 0 ? 1 : 0; { const bar = hud.rl.querySelector('i'), lab = hud.rl.querySelector('em'); bar.style.width = (S.reloading > 0 ? (1 - S.reloading / W.reload) * 100 : 0) + '%'; const sh = arsenal.shellsIn(), pr = ALL_WEAPON_STATS[S.wid] && ALL_WEAPON_STATS[S.wid].perShell, txt = S.reloading > 0 ? (pr ? 'Reloading ' + ((S.ammo[S.wid] ? S.ammo[S.wid].mag : 0) + sh) + '/' + W.mag : 'Reloading') : ''; if (lab.textContent !== txt) lab.textContent = txt; } if (S.hitT > 0) { S.hitT -= dt; if (S.hitT <= 0) hud.hm.classList.remove('on'); } }
   };
   S.render = () => { if (!S.active) return false; app.post.render(); return true; };
