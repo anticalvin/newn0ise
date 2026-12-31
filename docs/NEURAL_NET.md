@@ -1,10 +1,12 @@
 # Neural-Net
 
+You arrive in the Terminal. It and the other whole buildings (the Stacks, the Picture House, the Museum) are described in [The Halls](neural-net/THE-HALLS.md).
+
 A shared place inside the internet, on n0ise Core. You choose a body, walk into a strange town, and travel through doors, televisions and telephones that show you where they go. Page: `neural-net.html`. Route: `core.html?start=neural-net`. Keyboard and mouse, controller or touch.
 
 ![The Held Moon](neural-net/held-moon.jpg)
 
-You arrive in **the Open City**: a town where every building is a page people are reading on Wikipedia today, and every one can be walked into. See [the Open City](neural-net/OPEN-CITY.md). Sulphur Street and everything below is still there, through the doors on the sea wall.
+One gate leads to **the Open City**: a town where every building is a page people are reading on Wikipedia today, and every one can be walked into. See [the Open City](neural-net/OPEN-CITY.md). Sulphur Street and everything below is still there, through the doors on the sea wall.
 
 ![The Open City](neural-net/open-city.jpg)
 

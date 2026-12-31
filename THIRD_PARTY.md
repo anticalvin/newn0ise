@@ -197,3 +197,12 @@ Building heights marked `hs: "estimate"` in `data/world/za/{capetown,johannesbur
 assets/place/capetown.json: roads © OpenStreetMap contributors, Open Database License (ODbL) 1.0, https://www.openstreetmap.org/copyright. Derived from the map tiles in data/world/za by tools/place-pack.mjs.
 
 `assets/neural/web-day.json`: titles, short descriptions and opening sentences of about a hundred articles from [Wikipedia](https://en.wikipedia.org), by their contributors, under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/), cut short; view counts from the Wikimedia Analytics API (CC0). Neural-Net's Open City also reads Wikipedia and Wikimedia Commons live from the visitor's browser and names the source, maker and licence beside what it shows.
+
+## Neural-Net Halls: live sources
+
+Nothing here is copied into the site except short lists of titles and addresses. Every item links back to where it is kept.
+
+- Films: public-domain films hosted by Wikimedia Commons, found through Wikidata (`assets/neural/films.json`, checked 2026-12-31). Each has its own page and statement on Commons, linked in the programme.
+- Books: texts from English Wikisource (`assets/neural/books.json`), public domain or CC BY-SA 4.0 as marked on each page.
+- Art: The Metropolitan Museum of Art Open Access, CC0 (`assets/neural/art.json`).
+- Weather: Open-Meteo.com, CC BY 4.0. Free for non-commercial use; a commercial launch needs their paid plan.
