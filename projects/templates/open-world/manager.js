@@ -36,6 +36,7 @@ import { Lives } from './lives.js';
 import { Icons, TRUE_HEIGHT, hidden, solids, taken } from './icons.js';
 import { Touring } from './touring.js';
 import { Decks, level, StreetFloor, nearbyDeckTiles, roadTileReady } from './decks.js';
+import {CurbIndex} from './curbs.js';
 import { quays } from './quays.js';
 import { Ramps } from './ramps.js';
 import { Horizon } from './horizon.js';
@@ -144,6 +145,7 @@ export const COMMANDS = {
   'world.vehicle.class': '{id:"sedan"|"metro"|"hatch"|"citi"|"cross"|"suv"|"estate"|"mpv"|"exec"|"dcab"|"courier"|"sports"|"taxi"|"bakkie"|"van"|"truck"} → change what your vehicle is (body, mass, driven axle, handling profile). V cycles.',
   'world.goto': '{lat, lon} or {x, z} (region metres) or {place:"Johannesburg"} → move the player anywhere in South Africa. Detailed regions stream real streets and buildings; elsewhere the ground is generated from national relief with the OSM trunk roads.',
   'world.region.describe': '{} → region, coverage, loaded tiles, counts, data sources and attribution.',
+  'world.curbs.inspect': '{x,z,y?,radius?} → nearby loaded kerb-top edge polylines; region metres, not skating execution.',
   'world.region.load': '{tiles?:[[tx,tz]...], radius?:100..3000} → prefetch tile data (no meshes). Max 40 tiles.',
   'world.region.generate': '{region, bbox:[s,w,n,e]} → regions are generated offline (tools/world/import.py); returns the exact command.',
   'world.terrain.inspect': '{x?,z?,lat?,lon?} → exact ground position, active height source, tile min/max, rendered mesh bounds and neighbor grades.',
@@ -299,10 +301,12 @@ export class GeoWorld {
   // not guardrail sides, elevated decks, roofs, shops or the vehicle floor.
   walkGroundAt(x, z, last) {
     const h=this.groundAt(x,z,last),raw=this.heightAt(x,z); if(this.home||this.storeActive||!Number.isFinite(last)||last<raw-.3||Math.abs(h-raw)>.02)return h;
-    const t=this.tileAt(x,z); if(!t?.roadMeshes?.length)return h;
-    if(t.walkFloorSource!==t.roadMeshes){t.walkFloorSource=t.roadMeshes;t.walkFloors=t.roadMeshes.map(m=>new StreetFloor(m.geometry,true));}
-    return Math.max(h,...t.walkFloors.map(f=>f.at(x-t.ox,z-t.oz,raw,h)));
+    const t=this.tileAt(x,z); if(!t?.hf||!Array.isArray(t.roadMeshes))return h;
+    const near=nearbyDeckTiles(this.tiles,this.T||1000,x,z); if(!near.includes(t))near.push(t); let top=h;
+    for(const q of near){if(!q.roadMeshes?.length||(q!==t&&!roadTileReady(q)))continue;if(q.walkFloorSource!==q.roadMeshes){q.walkFloorSource=q.roadMeshes;q.walkFloors=q.roadMeshes.map(m=>new StreetFloor(m.geometry,true));}for(const f of q.walkFloors)top=Math.max(top,f.at(x-q.ox,z-q.oz,raw,h));}
+    return top;
   }
+  curbGrinds(x,z,y,radius=8){if(this.home||this.storeActive||![x,z,y,radius].every(Number.isFinite)||radius<=0)return [];radius=Math.min(20,radius);const region=this.regionKey||'world',out=new Map();for(const t of nearbyDeckTiles(this.tiles,this.T||1000,x,z,radius+16)){if(!roadTileReady(t))continue;if(t.curbSource!==t.roadMeshes){t.curbSource=t.roadMeshes;t.curbIndex=new CurbIndex(t.roadMeshes,t.ox,t.oz,region);}for(const hit of t.curbIndex.near(x,z,y,radius)){const old=out.get(hit.rail.id);if(!old||old.d2>hit.d2)out.set(hit.rail.id,hit);}}return [...out.values()].sort((a,b)=>a.d2-b.d2).slice(0,24).map(h=>h.rail);}
   roadAt(x, z) { return this.graph.nearest(x, z, 30, true) || this.wilds.roadAt(x, z, 30); }
   /* the solid things round a spot, asked for many times a frame: kept until you have moved */
   near(x, z) { const k = this.nearK; if (k && k.n === this.nearN && Math.abs(k.x - x) < 1.5 && Math.abs(k.z - z) < 1.5) return k.list; return (this.nearK = { x, z, n: this.nearN, list: this.life.boxes(x, z) }).list; }
@@ -760,7 +764,7 @@ export class GeoWorld {
     yield;
     if (t.data?.pois) this.sim.draw(t.key, t.data.pois.filter(p => /^(shop|tourism|amenity:(cafe|restaurant|bar|pub|fast_food|taxi|bus_station|marketplace|bank|theatre|cinema|nightclub|post_office)|railway:station)/.test(p.k)).map(p => [t.ox + p.x / 10, t.oz + p.z / 10])); yield* this.sim.filling(t.key, this.profile ? this.profile.population.density : this.sim.scheduled?9:this.regionKey?8:3.8, this.profile ? null : this.walker); yield;
     const roads = yield* layRoads(this.summit.active ? { ...d, roads: d.roads.filter(r => !this.summit.ownsWay(r.id)) } : d, H, this.graph.closed,t.decks=new Decks(),this.surfaceOn?(x,z)=>this.surface.pavedRound(t.key,x,z):null);   // the hiking trail draws its own tread
-    t.floors=null;t.roadMeshes=[]; if (t.stations?.length) roads.apron = aprons(t.stations, H);
+    t.floors=null;t.roadMeshes=[];t.curbSource=t.curbIndex=null; if (t.stations?.length) roads.apron = aprons(t.stations, H);
     for (const [name, a] of Object.entries(roads)) { const g = toGeometry(a); if (!g) continue; const m = new THREE.Mesh(g, t.mRoad); t.roadMeshes.push(m); m.receiveShadow = true; m.userData.kind = 'road-' + name; t.group.add(m); t.meshes.push(m); }
     this.stats.built++; yield;
     for (const m of [waters(d, H, (x, z) => this.wilds.riverY(x + t.ox, z + t.oz) - .45), ...rails(d, H), bridges(d, H, t.decks)]) if (m) { t.group.add(m); t.meshes.push(m); }
@@ -1569,6 +1573,7 @@ export class GeoWorld {
       return { x: this.walker.x, z: this.walker.z };
     };
     switch (c.cmd) {
+      case 'world.curbs.inspect': {const p=find();return {ok:true,rails:this.curbGrinds(p.x,p.z,num(c.y,-1000,10000,this.walker.y),num(c.radius,1,20,8))};}
       case 'world.job.start': return this.play.start(c.kind);
       case 'world.job.cancel': this.play.cancel(); return {ok:true};
       case 'world.job.status': {
@@ -1659,7 +1664,7 @@ export class GeoWorld {
   }
   rebuildRoads() { for (const t of this.tiles.values()) { if (t.state !== 'ready') continue; for (const m of t.meshes.filter(m => /^road-/.test(m.userData.kind || ''))) { t.group.remove(m); m.geometry.dispose(); } t.meshes = t.meshes.filter(m => !/^road-/.test(m.userData.kind || ''));
     const T = this.T, H = (x, z) => t.hf.at(clamp(x, 0, T), clamp(z, 0, T)), roads = roadGeometries(t.data, H, this.graph.closed, t.decks = new Decks()); for (const s of new Set((t.data.rails || []).map(r => r.span).filter(Boolean))) surface(s, t.decks);
-    t.floors=null;t.roadMeshes=[]; if (t.stations?.length) roads.apron = aprons(t.stations, H);
+    t.floors=null;t.roadMeshes=[];t.curbSource=t.curbIndex=null; if (t.stations?.length) roads.apron = aprons(t.stations, H);
     for (const [name, a] of Object.entries(roads)) { const g = toGeometry(a); if (!g) continue; const m = new THREE.Mesh(g, t.mRoad); t.roadMeshes.push(m); m.receiveShadow = true; m.userData.kind = 'road-' + name; if (name === 'minor' && t.lod === 'far') m.visible = false; t.group.add(m); t.meshes.push(m); } } }
   drawEdits() {
     for (const m of this.props.children.slice()) { this.props.remove(m); m.geometry.dispose(); m.material.dispose(); }
