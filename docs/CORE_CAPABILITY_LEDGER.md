@@ -1,5 +1,16 @@
 # CORE capability ledger
 
+## Blank movement checkpoint
+
+In an empty Blank level, open Build → Game → Build Skyline Run, then Play from spawn. Hold Shift to sprint and Space for a full jump. Follow the coins along the roofs, use the second staircase to rejoin from the ground and finish with 12 coins in 75 seconds. The course uses ordinary editable entities. Undo the start to restore the previous settings.
+
+Build → Game → Movement also works independently of the course. Balanced, Tactical, Parkour, Arcade and Lunar store 13 third-person settings in the level session. Fine-tune movement edits individual values. Use local Tune returns control to browser preferences. First-person controllers and NPCs keep their own tuning.
+
+- Verified in Chrome with `tools/core-blank-walk-browser.mjs` through JSON level reload and Play. A 9 m/s custom sprint reached 8.98 m/s. Standalone HTML and cross-device parity remain unverified.
+- `tools/core-clock-test.mjs` checks the gameplay clock at 15–144 FPS. Four ticks per frame bound catch-up. `n0.app.clockStats()` reports ticks, simulated seconds and ticks dropped within the half-second input cap. This measures simulation progression, not rendering throughput.
+
+## Original audit
+
 PROJECT CORE, phase 1 audit, taken from source on `main` at a0f4385 (2026-12-13). One row per significant system. Every cell is a judgement from reading the file named in the Source column, not from a doc. Where a smoke group or node test exists the Verified column names it; where it says "none", nothing automated drives that system from the editor.
 
 Legend. **Impl**: runs today. **Reuse**: a second project or module can use it without copying code. **Edit**: a creator can change it from the editor UI with no console (command palette, panel, gizmo). **Save**: it round-trips through a scene, project or its own store. **Port**: it travels in a `.n0project` to a clean browser. **Y** yes, **P** partly (note says what), **N** no, **-** not applicable.
