@@ -16,6 +16,9 @@ on:
       - 'tools/playtest-controls-test.mjs'
       - 'tools/core-blank-playtest-browser.mjs'
       - 'tools/core-capsule-stance-test.mjs'
+      - 'tools/core-clock-test.mjs'
+      - 'tools/core-skyline-test.mjs'
+      - 'tools/core-skyline-browser.mjs'
       - 'ui/core-xmb.css'
       - 'tools/cdp.mjs'
       - '.github/workflows/core-publish.yml'
@@ -42,6 +45,7 @@ jobs:
       - run: node tools/core-xmb-navigation-browser.mjs
       - run: node --test tools/core-movement-profile-test.mjs tools/core-blank-walk-test.mjs tools/core-capsule-stance-test.mjs
       - run: node tools/core-movement-profile-browser.mjs
-      - run: node --test tools/playtest-controls-test.mjs
+      - run: node --test tools/core-clock-test.mjs tools/core-skyline-test.mjs tools/playtest-controls-test.mjs
+      - run: node tools/core-skyline-browser.mjs
       - run: node tools/core-blank-playtest-browser.mjs
       - run: node tools/core-smoke.mjs "period-visual:" "authored interior lighting" "creator-road:"

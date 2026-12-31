@@ -77,7 +77,7 @@ export const COMMANDS = {
   'hud.state': 'Read the gameplay HUD configuration.',
   'view.shoulder': '{hand?:"left"|"right", swap?:true} → set the dominant hand or switch the camera shoulder.',
   'movement.get': '{} → scene player movement profile, presets, property bounds and runtime support.',
-  'movement.set': '{preset?:"balanced"|"responsive"|"deliberate"|"legacy",profile?:versionedProfile} → author the native local Blank controller. Undoable, saved with scene; Stop Play first.',
+  'movement.set': '{preset?:"balanced"|"responsive"|"deliberate"|"parkour"|"legacy",profile?:versionedProfile} → author the native local Blank controller. Undoable, saved with scene; Stop Play first.',
   'session.set': '{mode:"fps"|"default", weapons?:"all"|"none" (third person on a blank level), skate?:true (start on a board), loadout?:["pistol","rifle","shotgun","repeater"]} → how Play starts. "fps" puts Play in first person with fighters as shootable targets and weapon pickups going to the loadout (start empty-handed with loadout []). A project declares this once; a new scene resets it.',
   'assetlink.use': '{id (the shared asset id from 3D), place?:true, at?:[x,z], entityId?} → Promise: use an asset made in 3D (the stone panel) here and place it. The asset keeps a link (id, revision) and a snapshot, so it still renders when the source is gone.',
   'assetlink.status': '{assetId?} → Promise: for each shared asset (or one), state "current" | "update" | "pinned" | "missing" with a message that says why.',
