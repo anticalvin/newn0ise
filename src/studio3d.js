@@ -1059,6 +1059,15 @@ canvas.addEventListener('pointerup',e=>{
   else if(S.sel!=null)selectObj(null);
 });
 
+/* a finger held on the scene opens a ring of the things you do most (ui/ring.js), on the object under it or on empty space */
+if(window.n0Ring)n0Ring.hold(canvas,(x,y,e)=>{
+  const r=canvas.getBoundingClientRect(),I=n0Ring.icons;ray.setFromCamera(new THREE.Vector2((x-r.left)/r.width*2-1,-((y-r.top)/r.height*2-1)),camera);let n=ray.intersectObjects(inspection.pickables(S.objs),false)[0]?.object;while(n&&n.userData.objId==null)n=n.parent;
+  const o=n&&objById(n.userData.objId);downAt=null;if(o)selectObj(o.id);const was=controls.enabled;controls.enabled=false;
+  const mode=m=>()=>setTool(m),items=o?[{label:'Move',icon:I.move,run:mode('translate')},{label:'Turn',icon:I.turn,run:mode('rotate')},{label:'Size',icon:I.size,run:mode('scale')},{label:'Material',icon:I.brush,run:()=>setTab('mat')},{label:'Sculpt',icon:I.clay,run:()=>{window.__scu.setOn(true);bump();}},{label:'Act it out',icon:I.act,run:()=>{AN3.show(true);AN3.perform();}},{label:'Duplicate',icon:I.copy,run:()=>dupObj(o)},{label:'Delete',icon:I.bin,hot:true,run:()=>{removeObj(o.id);uPush();toast('Deleted “'+o.name+'”. Undo brings it back.',2600);}}]
+    :[{label:'Add a shape',icon:I.cube,run:()=>showPage('add')},{label:'Import',icon:I.image,run:()=>$('#file').click()},{label:'Undo',icon:I.undo,run:()=>undo3()},{label:'Frame all',icon:I.fit,run:()=>frameAll()},{label:'Animate',icon:I.key,run:()=>AN3.show(true)},{label:'Find a tool',icon:I.find,run:()=>PRO.find()}];
+  n0Ring.open(x,y,items,{pointerId:e.pointerId,label:o?o.name:'Scene',done:()=>{controls.enabled=was;}});
+},{when:()=>!tc.dragging&&controls.enabled&&!S.walk&&!(window.__edit&&window.__edit.active)&&!(window.__scu&&window.__scu.on)&&!AN3?.busy&&S.tab!=='draw'&&S.tab!=='world'&&S.tab!=='build'&&!(tc.object&&tc.axis)});
+
 /* ---------- composite (mask + amount) ---------- */
 let compProg=null;
 /* ---------- n0ise effect stack (index.html, embedded) ----------

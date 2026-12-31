@@ -153,7 +153,7 @@ export async function openAccountDialog({mode='signin',showProfile=false}={}) {
   pending=new Promise(resolve=>settle=resolve);
   const result=pending; dialog.showModal(); return result;
 }
-export function installAccountEntry({prompt=true,selector='[data-n0-account]'}={}) {
+export function installAccountEntry({prompt=false,selector='[data-n0-account]'}={}) {
   ensureStyles();
   const button=document.querySelector(selector);
   if(button){

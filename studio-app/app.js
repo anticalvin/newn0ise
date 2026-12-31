@@ -3919,6 +3919,19 @@
     };
     window.addEventListener('pointermove',move); window.addEventListener('pointerup',end); window.addEventListener('pointercancel',end);
   }
+  /* a finger held on the artboard: the things you do most, in a ring around it. More opens the full menu */
+  function stageRing(target,x,y,pointer) {
+    if (!window.n0Ring || view !== 'canvas' || !stage.contains(target) || launcher.open || $('modal').open) return false;
+    const point = position(x,y), [w,h] = dims(), hit = doc.layers.find(l => l.type !== 'background' && shown(l) && layerHit(l,point,w,h,8/zoom)), I = n0Ring.icons, more = {label:'More…',icon:I.more,run:() => stageMenu({target,preventDefault() {}},x,y,false)};
+    if (hit && !selection.includes(hit.id)) select([hit.id]);
+    if (hit?.locked) return false;
+    const items = hit ? [
+      hit.type === 'text' ? {label:'Edit text',icon:I.text,run:() => startTextEdit(hit)} : hit.type === 'image' ? {label:'Retouch',icon:I.brush,run:() => setTool('retouch')} : hit.type === 'path' ? {label:'Edit points',icon:I.pen,run:toggleAnchors} : hit.type === 'shape' ? {label:'Edit points',icon:I.pen,run:() => pathFromShape(hit)} : null,
+      {label:'Forward',icon:I.up,run:() => reorder(-1)},{label:'Duplicate',icon:I.copy,run:duplicateLayers},more,{label:'Backward',icon:I.down,run:() => reorder(1)},
+      selection.length > 1 ? {label:'Group',icon:I.group,run:groupLayers} : {label:'Hide',icon:I.eye,run:() => change(() => { hit.visible = false; })},{label:'Delete',icon:I.bin,hot:true,run:remove}
+    ] : [{label:'Text',icon:I.text,run:() => setTool('text')},{label:'Shape',icon:I.shape,run:shapePicker},{label:'Picture',icon:I.image,run:() => $('imageFile').click()},{label:'Draw',icon:I.brush,run:() => setTool('brush')},{label:'Undo',icon:I.undo,run:() => $('undo').click()},{label:'Fit',icon:I.fit,run:fit},{label:'Find a tool',icon:I.find,run:() => pro.finder()},more];
+    return n0Ring.open(x,y,items,{pointerId:pointer,label:hit ? hit.name : 'Artboard'});
+  }
   /* touch: hold a layer on the canvas (still) to open the same menu; moving, a second finger or lifting cancels it */
   { let press = null;
     const stop = () => { clearTimeout(press?.timer); press = null; };
@@ -3933,7 +3946,8 @@
         const before = gesture;
         if (before) { gesture = null; delete stage.dataset.drag; }
         const e2 = {target,preventDefault() {}};
-        if (stageMenu(e2,x,y,false)) { menuAt = Date.now(); navigator.vibrate?.(12); pointers.clear(); peekMenu(x,y,e.pointerId); }
+        if (stageRing(target,x,y,e.pointerId)) { menuAt = Date.now(); pointers.clear(); }
+        else if (stageMenu(e2,x,y,false)) { menuAt = Date.now(); navigator.vibrate?.(12); pointers.clear(); peekMenu(x,y,e.pointerId); }
         else if (before) gesture = before;
       },450)};
     },true);

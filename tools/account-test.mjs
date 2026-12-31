@@ -41,14 +41,15 @@ let counter=0;
 const install=()=>import(source.href+'?fixture='+counter++);
 test('guest flow stays dismissible and prompt is shown only once; then verify signup and explicit sign in',async ()=>{
   const f=fixture(), a=await install();
-  a.installAccountEntry(); await flush();
+  a.installAccountEntry(); await flush(); assert.notEqual(f.dialog?.open,true,'nobody is asked to sign up just for arriving');
+  a.installAccountEntry({prompt:true}); await flush();
   assert.equal(f.dialog.open,true);assert.equal(f.modeNodes[0].attrs['aria-pressed'],'true');
   assert.match(f.selectors.get('#n0-account-title').textContent,/n0ise account/);
   assert.match(f.selectors.get('.n0-account-intro').textContent,/One account for all of n0ise/);
   assert.doesNotMatch(f.dialog.innerHTML,/mzanzi|mzani/i);
   f.selectors.get('[data-guest]').click();await flush();
   assert.equal(f.dialog.open,false);assert.equal(f.storage.get('n0ise.account-prompt.v1'),'1');
-  a.installAccountEntry();await flush();assert.equal(f.dialog.open,false);
+  a.installAccountEntry({prompt:true});await flush();assert.equal(f.dialog.open,false);
   const seen=[];const off=a.onAccountChange(s=>seen.push(s?.user.id??null));await flush();
   const dialogResult=a.openAccountDialog({mode:'signup'});assert.equal(f.dialog.open,true);
   await f.enter('qa@example.invalid','test-password');

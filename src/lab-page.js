@@ -641,6 +641,7 @@ for(const o of g.children){n++;const b=document.createElement('button');b.type='
 $('look-count').textContent=n;markLook()}
 function markLook(){document.querySelectorAll('#looks .look').forEach(b=>{const on=b.dataset.k===$('preset').value;b.setAttribute('aria-pressed',on);b.classList.toggle('on',on)})}
 buildLooks();
+{const want=new URLSearchParams(location.search).get('sketch');if(want&&presets[want])setTimeout(()=>{load(want);markLook()},0)}
 
 /* ---- Paste code: replaces the source, keeps the old code recoverable, never runs it ---- */
 {let prev=null;const rb=$('restorecode');
