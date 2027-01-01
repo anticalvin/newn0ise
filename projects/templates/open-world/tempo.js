@@ -1,8 +1,8 @@
 // The rhythm of a fight. Nobody shoots just because their own clock ran out: whoever wants to fire asks for a turn, one string at a time, with a breath in between,
 // so there is always a moment to move, answer or get behind something. Somebody new in a fight takes aim where you can see it before the first round. Pure sums; node tests them.
-export const BREATH = [.7, 1.5], AIM = .6, HOLDS = 3.4;
-/* how many may be firing at the same moment: one, and a second only when there are many of them and it has got serious */
-export const firing = (men, stars = 0) => men >= 4 && stars >= 4 || men >= 6 ? 2 : 1;
+export const BREATH = [.3, .8], AIM = .5, HOLDS = 3.4;
+/* how many may be firing at the same moment: one keeps your head down while the others move. A big lot, or a serious one, has three guns going */
+export const firing = (men, stars = 0) => men >= 5 || men >= 4 && stars >= 4 ? 3 : men >= 2 ? 2 : 1;
 export class Tempo {
   constructor(rand = Math.random) { this.on = new Map(); this.next = 0; this.rand = rand; this.men = new Map(); }
   /* somebody is in this fight, looked at every step */

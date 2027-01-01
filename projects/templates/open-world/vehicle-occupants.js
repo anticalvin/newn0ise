@@ -1,5 +1,6 @@
 // Presentation only: one visual driver for the existing active traffic actor.
 // No new pedestrians, collision bodies, inventory, vehicle records or input.
+import { joinStill } from '../../../src/core/carjoin.js';
 import * as THREE from 'three';
 import {carMesh,GROUND} from '../../../src/core/carmodel.js';
 import {VEHICLE_CLASSES} from '../../../src/core/vehclasses.js';
@@ -18,7 +19,8 @@ export function seatedDriver(model,id){frontSeats(model);const p=model.dims,seat
  g.position.copy(seat.position).add(new THREE.Vector3(0,.065,.06));g.scale.setScalar(s);
  put(new THREE.CapsuleGeometry(.145,.29,5,12).scale(1.15,1,.68),top,0,.28,-.015);put(new THREE.CapsuleGeometry(.055,.075,3,9),k,0,.49,.02);put(new THREE.SphereGeometry(.105,14,12).scale(.82,1.15,.93),k,0,.635,.025);put(new THREE.SphereGeometry(.108,14,9,0,Math.PI*2,0,Math.PI*.5).scale(.84,1.15,.94),hair,0,.645,.012);put(new THREE.SphereGeometry(.026,7,6).scale(.7,1,1),k,0,.623,.121);
  for(const d of [-1,1]){put(new THREE.SphereGeometry(.027,8,7).scale(.6,1.2,.8),k,d*.086,.635,.025);const wheelZ=(p.cabin[1]-.62-g.position.z)/s,wheelY=(p.belt+.02+GROUND-g.position.y)/s;const shoulder=[d*.17,.41,.01],elbow=[d*.21,.25,.17],hand=[d*.135,wheelY,wheelZ];segment(g,shoulder,elbow,.047,top);segment(g,elbow,hand,.036,k);put(new THREE.SphereGeometry(.042,8,7),k,...hand);segment(g,[d*.10,.02,.02],[d*.10,-.035,.32],.071,pants);segment(g,[d*.10,-.035,.32],[d*.10,-.33,.39],.055,pants);}
- model.body.add(g);return g;
+ model.body.add(g);joinStill(g);   /* twenty-one small shapes that sit still: one draw for each of the four materials */
+ return g;
 }
 function dispose(root){const geo=new Set(),mat=new Set(),tex=new Set();root.traverse(o=>{if(o.geometry&&!o.geometry.userData.shared)geo.add(o.geometry);for(const m of [].concat(o.material||[])){mat.add(m);if(m.map)tex.add(m.map);}});root.removeFromParent();for(const g of geo)g.dispose();for(const m of mat)m.dispose();for(const t of tex)t.dispose();}
 export class TrafficOccupants {
@@ -32,6 +34,8 @@ export class TrafficOccupants {
  end(){for(const [id,e] of this.live)if(!e.root.visible){dispose(e.root);this.live.delete(id);}}
  dispose(){for(const e of this.live.values())dispose(e.root);this.live.clear();}
 }
+/* where the two hands hold the steering wheel (carmodel.js: a ring of .17 m, tilted), at ten to two and turned with it. In the car's own metres; +x is the driver's left. */
+export function wheelGrips(dims,turn=0){const at=a=>{const x=Math.sin(a)*.175,u=Math.cos(a)*.175;return new THREE.Vector3(-.4+x,dims.belt+.02+GROUND+u*Math.cos(1.1),dims.cabin[1]-.62-u*Math.sin(1.1));};const t=Math.max(-1.1,Math.min(1.1,turn));return {L:at(1.05+t),R:at(-1.05+t)};}
 // Seat the actual local player, preserving their current character rig and
 // world actor. The car mesh's physical cushion and suspension own the frame.
 export function releasePlayerCar(world){const o=world.seatVisual;if(!o)return;o.glass.opacity=o.opacity;for(const [seat,y] of o.seatHeights||[])seat.position.y=y;if(o.driver)dispose(o.driver);world.seatVisual=null;}
@@ -39,7 +43,13 @@ export function posePlayerInCar(world,dt){const ch=world.a.character,c=world.car
  if(world.seatVisual?.model!==m){releasePlayerCar(world);world.seatVisual={model:m,glass:m.glass,opacity:m.glass.opacity,driver:null,seatHeights:m.seats.map(s=>[s,s.position.y])};frontSeats(m);m.glass.opacity=Math.min(m.glass.opacity,.42);}
  const o=world.seatVisual;if(passenger&&!o.driver)o.driver=seatedDriver(m,'paid taxi driver');else if(!passenger&&o.driver){dispose(o.driver);o.driver=null;}
 
- c.root.updateWorldMatrix(true,true);const p=seat.localToWorld(V().set(0,.11,.07)),q=c.mesh.getWorldQuaternion(Q());ch.root.visible=true;ch.root.position.copy(p).addScaledVector(V().set(0,1,0).applyQuaternion(q),-.49);ch.root.quaternion.copy(q);ch.update(dt,{act:'sit',actT:2,actHold:true,onGround:true,speed:0});ch.root.updateWorldMatrix(true,true);const hip=ch.model?.boneOf?.('hips')||ch.hips;const h=hip.getWorldPosition(V());ch.root.position.add(p.clone().sub(h));ch.root.updateWorldMatrix(true,true);
+ c.root.updateWorldMatrix(true,true);const p=seat.localToWorld(V().set(0,.13,-.02)),q=c.mesh.getWorldQuaternion(Q());ch.root.visible=true;ch.root.quaternion.copy(q);
+ // The hip joint rests on the cushion. Where it is from the root hardly changes while you sit, so last frame's offset puts the body in place before the hands reach for the rim.
+ ch.root.position.copy(p).sub((o.hip?V().copy(o.hip):V().set(0,.49,0)).applyQuaternion(q));
+ o.turn=(o.turn||0)+((c.steer||0)-(o.turn||0))*Math.min(1,dt*14);const grip=passenger?null:wheelGrips(m.dims,o.turn*2.6),hands=grip&&{w:1,R:c.mesh.localToWorld(grip.R),L:c.mesh.localToWorld(grip.L)};
+ const lean=Math.max(-.09,Math.min(.09,(c.steer||0)*Math.abs(c.speed||0)*.016));
+ ch.update(dt,{act:'sit',actT:2,actHold:true,onGround:true,speed:0,drive:{w:1,lean,look:passenger?0:(c.steer||0)*.9},hands});ch.root.updateWorldMatrix(true,true);const hip=ch.model?.boneOf?.('hips')||ch.hips;const h=hip.getWorldPosition(V());
+ o.hip=h.clone().sub(ch.root.position).applyQuaternion(q.clone().invert());ch.root.position.add(p.clone().sub(h));ch.root.updateWorldMatrix(true,true);
  // Seat height adjustment, not a resized player. The lowest roof clearance
  // is at the sides, so allow for real hair/head radius and trim. Never
  // move the seat all the way down through the cabin floor.

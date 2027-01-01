@@ -26,17 +26,18 @@ export const FIRST = 9, NEXT = [0, 20, 17, 14, 12, 10];
 /* how many are still in it: on their feet, or down so recently that nobody has come in their place. GAP: seconds between one getting out and the next */
 export const GAP = 1.6, REST = 15, afoot = l => l.reduce((n, o) => n + (o.alive || (o.deadT || 0) < REST ? 1 : 0), 0);
 export const CRIME = { crash: 0.9, fight: 0.9, hazard: 0.4, shot: 0.35, kill: 1.2, theft: 1.1 };
+/* why there are stars, in the words of whoever reports it */
+const SAID = { crash: 'You ran somebody down', fight: 'Somebody was beaten', shot: 'Shots fired', kill: 'Somebody is dead', theft: 'A robbery' };
 export const starsOf = h => STARS.reduce((n, t) => n + (h >= t ? 1 : 0), 0);
 export const unitsFor = stars => RANK[Math.max(0, Math.min(5, stars))]?.units || 0;
 /* start a car this many metres of road from you, not at a station across town: { x, z, path } from a found route */
 export function closer(from, path, far = 300) { let L = 0; for (let i = path.length - 1; i > 0; i--) { const a = path[i], b = path[i - 1]; L += Math.hypot(a.x - b.x, a.z - b.z); if (L > far) return { x: b.x, z: b.z, path: path.slice(i) }; } return { x: from.x, z: from.z, path }; }
 export function nearestStation(list, x, z, maxD = 4000) { let best = null, bd = maxD; for (const s of list) { const d = Math.hypot(s.x - x, s.z - z); if (d < bd) { bd = d; best = s; } } return best ? { station: best, d: bd } : null; }
-/* far from where they last saw you, and nobody has since */
-export const AWAY = 340, away = (last, me, unseen) => !!last && (unseen || 0) > 3 && Math.hypot(me.x - last.x, me.z - last.z) > AWAY;
-export const cool = (heat, dt, hidden) => Math.max(0, heat - dt * (hidden ? 0.09 : 0.012));   // heat fades quickly once nobody is near, slowly while they are on you
-/* What being seen does. In sight it never fades, and running from them makes it worse, up to a limit. Out of sight they search where they last saw you, and only after LOST seconds does it start to go. */
-export const LOST = 12;
-export function hunt(heat, dt, { seen, unseen, met, runs, cap = TOP }) { if (seen) return runs ? Math.max(heat, Math.min(cap, heat + dt * .035)) : heat; return cool(heat, dt, met && unseen > LOST); }
+/* Getting away, and nothing else, ends it. While they can see you the stars stay. Out of sight they search a circle round the place they last saw you: it grows, and the stars blink. Stay unseen for
+   EVADE seconds and it is over, all of it at once. Outside the circle the time goes more than twice as fast. Seen again: from the beginning. */
+export const LOST = 3, EVADE = [0, 14, 28, 48, 75, 110];
+export const ringOf = (stars, unseen) => Math.min(70 + stars * 30, 45 + stars * 12 + unseen * 3.2);
+export const shake = (esc, dt, { seen, unseen, out, k = 1 }) => seen ? 0 : unseen < LOST ? esc : esc + dt * (out ? 2.3 : 1) / k;
 /* a new route starts at a crossing that may already be behind the car: go on along the street it is on, never back to the start of it */
 export function ahead(u, path) { while (path.length > 1) { const a = path[0], b = path[1], dx = b.x - a.x, dz = b.z - a.z, L2 = dx * dx + dz * dz; if (L2 < 1) { path.shift(); continue; } const t = ((u.x - a.x) * dx + (u.z - a.z) * dz) / L2, off = Math.abs((u.x - a.x) * dz - (u.z - a.z) * dx) / Math.sqrt(L2); if (t > 0 && t < 1.05 && off < 14) u.from = path.shift(); else break; } return path; }
 /* steer a point toward the next waypoint: returns the new heading and the speed for this step (slower for sharp turns), consuming reached waypoints */
@@ -67,9 +68,9 @@ export class Police {
   called() { if (this.heat < 1) this.heat = Math.max(this.heat, 1); }
   /* can somebody in uniform see this spot right now? */
   eye(x, z) { const w = this.w; return this.officers.some(o => o.alive && !o.in && Math.hypot(o.who.x - x, o.who.z - z) < 55 && sightline(w, o.who.x, o.who.z, x, z)) || this.units.some(u => u.state !== 'leave' && Math.hypot(u.x - x, u.z - z) < 60 && sightline(w, u.x, u.z, x, z)); }
-  crime(e) { if (e.by !== 'player' || e.car || this.w.life?.work?.on && this.w.life.work.allowed(e) || this.w.life?.hideouts?.own(e)) return;   /* a stolen car is a matter of who saw it: wanted.js */ const k = CRIME[e.kind]; if (!k) return; const H = this.w.indoors?.H; if (H && e.kind === 'shot') { const n = H.shots = (H.shots || 0) + 1, again = this.w.sim.time - (H.shotT ?? -1e9) < ONCE; if (n > 1 && again && !this.officers.some(o => o.in && o.alive)) return; H.shotT = this.w.sim.time; }   /* one building, one report of gunfire */ const n = weigh(e.kind, k, e.strength || 1), cop = this.officers.some(o => Math.hypot(o.who.x - e.x, o.who.z - e.z) < 1.3);
+  crime(e) { if (e.by === 'player' && SAID[e.kind]) this.did = SAID[e.kind]; if (e.by !== 'player' || e.car || this.w.life?.work?.on && this.w.life.work.allowed(e) || this.w.life?.hideouts?.own(e)) return;   /* a stolen car is a matter of who saw it: wanted.js */ const k = CRIME[e.kind]; if (!k) return; const H = this.w.indoors?.H; if (H && e.kind === 'shot') { const n = H.shots = (H.shots || 0) + 1, again = this.w.sim.time - (H.shotT ?? -1e9) < ONCE; if (n > 1 && again && !this.officers.some(o => o.in && o.alive)) return; H.shotT = this.w.sim.time; }   /* one building, one report of gunfire */ const n = weigh(e.kind, k, e.strength || 1), cop = this.officers.some(o => Math.hypot(o.who.x - e.x, o.who.z - e.z) < 1.3);
     if (!cop && /^(fight|kill)$/.test(e.kind) && this.w.life?.foes?.some(f => f.who && Math.hypot(f.who.x - e.x, f.who.z - e.z) < 1.4)) return;   /* somebody who came at you, or lives by the same rules, has nothing to say to the police */
-    if (cop || this.stars > 0 && this.seen || H || this.eye(e.x, e.z)) return this.add(0, rises(this.heat, e.kind, n, cop)); this.calls.tell(e.x, e.z, e.kind, n); }   // nobody saw it: nobody comes. Somebody did: calls.js
+    if (cop || this.stars > 0 && this.seen || H || this.eye(e.x, e.z)) { this.why = cop && e.kind === 'fight' ? 'You hit an officer' : cop && e.kind === 'kill' ? 'You killed an officer' : this.did; return this.add(0, rises(this.heat, e.kind, n, cop)); } this.calls.tell(e.x, e.z, e.kind, n); }   // nobody saw it: nobody comes. Somebody did: calls.js
   add(h, to = 0) { this.heat = Math.min(TOP, Math.max(to, this.heat + h)); }
   /* a marked car from the same lofted bodies as the traffic, with two lamps that flash: mostly the double-cab with the canopy, sometimes the saloon */
   mesh(kind = 'policevan') {
@@ -97,7 +98,7 @@ export class Police {
     const me = w.driving ? { x: w.car.x, z: w.car.z } : { x: w.walker.x, z: w.walker.z }, near = nearestStation(this.stations, me.x, me.z), ring = this.bulletin.update(dt, me) === 'ring'; if (ring) this.heat = Math.max(this.heat, HOLD); this.quiet = ring && this.heat < 1;   /* a star because of the car: nobody is sent, they keep their eyes open */
     this.beat(dt, me); this.calls.update(dt);
     this.markers(me); const prev = this.stars; this.stars = starsOf(this.heat); this.hudStars(); this.stats.maxStars = Math.max(this.stats.maxStars, this.stars);
-    if (this.quiet || this.stars && !prev) this.since = this.t; if (this.stars > prev && !this.quiet) { w.say(this.stars + (this.stars === 1 ? ' star' : ' stars') + ' · ' + (near || this.stars > 1 ? RANK[this.stars].says : 'no police station near here, nobody comes'), 4200); }
+    if (this.quiet || this.stars && !prev) this.since = this.t; if (this.stars > prev && !this.quiet) { w.say(this.stars + (this.stars === 1 ? ' star' : ' stars') + ' · ' + (near || this.stars > 1 ? (this.why ? this.why + '. ' : '') + RANK[this.stars].says : 'no police station near here, nobody comes'), 4200); this.esc = 0; }
     if (this.stars === 0 && prev > 0 && this.met0) w.say('Police have lost you', 2600);
     // dispatch up to the star count from the nearest station
     for (const o of this.officers) { o.who.x = o.ac.pos.x + w.origin.x; o.who.z = o.ac.pos.z + w.origin.z; o.who.dead = o.ac.hp <= 0 || o.ac.state === 'dead'; if (o.who.dead) { o.alive = false; o.deadT = (o.deadT || 0) + dt; if (o.deadT > 40) { this.dismiss(o); break; } } }
@@ -120,7 +121,11 @@ export class Police {
     }
     if (this.stars && !w.driving && !w.home) this.trail.drop(me.x, me.z, this.t); else if (!this.stars || w.driving) this.trail.clear(); this.officers.filter(o => o.alive).forEach((o, i) => { if (o.gun) o.gun.slot = i; }); this.arm(R); this.block(dt, R, me); this.air(dt, R, me);
     // heat cools faster once no unit is near, and officers stand down
-    { const mv = w.driving ? Math.abs(w.car.speed) : Math.hypot(w.walker.vx || 0, w.walker.vz || 0); this.heat = hunt(this.heat, dt, { seen: this.seen, unseen: (this.unseen || 0) / pull(w.life?.mood?.fame || 0), met: this.units.some(u => u.arrived || u.met), runs: mv > (w.driving ? 9 : 3.2) && this.stars > 1, cap: STARS[3] + .4 }); } if (this.stars && this.stars < 3 && !ring && away(this.last, me, this.unseen)) this.heat = Math.max(0, this.heat - dt * .28);   /* one or two stars belong to the streets they happened in */ if (this.heat < 0.05) this.heat = 0;   // running from people who can see you earns more stars, as far as four; the fifth you have to earn with something worse
+    if (this.stars && !ring) {
+      const L = this.last ||= { x: me.x, z: me.z }, un = this.unseen || 0, r = ringOf(this.stars, un); this.hunted = this.seen || un < LOST ? null : { x: L.x, z: L.z, r };
+      this.esc = shake(this.esc || 0, dt, { seen: this.seen, unseen: un, out: Math.hypot(me.x - L.x, me.z - L.z) > r + 15, k: pull(w.life?.mood?.fame || 0) });
+      if (this.esc > EVADE[this.stars]) { this.heat = 0; this.esc = 0; this.why = ''; this.hunted = null; }
+    } else { this.esc = 0; this.hunted = null; if (!this.stars) this.heat = Math.max(0, this.heat - dt * .05); }
     if (this.marks) { const on = Math.floor(this.flash * 2) % 2 === 0; for (const g of this.marks.values()) g.children.find(o => o.userData.lamp)?.material.color.setHex(on ? 0x4d8dff : 0x1b3470); }
     if (this.stars === 0) this.standDown(dt);
   }
@@ -130,7 +135,7 @@ export class Police {
     this.seen = !!this.stars && !hid && (!!this.fly?.over || this.officers.some(o => o.alive && !o.in && Math.hypot(o.who.x - me.x, o.who.z - me.z) < 62 * night * far && clear(o.who.x, o.who.z)) || this.units.some(u => u.state === 'respond' && !this.spent(u) && Math.hypot(u.x - me.x, u.z - me.z) < 95 * night * far && clear(u.x, u.z)));
     if (hid && w.home?.visit && this.stars && this.officers.some(o => o.in && o.alive && o.sees)) this.seen = true;
     if (hid && w.home?.visit && w.home.known && w.home.known < 150 && this.stars && !this.officers.some(o => o.in && o.alive)) { this.unseen = 0; this.last = { x: w.home.returnTo.x, z: w.home.returnTo.z }; return; }   /* somebody told them which house: they come to the door (household.js) */
-    if (this.seen) { if ((this.unseen || 0) > LOST) w.say('They have seen you', 1800); this.unseen = 0; this.last = { x: me.x, z: me.z }; this.met = true; } else { const was = this.unseen || 0; this.unseen = was + .2; if (this.met && this.stars && was <= 4 && this.unseen > 4) w.say('They have lost sight of you · stay hidden', 2600); } if (!this.stars) { this.met = false; this.last = null; this.unseen = 0; }
+    if (this.seen) { if ((this.unseen || 0) > LOST + 2) w.say('They have seen you', 1800); this.unseen = 0; this.last = { x: me.x, z: me.z }; this.met = true; } else { const was = this.unseen || 0; this.unseen = was + .2; if (this.met && this.stars && was <= 4 && this.unseen > 4) w.say('They have lost you. Get out of the circle and stay out of sight', 3200); } if (!this.stars) { this.met = false; this.last = null; this.unseen = 0; }
   }
   /* the way round for an officer with something in between: along the path you took; null when they can come straight at you */
   way(o) { const w = this.w, T = this.t; if (w.home || w.driving) return null; if (T > (o.wayT || 0)) { o.wayT = T + .35; const x = o.who.x, z = o.who.z, open = (X, Z) => sightline(w, x, z, X, Z) && !w.cover?.between({ x, y: w.groundAt(x, z) + .7, z }, { x: X, y: w.groundAt(X, Z) + .7, z: Z }); o.way = open(w.walker.x, w.walker.z) ? null : this.trail.next(x, z, open); } return o.way && Math.hypot(o.way.x - o.who.x, o.way.z - o.who.z) > .4 ? o.way : null; }

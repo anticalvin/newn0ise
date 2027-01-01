@@ -1,6 +1,6 @@
 // One instanced batch per silhouette. Paint is instance-tinted, trim stays fixed.
 import * as THREE from 'three';
-import { finishCar } from './carfinish.js';
+import {finishCar,bodyOf} from './carfinish.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
 export function trafficModel(bus,lamps=false) {
@@ -48,13 +48,13 @@ export function trafficModel(bus,lamps=false) {
   const geometry=mergeGeometries(pieces);
   return {geometry,material:paintMaterial(lamps)};
 }
-function paintMaterial(lamps=false){
+function paintMaterial(lamps=false,own=null){
   const material=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.56,metalness:.14});
   material.onBeforeCompile=sh=>{
     sh.vertexShader='attribute float paintMask;\n'+sh.vertexShader.replace('#include <color_vertex>',
       '#include <color_vertex>\n#ifdef USE_INSTANCING_COLOR\nvColor.rgb=mix(color.rgb,vColor.rgb,paintMask);\n#endif');
   };
-  return finishCar(material,'fleet',lamps);
+  return finishCar(material,'fleet',lamps,own&&bodyOf(own));
 }
 
 import {trafficGeometry} from '../../../src/core/carmodel.js';
@@ -75,7 +75,7 @@ export function fleetModel(id,lamps=false,distant=false,nearGeometry=null){
       const from=geometry.boundingBox,to=nearGeometry.boundingBox,s=to.getSize(new THREE.Vector3()).divide(from.getSize(new THREE.Vector3())),c=from.getCenter(new THREE.Vector3());
       geometry.translate(-c.x,-c.y,-c.z).scale(s.x,s.y,s.z);const t=to.getCenter(new THREE.Vector3());geometry.translate(t.x,t.y,t.z);geometry.computeBoundingBox();geometry.computeBoundingSphere();
     }
-    return {geometry,material:paintMaterial(lamps)};
+    return {geometry,material:paintMaterial(lamps,own)};
   }
   if(!name)return trafficModel(true,lamps);
   const [v,faces]=kit[name],geometry=new THREE.BufferGeometry();

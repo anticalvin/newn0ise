@@ -5,7 +5,7 @@ import { h1 } from './stalls.js';
 import { Shooter } from './armed.js';
 
 /* lo, hi: how close they like to be (metres). more: extra rounds a string. slow: how long between strings. dig: how much they like cover. nerve: what they can take */
-export const TEMPER = { steady: { lo: 7, hi: 17, more: 0, slow: 1, dig: 1, nerve: .62 }, hot: { lo: 4, hi: 9, more: 1, slow: .74, dig: .35, nerve: .95 }, careful: { lo: 12, hi: 24, more: 0, slow: 1.2, dig: 1.7, nerve: .5 }, nervous: { lo: 10, hi: 20, more: 1, slow: 1.35, dig: 1.4, nerve: .3 }, boss: { lo: 9, hi: 18, more: 1, slow: .85, dig: 1.2, nerve: .85 } };
+export const TEMPER = { steady: { lo: 7, hi: 17, more: 0, slow: 1, dig: 1, nerve: .62 }, hot: { lo: 4, hi: 9, more: 1, slow: .74, dig: .8, nerve: .95 }, careful: { lo: 12, hi: 24, more: 0, slow: 1.2, dig: 1.7, nerve: .5 }, nervous: { lo: 10, hi: 20, more: 1, slow: 1.35, dig: 1.4, nerve: .3 }, boss: { lo: 9, hi: 18, more: 1, slow: .85, dig: 1.2, nerve: .85 } };
 export const temper = (i, n, r) => i === 0 && n > 2 ? 'boss' : r < .34 ? 'steady' : r < .58 ? 'hot' : r < .8 ? 'careful' : 'nervous';
 /* how the fight feels to them, 0 lost .. 1 winning. up: still standing, n: how many began, boss: is theirs up, me: your health 0..1, near: metres to you */
 export const nerve = ({ up, n, boss = true, me = 1 }) => Math.max(0, Math.min(1, .28 + .62 * up / Math.max(1, n) + (boss ? .08 : -.14) + (1 - me) * .3));

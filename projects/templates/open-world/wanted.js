@@ -51,5 +51,5 @@ export class Bulletin {
     this.look = sure ? this.look + dt * sure : Math.max(0, this.look - dt * .4); if (this.look >= 1) { this.look = 0; this.stats.spotted++; this.K.set(this.K.b.key, me.x, me.z, this.T, w.regionKey); this.save(); if (this.p.heat < 1) { this.p.heat = 1; w.say('A patrol has seen the car. Lose them', 3600); } } return s;
   }
   /* on both maps: the ring they are looking in */
-  mark(c, k) { this.p.calls?.mark(c, k); const b = this.K.b; if (!b || !this.here) return; c.save(); c.fillStyle = 'rgba(91,140,255,.13)'; c.strokeStyle = '#7ea6ff'; c.lineWidth = 3 * k; c.setLineDash([12 * k, 9 * k]); c.beginPath(); c.arc(b.x, b.z, b.r, 0, 7); c.fill(); c.stroke(); c.restore(); }
+  mark(c, k) { this.p.calls?.mark(c, k); const H = this.p.hunted; if (H) { c.save(); c.fillStyle = 'rgba(255,86,86,.16)'; c.strokeStyle = '#ff6b6b'; c.lineWidth = 3 * k; c.beginPath(); c.arc(H.x, H.z, H.r, 0, 7); c.fill(); c.stroke(); c.restore(); } const b = this.K.b; if (!b || !this.here) return; c.save(); c.fillStyle = 'rgba(91,140,255,.13)'; c.strokeStyle = '#7ea6ff'; c.lineWidth = 3 * k; c.setLineDash([12 * k, 9 * k]); c.beginPath(); c.arc(b.x, b.z, b.r, 0, 7); c.fill(); c.stroke(); c.restore(); }
 }

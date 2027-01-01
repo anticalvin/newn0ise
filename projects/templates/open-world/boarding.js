@@ -9,7 +9,7 @@ export function board(world,enter){
   const width=exitD[0]*car.mesh.scale.x;
   const side=enter && (walker.x-car.x)*cos-(walker.z-car.z)*sin>0?1:0;
   for(const i of [side,1-side]){
-    const outside=at(i?-width:width,exitD[2]*car.mesh.scale.z-.42);
+    const outside=at(i?-width:width,exitD[2]*car.mesh.scale.z-.66);
     outside.y=world.groundAt(outside.x,outside.z);
     if(bi.resolve(outside.x,outside.z,.34).moved||Math.abs(outside.y-car.y)>1)continue;
     if(!enter)Object.assign(walker,outside,{yaw:car.yaw,speed:0,vx:0,vz:0,vy:0});

@@ -20,7 +20,7 @@ export class UnderCars {
   /* p: on the ground under the middle of the car; q: how the car lies; W, L: its width and length */
   add(p, q, W, L, away, lift = 0) {
     const k = shade(away, lift); if (k <= .01 || this.n >= SPOTS) return false; const i = this.n++;
-    this.p.copy(p); this.p.y += .03; this.mesh.setMatrixAt(i, this.M.compose(this.p, q, this.one)); this.size.setXY(i, W + .7, L + .7); this.dark.setX(i, k); return true;
+    this.p.copy(p); this.p.y += .115;   /* the tar is drawn a hand's breadth over the ground that is driven on: any lower and the patch lies under the road */ this.mesh.setMatrixAt(i, this.M.compose(this.p, q, this.one)); this.size.setXY(i, W + .7, L + .7); this.dark.setX(i, k); return true;
   }
   end() { const o = this.mesh; o.count = this.n; o.visible = this.n > 0; if (this.n) o.instanceMatrix.needsUpdate = this.dark.needsUpdate = this.size.needsUpdate = true; }
   dispose() { this.mesh.removeFromParent(); this.mesh.geometry.dispose(); this.mesh.material.dispose(); this.mesh.dispose(); }

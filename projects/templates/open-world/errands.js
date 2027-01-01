@@ -28,6 +28,7 @@ const GUARD = ['Your car is safe with me, boss. I know all the cars.', 'Shap. No
 export const purse = seed => 20 + Math.round(h1(seed % 99991, 7, 531) ** 3 * 38) * 10;
 let _purse; const purseGeo = () => { if (_purse) return _purse; const k = kit(); k.box(0, .02, 0, .13, .035, .1, 0x4a2f1f); k.box(.01, .045, .01, .11, .012, .085, 0x6b4630, .12); k.box(.05, .052, .02, .09, .004, .05, 0x7f9a6a, 0, .3); return _purse = k.done(); };
 
+let _cash; const cashGeo = () => { if (_cash) return _cash; const k = kit(); [[0, .012, 0, 0x8a6f4a, .2], [.03, .03, .02, 0x6d8a5e, -.35], [-.02, .046, -.01, 0x9a7f9a, .1]].forEach(([x, y, z, c, r]) => k.box(x, y, z, .15, .016, .072, c, r)); k.box(0, .034, 0, .022, .05, .08, 0xe8e2d2, .1); [[.19, .1, .9], [-.17, .13, -.5], [.05, -.2, 1.9], [-.12, -.15, .3]].forEach(([x, z, r], i) => k.box(x, .004, z, .145, .003, .068, [0x7f9a6a, 0xb08a5a, 0x8f7fa8, 0xa8664e][i], r)); return _cash = k.done(); };
 export class Errands {
   constructor(daily) { this.d = daily; this.w = daily.w; this.l = daily.l; this.job = null; this.by = 0; this.warned = 0; this.stats = { played: 0, found: 0 }; this.purses = []; }
   get log() { const m = this.d.me, day = Math.floor(this.d.goods.d.clock / 24); if (m.spots?.day !== day) m.spots = { day, done: {} }; return m.spots; }
@@ -36,11 +37,16 @@ export class Errands {
     const w = this.w; if (a.purse || a.kind !== 'ped' || w.life.gyms?.bout) return; a.purse = true; if (h1((a.seed || 1) % 99991, 3, 533) < .3) return; this.pm ||= new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .7 });
     const near = floor === undefined ? 1.6 : .7, x = a.x + (Math.random() - .5) * near, z = a.z + (Math.random() - .5) * near, m = new THREE.Mesh(purseGeo(), this.pm); m.scale.setScalar(1.5); m.rotation.y = Math.random() * 6; this.l.group.add(m); this.purses.push({ x, z, y: floor ?? w.groundAt(x, z), in: floor !== undefined, m, n: purse(a.seed || 1), t: 120 }); if (this.purses.length > 12) this.purses.shift().m.removeFromParent();
   }
+  /* notes on the ground where somebody went down. They are yours when you bend down for them, not before. got: what happens when this is picked up */
+  cash(x, z, n, { text = 'Pick up R ' + n, got = null, secs = 240 } = {}) {
+    const w = this.w, a = Math.random() * 6.28, f = w.resolve(x + Math.cos(a) * .55, z + Math.sin(a) * .55, .2); this.cm ||= new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .82 }); const m = new THREE.Mesh(cashGeo(), this.cm); m.scale.setScalar(1.35); m.rotation.y = a; m.castShadow = true; this.l.group.add(m);
+    const o = { x: f.x, z: f.z, y: w.groundAt(f.x, f.z), in: !!w.home, m, n, t: secs, text, got, loot: true }; this.purses.push(o); if (this.purses.length > 16) this.purses.shift().m.removeFromParent(); return o;
+  }
   purseNear() { const p = this.w.walker; return this.purses.find(o => Math.hypot(o.x - p.x, o.z - p.z) < 1.8 && Math.abs(o.y - p.y) < 1.4) || null; }
-  pocket(o) { const w = this.w; if (!this.purses.includes(o)) return;   /* once each */ o.m.removeFromParent(); this.purses.splice(this.purses.indexOf(o), 1); this.l.pay(o.n); this.l.save(); w.a.hap?.(); w.say('R ' + o.n + ' in the wallet', 2600); w.brawl.report('theft', o.x, o.z, .5, 28, 14); }
+  pocket(o) { const w = this.w; if (!this.purses.includes(o)) return;   /* once each */ o.m.removeFromParent(); this.purses.splice(this.purses.indexOf(o), 1); if (o.n) this.l.pay(o.n); this.l.save(); w.a.hap?.(); w.a.fx?.play?.('pickup', .8); if (o.loot) { if (o.n) w.say('+ R ' + o.n, 1800); o.got?.(); return; } w.say('R ' + o.n + ' in the wallet', 2600); w.brawl.report('theft', o.x, o.z, .5, 28, 14); }
   key(s) { return Math.round(s.x) + '_' + Math.round(s.z); }
   aim() {
-    const w = this.w, me = w.walker, j = this.job, o = !j && this.purseNear(); if (o) return { kind: 'purse', o, text: 'Take the wallet' }; if (j) return { kind: 'scene', s: j.s, text: j.text, hold: ring(j.t, j.v) };
+    const w = this.w, me = w.walker, j = this.job, o = !j && this.purseNear(); if (o) return { kind: 'purse', o, text: o.text || 'Take the wallet' }; if (j) return { kind: 'scene', s: j.s, text: j.text, hold: ring(j.t, j.v) };
     if (w.ball?.game) return null; const s = w.stage?.near(me.x, me.z, 1.1), k = s?.q.do; if (!k || !LABEL[k]) return null; if (s.q.from != null && !this.open(s.q)) return null; if (DAY[k] && this.log.done[this.key(s)]) return null; if (k === 'burgle' && !w.stage.room(me.x, me.z)) return null; return { kind: 'scene', s, text: LABEL[k] };
   }
   open(q) { const h = this.w.a.env.p.time, a = q.from ?? 0, b = q.to ?? 24; return a <= b ? h >= a && h < b : h >= a || h < b; }
@@ -95,7 +101,7 @@ export class Errands {
   }
   /* people who live here mind being stood over; walking on is always enough */
   update(dt) {
-    const w = this.w, me = w.walker, j = this.job; for (const o of [...this.purses]) { o.m.position.set(o.x - w.origin.x, o.y + .01, o.z - w.origin.z); if (o.in && w.home && Math.hypot(o.x - me.x, o.z - me.z) < .8 && Math.abs(o.y - me.y) < 1.4) { this.pocket(o); continue; } if ((o.t -= dt) < 0 || !!w.home !== o.in) { o.m.removeFromParent(); this.purses.splice(this.purses.indexOf(o), 1); } } if (j) { j.t += dt; if (w.driving || w.home || Math.hypot(me.x - j.x, me.z - j.z) > 2.2) { this.job = null; w.say('You walk off', 1600); } }
+    const w = this.w, me = w.walker, j = this.job; for (const o of [...this.purses]) { o.m.position.set(o.x - w.origin.x, o.y + .01, o.z - w.origin.z); if (o.in && !o.loot && w.home && Math.hypot(o.x - me.x, o.z - me.z) < .8 && Math.abs(o.y - me.y) < 1.4) { this.pocket(o); continue; } if ((o.t -= dt) < 0 || !!w.home !== o.in) { o.m.removeFromParent(); this.purses.splice(this.purses.indexOf(o), 1); } } if (j) { j.t += dt; if (w.driving || w.home || Math.hypot(me.x - j.x, me.z - j.z) > 2.2) { this.job = null; w.say('You walk off', 1600); } }
     if ((this.tick = (this.tick || 0) + dt) < .5) return; const step = this.tick; this.tick = 0; const s = w.driving || w.home || w.play.panel || w.tour?.mode ? null : w.stage?.near(me.x, me.z, 2.4);
     if (s?.q.do !== 'camp' || this.key(s) !== this.kind && this.by < 0) { this.by = this.by < 0 && s?.q.do !== 'camp' ? this.by : Math.max(0, this.by - step * 2); if (!this.by) this.warned = 0; if (s?.q.do !== 'camp') return; }
     this.kind = this.key(s); this.by += step; const p = patience(this.by, s.s.seed); if (p <= this.warned) return; this.warned = p; if (p < 3) return w.say('“' + MOVE[p - 1] + '”', 4600);

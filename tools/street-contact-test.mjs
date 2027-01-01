@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {impact,respond} from '../projects/templates/open-world/contacts.js';
+import {impact,respond,aside} from '../projects/templates/open-world/contacts.js';
 import {Sim} from '../projects/templates/open-world/sim.js';
 import {RoadGraph} from '../projects/templates/open-world/roads.js';
 import {frontages} from '../projects/templates/open-world/yards.js';
@@ -29,11 +29,18 @@ test('visible rig position wins over the simulation waypoint and ignores overpas
   assert.equal(sim.hitByVehicle({...driver}).peds,1);
   sim.dispose();
 });
-test('bumps stay upright, medium contact staggers and hard impulses are capped',()=>{
+test('a car at walking pace shoves you, anything faster puts you down, and hard impulses are capped',()=>{
   const hits=[],spy={rigHit:(a,o)=>hits.push(o)};
-  for(const v of [4,9,40,90])respond({rig:{}},v,0,0,spy);
-  assert.equal(hits.length,3);assert.ok(hits[0].soft);assert.equal(hits[0].fell,0);
+  for(const v of [2,5,40,90])respond({rig:{}},v,0,0,spy);
+  assert.equal(hits.length,3);assert.equal(hits[0].fell,1);assert.ok(hits[0].push<hits[1].push);
   assert.equal(hits[1].fell,1);assert.equal(hits[1].push,hits[2].push);
+});
+test('reconciled low shove, medium knockdown, and bounded high-speed simplified-body travel',()=>{
+  const falls=[],spy={fall:(p,yaw,duration)=>falls.push(duration)},low={x:0,z:1},medium={x:0,z:1},high={x:0,z:1};
+  respond(low,2,0,0,spy);assert.ok(Math.abs(low.vx)>1);assert.equal(falls.length,0);
+  respond(medium,5,0,0,spy);assert.equal(falls.length,1);assert.ok(medium.vz>2);
+  respond(high,90,0,0,spy);assert.equal(falls.length,2);assert.equal(high.vz,13);
+  const clearance=aside({x:0,z:0,yaw:0,speed:5},{x:0,z:0});assert.ok(Math.abs(clearance.x)>1);
 });
 test('traffic hulls match their rendered dimensions',()=>{
   for(const id of Object.keys(bodies)){

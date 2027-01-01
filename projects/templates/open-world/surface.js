@@ -2,6 +2,7 @@
 // Each loaded tile gets a 2 m raster of surface classes made from the SAME records the meshes are made from (road centrelines + the width the road mesh uses, pavements, paths,
 // building footprints, parks, water, beach). Anything that wants to place something on the ground asks here: tree scatter, terrain vertex colour, props, later pedestrians
 // and decals. Nothing here is saved: it is derived from the tile data, so it is rebuilt when a tile loads or a feature is edited (`rebuildTile`).
+import { Squares } from './nearby.js';
 import { CLASSES, laneInfo, carriageWidth, resample } from './roads.js';
 import { doorway } from './homeplan.js';
 
@@ -133,13 +134,13 @@ export function finishes(g, n, rural = false) {
   return f;
 }
 export class SurfaceMap {
-  constructor(tileSize = 1000) { this.T = tileSize; this.tiles = new Map(); this.version = 0; }
+  constructor(tileSize = 1000) { this.T = tileSize; this.tiles = new Squares(); this.version = 0; }
   addTile(tk, data, ox, oz) { const g = this.addSteps(tk, data, ox, oz); for (;;) { const r = g.next(); if (r.done) return r.value; } }
   /* the same a step at a time; the square is only here after the last one */
   *addSteps(tk, data, ox, oz) { const r = yield* rasterizeSteps(data, this.T); this.tiles.set(tk, { ...r, rural: !!data.country && !data.town, ox, oz, rev: ++this.version }); return r.counts; }
   rebuildTile(tk, data) { const t = this.tiles.get(tk); if (!t) return null; return this.addTile(tk, data, t.ox, t.oz); }   // called after an edit that changes roads or buildings of that tile
   removeTile(tk) { this.tiles.delete(tk); }
-  tileFor(x, z) { return this.tiles.get(Math.floor(x / this.T) + '_' + Math.floor(z / this.T)); }
+  tileFor(x, z) { return this.tiles.cell(Math.floor(x / this.T), Math.floor(z / this.T)); }
   /* class id at region metres; NONE where no tile is loaded */
   classAt(x, z) {
     const t = this.tileFor(x, z); if (!t) return SURF.NONE;

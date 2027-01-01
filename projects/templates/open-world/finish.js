@@ -52,7 +52,7 @@ export const groundFinish = `
       stoneL = clamp(dot(near,vec3(.3,.55,.15))/mean, .3, 2.2); float wideL = clamp(dot(wide,vec3(.3,.55,.15))/mean, .3, 1.7);
       if ((vRoad.y>0. && vRoad.z<.5) || gravel>.5) {
         float fade = 1.-smoothstep(150.,260.,away), close = 1.-smoothstep(12.,44.,away); float bite = 1.+.35*smoothstep(2.,12.,away);
-        diffuseColor.rgb *= mix(1., clamp(mix(1.,pow(stoneL,bite),.78*close),.35,1.9)*mix(1.,wideL,gravel>.5?.62:.2), fade);
+        diffuseColor.rgb *= mix(1., clamp(mix(1.,pow(stoneL,bite),(gravel>.5?.78:.46)*close),.45,1.7)*mix(1.,wideL,gravel>.5?.62:.1), fade);
         if (stones) { vec2 n = textureGrad(uSurfR, vec3(rp/s, layer), rx/s, ry/s).rg*2.-1.; bumpW += vec3(n.x,0.,-n.y)*(gravel>.5?.9:.62)*(1.-.6*other)*close; }
       }
     }
@@ -77,6 +77,14 @@ export const groundFinish = `
       float edge = abs(vRoad.x);
       float track = abs(fract((vRoad.x+.5)*vRoad.y)-.5);
       diffuseColor.rgb *= 1.0-.32*smoothstep(.42,.5,edge)-.23*(1.0-smoothstep(.04,.13,abs(track-.27)));
+      if(vRoad.z<.5){   // a working road: tar is a cool grey, tyres polish two tracks in every lane, engines drip down the middle of it, and cracks are sealed with a shiny black band
+        float lanes=max(vRoad.y,1.),inLane=abs(fract((vRoad.x+.5)*lanes)-.5),busy=step(.5,vRoad.y),dtl=1.-smoothstep(30.,120.,away);
+        diffuseColor.rgb=mix(diffuseColor.rgb,vec3(dot(diffuseColor.rgb,vec3(.3,.55,.15)))*vec3(.975,.99,1.03),.72);
+        float polish=busy*(1.-smoothstep(.05,.15,abs(inLane-.27)))*(.55+.45*gn(rp*.21)),oil=busy*(1.-smoothstep(.0,.1,inLane))*smoothstep(.25,.75,gn(rp*.33)*.6+gn(rp*2.1)*.5);
+        diffuseColor.rgb*=(1.-.34*oil)*(1.-.17*polish); tarGloss=.32*polish+.3*oil;
+        if(dtl>.01){ float cw=gn(rp*.16+3.)+.16*gn(rp*1.3)+.07*gn(rp*5.)+.035*gn(rp*17.),cd=abs(cw-.6)*(length(rx)+length(ry))/max(fwidth(cw),1e-4),seal=(1.-smoothstep(.014,.03,cd))*smoothstep(.36,.5,gn(rp*.07+19.))*smoothstep(.3,.5,gn(rp*.8+31.))*dtl;
+          diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.022,.023,.026),seal*.16); tarGloss=max(tarGloss,seal*.75); bumpW*=1.-.8*seal; }
+      }
       // Patches of resurfaced tar, aggregate and faded shoulders.
       vec2 patchUV=st*.058+wear*.04;
       float tarPatch=texture2D(uGrain,floor(patchUV)/256.).r;

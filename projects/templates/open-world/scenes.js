@@ -497,7 +497,9 @@ export const BUSY = { centre: [6.6, .88], industrial: [8.5, .82], kasi: [7, .84]
 /* belongs to another city or another part of the country */
 export const elsewhere = (q, region, prov) => !!(q.city && q.city !== region || q.prov && (region || !q.prov.includes(prov)));
 /* one of a table by weight in this zone, or null. ban: names not wanted here */
-export function pick(table, zone, r, ban = null) { let sum = 0; for (const k in table) if (!ban?.has(k)) sum += table[k].zones[zone] || 0; if (!sum) return null; let q = r * sum; for (const k in table) { if (ban?.has(k)) continue; q -= table[k].zones[zone] || 0; if (q <= 0 && table[k].zones[zone]) return table[k]; } return null; }
+const WEIGHTS = new WeakMap();   /* what has any weight in a zone, listed once: the tables are settled by the time anybody picks */
+const weights = (table, zone) => { let m = WEIGHTS.get(table); if (!m) WEIGHTS.set(table, m = new Map()); let l = m.get(zone); if (!l) { l = []; for (const k in table) if (table[k].zones[zone]) l.push([k, table[k].zones[zone], table[k]]); m.set(zone, l); } return l; };
+export function pick(table, zone, r, ban = null) { const l = weights(table, zone); let sum = 0; for (const e of l) if (!ban?.has(e[0])) sum += e[1]; if (!sum) return null; let q = r * sum; for (const e of l) { if (ban?.has(e[0])) continue; q -= e[1]; if (q <= 0) return e[2]; } return null; }
 
 const CELL = 50;
 /* What kind of place each 50 m square of a tile is, from the shapes the map gives. Returns at(x, z) in tile metres: { zone, dense } */
