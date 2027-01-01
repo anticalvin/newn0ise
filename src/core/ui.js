@@ -2,6 +2,8 @@ import {checkpointInspector} from './checkpoint-authoring.js';
 import {playtestPanel, syncPlaytest} from './playtest-ui.js';
 // UI: warm graphite glass. Bottom dock (Land / Surface / Nature / Sky), mode switch, one-line hint, console, guide with honest status table.
 import { gamePanel } from './gamepanel.js';
+import { createStoryPanel } from './storyui.js';
+import { nameOf } from './names.js';
 import { schemaForm, TRANSFORM_FIELDS, transformValues } from './inspector.js';
 import { createBuildPanel } from './buildpanel.js';
 import { createCoreModelPanel } from './modelpanel.js';
@@ -21,7 +23,7 @@ const SLIDERS = [['time', 'Time', 0, 24, 0.05, v => { const h = Math.floor(v), m
   ['cloud', 'Cloud', 0, 1, 0.01, v => Math.round(v * 100) + '%'], ['wind', 'Wind', 0, 1, 0.01, v => Math.round(v * 100) + '%'],
   ['fogAmount','Atmospheric fog',0,8,.05,v=>v.toFixed(2)+'×'],['fogHeight','Mist height',.2,4,.05,v=>v.toFixed(2)+'×'],['fogShafts','Light shafts',0,2,.05,v=>v.toFixed(2)+'×']];
 const STATUS = [
-  ['Working', 'Terrain sculpt + paint with undo and redo. Rapier physics: heightfield collider that follows your sculpting, a character controller, solid pier, shack and imported shapes, boulders that roll and float. Walkable character, Gerstner ocean with shoreline foam and swash, wet and dry sand, footprints, instanced palms and grass, day and night sky, command console with the same commands an AI can send, autosave, .n0scene export and import (version 4, reads 2 and 3), .n0world import (shapes and prefabs, with a report). Entities with stable ids, undo and saves; a searchable asset catalog with licence fields; a convenience store built from a seed, with a real door, windows, aisles, over a thousand stocked product instances in three draw calls, and products you can pick up and put back (F, RB or the Use button).'],
+  ['Working', 'Story: rules, conversations with answers, cutscenes filmed on a timeline, objectives, moving objects and people, all authored as cards. Terrain sculpt + paint with undo and redo. Rapier physics: heightfield collider that follows your sculpting, a character controller, solid pier, shack and imported shapes, boulders that roll and float. Walkable character, Gerstner ocean with shoreline foam and swash, wet and dry sand, footprints, instanced palms and grass, day and night sky, command console with the same commands an AI can send, autosave, .n0scene export and import (version 4, reads 2 and 3), .n0world import (shapes and prefabs, with a report). Entities with stable ids, undo and saves; a searchable asset catalog with licence fields; a convenience store built from a seed, with a real door, windows, aisles, over a thousand stocked product instances in three draw calls, and products you can pick up and put back (F, RB or the Use button).'],
   ['Approximated', 'Melee hit checks are a reach-and-cone test, not per-limb hitboxes. The fighters are block-built characters with no skinned mesh and no ragdoll; knockdowns are authored poses. Grab holds a prop with a velocity target, it is not a rope or joint. Sand grains are thousands of small visual particles that fall, bounce and settle. They are not a granular simulation, and the beach is a heightfield. The ocean is a visual wave model, not a fluid simulation. If Rapier cannot load, a simple built-in solver takes over. The character is a procedural two-bone rig; imported characters are retargeted to it by bone direction, so fingers and cloth do not animate and clothing is kept clear of the body by moving covered skin vertices, not by simulation. Furniture and imported model colliders are boxes merged from voxelised geometry, so curved shapes are stepped. Imported worlds are placed as static solid shapes. Catalog assets are generated in code (simple shapes), not scanned models: the GLB importer works but no third-party model is bundled yet because none has a verified licence. Interiors are lit by two cheap point lights.'],
   ['Planned', 'The repo human with its walk cycle and ragdoll, scattering any prefab (palms only for now), transactional preview and commit for agents, licensed GLB assets, per-character animation clips and facial rigs, navmesh and people, vehicles, pedestrians and crowds, buildings and interiors, streaming world tiles (the world is 256 m for now), saving grass and footprints, node graph (Fuse), look and effects pipeline, placing .n0world rules, doors and drivable vehicles.'],
 ];
@@ -157,7 +159,7 @@ export class UI {
 }
 
 // UI hooks: the workspace shell (below) listens to `before:`/`after:` events on these methods instead of monkey-patching them.
-export const HOOKED = ['showStart', 'hideStart', 'setGroup', 'pickToolIndex', 'setMode', 'brand'];
+export const HOOKED = ['showStart', 'hideStart', 'setGroup', 'pickToolIndex', 'setMode', 'brand', 'updHist'];
 UI.prototype.on = function (ev, fn) { (this.hooks || (this.hooks = {}))[ev] = [...(this.hooks[ev] || []), fn]; return () => { this.hooks[ev] = this.hooks[ev].filter(f => f !== fn); }; };
 UI.prototype.fire = function (ev, ...args) { for (const f of (this.hooks && this.hooks[ev]) || []) f(...args); };
 for (const m of HOOKED) { const orig = UI.prototype[m]; UI.prototype[m] = function (...args) { this.fire('before:' + m, ...args); const r = orig.apply(this, args); this.fire('after:' + m, ...args); return r; }; }
@@ -165,10 +167,11 @@ for (const m of HOOKED) { const orig = UI.prototype[m]; UI.prototype[m] = functi
 // ---- Workspace shell (was workspace-ui.js, folded into this file): project launcher, workspace navigation, contextual inspector, live status bar.
 // A presentation layer over the existing UI class and Core.exec. It owns no simulation state and adds no second engine.
 // Mounted once from main.js. mountWorkspace() is idempotent; dispose() removes every listener, timer, node and patch it made.
-const icons = { box: 'M4 7 12 3l8 4v10l-8 4-8-4V7Zm0 0 8 4 8-4M12 11v10', view: 'M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12Zm10-3a3 3 0 1 0 0 6 3 3 0 0 0 0-6Z', person: 'M12 3a3 3 0 1 0 0 6 3 3 0 0 0 0-6Zm-7 9 7-2 7 2M12 10v6m0 0-5 5m5-5 5 5', car: 'M3 16v-5l3-6h12l3 6v5H3Zm2 0v3m14-3v3M3 11h18M7 13h2m6 0h2', earth: 'M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20ZM2 12h20M12 2c-6 5-6 15 0 20m0-20c6 5 6 15 0 20', house: 'M3 11 12 3l9 8M5 10v11h14V10m-10 11v-7h6v7', layers: 'm3 7 9-4 9 4-9 4-9-4Zm0 5 9 4 9-4m-18 5 9 4 9-4', mountain: 'm2 20 7-12 4 6 4-9 5 15H2Z', sun: 'M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8Zm0-6v3m0 14v3M2 12h3m14 0h3M5 5l2 2m10 10 2 2M19 5l-2 2M7 17l-2 2', game: 'M5 7h14l3 9-3 3-4-4H9l-4 4-3-3 3-9Zm2 3v4m-2-2h4m7-1h.01m3 2h.01', camera: 'M3 6h12v12H3zM15 10l6-4v12l-6-4', chart: 'M3 3v18h18M7 16l4-6 4 3 5-7', folder: 'M3 6h7l2 3h9v11H3z', arrow: 'M5 12h14m-6-6 6 6-6 6', check: 'm5 12 4 4 10-10', settings: 'M4 6h16M4 12h16M4 18h16M8 3v6m8 0v6m-6 0v6', close: 'm6 6 12 12M18 6 6 18', menu: 'M4 6h16M4 12h16M4 18h16', terminal: 'm4 6 6 6-6 6m9 0h7', sidebar: 'M4 5h16v14H4zM9.5 5v14', more: 'M6 12h.01M12 12h.01M18 12h.01', save: 'M5 4h11l3 3v13H5zM8 4v5h7V4M8 20v-6h8v6', upload: 'M12 15V4m-4 4 4-4 4 4M5 14v6h14v-6', download: 'M12 4v11m-4-4 4 4 4-4M5 14v6h14v-6', help: 'M12 3.5a8.5 8.5 0 1 0 0 17 8.5 8.5 0 0 0 0-17ZM9.6 9.6a2.4 2.4 0 1 1 3.4 2.2c-.7.3-1 .8-1 1.6m0 2.6v.1' };
+const icons = { box: 'M4 7 12 3l8 4v10l-8 4-8-4V7Zm0 0 8 4 8-4M12 11v10', view: 'M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12Zm10-3a3 3 0 1 0 0 6 3 3 0 0 0 0-6Z', person: 'M12 3a3 3 0 1 0 0 6 3 3 0 0 0 0-6Zm-7 9 7-2 7 2M12 10v6m0 0-5 5m5-5 5 5', car: 'M3 16v-5l3-6h12l3 6v5H3Zm2 0v3m14-3v3M3 11h18M7 13h2m6 0h2', earth: 'M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20ZM2 12h20M12 2c-6 5-6 15 0 20m0-20c6 5 6 15 0 20', house: 'M3 11 12 3l9 8M5 10v11h14V10m-10 11v-7h6v7', layers: 'm3 7 9-4 9 4-9 4-9-4Zm0 5 9 4 9-4m-18 5 9 4 9-4', mountain: 'm2 20 7-12 4 6 4-9 5 15H2Z', sun: 'M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8Zm0-6v3m0 14v3M2 12h3m14 0h3M5 5l2 2m10 10 2 2M19 5l-2 2M7 17l-2 2', game: 'M5 7h14l3 9-3 3-4-4H9l-4 4-3-3 3-9Zm2 3v4m-2-2h4m7-1h.01m3 2h.01', camera: 'M3 6h12v12H3zM15 10l6-4v12l-6-4', chart: 'M3 3v18h18M7 16l4-6 4 3 5-7', folder: 'M3 6h7l2 3h9v11H3z', arrow: 'M5 12h14m-6-6 6 6-6 6', check: 'm5 12 4 4 10-10', settings: 'M4 6h16M4 12h16M4 18h16M8 3v6m8 0v6m-6 0v6', close: 'm6 6 12 12M18 6 6 18', talk: 'M4.5 5.5h15v10H11l-4 3.5v-3.5H4.5v-10Z', menu: 'M4 6h16M4 12h16M4 18h16', terminal: 'm4 6 6 6-6 6m9 0h7', sidebar: 'M4 5h16v14H4zM9.5 5v14', more: 'M6 12h.01M12 12h.01M18 12h.01', save: 'M5 4h11l3 3v13H5zM8 4v5h7V4M8 20v-6h8v6', upload: 'M12 15V4m-4 4 4-4 4 4M5 14v6h14v-6', download: 'M12 4v11m-4-4 4 4 4-4M5 14v6h14v-6', help: 'M12 3.5a8.5 8.5 0 1 0 0 17 8.5 8.5 0 0 0 0-17ZM9.6 9.6a2.4 2.4 0 1 1 3.4 2.2c-.7.3-1 .8-1 1.6m0 2.6v.1' };
 const ico = (name, size = 20) => `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${icons[name] || icons.box}"/></svg>`;
 // [id, icon, dock group it opens (null = inspector only), description, label, section heading that starts here]
 const nav = [['Scene', 'layers', 5, 'Everything placed in this scene', 'Scene', 'Level'], ['Build', 'box', 4, 'Blocks, ramps, buildings, pickups and cars', 'Build'], ['Spawn', 'person', null, 'Enemies, vehicles, weapons and props', 'Spawn'],
+  ['Story', 'talk', null, 'What happens here, and when', 'Story'],
   ['World', 'mountain', 0, 'Sculpt and paint the land', 'Terrain', 'Environment'], ['Sky', 'sun', 6, 'Time, weather and sea', 'Sky and sea'],
   ['Assets', 'house', 3, 'Models and prefabs to place', 'Asset library', 'Files'], ['Content', 'folder', null, 'Scenes, models and files in this project', 'Project files'], ['Diagnostics', 'chart', null, 'Frame rate, draw calls and memory', 'Diagnostics', 'Engine']];
 const labelOf = name => (nav.find(x => x[0] === name) || [])[4] || name;
@@ -380,7 +383,7 @@ export function mountWorkspace(n0) {
   on(mobileNav, 'click', () => setNavOpen(!root.classList.contains('ws-nav-open')));
   on(mobilePublish, 'click', () => { setNavOpen(false); publishGame(); });
   on(navBackdrop, 'click', () => { setNavOpen(false); mobileNav.focus({ preventScroll: true }); });
-  const closeTools = () => { root.classList.add('ws-tools-closed'); if (mobileTools.getClientRects().length) mobileTools.focus({ preventScroll: true }); };
+  const closeTools = () => { if (workspace === 'Story') story.close(); root.classList.add('ws-tools-closed'); if (mobileTools.getClientRects().length) mobileTools.focus({ preventScroll: true }); };
   on(mobileTools, 'click', () => {
     root.classList.remove('ws-tools-closed');
     const close = [details.querySelector('[data-action="close"]'), ui.el('ws-dock-close')].find(button => button?.getClientRects().length);
@@ -410,6 +413,9 @@ export function mountWorkspace(n0) {
   const syncWorkspace = () => { root.dataset.workspacePanel = workspace; for (const b of sidebar.querySelectorAll('[data-workspace]')) b.setAttribute('aria-pressed', String(b.dataset.workspace === workspace)); ui.el('ws-dock-title').textContent = labelOf(workspace); };
   function setWorkspace(name, { fromGroup = false } = {}) {
     workspace = name; details.scrollTop = 0; root.classList.remove('ws-tools-closed'); setNavOpen(false); syncWorkspace();
+    if (name === 'Story' && !a.geo?.active) {   // picking things in the scene needs the editor, so Story borrows the Scene tools
+      if (a.mode !== 'edit') a.setMode('edit'); if (ui.group !== 5) ui.setGroup(5); workspace = name; syncWorkspace();
+    }
     const g = nav.find(x => x[0] === name)?.[2];
     if (g != null && !fromGroup && !a.geo?.active) { if (a.mode !== 'edit') a.setMode('edit'); ui.setGroup(g); return; }
     renderDetails();
@@ -425,6 +431,7 @@ export function mountWorkspace(n0) {
     if (ui.group === 4 && a.level && !a.entities.recs.size) buildTab = 'pieces';
     workspace = [0, 1, 2].includes(ui.group) ? 'World' : ({ 3: 'Assets', 4: 'Build', 5: 'Scene', 6: 'Sky', 7: 'Spawn' })[ui.group] || workspace; root.classList.remove('ws-tools-closed'); syncWorkspace(); renderDetails(); });
   hookUI('after:pickToolIndex', () => { workspace = 'World'; root.classList.remove('ws-tools-closed'); syncWorkspace(); renderDetails(); });
+  hookUI('before:setMode', () => story.close());
   hookUI('after:setMode', () => { root.classList.remove('ws-tools-closed'); setNavOpen(false); });
   hookUI('after:brand', () => { const s = document.getElementById('ws-scene'); if (s) s.textContent = a.name; });
 
@@ -465,14 +472,20 @@ export function mountWorkspace(n0) {
     host.appendChild(el('h4', '', 'Transform'));
     host.appendChild(schemaForm(TRANSFORM_FIELDS, transformValues(rec), { idPrefix: 'tf', onCommit: (n, v) => send({ [n]: v }) }));
     const pf = def && def.schema || []; if (pf.length) { host.appendChild(el('h4', '', esc(def.label || rec.prefab))); host.appendChild(schemaForm(rec.prefab==='logic.mission'?pf.filter(f=>f.name!=='rules'):pf, rec.parameters, { idPrefix: 'pp', assets: models, onCommit: (n, v) => send({ parameters: { [n]: v } }) })); }
+    if (['logic.mission', 'logic.talk', 'logic.cutscene'].includes(rec.prefab)) { const b = el('button', 'ws-detail-action', ico('talk', 17) + ' Open in Story ' + ico('arrow', 15)); b.onclick = e => { e.stopPropagation(); const k = rec.prefab.slice(6); story.state.tab = { mission: 'logic', talk: 'talk', cutscene: 'cut' }[k]; if (k === 'cutscene') story.cuts.state.id = rec.id; else story.state[k] = rec.id; setWorkspace('Story'); }; host.prepend(b); }
     if(rec.prefab==='logic.mission'){host.appendChild(el('h4','','Ordered checkpoint course'));host.appendChild(checkpointInspector({mission:rec.id,records:E.recs.values(),raw:rec.parameters.rules,onApply:steps=>{const r=a.core.exec({cmd:'mission.checkpoints',id:rec.id,steps});ui.toast(r.ok?'Checkpoint course saved':r.msg,5000);ui.updHist();renderDetails();}}));const advanced=el('details','ws-form');advanced.appendChild(el('summary','','Advanced rules (JSON)'));advanced.appendChild(schemaForm(pf.filter(f=>f.name==='rules'),rec.parameters,{idPrefix:'mission-rules',onCommit:(n,v)=>send({parameters:{[n]:v}})}));host.appendChild(advanced);}
     const cd = a.core.exec({ cmd: 'component.list' }).components || {};
     for (const [cn, cdef] of Object.entries(cd)) { const have = rec.components && rec.components[cn]; if (!have || !cdef.parameters || !cdef.parameters.length) continue; host.appendChild(el('h4', '', esc(cdef.label || cn))); host.appendChild(schemaForm(cdef.parameters.map(f => ({ ...f, label: f.label || f.name[0].toUpperCase() + f.name.slice(1) })), have, { idPrefix: 'c-' + cn, assets: models, onCommit: (n, v) => send({ components: { [cn]: { [n]: v } } }) })); }
+    { const f = host.querySelector('#c-talk-conversation'); if (f) { const s = el('select'); s.id = f.id; s.innerHTML = '<option value="">None</option>' + [...E.recs.values()].filter(r => r.prefab === 'logic.talk').map(r => `<option value="${esc(r.id)}" ${r.id === f.value ? 'selected' : ''}>${esc(nameOf(E, r.id))}</option>`).join(''); s.onchange = () => send({ components: { talk: { conversation: s.value } } }); f.replaceWith(s); } }
     host.querySelectorAll('input,select').forEach(i => { i.addEventListener('keydown', e => e.stopPropagation()); });
   }
   const buildPanel = createBuildPanel(a, { toast: (m, t) => ui.toast(m, t), select: id => { selectEntity(id); setWorkspace('Scene'); } });
   const modelPanel = createCoreModelPanel(a, { toast: (m, t) => ui.toast(m, t) });
+  const askBar = add(root, el('div', 'ws-ask glass', '<span></span><button type="button">Cancel</button>')); askBar.hidden = true; askBar.lastChild.onclick = () => a.editor.cancelPick();
+  const story = createStoryPanel(a, { root, toast: (m, t) => ui.toast(m, t), select: id => selectEntity(id), pickInScene: o => { askBar.firstChild.textContent = o.msg; askBar.hidden = false; a.editor.pickOne({ done: id => { const ok = o.done(id); askBar.hidden = ok !== false; return ok; }, cancel: () => { askBar.hidden = true; } }); } });
+  hookUI('after:updHist', () => { if (workspace === 'Story') story.refresh(); });
   function renderDetails() {
+    root.classList.toggle('ws-wide', workspace === 'Story'); if (workspace !== 'Story') story.close();
     // Keep the live editor panel (including its drag handlers) when switching workspaces.
     const panel = ui.el('panel');
     if (details.contains(panel)) dock.insertBefore(panel, ui.el('groups'));
@@ -488,6 +501,11 @@ export function mountWorkspace(n0) {
       details.scrollTop = 0;
       return;
     }
+    if (workspace === 'Story') {
+      details.innerHTML = `<div class="ws-panel-heading"><span>Story</span><button data-action="close" aria-label="Close tools">${ico('close', 16)}</button></div>`;
+      if (a.geo?.active) { details.appendChild(el('div', 'ws-detail-intro', '<p>Stories belong to levels. Open or make a level to write one.</p>')); return; }
+      story.mount(details.appendChild(el('div'))); return;
+    }
     if (['World', 'Assets', 'Sky'].includes(workspace)) { details.innerHTML = ''; return; }
     let body = ''; const desc = nav.find(x => x[0] === workspace)?.[3] || '';
     if (workspace === 'Scene') {
@@ -502,13 +520,13 @@ export function mountWorkspace(n0) {
         ).join('')).join('')}</div>
         <button class="ws-detail-action" data-play-keep>Keep checked changes</button></div>` : '';
       body = keepBox + `<div class="ws-detail-section ws-tree"><h4>Hierarchy <output></output></h4>${items.length ?
-        `<input type="search" placeholder="Find by ID or prefab" aria-label="Filter scene" value="${esc(filter)}">
-        <div class="ws-entity-list">${items.map(x => `<button data-entity="${esc(x.id)}" aria-pressed="${a.editor.S.sel.includes(x.id)}">${ico('box', 16)}<span>${esc(x.id)}</span><small>${esc(x.prefab || '')}</small></button>`).join('')}</div>
+        `<input type="search" placeholder="Find by name, ID or prefab" aria-label="Filter scene" value="${esc(filter)}">
+        <div class="ws-entity-list">${items.map(x => `<button data-entity="${esc(x.id)}" aria-pressed="${a.editor.S.sel.includes(x.id)}">${ico('box', 16)}<span>${esc(a.entities.recs.has(x.id) ? nameOf(a.entities, x.id) : x.id)}</span><small>${esc(x.prefab || '')}</small></button>`).join('')}</div>
         <p hidden data-empty>No matching objects</p>` :
         '<p>Your scene is empty.</p><button class="ws-detail-action" data-go="Build">Place the first object →</button>'}</div>`;
       if (selectedEntity) {
         const r = a.core.exec({ cmd: 'entity.inspect', id: selectedEntity }), x = r.ok ? r.entity : null;
-        if (x) { const rec = x.record || x, pos = rec.transform?.position || rec.position || []; body += `<div class="ws-detail-section"><div class="ws-selection"><button data-edit="focus" title="Frame selection (F)">Focus</button><button data-edit="duplicate">Duplicate</button><button data-edit="remove">Delete${a.editor.S.sel.length > 1 ? ' (' + a.editor.S.sel.length + ')' : ''}</button></div><b>${esc(rec.id)}</b><p>${esc(rec.prefab)}</p><div class="ws-inspect-values">${pos.map((v, i) => `<label>${'XYZ'[i]} <input aria-label="Position ${'XYZ'[i]}" data-position="${i}" type="number" step="0.1" value="${Number(v).toFixed(3)}"></label>`).join('')}</div><button data-inspect="apply" class="ws-secondary">Apply position</button> <button data-inspect="refresh" class="ws-secondary">Refresh</button></div>`;
+        if (x) { const rec = x.record || x, pos = rec.transform?.position || rec.position || []; body += `<div class="ws-detail-section"><div class="ws-selection"><button data-edit="focus" title="Frame selection (F)">Focus</button><button data-edit="duplicate">Duplicate</button><button data-edit="remove">Delete${a.editor.S.sel.length > 1 ? ' (' + a.editor.S.sel.length + ')' : ''}</button></div><input class="ws-name" data-name type="text" maxlength="40" value="${esc(rec.name || '')}" placeholder="${esc(nameOf(a.entities, rec.id))}" aria-label="Name"><p>${esc(rec.prefab)} · ${esc(rec.id)}</p><div class="ws-inspect-values">${pos.map((v, i) => `<label>${'XYZ'[i]} <input aria-label="Position ${'XYZ'[i]}" data-position="${i}" type="number" step="0.1" value="${Number(v).toFixed(3)}"></label>`).join('')}</div><button data-inspect="apply" class="ws-secondary">Apply position</button> <button data-inspect="refresh" class="ws-secondary">Refresh</button></div>`;
           body += linkSection(rec);
           const types = Object.keys(a.core.exec({ cmd: 'component.list' }).components), has = rec.components || {};
           body += `<div class="ws-detail-section"><h4>Components</h4><div class="ws-spawn-grid">${types.map(n => has[n] ? `<button data-comp-rm="${n}" aria-label="Remove ${n}">− ${n}</button>` : `<button data-comp-add="${n}" aria-label="Add ${n}">+ ${n}</button>`).join('')}</div></div>`; }
@@ -537,7 +555,7 @@ export function mountWorkspace(n0) {
         const term = filter.trim().toLowerCase();
         let count = 0;
         for (const row of rows) {
-          row.hidden = !row.textContent.toLowerCase().includes(term);
+          row.hidden = !(row.textContent + ' ' + row.dataset.entity).toLowerCase().includes(term);
           if (!row.hidden) count++;
         }
         tree.querySelector('output').textContent = term ? count + ' / ' + rows.length : rows.length;
@@ -564,6 +582,7 @@ export function mountWorkspace(n0) {
     }
   }
   on(details, 'change', e => {
+    if (e.target.matches('[data-name]')) { const r = a.core.exec({ cmd: 'entity.set', id: selectedEntity, name: e.target.value.trim() || null }); if (!r.ok) ui.toast(r.msg); ui.updHist(); renderDetails(); return; }
     const id = e.target.dataset.keepId, skipped = reviewChoices.get(a.play?.last);
     if (id && skipped) {
       if (e.target.checked) skipped.delete(id);

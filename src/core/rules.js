@@ -5,22 +5,30 @@
 //  - actions: {set, to?} {add, by?} {say} {objective, text} {done} {complete} {fail} {emit, ...data} {timer, seconds} {lock|unlock, msg?}
 // Events come from interaction.* (interact.js), zone.enter/zone.exit (this file, from logic.zone entities), mission.*, timer and custom emits.
 // State split (as for interactions): the authored records are never written. Flags, counters, objectives and status live in this world and die on Stop.
+// The wider story conditions and actions (show, move, walk, talk, wait ...) are described in storydata.js and carried out by storyworld.js.
+import { MORE_ACT, MORE_COND, HOLDS } from './storydata.js';
+import { StoryWorld, isStoryAct, isStoryCond } from './storyworld.js';
 const NUM = (c, k) => typeof c[k] === 'number';
-const COND = { flag: 1, count: 1, mission: 1, objective: 1, inZone: 1, not: 1 };
-const ACT = { set: 1, add: 1, say: 1, objective: 1, done: 1, complete: 1, fail: 1, emit: 1, timer: 1, lock: 1, unlock: 1 };
-const keyOf = (o, T) => Object.keys(o).find(k => T[k]);
+const COND = { flag: 1, count: 1, mission: 1, objective: 1, inZone: 1, not: 1, ...MORE_COND };
+const ACT = { set: 1, add: 1, say: 1, objective: 1, done: 1, complete: 1, fail: 1, emit: 1, timer: 1, lock: 1, unlock: 1, ...MORE_ACT };
+const keyOf = (o, T) => Object.keys(o).find(k => Object.hasOwn(T, k));
+const extra = (o, T) => { const k = Object.keys(o).find(k => typeof T[k] === 'function' && Object.hasOwn(T, k)); return k ? T[k](o) : null; };
+
+// which of the wider actions this is, if any. An older action wins when both could match ({say, title} stays a say).
+const OLD_ACT = ['set', 'add', 'say', 'objective', 'done', 'complete', 'fail', 'emit', 'timer', 'lock', 'unlock'];
+const actKind = a => OLD_ACT.some(k => a[k] !== undefined) ? null : Object.keys(a).find(k => Object.hasOwn(MORE_ACT, k)) || null;
 
 // static check: returns a list of problems in plain words (empty = fine). Used when a mission is saved and by `rules.check`.
 export function checkRules(rules) {
   const out = [], bad = (i, m) => out.push(`rule ${i + 1}: ${m}`);
   if (!Array.isArray(rules)) return ['rules must be a list: [{"when":{"event":"..."},"then":[...]}]'];
-  const cond = (c, i) => { if (!c || typeof c !== 'object' || !keyOf(c, COND)) return bad(i, `unknown condition ${JSON.stringify(c)}; use one of ${Object.keys(COND).join(', ')}`); if (c.not) cond(c.not, i); if (c.count !== undefined && !['gte', 'lte', 'eq'].some(k => NUM(c, k))) bad(i, `count "${c.count}" needs gte, lte or eq`); };
+  const cond = (c, i) => { if (!c || typeof c !== 'object' || !keyOf(c, COND)) return bad(i, `unknown condition ${JSON.stringify(c)}; use one of ${Object.keys(COND).join(', ')}`); const x = extra(c, MORE_COND); if (x) bad(i, x); if (c.not) cond(c.not, i); if (c.count !== undefined && !['gte', 'lte', 'eq'].some(k => NUM(c, k))) bad(i, `count "${c.count}" needs gte, lte or eq`); };
   rules.forEach((r, i) => {
     if (!r || typeof r !== 'object') return bad(i, 'must be an object');
     if (!r.when || typeof r.when.event !== 'string') bad(i, 'needs when.event, e.g. {"when":{"event":"interaction.picked"}}');
     if (r.if !== undefined) { if (!Array.isArray(r.if)) bad(i, '"if" must be a list'); else r.if.forEach(c => cond(c, i)); }
     if (!Array.isArray(r.then) || !r.then.length) bad(i, 'needs a non-empty "then" list');
-    else r.then.forEach(a => { if (!a || typeof a !== 'object' || !keyOf(a, ACT)) return bad(i, `unknown action ${JSON.stringify(a)}; use one of ${Object.keys(ACT).join(', ')}`); if (a.timer !== undefined && !(a.seconds > 0)) bad(i, 'timer needs seconds > 0'); if (a.objective !== undefined && typeof a.text !== 'string') bad(i, `objective "${a.objective}" needs text`); });
+    else r.then.forEach(a => { if (!a || typeof a !== 'object' || !keyOf(a, ACT)) return bad(i, `unknown action ${JSON.stringify(a)}; use one of ${Object.keys(ACT).join(', ')}`); const x = actKind(a) ? MORE_ACT[actKind(a)](a) : null; if (x) bad(i, x); if (a.timer !== undefined && !(a.seconds > 0)) bad(i, 'timer needs seconds > 0'); if (a.objective !== undefined && typeof a.text !== 'string') bad(i, `objective "${a.objective}" needs text`); });
   });
   return out;
 }
@@ -48,11 +56,13 @@ function jsonValue(v, depth = 0) {
   if (Array.isArray(v)) return v.length <= MAX_ROWS && v.every(x => jsonValue(x, depth + 1));
   return record(v) && Object.keys(v).length <= MAX_ROWS && Object.entries(v).every(([k,x]) => safeKey(k) && jsonValue(x, depth + 1));
 }
+// what an event said, without anything that cannot be saved
+const plain = ev => Object.fromEntries(Object.entries(ev || {}).filter(([, v]) => v === null || ['string', 'boolean'].includes(typeof v) || (typeof v === 'number' && Number.isFinite(v))));
 const definition = (title, limit, auto, rules) => JSON.stringify([title, limit, !!auto, rules]);
 function expectedMission(r) {
   const p = r.parameters || {}, rules = parseRules(p.rules), errors = checkRules(rules);
   if (errors.length) ckFail('invalid authored rule in ' + r.id);
-  return { id: r.id, definition: definition(p.title, +p.limit || 0, p.autostart, rules), once: new Set(rules.flatMap((rule, i) => rule.once ? [rule.id || i] : [])) };
+  return { id: r.id, definition: definition(p.title, +p.limit || 0, p.autostart, rules), rules: rules.length, once: new Set(rules.flatMap((rule, i) => rule.once ? [rule.id || i] : [])) };
 }
 
 // Pure preflight before replacing a scene, and again against the constructed runtime.
@@ -77,6 +87,8 @@ export function validateMissionCheckpoint(state, sceneRecords) {
     const fired = rows(m.fired, 'once rules');
     if (new Set(fired).size !== fired.length || fired.some(k => !e.once.has(k))) ckFail('invalid once rule');
     for (const t of rows(m.timers, 'timers')) if (!record(t) || !safeKey(t.id) || !clock(t.at)) ckFail('invalid timer');
+    // optional, from the story actions: rules part-way through their list, waiting to go on
+    if (m.later !== undefined) for (const l of rows(m.later, 'waiting actions')) if (!record(l) || !Number.isInteger(l.rule) || !(l.rule >= 0 && l.rule < e.rules) || !Number.isInteger(l.step) || l.step < 0 || l.step > 1000 || !clock(l.at) || !jsonValue(l.ev)) ckFail('invalid waiting action');
   }
   if (seen.size !== expected.size) ckFail('a saved mission is missing');
   const occupancy = new Set();
@@ -89,17 +101,24 @@ export function validateMissionCheckpoint(state, sceneRecords) {
     if (!record(l) || !entities.has(l.id) || locks.has(l.id) || typeof l.message !== 'string' || !l.message) ckFail('invalid interaction lock');
     locks.add(l.id);
   }
+  if (state.objects !== undefined) {
+    const seenObjects = new Set(), nums = (v, n) => Array.isArray(v) && v.length === n && v.every(x => Number.isFinite(x));
+    for (const o of rows(state.objects, 'changed objects')) {
+      if (!record(o) || !entities.has(o.id) || seenObjects.has(o.id) || typeof o.hidden !== 'boolean' || !(o.person === true || (nums(o.p, 3) && nums(o.q, 4) && nums(o.s, 3)))) ckFail('invalid changed object');
+      seenObjects.add(o.id);
+    }
+  }
   return state;
 }
 
 class Mission {
-  constructor(rec, rules) { this.id = rec.id; this.title = rec.parameters.title; this.limit = +rec.parameters.limit || 0; this.rules = rules; this.status = 'idle'; this.flags = {}; this.counts = {}; this.obj = new Map(); this.fired = new Set(); this.timers = []; this.t = 0; this.note = ''; }
+  constructor(rec, rules) { this.id = rec.id; this.title = rec.parameters.title; this.limit = +rec.parameters.limit || 0; this.rules = rules; this.status = 'idle'; this.flags = {}; this.counts = {}; this.obj = new Map(); this.fired = new Set(); this.timers = []; this.later = []; this.t = 0; this.note = ''; }
 }
 
 export class RuleWorld {
-  constructor(app, interact) {
+  constructor(app, interact, runtime = null) {
     this.a = app; this.in = interact; this.events = app.events; this.missions = []; this.zones = []; this.depth = 0; this.inside = new Map(); this.t = 0; this.listeners = [];
-    const E = app.entities;
+    const E = app.entities; this.story = new StoryWorld(app, this, runtime);
     E.recs.forEach(r => {
       if (r.prefab === 'logic.zone') { const rt = E.rt.get(r.id); if (rt) { rt.object.visible = false; this.zones.push({ id: r.id, name: r.parameters.zone, size: r.parameters.size, obj: rt.object, rec: r }); } }
       else if (r.prefab === 'logic.mission') { let rules; try { rules = parseRules(r.parameters.rules); } catch (e) { app.ui && app.ui.toast(r.parameters.title + ': ' + e.message); rules = []; } const p = checkRules(rules); if (p.length) app.ui && app.ui.toast(r.parameters.title + ' · ' + p[0]); this.missions.push(Object.assign(new Mission(r, p.length ? [] : rules), { auto: r.parameters.autostart })); }
@@ -128,28 +147,41 @@ export class RuleWorld {
     return true;
   }
   onEvent(ev) {
-    if (this.restoring || this.depth > 8) return;   // an emit loop must not hang the game
+    if (this.restoring || this.depth > 8 || ev.type === 'rule.ran') return;   // an emit loop must not hang the game
     this.depth++;
     try {
       for (const m of this.missions) {
         if (m.status !== 'active') continue;
         m.rules.forEach((r, i) => {
           if (!this.matches(r.when, ev)) return; const key = r.id || i; if (r.once && m.fired.has(key)) return;
-          if (!(r.if || []).every(c => this.test(m, c))) return; if (r.once) m.fired.add(key); for (const a of r.then) this.act(m, a, ev);
+          if (!(r.if || []).every(c => this.test(m, c, ev))) return; if (r.once) m.fired.add(key); this.events.emit('rule.ran', { mission: m.id, rule: i }); this.go(m, i, 0, ev);
         });
       }
     }
     finally { this.depth--; }
   }
 
+  // a rule's actions in order. `wait` and a conversation hold up what comes after them
+  go(m, rule, step, ev) {
+    const list = m.rules[rule].then;
+    for (let i = step; i < list.length; i++) {
+      const a = list[i], k = actKind(a);
+      if (k === 'wait') { m.later.push({ rule, step: i + 1, at: this.t + a.wait, ev: plain(ev) }); return; }
+      if (k && HOLDS.has(k) && i + 1 < list.length) { m.later.push({ rule, step: i + 1, at: Infinity, hold: k, ev: plain(ev) }); this.act(m, a, ev); return; }
+      this.act(m, a, ev);
+    }
+  }
+  resume(kind) { for (const m of this.missions) for (const l of m.later) if (l.hold === kind) { l.hold = null; l.at = this.t; } }
+
   // ---------- conditions ----------
-  test(m, c) {
-    if (c.not) return !this.test(m, c.not);
+  test(m, c, ev) {
+    if (c.not) return !this.test(m, c.not, ev);
     if (c.flag !== undefined) return c.is === undefined ? !!m.flags[c.flag] : m.flags[c.flag] === c.is;
     if (c.count !== undefined) { const v = m.counts[c.count] || 0; return (NUM(c, 'gte') ? v >= c.gte : true) && (NUM(c, 'lte') ? v <= c.lte : true) && (NUM(c, 'eq') ? v === c.eq : true); }
     if (c.mission !== undefined) return m.status === c.mission;
     if (c.objective !== undefined) { const o = m.obj.get(c.objective); return !!o && o.done === (c.done !== false); }
     if (c.inZone !== undefined) return this.inZone(c.inZone, c);
+    if (isStoryCond(c)) return this.story.test(m, c, ev);
     return false;
   }
   inZone(name, c) { const z = this.zones.filter(z => z.name === name); if (!z.length) return false; const pts = c.actor !== undefined ? this.actorPoints(c.actor) : this.entityPoints(c.entity); return pts.some(p => z.some(zz => this.contains(zz, p))); }
@@ -169,7 +201,10 @@ export class RuleWorld {
     else if (a.emit !== undefined) { const { emit, ...rest } = a; this.events.emit(emit, rest); }
     else if (a.timer !== undefined) m.timers.push({ id: a.timer, at: this.t + a.seconds });
     else if (a.lock !== undefined || a.unlock !== undefined) { const ref = a.lock ?? a.unlock; for (const id of this.entitiesOf(ref)) { const e = this.in.entries.get(id); if (e) { e.locked = a.lock !== undefined ? (a.msg || 'It is locked.') : null; } } }
+    else if (isStoryAct(a)) this.story.act(m, a, ev);
   }
+  // begin again from nothing (a mission started by another rule, or by command)
+  restart(m) { m.flags = {}; m.counts = {}; m.obj.clear(); m.fired.clear(); m.timers = []; m.later = []; m.status = 'idle'; this.start(m); }
   say(t) { if (this.a.ui && this.a.ui.toast) this.a.ui.toast(t); }
   start(m) { if (m.status === 'active') return; m.status = 'active'; m.t = 0; m.note = ''; this.events.emit('mission.started', { mission: m.id }); this.dirty = true; }
   finish(m, status, note) { if (m.status !== 'active') return; m.status = status; m.note = note; this.events.emit('mission.' + (status === 'complete' ? 'complete' : 'failed'), { mission: m.id, note }); this.say((status === 'complete' ? '✓ ' : '✗ ') + m.title + ' · ' + note); this.dirty = true; }
@@ -177,7 +212,8 @@ export class RuleWorld {
   // ---------- fixed step: zones, timers, limits ----------
   tick(dt) {
     if (this.restoring) return;
-    this.t += dt;
+    this.t += dt; this.story.tick(dt);
+    for (const m of this.missions) for (const l of [...m.later]) if (this.t >= l.at) { m.later.splice(m.later.indexOf(l), 1); this.go(m, l.rule, l.step, l.ev); }
     for (const z of this.zones) {
       const seen = new Set(), now = [];
       for (const x of [this.a.player, ...(this.a.combat ? this.a.combat.actors : [])]) if (x && this.contains(z, x.pos)) now.push(['actor', x.id, x.pos]);
@@ -231,10 +267,12 @@ export class RuleWorld {
     const state = { version: CHECKPOINT_VERSION, clock: this.t,
       missions: this.missions.map(m => ({ id: m.id, definition: definition(m.title, m.limit, m.auto, m.rules),
         status: m.status, elapsed: m.t, note: m.note, flags: structuredClone(m.flags), counts: {...m.counts},
-        objectives: [...m.obj].map(([id,o]) => ({id,...o})), fired: [...m.fired], timers: m.timers.map(t => ({...t})) })),
+        objectives: [...m.obj].map(([id,o]) => ({id,...o})), fired: [...m.fired], timers: m.timers.map(t => ({...t})),
+        ...(m.later.length ? { later: m.later.map(l => ({ rule: l.rule, step: l.step, at: l.hold ? this.t : l.at, ev: l.ev })) } : {}) })),
       inside: [...this.inside.values()].flatMap(v => v.kind === 'actor' && v.id === playerId ? [{zone:v.z.id,kind:'player',id:'player'}] :
         v.kind === 'entity' && entityIds.has(v.id) ? [{zone:v.z.id,kind:'entity',id:v.id}] : []),
       locks: [...this.in.entries].flatMap(([id,e]) => entityIds.has(id) && typeof e.locked === 'string' && e.locked ? [{id,message:e.locked}] : []) };
+    const objects = this.story.checkpoint(); if (objects.length) state.objects = objects;
     return validateMissionCheckpoint(state, records);
   }
   restoreCheckpoint(state) {
@@ -250,7 +288,7 @@ export class RuleWorld {
       const m = byId.get(x.id); m.status=x.status; m.t=x.elapsed; m.note=x.note;
       m.flags=structuredClone(x.flags); m.counts={...x.counts};
       m.obj=new Map(x.objectives.map(({id,text,done})=>[id,{text,done}]));
-      m.fired=new Set(x.fired); m.timers=x.timers.map(t=>({...t}));
+      m.fired=new Set(x.fired); m.timers=x.timers.map(t=>({...t})); m.later=(x.later||[]).map(l=>({...l,hold:null}));
     }
     this.inside.clear();
     for (const o of state.inside) {
@@ -259,6 +297,7 @@ export class RuleWorld {
     }
     this.in.entries.forEach(e=>{e.locked=null;});
     for (const l of state.locks) this.in.entries.get(l.id).locked=l.message;
+    if (state.objects) this.story.restore(state.objects);
     this.sig=null;
   }
   // GameSave calls this only after the saved player pose and progress have been installed.
@@ -266,5 +305,5 @@ export class RuleWorld {
   // ---------- commands ----------
   snapshot() { return this.missions.map(m => ({ mission: m.id, title: m.title, status: m.status, note: m.note, flags: { ...m.flags }, counts: { ...m.counts }, objectives: [...m.obj].map(([id, o]) => ({ id, text: o.text, done: o.done })), seconds: +m.t.toFixed(1) })); }
   find(id) { return id == null ? this.missions[0] : this.missions.find(m => m.id === id || m.title === id); }
-  dispose() { if (this.restart) window.removeEventListener('keydown',this.restart); this.off && this.off(); this.inside.clear(); for (const z of this.zones) z.obj.visible = true; if (this.el) { this.el.remove(); this.el = null; } this.in.entries.forEach(e => { e.locked = null; }); }
+  dispose() { if (this.restart) window.removeEventListener('keydown',this.restart); this.off && this.off(); this.story.dispose(); this.inside.clear(); for (const z of this.zones) z.obj.visible = true; if (this.el) { this.el.remove(); this.el = null; } this.in.entries.forEach(e => { e.locked = null; }); }
 }

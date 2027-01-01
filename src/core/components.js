@@ -1,6 +1,7 @@
 // Components: data a placed entity carries (rec.components.<name>) that the fixed step actually READS.
 // Records stay plain JSON; runtime state (hp, timers, who is inside) lives in ComponentWorld and dies on Stop.
-// Working: health, trigger, pickup, spawner, character, weapon, ai. Declared only (no system yet): vehicle, audio, emitter, script, light.
+// talk and use are read by interact.js: they give any object, or any person, a prompt the player can answer with F.
+// Working: health, trigger, pickup, spawner, character, weapon, ai, talk, use. Declared only (no system yet): vehicle, audio, emitter, script, light.
 // Any entity can get or lose one of the four with `component.add` / `component.remove`, whatever its prefab.
 import * as THREE from 'three';
 import { field, validateParams } from './schema.js';
@@ -19,6 +20,10 @@ Object.assign(DATA_COMPONENTS, {
   weapon: { label: 'Weapon', schema: [field('weapon', 'string', { default: 'pistol', label: 'Weapon id' }), field('mags', 'number', { min: 0, max: 100, default: 4, label: 'Reserve magazines' }), field('range', 'number', { min: 1, max: 500, default: 25, label: 'Range' }), field('autofire', 'bool', { default: false, label: 'Fires at its ai target in range' })] },
   // simple behaviours, moved in the fixed step: idle, follow, flee, patrol
   ai: { label: 'AI', schema: [field('behaviour', 'enum', { options: ['idle', 'follow', 'flee', 'patrol'], default: 'follow', label: 'Behaviour' }), field('target', 'string', { default: 'player', label: 'Target (player or entity id)' }), field('sight', 'number', { min: 1, max: 500, default: 40, label: 'Sight range' }), field('stopAt', 'number', { min: 0, max: 50, default: 1.2, label: 'Stop distance' }), field('leg', 'vec3', { min: -200, max: 200, default: [6, 0, 0], label: 'Patrol leg' })] },
+});
+Object.assign(DATA_COMPONENTS, {
+  talk: { label: 'Talk', schema: [field('conversation', 'string', { default: '', label: 'Conversation' }), field('prompt', 'string', { default: 'Talk', label: 'Prompt' }), field('reach', 'number', { min: 0.5, max: 12, step: 0.1, default: 2.4, label: 'Reach (m)' })] },
+  use: { label: 'Usable', schema: [field('prompt', 'string', { default: 'Use', label: 'Prompt' }), field('reach', 'number', { min: 0.5, max: 12, step: 0.1, default: 2, label: 'Reach (m)' }), field('once', 'bool', { default: false, label: 'Only once' }), field('wait', 'number', { min: 0, max: 600, default: 0.5, label: 'Ready again after (s)' })] },
 });
 export const isDataComponent = n => Object.prototype.hasOwnProperty.call(DATA_COMPONENTS, n);
 export const validateComponent = (name, params, bad) => validateParams(DATA_COMPONENTS[name].schema, params || {}, (c, m, p) => bad(c, m.replace('parameters.', 'components.' + name + '.'), (p || '').replace('parameters.', 'components.' + name + '.')));

@@ -78,10 +78,11 @@ export class Runtime {
         if (r.tags.includes('soma-deck')) this.deck = platform;
       }
       else if (r.prefab === 'build.breakable') { o.visible = false; this.hidden.push(o); (this.brk ||= new Breakables(app)).add(r); }
+      else if (['logic.talk', 'logic.mission', 'logic.cutscene'].includes(r.prefab)) { o.visible = false; this.hidden.push(o); }
       else if (r.prefab === 'spawn.player') { spawn = r; o.visible = false; this.hidden.push(o); }
     }
     app.refreshColliders && app.refreshColliders();   // Play must see every entity's solids even if they were created before physics finished loading
-    this.interact = new InteractWorld(app);   // affordances of every interactive entity; runtime state only, records untouched
+    this.interact = new InteractWorld(app, this.actors);   // affordances of every interactive entity; runtime state only, records untouched
     this.barks = new Barks(app); for (const e of this.actors) {
       if (e.dummy) continue;
       const rec = E.recs.get(e.fromEntity);
@@ -93,7 +94,7 @@ export class Runtime {
       if (role && patrol.length) e.cityLod = { actor: e, phase: this.actors.indexOf(e) };
       e.social = role && patrol.length ? new Civilian(app, e, patrol, { role, kind: rec.state.kind, place: rec.state.place }) : new Social(app, e, this.interact, this.barks);
     }   // fighters get needs, manners and moods (npc.js)
-    this.rules = new RuleWorld(app, this.interact); this.race = new RaceWorld(app); this.comp = new ComponentWorld(app); this.gadgets = new GadgetWorld(app, this);
+    this.rules = new RuleWorld(app, this.interact, this); this.race = new RaceWorld(app); this.comp = new ComponentWorld(app); this.gadgets = new GadgetWorld(app, this); this.interact.story = this.rules.story;
     this.fps = null; { const plan = app.lv && app.lv.plan; if (plan && plan.mode === 'fps') { app.shooter.loadout = (plan.loadout || []).slice(); app.shooter.enter({ loadout: app.shooter.loadout }).catch(e => console.warn('fps', e)); this.fps = createFpsBridge(app, this, plan); } }   // zones + missions: an event-condition-action interpreter over the same events; runtime state only
     const P = app.player; this.before = { spawn: app.spawn.slice() };
     if (spawn) { const [sx, sy, sz] = spawn.transform.position, sw = spawn.transform.rotation[1]; app.spawn = [sx, sz, sw, sy]; }

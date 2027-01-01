@@ -83,7 +83,7 @@ export function createEditor(app) {
     if (eh && eh.distance < dT) { const n = eh.face ? eh.face.normal.clone().transformDirection(eh.object.matrixWorld) : new THREE.Vector3(0, 1, 0); return { p: eh.point.clone(), n, id: entityOf(eh.object), onEntity: true }; }
     return t ? { p: t.clone(), n: new THREE.Vector3(0, 1, 0), id: null } : null;
   }
-  ed.pick = pick;
+  ed.pick = pick; ed.gizmoHot = () => !!(S.tool === 'select' && gizmo.enabled && gizmo.axis);
   const gp = h => new THREE.Vector3(snap(h.p.x), h.n.y > 0.5 ? h.p.y : h.p.y, snap(h.p.z));
 
   // ---- the ghost shown while placing ----
@@ -215,8 +215,13 @@ export function createEditor(app) {
     else { const W = Math.max(0.05, Math.abs(b.x - a.x)), D = Math.max(0.05, Math.abs(b.z - a.z)), h = S.tool === 'room' ? S.wall.height : 0.2; prev.scale.set(W, h, D); prev.position.set((a.x + b.x) / 2, a.y + h / 2, (a.z + b.z) / 2); prev.rotation.set(0, 0, 0); }
   }
   const hidePrev = () => { if (prev) prev.visible = false; };
+  // ask for one thing in the scene: the next click on an object answers, Escape gives up, and clicks on empty ground still move the camera
+  ed.pickOne = o => { ed.cancelPick(); ed.asking = o; canvas.style.cursor = 'crosshair'; addEventListener('keydown', escPick, true); };
+  ed.cancelPick = () => { if (!ed.asking) return; const o = ed.asking; ed.asking = null; canvas.style.cursor = ''; removeEventListener('keydown', escPick, true); o.cancel?.(); };
+  function escPick(e) { if (e.key === 'Escape') { e.preventDefault(); e.stopImmediatePropagation(); ed.cancelPick(); } }
   ed.pointerDown = e => {
     if (!active() || e.button !== 0) return false;
+    if (ed.asking) { const h = pick(e); if (!h?.id) return 'empty'; const o = ed.asking; let id = h.id; while (E.recs.get(id)?.parent) id = E.recs.get(id).parent; ed.asking = null; canvas.style.cursor = ''; removeEventListener('keydown', escPick, true); if (o.done(id) === false) ed.pickOne(o); return true; }
     if (S.tool === 'select' && gizmo.enabled && gizmo.axis) return true;   // the gizmo owns this press
     const h = pick(e); if (!h) { if (S.tool === 'select' && !S.pending) return 'empty'; return true; }   // empty space: the press becomes camera orbit; a click without movement deselects (input.js)
     if (S.pending) { placeItem(S.pending, gp(h)); return true; }

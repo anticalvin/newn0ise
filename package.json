@@ -21,6 +21,7 @@
     "test:music": "node tools/music-test.mjs",
     "test:leviathan": "node --test tools/leviathan-traffic-test.mjs tools/leviathan-audio-test.mjs tools/leviathan-run-test.mjs tools/leviathan-hits-test.mjs tools/leviathan-police-test.mjs",
     "test:direct": "node tools/docs-core.mjs --check && node --test tools/direction-test.mjs && node tools/direct-scenario.mjs && node tools/direct-scenario.mjs --scene=blank && node tools/direct-mcp-check.mjs",
+    "test:story": "node --test tools/story-test.mjs && node tools/core-smoke.mjs story:",
     "test:encounters": "node --test tools/encounters-test.mjs && node tools/core-smoke.mjs encounters:",
     "test:access": "node --test tools/access-test.mjs && node tools/core-smoke.mjs access:",
     "test:worldsvc": "node --test tools/world-test.mjs && node tools/core-smoke.mjs worldsvc:",
