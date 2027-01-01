@@ -39,7 +39,7 @@ test('actual asymmetric facebrick bounds at turned/stretched location detect cor
 test('90 degree native ribbon has one shared join row, no inverted or duplicate overlapping triangles at the corner',()=>{
  const s={p:[[0,0],[4,0],[4,5]],w:.62,tone:0},g=ribbons([s],(x,z)=>x*.1+z*.07),P=g.attributes.position,I=g.index.array,m=3;
  const end=7*m,begin=end+m;for(let e=0;e<m;e++)assert.deepEqual([P.getX(end+e),P.getY(end+e),P.getZ(end+e)],[P.getX(begin+e),P.getY(begin+e),P.getZ(begin+e)]);
- let total=0;for(let i=0;i<I.length;i+=3){const a=I[i],b=I[i+1],c=I[i+2],area=((P.getX(b)-P.getX(a))*(P.getZ(c)-P.getZ(a))-(P.getZ(b)-P.getZ(a))*(P.getX(c)-P.getX(a)))/2;assert(area>0);total+=area;}assert(Math.abs(total-9*1.24)<.0002);
+ let total=0;for(let i=0;i<I.length;i+=3){const a=I[i],b=I[i+1],c=I[i+2],area=((P.getX(b)-P.getX(a))*(P.getZ(c)-P.getZ(a))-(P.getZ(b)-P.getZ(a))*(P.getX(c)-P.getX(a)))/2;assert(area<0,'triangle front faces upward');total-=area;}assert(Math.abs(total-9*1.24)<.0002);
  for(let i=0;i<P.count;i++)assert(P.getY(i)>(P.getX(i)*.1+P.getZ(i)*.07));
  assert(ribbonRows([[0,0],[.4,0],[.4,.5]],.62).M[1]===null);assert(ribbonRows([[0,0],[2,0],[1.6,.2]],.62).M[1]===null);
 });

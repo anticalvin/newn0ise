@@ -51,7 +51,10 @@ export class Walker {
   update(dt, mx, mz, run, jump, w) {
     this.cool = Math.max(0, this.cool - dt); this.touch = Math.max(0, this.touch - dt); this.bump = null;
     this.ask = jump ? LOCO.jbuf + dt : Math.max(0, this.ask - dt); if (this.onGround) { this.late = 0; this.hop = false; } else this.late += dt;   // pressed a little early: it waits for the ground
-    if (this.m || this.c) this.low *= Math.exp(-12 * dt); if (this.m) { Object.assign(this.m, { mx, mz, run }); this.stepMantle(dt); return; }
+    if (this.m || this.c) this.low *= Math.exp(-12 * dt); if (this.m) {
+      if(this.m.barrier && !w.barrierLanding?.(this.m.to.x,this.m.to.y,this.m.to.z) || this.m.roof && !w.roofLanding?.(this.m.to.x,this.m.to.y,this.m.to.z)){this.m=null;this.onGround=false;this.vy=0;this.cool=.3;return;}
+      Object.assign(this.m, { mx, mz, run }); this.stepMantle(dt); return;
+    }
     if (this.c) { this.ask = 0; this.stepClimb(dt, run, jump, w); return; }
     this.low += ((this.slide ? 1 : this.duck && !this.swimming ? .62 : 0) - this.low) * (1 - Math.exp(-12 * dt)); if (this.swimming || jump) { this.duck = false; if (this.slide && jump) { this.vx *= .94; this.vz *= .94; this.slide = null; } }
     if (this.duck && run && Math.hypot(mx, mz) > .5) this.duck = false;   // asked to run: up and away
@@ -60,7 +63,8 @@ export class Walker {
     const v0 = this.speed, vx0 = this.vx, vz0 = this.vz; if (this.slide) this.stepSlide(dt, mx, mz, run); else this.steer(dt, mx, mz, run); this.carry(dt, v0);
     // over the thing in front: at a run without asking, or when you jump at it
     if (!this.swimming && !this.cool && w.near && ready && Math.hypot(mx, mz) > .1 && (go || this.onGround && this.speed > 3.6)) {
-      const d = Math.hypot(mx, mz), ux = mx / d, uz = mz / d, m = traverse(w, this.x, this.z, this.y, ux, uz, go ? 1.15 + this.speed * .06 : .42 + this.speed * .1);
+      const d = Math.hypot(mx, mz), ux = mx / d, uz = mz / d, reach=go ? 1.15 + this.speed * .06 : .42 + this.speed * .1,
+        m = (go&&this.onGround&&w.barrierMantle?.(this.x,this.y,this.z,ux,uz,reach)) || traverse(w, this.x, this.z, this.y, ux, uz, reach) || (go&&this.onGround&&w.roofMantle?.(this.x,this.y,this.z,ux,uz,reach));
       if (m && (go || m.type === 'over' && (!this.auto || m.height <= HOP) && (this.vx * ux + this.vz * uz) > 3.4)) { this.begin(m, ux, uz); return; }
     }
     // no way over it: up it. From the ground when you jump at it; in the air whenever you fly into something and keep going
@@ -81,7 +85,7 @@ export class Walker {
     else if (this.cliffs && w.near && this.onGround && this.speed > 0.3 && this.probe(g0, w)) { /* outdoors only: the side of a staircase is no ledge. A mantle began, or the rock is too steep to walk */ if (!this.m) { this.vx *= 0.2; this.vz *= 0.2; this.speed = 0; } }
     else { this.x = nx; this.z = nz; }
     this.grade += ((run1 > 1e-3 ? clamp((g1 - g0) / run1, -1, 1) : 0) - this.grade) * (1 - Math.exp(-4 * dt));
-    const floor = support(this.x, this.z, this.y), ground = w.topAt ? Math.max(floor, w.topAt(this.x, this.z, this.y)) : floor;
+    const floor = support(this.x, this.z, this.y), ground = Math.max(floor,w.topAt?.(this.x,this.z,this.y)??-Infinity,w.barrierSupport?.(this.x,this.z,this.y)??-Infinity,w.roofSupport?.(this.x,this.z,this.y)??-Infinity);
     const fresh = (w.freshAt || w.waterAt)?.call(w, this.x, this.z) ?? null, sea = fresh !== null ? fresh : w.ocean && ground < 0 ? w.ocean.heightAt(this.x,this.z) : -Infinity, bed = fresh !== null ? ground - fresh : ground;
     const pool = w.waterAt ? .45 : 0;   /* a roof pool is waist deep: you swim in it as soon as you push off */
     this.swimming = bed < (this.swimming ? -.75 : -1.05) + pool && this.y < sea+.12;
@@ -125,6 +129,9 @@ export class Walker {
     else if (m.type === 'climbover') {   // hang, pull, swing the legs across, drop
       const up = ease((k - .06) / .46), across = ease((k - .42) / .46), top = m.edge.y - .18, back = .34; mix(0); const ex = m.edge.x - m.dir.x * back, ez = m.edge.z - m.dir.z * back, a = ease(k / .14);
       this.x = F.x + (ex - F.x) * a; this.z = F.z + (ez - F.z) * a; this.x += (T.x - this.x) * across; this.z += (T.z - this.z) * across; const drop = clamp((k - .72) / .28, 0, 1); this.y = F.y + (top - F.y) * up + (T.y - top) * drop * drop + Math.sin(across * Math.PI) * .16;
+    } else if(m.roof&&m.edge.y>T.y+.055){ // clear a real parapet before moving across it
+      const peak=m.edge.y+.08;mix(ease((k-.49)/.36));
+      this.y=F.y+(peak-F.y)*ease(k/.52)+(T.y-peak)*ease((k-.84)/.16);
     } else { const low = m.type === 'vault', rise = low ? ease(k / .7) : ease(k / .58), fw = low ? ease(k) : ease((k - .38) / .62); mix(fw); this.y = F.y + (T.y - F.y) * rise + (low ? Math.sin(k * Math.PI) * .1 : 0); }
     this.speed = Math.hypot(this.x - x0, this.z - z0) / Math.max(dt, 1e-4);   // how fast you really move, all the way over
     if (k >= 1) {
@@ -132,7 +139,8 @@ export class Walker {
   }
   /* off the top and into the next stride: with the way still asked for you keep what you came with; let go and you only step down */
   stepOff(m) {
-    const a = Math.hypot(m.mx || 0, m.mz || 0), D = m.dir, way = Math.atan2(D.x, D.z), off = a > .2 ? wrap(Math.atan2(m.mx, m.mz) - way) : 9, base = m.type === 'over' ? m.keep * .95 : m.type === 'climbover' ? 1.4 : 1.6; if (Math.abs(off) > 1.2) return [base, D.x, D.z];
+    if(m.barrier)return [0,m.dir.x,m.dir.z]; // settle onto the cap; no automatic crossing or carry speed
+    const a = Math.hypot(m.mx || 0, m.mz || 0), D = m.dir, way = Math.atan2(D.x, D.z), off = a > .2 ? wrap(Math.atan2(m.mx, m.mz) - way) : 9, base = m.type === 'over' ? m.keep * .95 : m.type === 'climbover' ? 1.4 : 1.6; if (Math.abs(off) > 1.2) return [0, D.x, D.z];
     const goal = m.run ? PACE.run : Math.min(PACE.run, (this.top ?? PACE.walk) * Math.min(1, a / .5)), out = m.type === 'over' ? Math.max(base, Math.min(goal, 2.8)) : m.type === 'vault' ? Math.max(base, Math.min(goal, Math.max(2.8, m.keep * .85))) : Math.max(base, Math.min(goal, 3.2)), y = way + clamp(off, -.6, .6); return [out, Math.sin(y), Math.cos(y)];
   }
   /* for the character: which pose, how far into it, and where the hands hold (region metres) */

@@ -1,6 +1,7 @@
 // Up the outside of a building. The wall you hold is the real drawn one: its triangles are read out of the city once, when you first touch it, so your hands follow cornices, balconies and corners, and the roof
 // at the top is a floor you can stand on, run across and jump from. A streamed facade needs a reachable lip. Jump transfers to a new hold, or pushes away when held back.
 // Skin and Climb are plain maths (tools/climb-test.mjs); Roofs feeds them from the streamed city; `pose` puts the hands and feet on the wall.
+import { MOTION } from '../../../src/core/charmotion.js';
 import { reachTo, stepTo } from '../../../src/core/soma/limbs.js';
 import { Holds, HANG } from './holds.js';
 import { Glass } from './glass.js';
@@ -28,6 +29,18 @@ export class Skin {
   }
   /* the highest floor at or under y; steeper than about 50 degrees is not a floor */
   floor(x, z, y) { let from = Math.min(y, this.top + 1); for (let i = 0; i < 6; i++) { const h = this.ray(x, from, z, 0, -1, 0, 400); if (!h) return -Infinity; if (h.ny > .62) return h.y; from = h.y - .02; } return -Infinity; }
+  /* A landing needs real, walkable triangles across both feet, and head
+     clearance. A narrow coping, eave or facade overhang on its own is not
+     a standing destination. Gentle pitched roofs are still valid. */
+  stand(x,z,ceiling){
+    const h=this.floor(x,z,ceiling);
+    if(!Number.isFinite(h))return null;
+    for(const [dx,dz] of [[0,0],[.15,0],[-.15,0],[0,.15],[0,-.15]]){
+      const X=x+dx,Z=z+dz,f=this.floor(X,Z,ceiling);
+      if(!Number.isFinite(f)||Math.abs(f-h)>.23||this.ray(X,f+.035,Z,0,1,0,MOTION.mantle.headroom))return null;
+    }
+    return h;
+  }
 }
 
 // A sill needs a real upward-facing surface at hand height. Probe just
@@ -134,7 +147,20 @@ export class Climb {
   turn(h) { this.nx = h.nx; this.nz = h.nz; this.flat(); this.px = h.x + this.nx * GAP; this.pz = h.z + this.nz * GAP; }
   /* somewhere to stand within reach over the edge */
   ledge(x, y, z) {
-    for (const deep of [.62, .95]) { const tx = x - this.nx * (GAP + deep), tz = z - this.nz * (GAP + deep), top = this.s.floor(tx, tz, y + REACH + .5); if (top > y + .35 && top < y + REACH && !this.s.ray(tx, top + .2, tz, 0, 1, 0, 1.3)) { const front = this.wall(x, Math.max(y + .3, top - .12), z), e = front || { x: x - this.nx * GAP, z: z - this.nz * GAP }; return { top: { type: 'high', height: top - y, edge: { x: e.x - this.nx * .08, y: top, z: e.z - this.nz * .08 }, to: { x: tx, y: top, z: tz } } }; } } return null;
+    const s=this.s,wx=x-this.nx*GAP,wz=z-this.nz*GAP;
+    // The reached physical lip may be a parapet above the true floor, or
+    // the eave just below a walkable slope. Don't mistake the narrow lip
+    // for the landing, and don't force a dry high step through the parapet.
+    const lip=handhold(s,wx,y+1.85,wz,this.nx,this.nz,.4);
+    for(const deep of [.42,.62,.95,1.25]){
+      const tx=wx-this.nx*deep,tz=wz-this.nz*deep,top=s.stand(tx,tz,y+REACH+.5);
+      if(top===null||top<=y+.35||top>=y+REACH+.35)continue;
+      if(top>=y+REACH&&(!lip||lip.y>y+REACH||top-lip.y>.4))continue;
+      const edgeY=Math.max(top,lip?.y??top);
+      const front=this.wall(x,Math.max(y+.3,edgeY-.12),z),e=front||{x:wx,z:wz};
+      return {top:{type:'high',height:top-y,edge:{x:e.x-this.nx*.08,y:edgeY,z:e.z-this.nz*.08},to:{x:tx,y:top,z:tz},roof:!!s.rec}};
+    }
+    return null;
   }
 }
 
@@ -144,15 +170,46 @@ export class Roofs {
   read(rec) {
     const w = this.w, t = w.tiles.get(rec.tile); if (!t?.bld?.length || t.jobs) return undefined; if (w.landmarks?.has?.(rec.id)) return null;   /* undefined: still being built, ask again */ const m = 1.7, x0 = rec.x0 - t.ox - m, x1 = rec.x1 - t.ox + m, z0 = rec.z0 - t.oz - m, z1 = rec.z1 - t.oz + m, out = [], shop = t.shops?.get(rec.id)?.mesh;
     for (const M of shop ? [shop, ...t.bld] : t.bld) { const P = M.geometry.attributes.position.array, I = M.geometry.index.array, inside = i => P[i] > x0 && P[i] < x1 && P[i + 2] > z0 && P[i + 2] < z1; for (let k = 0; k < I.length; k += 3) { const a = I[k] * 3; if (!inside(a)) continue; const b = I[k + 1] * 3, c = I[k + 2] * 3; if (inside(b) && inside(c)) out.push(P[a] + t.ox, P[a + 1], P[a + 2] + t.oz, P[b] + t.ox, P[b + 1], P[b + 2] + t.oz, P[c] + t.ox, P[c + 1], P[c + 2] + t.oz); } }
-    if (out.length < 72) return null; const s = new Skin(Float32Array.from(out)); s.rec = rec; let low = 1e9; const p = rec.pts, n = p.length / 2; let cx = 0, cz = 0; for (let i = 0; i < n; i++) { cx += p[i * 2] / n; cz += p[i * 2 + 1] / n; }
+    if (out.length < 72) return null; const s = new Skin(Float32Array.from(out)); s.rec = rec; s.meshes=t.bld; let low = 1e9; const p = rec.pts, n = p.length / 2; let cx = 0, cz = 0; for (let i = 0; i < n; i++) { cx += p[i * 2] / n; cz += p[i * 2 + 1] / n; }
     for (let i = 0; i < n; i++) { const L = Math.hypot(cx - p[i * 2], cz - p[i * 2 + 1]) || 1, x = p[i * 2] + (cx - p[i * 2]) / L * .7, z = p[i * 2 + 1] + (cz - p[i * 2 + 1]) / L * .7, y = s.floor(x, z, 1e3); if (y > -1e3) low = Math.min(low, y); } s.low = low < 1e8 ? low : s.top; rec.low = s.low - .35; return s;
   }
-  get(rec) { let s = this.map.get(rec); if (s === undefined && (s = this.read(rec)) !== undefined) this.map.set(rec, s); return s; }
+  get(rec) { let s = this.map.get(rec); if(s&&s.rec&&!this.live(s)){this.map.delete(rec);s=undefined;} if (s === undefined && (s = this.read(rec)) !== undefined) this.map.set(rec, s); return s; }
   near(x, z, r) { const out = []; for (const rec of this.w.bi.near(x, z, r)) if (x > rec.x0 - r && x < rec.x1 + r && z > rec.z0 - r && z < rec.z1 + r) out.push(rec); return out; }
+  live(s){const t=s.rec&&this.w.tiles.get(s.rec.tile);return !!(t?.bld?.length&&!t.jobs&&t.bld===s.meshes);}
+  support(x,z,y){
+    let best=-Infinity;
+    for(const s of this.map.values())if(s&&this.live(s)&&x>=s.x0&&x<=s.x1&&z>=s.z0&&z<=s.z1)
+      best=Math.max(best,s.floor(x,z,y+.12));
+    return best;
+  }
+  landing(x,y,z){
+    for(const s of this.map.values())if(s&&this.live(s)&&x>=s.x0&&x<=s.x1&&z>=s.z0&&z<=s.z1){
+      const h=s.stand(x,z,y+.3);if(h!==null&&Math.abs(h-y)<.045)return true;
+    }
+    return false;
+  }
+  /* Low mapped buildings have no street-prop box. Resolve their actual
+     roof triangles before falling back to a high facade handhold. */
+  mantle(x,y,z,dx,dz,reach){
+    if(this.w.home||this.w.inStore?.(2,x,z))return null;
+    let best=null;
+    for(const rec of this.near(x,z,reach+1.8)){
+      const s=this.get(rec);if(!s||!this.live(s))continue;
+      for(const h0 of [.52,.93,1.3]){
+        const h=s.ray(x,y+h0,z,dx,0,dz,reach);
+        if(!h||Math.hypot(h.nx,h.nz)<.7||-(h.nx*dx+h.nz*dz)<.5||best&&h.t>=best.d)continue;
+        const c=new Climb(s,h,x,y,z),m=c.ledge(c.px,y,c.pz)?.top;
+        if(!m||m.height<MOTION.mantle.minLow||m.height>MOTION.mantle.high||m.edge.y-y>MOTION.mantle.high||!this.landing(m.to.x,m.to.y,m.to.z))continue;
+        m.type=m.height<=MOTION.mantle.vault?'vault':'high';
+        best={...m,d:h.t};
+      }
+    }
+    return best;
+  }
   /* a wall to hold in this direction, or null */
   grip(x, y, z, dx, dz, reach) {
     let best = null; if (this.w.home || this.w.inStore?.(2, x, z)) return null;   /* the shop you can walk into has walls of its own */
-    for (const rec of this.near(x, z, reach + 1.8)) { const s = this.get(rec); if (!s) continue; const h = s.ray(x - dx * .3, y + 1.3, z - dz * .3, dx, 0, dz, reach + .3); if (h && Math.hypot(h.nx, h.nz) > .75 && (!best || h.t < best.h.t)) best = { s, h }; }
+    for (const rec of this.near(x, z, reach + 1.8)) { const s = this.get(rec); if (!s) continue; const h = s.ray(x - dx * .3, y + 1.3, z - dz * .3, dx, 0, dz, reach + .3) || s.ray(x-dx*.3,y+.75,z-dz*.3,dx,0,dz,reach+.3); if (h && Math.hypot(h.nx, h.nz) > .75 && (!best || h.t < best.h.t)) best = { s, h }; }
     if (!best || -(best.h.nx * dx + best.h.nz * dz) < .5) return null; const c = new Climb(best.s, best.h, x, y, z);
     if (this.hang?.(c, best.s, best.h, y, x, z)) return c;
     const lip = handhold(best.s, best.h.x, y + 2.06, best.h.z, c.nx, c.nz, .92);

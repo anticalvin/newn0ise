@@ -57,6 +57,24 @@ const PAINT = { 'zinc': [0x9fb0b5, 0x7f9a86, 0xb98a6a, 0x7d93b0, 0xc9b27a, 0xa86
 const DOORS = [0x7a4a2c, 0x34594a, 0x8a2f2a, 0x33507a, 0xd8d2c4, 0x5c6b72];
 const LONG = { 'sa-arch-privacy-slats': 2.3, 'sa-arch-palisade-bay': 2.2, 'sa-arch-retaining-bay': 2, 'trackside-fence-panel': 3.1, 'zinc': 2.4, clearfence: 3, 'coastal-railing-4m': 4, 'low-stone-seawall': 4 };
 export const long = m => LONG[m] || 3;
+// A solid masonry bay may cross a shallow dip even when its end supports
+// agree. Extend only its footing, preserving its height, hinge alignment
+// and upper face. Open railings and posts are not converted into slabs.
+const SOLID_BAY=/^(facebrick|plaster|spiked|vibracrete|low-stone)$/;
+export function wallFootingDrop(q,b,H){
+  if(!q[7]||!SOLID_BAY.test(q[0])||!b)return 0;
+  const c=Math.cos(q[4]),s=Math.sin(q[4]),scale=q[8]||1,a=b[0]*scale,e=b[3]*scale,n=Math.max(1,Math.ceil((e-a)/.25));
+  let drop=0;
+  for(let i=0;i<=n;i++){
+    const x=a+(e-a)*i/n;
+    for(const z of [b[2],(b[2]+b[5])/2,b[5]]){
+      const h=H(q[1]+x*c+z*s,q[3]-x*s+z*c);
+      drop=Math.max(drop,q[2]+b[1]+x*(q[10]||0)-h);
+    }
+  }
+  return drop>.025?drop+.04:0;
+}
+
 // The packed fallback metadata is measured from the same five stock wall bays.
 // Live Stage uses the actual Kit bounds after its existing load gate.
 const WALL_BOUNDS=new Map(Object.entries({'coastal-railing-4m':[-2,.005,-.08,2,1.055,.08],'low-stone-seawall':[-2,0,-.325,2,.54,.325],'sa-arch-palisade-bay':[-1.095,0,-.075,1.095,1.8,.075],'sa-arch-privacy-slats':[-1.135,0,-.064,1.135,2,.064],'sa-arch-retaining-bay':[-1.025,0,-.24,1.025,1.73,.24]}));
@@ -140,7 +158,7 @@ export function* layout(tile, region, H, cls, free, columns = [], limit = 3700, 
   /* nor across the front of a stall or a shop: people have to get to it from the street */
   const wall = (kind, x, z, a, l, step, tint, open) => { const b=bounds(kind)||wallBounds(kind);if(b&&buildings.hit([kind,x,0,z,a,tint,-1,1,l/step],b))return false; if (own.length) for (const e of [-.5, -.25, 0, .25, .5]) if (over(x + Math.cos(a) * l * e, z - Math.sin(a) * l * e)) return false; if (free.shop) for (const e of [-.5, -.25, 0, .25, .5]) if (free.shop(x + Math.cos(a) * l * e, z - Math.sin(a) * l * e)) return false; if (open) for (const [p, q] of COMPASS) for (const d of [1.5, 3, 4.5, 6.5]) { const k = cls(x + p * d, z + q * d); if (k === ROAD || k === SURF.PAVEMENT) return false; } const hx = Math.cos(a) * l / 2, hz = -Math.sin(a) * l / 2, c = cls(x, z); if (c === ROAD || c === WATER || c === PATH || lines.length && track(x, z) || acrossPavement(cls, x, z, a, l)) return false; const y0 = H(x - hx, z - hz), y1 = H(x + hx, z + hz); if (Math.abs(y0 - y1) > 1.3) return false;
     for (let i = -1; i < 2; i++) for (let j = -1; j < 2; j++) for (const q of near.get((Math.floor(x / 8) + i) * 4096 + Math.floor(z / 8) + j) || []) for (const d of q.street ? [.5, 1.1, 2.2, 3.3, 4.4, 5.5] : [.5, 1.1, 2]) { const X = q.x + q.nx * d - x, Z = q.z + q.nz * d - z; if (d > 1.1) { const k = cls(q.x + q.nx * d, q.z + q.nz * d); if (k === ROAD || k === SURF.PAVEMENT) break; }   /* a front door has a way through to the street: a garden wall leaves an opening there */ if (Math.abs(X * Math.cos(a) - Z * Math.sin(a)) < l / 2 + .55 && Math.abs(X * Math.sin(a) + Z * Math.cos(a)) < .6) return false; }
-    const it = [kind, x, (y0 + y1) / 2 - .05, z, a, tint, -1, 1, l / step, 1, (y1 - y0) / l];   /* the last: how steeply it runs along the ground, so a fence goes up a hill in one line and not in steps */ fence.push(it); return it; };
+    const it = [kind, x, (y0 + y1) / 2 - .05, z, a, tint, -1, 1, l / step, 1, (y1 - y0) / l];   /* the last: how steeply it runs along the ground, so a fence goes up a hill in one line and not in steps */ it[11]=wallFootingDrop(it,b,H); fence.push(it); return it; };
   const yardStats = yield* furnish(land, { H, put: (q, x, z, yaw, seed, zone, level) => { const n = items.length; put(q, x, z, yaw, seed, zone, level); for (let i = n; i < items.length; i++) { items[i][8] = 1; items[i][9] = 1; } spots.at(-1).home = true; }, fits, claim, items, wall, gateClear: p => { const q=['yard-gate',p.x,p.y,p.z,p.yaw,0xffffff,-1,0,1]; const b=bounds(q[0])||YARD_GATE_BOUNDS; return !buildings.hit(q,b)&&(!lines.length||[-1,0,1].every(s=>!track(p.x+Math.cos(p.yaw)*b[3]*s,p.z-Math.sin(p.yaw)*b[3]*s))); }, street: (x, z) => { const c = cls(x, z); return c === ROAD || c === PATH || c === WATER; }, long, tins: PAINT, region: FENCE[region] ? region : 'capetown', rural, deep: DEEP, most: items.length + 42000 }); most += items.length; const strips = paths(land); for (const l of land.lots) if (l.parked) { const [x, z, yaw] = l.parked; cars.push([x, z, yaw, null, h1(l.seed, 411), 0]); } yield;
   // the ground between the buildings: yards, back lots, small parks. Backs to a wall where there is one, facing out.
   { const G = 9, N = Math.floor(T / G), DIR = Array.from({ length: 8 }, (_, i) => [Math.sin(i * PI / 4), Math.cos(i * PI / 4), i * PI / 4]); const made = {}, local = Object.keys(YARDS).filter(k => YARDS[k].city || YARDS[k].prov || YARDS[k].most); let last = '', last2 = ''; for (let c = 0; c < N * N; c++) { const g = c * 7 % (N * N); if (++n % 40 === 0) yield; if (items.length > most) break; const i = g % N, j = Math.floor(g / N), seed = Math.abs((tile.tx || 0) * 7919 + (tile.tz || 0) * 104729) + g, x = (i + .5 + (h1(seed, 471) - .5) * .7) * G, z = (j + .5 + (h1(seed, 473) - .5) * .7) * G, k = cls(x, z); if (k === ROAD || k === BUILDING || k === WATER || k === PATH || k === APRON || busy(x, z)) continue; const lot = land.lots[land.own[Math.floor(z) * land.N + Math.floor(x)] - 1]; if (lot && lot.kind !== 'shop' && lot.kind !== 'public') continue;   /* somebody's yard already */
@@ -199,10 +217,36 @@ if (vLay.z > .5) { int k = int(vLay.z + .5); vec2 p = vLay.xy; float e = 0., t =
  else { float s = fract(p.x / .8) - .5; vec2 q = vec2(s * .8, p.y); id = vec2(floor(p.x / .8)); float r = .25 + .05 * ln(vec2(atan(q.y, q.x) * 1.3 + 7., id.x * 5.)); if (length(q) > r) discard; t = .82 + .26 * lh(id); }
  diffuseColor.rgb *= t * wear * mix(1., .52, e); }`); }; m.customProgramCacheKey = () => 'layed'; return m; };
 export function ribbons(...a) { const G = laying(...a); let q; do q = G.next(); while (!q.done); return q.value; }
+/* A strip can cross a nonlinear terrain triangle or the side of a curb.
+ * Refine only unsupported triangles; preserve XY coverage, material UV,
+ * and shared edge points. Limit recursion and work per loader job. */
+function* settleRibbon(p,c,uv,indices,H,ox,oz){
+  const offsets=[],offset=i=>{const j=i*3;return offsets[i]??=(p[j+1]-H(p[j]+ox,p[j+2]+oz));},gap=(ids)=>{let x=0,z=0,y=0,d=0;for(const i of ids){const a=i*3;x+=p[a];y+=p[a+1];z+=p[a+2];d+=offset(i);}const q=1/ids.length;return {x:x*q,z:z*q,y:y*q,h:H(x*q+ox,z*q+oz)+Math.max(.012,Math.min(.034,d*q))};};
+  const add=(ids,m)=>{const at=p.length/3;p.push(m.x,m.h,m.z);for(let k=0;k<3;k++){let a=0,b=0;for(const i of ids){a+=c[i*3+k];b+=uv[i*3+k];}c.push(a/ids.length);uv.push(b/ids.length);}return at;};
+  let work=indices,stable=[];
+  for(let pass=0;pass<2;pass++){
+    const out=[],edges=new Map();
+    const edge=(a,b)=>{const k=Math.min(a,b)+':'+Math.max(a,b);if(edges.has(k))return edges.get(k);const m=gap([a,b]),at=m.y-m.h>.07?add([a,b],m):-1;edges.set(k,at);return at;};
+    for(let i=0;i<work.length;i+=3){
+      if(i%1800===0)yield;
+      const a=work[i],b=work[i+1],d=work[i+2],ab=pass?-1:edge(a,b),bd=pass?-1:edge(b,d),da=pass?-1:edge(d,a),m=gap([a,b,d]);
+      if(ab<0&&bd<0&&da<0&&m.y-m.h<=.07){stable.push(a,b,d);continue;}
+      const center=add([a,b,d],m),ring=[a,...ab>=0?[ab]:[],b,...bd>=0?[bd]:[],d,...da>=0?[da]:[]];
+      for(let j=0;j<ring.length;j++)out.push(ring[j],ring[(j+1)%ring.length],center);
+    }
+    work=out;if(!work.length)break;
+  }
+  for(const i of work)stable.push(i);return stable;
+}
+
 /* the same a little at a time: a leafy square has a thousand of them */
-export function* laying(list, H, ox = 0, oz = 0) {
+export function* laying(list, H, ox = 0, oz = 0, settle = true) {
   const p = [], c = [], y = [], ix = [], col = new THREE.Color(); for (const [n, s] of list.entries()) { if (n % 12 === 11) yield; col.setHex(TONE[s.tone]); let first = true, far = 0; const {P,D,M}=ribbonRows(s.p,s.w); for (let i = 1; i < P.length; i++) { const [ax, az] = P[i-1], {x:ux,z:uz,l:L}=D[i-1]; const k = Math.ceil(L / .6), m = Math.max(1, Math.ceil(s.w / .7)); for (let j = 0; j <= k; j++) { const x = ax + ux * L * j / k, z = az + uz * L * j / k, f = .93 + h1(n, i * 64 + (j >> 1), 747) * .12, at = p.length / 3; for (let e = -m; e <= m; e++) { const blend=Math.min(L*.49,Math.max(.6,s.w*2.6)),a=Math.max(0,1-L*j/k/blend),b=Math.max(0,1-L*(1-j/k)/blend),A=M[i-1]||[-uz,ux],B=M[i]||[-uz,ux],nx=-uz*(1-a-b)+A[0]*a+B[0]*b,nz=ux*(1-a-b)+A[1]*a+B[1]*b, X = x + nx * s.w * e / m, Z = z + nz * s.w * e / m; p.push(X - ox, H(X, Z) + (Math.abs(e) === m ? .012 : .034), Z - oz); c.push(col.r * f, col.g * f, col.b * f); y.push(far + L * j / k, s.w * e / m, s.lay || 0); } if (j && !first) for (let e = 0; e < m * 2; e++) { const a = at + e, b = a - m * 2 - 1; ix.push(b, a, b + 1, b + 1, a, a + 1); } first = false; } first = true; far += L; } }
-  if (!ix.length) return null; yield; const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(c, 3)); g.setAttribute('lay', new THREE.Float32BufferAttribute(y, 3)); g.setIndex(ix); yield; g.computeVertexNormals(); yield; const N = g.attributes.normal; for (let i = 0; i < N.count; i++) if (N.getY(i) < 0) N.setXYZ(i, -N.getX(i), -N.getY(i), -N.getZ(i)); return g;
+  if (!ix.length) return null; const triangles=settle ? yield* settleRibbon(p,c,y,ix,H,ox,oz) : ix; yield; const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(c, 3)); g.setAttribute('lay', new THREE.Float32BufferAttribute(y, 3)); // Positive XZ winding points down in the renderer's Y-up space.
+  // Do not just flip an authored normal: DoubleSide flips back-facing
+  // lighting again. Orient the actual index triangles upward instead.
+  for(let i=0;i<triangles.length;i+=3){const a=triangles[i]*3,b=triangles[i+1]*3,d=triangles[i+2]*3;if((p[b]-p[a])*(p[d+2]-p[a+2])-(p[b+2]-p[a+2])*(p[d]-p[a])>0)[triangles[i+1],triangles[i+2]]=[triangles[i+2],triangles[i+1]];}
+  g.setIndex(triangles); yield; g.computeVertexNormals(); yield; const N = g.attributes.normal; for (let i = 0; i < N.count; i++) if (N.getY(i) < 0) N.setXYZ(i, -N.getX(i), -N.getY(i), -N.getZ(i)); return g;
 }
 /* what a level building stands on where the ground falls away: a rough concrete base, its top at 0. The model stays on its own height, so nothing hangs in the air. */
 export function plinth(w, d, h = 1.5) { const g = new THREE.BoxGeometry(w, h, d).translate(0, -h / 2, 0), n = g.attributes.position.count, c = new Uint16Array(n * 3); for (let i = 0; i < n; i++) { const k = g.attributes.position.getY(i) < -.1 ? .78 : 1; c[i * 3] = 17800 * k; c[i * 3 + 1] = 17000 * k; c[i * 3 + 2] = 15400 * k; } return { p: g.attributes.position.array, n: g.attributes.normal.array, i: g.index.array, c, b: [-w / 2, -h, -d / 2, w / 2, 0, d / 2] }; }
@@ -239,8 +283,8 @@ const mean = g => { const s = [0, 0, 0], n = g.c.length / 3; for (let i = 0; i <
 export function weld(kit, list, far, cx, cz, canLabels=false) {
   let nv = 0, ni = 0; const G = list.map(q => { const m = kit.get(q[0]); if (!m) return null; let g = far ? m.far : m.full; if (far && q[7] && !/palisade|railing|fence|slats/.test(q[0])) g = m.slab ||= (() => { const s = slab(m.b), c = mean(m.full), k = new Uint16Array(s.p.length); for (let i = 0; i < k.length; i++) k[i] = c[i % 3]; const w = q[0] === 'facebrick' ? BRICK : /^(plaster|spiked|vibracrete)$/.test(q[0]) ? PLASTERED : 1; return { ...s, c: k, n: w < 1 ? s.n.map(v => v * w) : s.n }; })(); nv += g.p.length / 3; ni += g.i.length; return g; });
   const p = new Float32Array(nv * 3), n = new Float32Array(nv * 3), c = new Uint16Array(nv * 3), ix = new Uint32Array(ni), finish=new Uint8Array(nv), from = []; let v = 0, i = 0; const col = new THREE.Color(), labelCoords = canLabels && !far && list.some(q=>propLabelKind(q[0])) ? new Int16Array(nv*4) : null, labelIndices=[];
-  list.forEach((q, k) => { const g = G[k]; from.push(v); if (!g) return; const s = Math.sin(q[4]), o = Math.cos(q[4]), X = q[1] - cx, Y = q[2], Z = q[3] - cz, N = g.p.length / 3, tint = q[5] !== 0xffffff; if (tint) col.setHex(q[5]);
-    for (let j = 0; j < N; j++) { const a = j * 3, d = (v + j) * 3, x = g.p[a] * (q[8] || 1), z = g.p[a + 2], u = g.n[a], w = g.n[a + 2]; p[d] = X + x * o + z * s; p[d + 1] = Y + g.p[a + 1] + (q[10] ? x * q[10] : 0); p[d + 2] = Z - x * s + z * o; n[d] = u * o + w * s; n[d + 1] = g.n[a + 1]; n[d + 2] = w * o - u * s; c[d] = tint ? g.c[a] * col.r : g.c[a]; c[d + 1] = tint ? g.c[a + 1] * col.g : g.c[a + 1]; c[d + 2] = tint ? g.c[a + 2] * col.b : g.c[a + 2]; finish[v+j]=far?0:g.finish?.[j]||packedSurface(q[0])|| (Math.hypot(u,g.n[a+1],w)<.85?(Math.hypot(u,g.n[a+1],w)<(BRICK+PLASTERED)*.5?FIXTURE.BRICK:FIXTURE.PLASTER):0); }
+  list.forEach((q, k) => { const g = G[k]; from.push(v); if (!g) return; const s = Math.sin(q[4]), o = Math.cos(q[4]), X = q[1] - cx, Y = q[2], Z = q[3] - cz, N = g.p.length / 3, tint = q[5] !== 0xffffff, baseY=q[7]&&q[11]?kit.get(q[0]).b[1]:0; if (tint) col.setHex(q[5]);
+    for (let j = 0; j < N; j++) { const a = j * 3, d = (v + j) * 3, x = g.p[a] * (q[8] || 1), z = g.p[a + 2], u = g.n[a], w = g.n[a + 2]; p[d] = X + x * o + z * s; p[d + 1] = Y + g.p[a + 1] + (q[10] ? x * q[10] : 0) - (q[7]&&q[11] ? q[11]*Math.max(0,1-(g.p[a+1]-baseY)/.25) : 0); p[d + 2] = Z - x * s + z * o; n[d] = u * o + w * s; n[d + 1] = g.n[a + 1]; n[d + 2] = w * o - u * s; c[d] = tint ? g.c[a] * col.r : g.c[a]; c[d + 1] = tint ? g.c[a + 1] * col.g : g.c[a + 1]; c[d + 2] = tint ? g.c[a + 2] * col.b : g.c[a + 2]; finish[v+j]=far?0:g.finish?.[j]||packedSurface(q[0])|| (Math.hypot(u,g.n[a+1],w)<.85?(Math.hypot(u,g.n[a+1],w)<(BRICK+PLASTERED)*.5?FIXTURE.BRICK:FIXTURE.PLASTER):0); }
     const labelKind=labelCoords?propLabelKind(q[0]):0;if(labelKind){for(let j=0;j<N;j++){const d=(v+j)*4,a=j*3;for(let k=0;k<3;k++)labelCoords[d+k]=Math.round(Math.max(-1,Math.min(1,g.p[a+k]/.125))*32767);labelCoords[d+3]=Math.round(labelKind*.5*32767);}for(let j=0;j<g.i.length;j+=3){const a=g.i[j],b=g.i[j+1],c=g.i[j+2];if((labelKind===1?isCanSideTriangle:isPacketTopTriangle)(g,a,b,c))labelIndices.push(a+v,b+v,c+v);else {ix[i++]=a+v;ix[i++]=b+v;ix[i++]=c+v;}}}else for(let j=0;j<g.i.length;j++)ix[i++]=g.i[j]+v; v+=N; }); from.push(v);
   const B = new THREE.BufferGeometry(); B.setAttribute('position', new THREE.BufferAttribute(p, 3)); B.setAttribute('normal', new THREE.BufferAttribute(n, 3)); B.setAttribute('color', new THREE.BufferAttribute(c, 3, true)); B.setAttribute('packedFinish',new THREE.BufferAttribute(finish,1)); if(labelIndices.length){ix.set(labelIndices,i);B.setAttribute('packLocal',new THREE.BufferAttribute(labelCoords,4,true));if(i)B.addGroup(0,i,0);B.addGroup(i,labelIndices.length,1);} B.setIndex(new THREE.BufferAttribute(ix, 1)); B.computeBoundingSphere(); return { g: B, from, labeled:labelIndices.length>0 };
 }

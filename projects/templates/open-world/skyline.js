@@ -13,33 +13,49 @@ function box() {
   face([-h, 1, h], [h, 1, h], [h, 2, 0], [-h, 2, 0]); face([h, 1, -h], [-h, 1, -h], [-h, 2, 0], [h, 2, 0]); tri([h, 1, h], [h, 1, -h], [h, 2, 0]); tri([-h, 1, -h], [-h, 1, h], [-h, 2, 0]);
   const g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(q, 3)); g.computeVertexNormals(); return g;
 }
+// Only replace a packed proxy with the complete, opaque detailed mesh. Keep
+// partial construction hidden in proxy-covered tiles, not in unmapped tiles.
+export const detailedBuildingsVisible = (t, blocks) =>
+  t.lod !== 'far' && (t.state === 'ready' || !blocks?.tileKeys.has(t.key));
 const SECTOR = 4;   // km: the city is cut into squares, so the part behind you is not drawn, and a street that loads only rewrites its own square
 export class Blocks {
-  constructor(buffer) {
+  constructor(buffer, floorUnder = null) {
     this.i16 = new Int16Array(buffer); this.u8 = new Uint8Array(buffer); const n = this.count = buffer.byteLength / BYTES; this.ranges = [];
     let key = '', at = 0; for (let i = 0; i < n; i++) { const k = Math.floor(this.i16[i * 8] / 1000) + '_' + Math.floor(this.i16[i * 8 + 1] / 1000); if (k !== key) { if (key) this.ranges.push([key, at, i]); key = k; at = i; } } if (key) this.ranges.push([key, at, n]);
+    // One byte per record, reusing the otherwise unused tint alpha in
+    // the GPU instance. Only the buried foundation moves, never the roof
+    // or packed altitude. Bounds include the same depth.
+    this.depths = new Uint8Array(n).fill(16);
+    if (floorUnder) {
+      const A=this.i16,B=this.u8;
+      for(let i=0;i<n;i++) {
+        const q=i*8,r=i*16, theta=B[r+10]/255*Math.PI, c=Math.abs(Math.cos(theta)), sn=Math.abs(Math.sin(theta)), w=B[r+8]/4,d=B[r+9]/4;
+        const floor=floorUnder(A[q],A[q+1],w*c+d*sn,w*sn+d*c);
+        if(Number.isFinite(floor)) this.depths[i]=Math.min(255,Math.max(16,Math.ceil(A[q+2]/10-floor+.5)));
+      }
+    }
     this.mesh = new THREE.Group(); this.mesh.name = 'distant city'; this.mat = skylineMaterial(); this.lampMat = lampPoints(); const by = new Map();
     for (const r of this.ranges) { const [x, z] = r[0].split('_').map(Number), k = Math.floor(x / SECTOR) + '_' + Math.floor(z / SECTOR); if (!by.has(k)) by.set(k, []); by.get(k).push(r); }
-    this.sectors = [...by.values()].map(ranges => this.sector(ranges)); this.stamp = ''; this.tally();
+    this.tileKeys = new Set(this.ranges.map(r => r[0])); this.sectors = [...by.values()].map(ranges => this.sector(ranges)); this.stamp = ''; this.tally();
   }
   sector(ranges) {
     const n = ranges.reduce((a, r) => a + r[2] - r[1], 0), g = box(), s = { ranges, stamp: null, pos: new THREE.InstancedBufferAttribute(new Float32Array(n * 4), 4), size: new THREE.InstancedBufferAttribute(new Float32Array(n * 4), 4), tint: new THREE.InstancedBufferAttribute(new Uint8Array(n * 4), 4, true), lp: new THREE.BufferAttribute(new Float32Array(n * 3), 3) };
     g.setAttribute('iPos', s.pos); g.setAttribute('iSize', s.size); g.setAttribute('iTint', s.tint); g.instanceCount = 0;
     // after dark: one street lamp by each building, a point of light that never gets smaller than a pixel or two
     s.lamps = new THREE.BufferGeometry(); s.lamps.setAttribute('position', s.lp); s.points = new THREE.Points(s.lamps, this.lampMat); s.points.visible = false; s.points.name = 'distant street lights';
-    const A = this.i16, b = new THREE.Box3(), v = new THREE.Vector3(); for (const [, from, to] of ranges) for (let i = from; i < to; i++) { const q = i * 8; b.expandByPoint(v.set(A[q], A[q + 2] / 10 - 5, A[q + 1])); v.y += 5 + Math.max(12, A[q + 3] / 10 * 1.3 + 40); b.expandByPoint(v); } b.expandByVector(v.set(130, 0, 130));
+    const A = this.i16, b = new THREE.Box3(), v = new THREE.Vector3(); for (const [, from, to] of ranges) for (let i = from; i < to; i++) { const q = i * 8; b.expandByPoint(v.set(A[q], A[q + 2] / 10 - this.depths[i], A[q + 1])); v.y += this.depths[i] + Math.max(12, A[q + 3] / 10 * 1.3 + 40); b.expandByPoint(v); } b.expandByVector(v.set(130, 0, 130));
     g.boundingBox = b; g.boundingSphere = b.getBoundingSphere(new THREE.Sphere()); s.lamps.boundingSphere = g.boundingSphere.clone();
     s.mesh = new THREE.Mesh(g, this.mat); s.mesh.name = 'distant city part'; s.mesh.receiveShadow = true; s.mesh.add(s.points); this.mesh.add(s.mesh); this.fill(s, new Set()); return s;
   }
   fill(s, skip) {
     const P = s.pos.array, S = s.size.array, T = s.tint.array, L = s.lp.array, A = this.i16, B = this.u8; let k = 0;
-    for (const [key, a, b] of s.ranges) if (!skip.has(key)) for (let i = a; i < b; i++, k++) { const q = i * 8, r = i * 16, o = k * 4; P[o] = A[q]; P[o + 1] = A[q + 2] / 10; P[o + 2] = A[q + 1]; P[o + 3] = A[q + 3] / 10; S[o] = B[r + 8] / 2; S[o + 1] = B[r + 9] / 2; S[o + 2] = B[r + 10] / 255 * Math.PI; S[o + 3] = B[r + 11] * 8 + B[r + 15]; T[o] = B[r + 12]; T[o + 1] = B[r + 13]; T[o + 2] = B[r + 14]; T[o + 3] = 255; const c = Math.cos(S[o + 2]), sn = Math.sin(S[o + 2]), off = (i & 1 ? 1 : -1) * (S[o + 1] / 2 + 5); L[k * 3] = P[o] - sn * off; L[k * 3 + 1] = P[o + 1] + 7.5; L[k * 3 + 2] = P[o + 2] + c * off; }
+    for (const [key, a, b] of s.ranges) if (!skip.has(key)) for (let i = a; i < b; i++, k++) { const q = i * 8, r = i * 16, o = k * 4; P[o] = A[q]; P[o + 1] = A[q + 2] / 10; P[o + 2] = A[q + 1]; P[o + 3] = A[q + 3] / 10; S[o] = B[r + 8] / 2; S[o + 1] = B[r + 9] / 2; S[o + 2] = B[r + 10] / 255 * Math.PI; S[o + 3] = B[r + 11] * 8 + B[r + 15]; T[o] = B[r + 12]; T[o + 1] = B[r + 13]; T[o + 2] = B[r + 14]; T[o + 3] = this.depths[i]; const c = Math.cos(S[o + 2]), sn = Math.sin(S[o + 2]), off = (i & 1 ? 1 : -1) * (S[o + 1] / 2 + 5); L[k * 3] = P[o] - sn * off; L[k * 3 + 1] = P[o + 1] + 7.5; L[k * 3 + 2] = P[o + 2] + c * off; }
     s.shown = k; for (const a of [s.pos, s.size, s.tint, s.lp]) a.needsUpdate = true; s.mesh.geometry.instanceCount = k; s.lamps.setDrawRange(0, k); s.mesh.visible = k > 0;
   }
   tally() { this.shown = this.sectors.reduce((a, s) => a + s.shown, 0); }
   update(w) {
     this.mesh.position.set(-w.origin.x, 0, -w.origin.z); const night = GROUND.uNight.value > .35; if (night !== this.night) { this.night = night; for (const s of this.sectors) s.points.visible = night; }
-    const skip = new Set(); for (const t of w.tiles.values()) if (t.state === 'ready' && t.lod && t.lod !== 'far' && t.mBld?.userData.u.uFade.value > .9) skip.add(t.key); const all = [...skip].sort().join(); if (all === this.stamp) return; this.stamp = all;
+    const skip = new Set(); for (const t of w.tiles.values()) if (t.state === 'ready' && t.lod && t.lod !== 'far' && t.mBld?.userData.u.uFade.value >= .999) skip.add(t.key); const all = [...skip].sort().join(); if (all === this.stamp) return; this.stamp = all;
     for (const s of this.sectors) { const cut = s.ranges.filter(r => skip.has(r[0])).map(r => r[0]).join(); if (cut === (s.stamp || '')) continue; s.stamp = cut; this.fill(s, skip); } this.tally();
   }
   dispose() { this.mesh.removeFromParent(); for (const s of this.sectors) { s.mesh.geometry.dispose(); s.lamps.dispose(); } this.mat.dispose(); this.lampMat.dispose(); }
@@ -57,7 +73,7 @@ function lampPoints() {
 // texture, instance, light or shadow caster. Normals are corrected for the
 // exact rotated box (and variable house ridge), including shadow normal bias.
 export function skylineMaterial() {
-  const m = new THREE.MeshStandardMaterial({ side: THREE.DoubleSide, roughness:.85, metalness:.02 }); m.customProgramCacheKey = () => 'geo-blocks-physical-2';
+  const m = new THREE.MeshStandardMaterial({ side: THREE.DoubleSide, roughness:.85, metalness:.02 }); m.customProgramCacheKey = () => 'geo-blocks-physical-3';
   m.onBeforeCompile = sh => { Object.assign(sh.uniforms, GROUND, { uPhoto: PHOTO_SURFACE, uRoof: { value: ROOFS.map(c => new THREE.Color(c)) } });
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 iPos, iSize, iTint; varying vec3 vP, vT, vN; varying vec2 vWall; flat varying float vTop, vRoof, vKind, vSeed;')
       .replace('#include <beginnormal_vertex>', `
@@ -67,7 +83,7 @@ export function skylineMaterial() {
         vN=objectNormal;`)
       .replace('#include <begin_vertex>', `
         float kind = floor(iSize.w / 8.), ridge = kind < .5 ? iSize.y * .28 : 0.; float c = cos(iSize.z), s = sin(iSize.z);
-        vec3 transformed = vec3(position.x * iSize.x, position.y < .5 ? -16. : iPos.w + (position.y > 1.5 ? ridge : 0.), position.z * iSize.y);
+        vec3 transformed = vec3(position.x * iSize.x, position.y < .5 ? -iTint.a*255. : iPos.w + (position.y > 1.5 ? ridge : 0.), position.z * iSize.y);
         // Face-relative distance, not screen derivatives across world origin.
         vWall=vec2(abs(normal.x)>.5?(position.z+.5)*iSize.y:(position.x+.5)*iSize.x,transformed.y);
         transformed.xz = vec2(transformed.x * c - transformed.z * s, transformed.x * s + transformed.z * c); transformed += vec3(iPos.x, iPos.y, iPos.z);
@@ -75,7 +91,11 @@ export function skylineMaterial() {
     sh.fragmentShader = gateSun(sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uNight; uniform float uPhoto; uniform vec3 uRoof[8]; varying vec3 vP,vT,vN; varying vec2 vWall; flat varying float vTop,vRoof,vKind,vSeed; float lit=0.,glass=0.; vec3 lightTint=vec3(1.,.62,.27);\nfloat bh(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}\n' + FIELD_GLSL + NIGHT_OCCUPANCY_GLSL)
       .replace('#include <color_fragment>', `
         { vec3 n=normalize(vN); vec3 col=vT;
-          if(n.y>.5){ col=uRoof[int(vRoof+.5)]*(.94+.12*vSeed); }
+          if(n.y>.5){
+            vec2 q=vP.xz*.18, fw=fwidth(q);
+            float keep=1.-smoothstep(.3,1.,max(fw.x,fw.y));
+            col=uRoof[int(vRoof+.5)]*(.94+.12*vSeed)*mix(1.,.84+.32*cn2(q+vSeed*91.),keep);
+          }
           else{ float u=vWall.x,y=vWall.y,rows=max(1.,floor(vTop/3.25+.5)),H=max(.4,vTop/rows);
             vec2 q=vec2(u/2.95,y/H),fw=max(fwidth(q),vec2(.0001)),id=floor(q),f=fract(q);
             float fade=smoothstep(.35,1.1,max(fw.x,fw.y)),hw=vKind>2.5?.12:vKind<.5?.20:vKind>1.5?.43:.30,lo=vKind>1.5&&vKind<2.5?.12:.27,hi=vKind>1.5&&vKind<2.5?.90:.74;
@@ -87,6 +107,11 @@ export function skylineMaterial() {
             float cover=clamp(mix(aperture,mix(share,mix(share*band*(.65+.7*pick),share,lost),tall),fade),0.,1.);
             vec3 pane=mix(vec3(.055,.075,.095),vec3(.20,.28,.35),vKind>1.5&&vKind<2.5?.8:.4)*(1.-.75*uNight);
             col=mix(col,pane,cover*.82);
+            // Meter-scale weathering remains legible after fine brick detail
+            // is subpixel. Fade with actual derivatives, not distance alone.
+            vec2 masonry=vec2(u*.19,y*.13)+vSeed*67.;
+            float materialKeep=1.-smoothstep(.35,1.,max(fwidth(masonry.x),fwidth(masonry.y)));
+            col*=mix(1.,.84+.28*cn2(masonry),materialKeep*(1.-cover));
             col*=.95+.08*face; col*=mix(.72,1.,smoothstep(0.,max(.9,min(2.2,vTop*.10)),y));
             col*=1.-.18*smoothstep(.45,1.,1.-abs(vTop-y-.9)/.9)*(1.-lost); col*=1.-.5*uNight;
             glass=cover*.5;

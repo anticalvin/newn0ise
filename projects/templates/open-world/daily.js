@@ -176,9 +176,53 @@ export class Daily {
   /* a haircut: a new head of hair on the same person, kept for next time. True when it worked. */
   async hair(v) { const T = this.w.a.bchars?.userT, L = T?.look; if (!L?.hair) return false; const style = CUTS[v]; if (!style) return false; await this.shape({ hair: { ...L.hair, style } }); const ok = this.w.a.bchars.userT !== T; if (ok) { this.me.hair = v; this.l.save(); } return ok; }
   async shape(s) { const bc = this.w.a.bchars, P = this.w.a.player; if (!bc?.h || bc.busy || bc.building || !bc.userT?.look) return; const look = { ...structuredClone(bc.userT.look), ...s }; bc.building = true; try { const T = await bc.makeTemplate(look, 'you'); bc.userT = T; bc.swap(P, T, true); } catch (e) { console.warn('shape', e.message); } finally { bc.building = false; } }
-  async style(name, pair, color, quiet) {
-    const w = this.w, bc = w.a.bchars, P = w.a.player; P.character.mats[0].color.set(color); if (!bc?.h || bc.busy) return; const base = structuredClone(bc.userT?.look || {}); if (!base.suit) return; this.put(base, pair, color);
-    if (bc.building) { setTimeout(() => this.style(name, pair, color, quiet), 900); return; } bc.building = true; try { const T = await bc.makeTemplate(base, 'you'); bc.userT = T; bc.swap(P, T, true); if (!quiet) w.say(name, 1800); } catch (e) { console.warn('outfit', e.message); } finally { bc.building = false; }
+  // Latest requested outfit wins. The Human builder is shared with NPCs; never
+  // enqueue a trail of obsolete preview jobs or let an old bake swap in later.
+  cancelStyle() { this.styleRevision = (this.styleRevision || 0) + 1; this.stylePending?.done(false); this.stylePending = null; }
+  style(name, pair, color, quiet, options = {}) {
+    this.cancelStyle();
+    if(!options.preview)this.committedStyle=[name,pair,color,quiet];
+    const rev = this.styleRevision;
+    return new Promise(done => {
+      this.stylePending = {name,pair,color,quiet,options,rev,done,started:performance.now()};
+      if (!this.styleWorking) void this.runStyles();
+    });
+  }
+  async runStyles() {
+    this.styleWorking = true;
+    const w = this.w, bc = w.a.bchars, P = w.a.player;
+    try {
+      while (this.stylePending) {
+        const r = this.stylePending, valid = () => r.rev === this.styleRevision && (!r.options.valid || r.options.valid());
+        const settle = ok => { if (this.stylePending === r) this.stylePending = null; r.done(ok); };
+        if (!valid()) { settle(false); continue; }
+        // The initial player template or an NPC can already be in flight.
+        if (bc && (bc.busy || bc.building || !bc.userT && !bc.failed)) {
+          if (performance.now()-r.started>20000){settle(false);continue;}
+          await new Promise(resolve => setTimeout(resolve, 50)); continue;
+        }
+        const base = structuredClone(bc?.userT?.look || {});
+        if (!bc?.h || !base.suit) {
+          if (valid()) P.character.mats[0].color.set(r.color);
+          settle(false); continue;
+        }
+        this.put(base,r.pair,r.color);
+        bc.building = true;
+        try {
+          const T = await bc.makeTemplate(base,'you',valid);
+          if (T && valid()) {
+            P.character.mats[0].color.set(r.color);
+            // A try-on is a temporary body, never the persisted user template.
+            if (!r.options.preview) { bc.userT = T; this.committedStyle=null; }
+            const prior=this.previewTemplate;this.previewTemplate=r.options.preview?T:null;
+            bc.swap(P,T,true,true);if(prior&&prior!==T)bc.releaseUser(prior);
+            if (!r.quiet) w.say(r.name,1800);
+            settle(true);
+          } else { if(T)bc.releaseUser(T); settle(false); }
+        } catch (e) { if(valid()) console.warn('outfit',e.message); settle(false); }
+        finally { bc.building = false; }
+      }
+    } finally { this.styleWorking = false; }
   }
   act(a) {
     const m = this.me, w = this.w, [k, v] = a.split(':'); if (k === 'in') w.indoors.act(a.slice(3)); else if (k === 'spot') this.errands.act(a.slice(5)); else if (k === 'law') this.law.act(v); else if (k === 'ride') this.l.rides.go(+v); else if (k === 'fuel') this.fuel(v); else if (k === 'take') this.take(+v); else if (k === 'stay') this.sleep(+v, false); else if (k === 'sleep') this.sleep(+v, true); else if (k === 'wear') this.wear(+v); else if(k==='pantry'){if(v?.[0]==='p')this.openPantry(Math.max(0,+v.slice(1)||0));else this.takePantry(+v);} else if (k === 'fridge' && v[0] === 'p') this.homeUse('fridge', true, +v.slice(1)); else if (k === 'fridge') { const n = this.fridge()[+v], it = this.goods.food('fridge').find(i => i.def === n); w.play.close(); if (it && this.fits(n)) { this.goods.use(it.id); this.give(n); } } else if (k === 'stock') { for (const it of [...this.goods.food()]) while (it.q > 0 && this.fridge().length < 24) { this.goods.add(it.def, { at: 'fridge', by: it.by }); this.goods.use(it.id); } this.l.save(); w.play.close(); w.say('Fridge full', 1500); } else return false; return true;
@@ -215,5 +259,5 @@ export class Daily {
     if (this.me.hair && !this.trimmed && w.a.bchars?.userT && !w.a.bchars.building && !w.a.bchars.busy) { this.trimmed = true; this.hair(this.me.hair); }
     if (this.me.outfit >= 0 && !this.dressed && !this.goods.in('worn').length && w.a.bchars?.userT && !w.a.bchars.building) { this.dressed = true; this.wear(this.me.outfit, true); }
   }
-  leave() { this.away(true); this.own.dispose(); if (this.beat) this.music(false); this.pump = null; }
+  leave() { this.away(true); this.own.dispose(); this.cancelStyle(); if (this.beat) this.music(false); this.pump = null; }
 }

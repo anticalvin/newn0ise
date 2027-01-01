@@ -33,6 +33,34 @@ export class HeightField {
     if (D.flip?.[j * D.m + i]) { const a = h[j * n + i], d = h[(j + 1) * n + i + 1]; return u >= v ? a + (b - a) * u + (d - b) * v : a + (d - c) * u + (c - a) * v; }
     if (u + v <= 1) { const a = h[j * n + i]; return a + (b - a) * u + (c - a) * v; } const d = h[(j + 1) * n + i + 1]; return d + (c - d) * (1 - u) + (b - d) * (1 - v);
   }
+  /** Lower bound of terrain vertices that can support a complete footprint
+   * at the selected LODs. Unlike a centre/edge height sample this accounts
+   * for the deliberately lowered coarse terrain and its different triangles.
+   * The extra margin on fine raw samples covers paved depression and road
+   * pressing while a tile's final near triangles are still being built. */
+  foundationUnder(xs, zs, tiers = [1, 3]) {
+    const x0=Math.min(...xs),x1=Math.max(...xs),z0=Math.min(...zs),z1=Math.max(...zs),grid=this.n-1;
+    let low=Infinity;
+    for(const tier of tiers) {
+      const stride=lodStride(grid,tier),d=this.step*stride,m=grid/stride,q=d*.5;
+      const a=Math.max(0,Math.min(m,Math.floor(x0/d))),b=Math.max(0,Math.min(m,Math.ceil(x1/d))),c=Math.max(0,Math.min(m,Math.floor(z0/d))),e=Math.max(0,Math.min(m,Math.ceil(z1/d)));
+      for(let j=c;j<=e;j++)for(let i=a;i<=b;i++){
+        const x=i*d,z=j*d,h=this.at(x,z);let y=h;
+        if(stride>1){
+          if(i>0&&i<m)y=Math.min(y,this.at(x-q,z),this.at(x+q,z));
+          if(j>0&&j<m)y=Math.min(y,this.at(x,z-q),this.at(x,z+q));
+          if(this.det)y=Math.max(y,h-1.5);
+        }else y-=1.2;
+        low=Math.min(low,y);
+      }
+    }
+    if(this.drawn){
+      const {m,step,h}=this.drawn,n=m+1,clamp=v=>Math.max(0,Math.min(m,v));
+      for(let j=clamp(Math.floor(z0/step));j<=clamp(Math.ceil(z1/step));j++)
+        for(let i=clamp(Math.floor(x0/step));i<=clamp(Math.ceil(x1/step));i++)low=Math.min(low,h[j*n+i]);
+    }
+    return low;
+  }
   /* turn on detail synthesis for a tile that has high ground (set ox, oz = the tile origin in region metres). Returns whether it applies. */
   enableDetail(ox, oz, det) { let mx = -1e9; for (let i = 0; i < this.h.length; i += 7) if (this.h[i] > mx) mx = this.h[i]; if (mx < 150) return false; this.ox = ox; this.oz = oz; this.det = det; this.detailed = true; return true; }
   baseAt(x, z) { const d = this.det; this.det = null; const v = this.at(x, z); this.det = d; return v; }
