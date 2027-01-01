@@ -23,7 +23,8 @@ import { FOLK_CSS } from './folk.js';
 import { THREAT_CSS } from './threat.js';
 
 // Same-origin, original arrival artwork; an absent/unloaded image never blocks a card.
-export const CITY_ARRIVAL_ART = Object.freeze({ capetown: 'assets/core/city-arrival/cape-town.webp', johannesburg: 'assets/core/city-arrival/johannesburg.webp', durban: 'assets/core/city-arrival/durban.webp' });
+const sticker=(slug,width,height)=>Object.freeze({src:'assets/core/city-arrival/stickers/'+slug+'.webp',width,height});
+export const CITY_ARRIVAL_ART=Object.freeze({capetown:sticker('cape-town',2172,724),johannesburg:sticker('johannesburg',1920,819),durban:sticker('durban',2172,724)});
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const num = n => Math.round(n).toLocaleString('en-ZA').replace(/\u00a0|,/g, ' ');
 const CSS = `
@@ -90,13 +91,13 @@ body.za-calm .za-left,body.za-calm .z-cash,body.za-calm .z-help{opacity:.28}.za-
 #za-shell .z-card.on{opacity:1;transform:none}
 #za-shell .z-card b{display:block;font:700 clamp(38px,6vw,84px)/1 var(--f-ui,system-ui);letter-spacing:-.045em}
 #za-shell .z-card span{display:inline-block;margin-top:12px;font-size:18px;max-width:min(620px,86vw)}
-/* Illustrated arrivals sit above the centre of play, never intercept input,
-   and retain the complete source aspect ratio (including the lettering). */
-#za-shell .z-card.city-art{top:calc(9vh + env(safe-area-inset-top));pointer-events:none}
-#za-shell .z-card .z-city-art{display:block;width:min(66vw,620px,62vh);height:auto;aspect-ratio:1672/941;object-fit:contain;margin:auto;box-shadow:0 10px 35px #0008;border-radius:6px;pointer-events:none}
+/* Transparent bumper stickers float above play; the source alpha and natural
+   aspect ratio are preserved. Shadows follow the actual silhouette, not a box. */
+#za-shell .z-card.city-art{top:calc(10vh + env(safe-area-inset-top));pointer-events:none}
+#za-shell .z-card .z-city-art{display:block;width:min(58vw,520px,85vh);height:auto;object-fit:contain;margin:auto;background:transparent;border:0;border-radius:0;box-shadow:none;filter:drop-shadow(0 3px 5px #0009);pointer-events:none}
 #za-shell .z-card.city-art b{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
-#za-shell .z-card.city-art span{font-size:clamp(11px,1.6vw,15px);margin:5px auto 0;padding:4px 10px;max-width:90vw;border-radius:6px;background:#101213dc;text-shadow:none;color:white}
-@media (max-width:600px) and (orientation:portrait){#za-shell .z-card.city-art{top:calc(14vh + env(safe-area-inset-top))}#za-shell .z-card .z-city-art{width:min(calc(100vw - 28px),62vh)}}
+#za-shell .z-card.city-art span{font-size:clamp(11px,1.6vw,15px);font-weight:650;margin:3px auto 0;padding:0;max-width:90vw;background:transparent;text-shadow:0 1px 2px #000,0 0 5px #000,0 1px 8px #000;color:white}
+@media (max-width:600px) and (orientation:portrait){#za-shell .z-card.city-art{top:calc(14vh + env(safe-area-inset-top))}#za-shell .z-card .z-city-art{width:min(calc(100vw - 36px),85vh)}}
 @media (prefers-reduced-motion:reduce){#za-shell .z-card{transition:none;transform:none}}
 #za-shell .z-hurt{position:absolute;inset:0;box-shadow:inset 0 0 160px #000;opacity:0;transition:opacity .25s}
 #za-shell .z-pause{position:absolute;inset:0;pointer-events:auto;display:grid;grid-template-columns:minmax(260px,34%) 1fr;background:rgba(6,7,8,.62);backdrop-filter:blur(26px) saturate(.7);-webkit-backdrop-filter:blur(26px) saturate(.7);opacity:0;visibility:hidden;transition:opacity .25s,visibility .25s}
@@ -321,13 +322,13 @@ export class Shell {
   showCard([title,line,t,region]) {
     const c=this.$.card; this.clearCardArt(); c.querySelector('b').textContent=title; c.querySelector('span').textContent=line;
     c.classList.add('on'); this.cardT=t;
-    const src=Object.hasOwn(CITY_ARRIVAL_ART,region)?CITY_ARRIVAL_ART[region]:null;
-    if(!src)return;
-    const img=document.createElement('img'); img.className='z-city-art'; img.alt=''; img.setAttribute('aria-hidden','true'); img.width=1672; img.height=941; img.decoding='async'; img.hidden=true;
+    const art=Object.hasOwn(CITY_ARRIVAL_ART,region)?CITY_ARRIVAL_ART[region]:null;
+    if(!art)return;
+    const img=document.createElement('img'); img.className='z-city-art'; img.alt=''; img.setAttribute('aria-hidden','true'); img.width=art.width; img.height=art.height; img.decoding='async'; img.hidden=true;
     // A late load/error from a replaced card must not show another city's art.
     img.onload=()=>{if(img.parentNode!==c||!c.classList.contains('on'))return; img.hidden=false; c.classList.add('city-art');};
     img.onerror=()=>{if(img.parentNode===c)this.clearCardArt();};
-    c.prepend(img); img.src=src;
+    c.prepend(img); img.src=art.src;
   }
   tickCards(dt) {
     const w=this.w,c=this.$.card; this.cardT-=dt;
