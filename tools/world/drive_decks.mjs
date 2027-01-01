@@ -2,12 +2,12 @@
 // Same height field, road meshes and deck lookup as the game. node tools/world/drive_decks.mjs [--region capetown] [--list] [--check]
 import fs from 'node:fs'; import path from 'node:path'; import { fileURLToPath } from 'node:url';
 import { HeightField } from '../../projects/templates/open-world/terrain.js';
-import { roadGeometries, carriageWidth, resample, CLASSES } from '../../projects/templates/open-world/roads.js';
+import { roadGeometries, carriageWidth, resample, CLASSES, meetDecks, carveRoads, earthworks } from '../../projects/templates/open-world/roads.js';
 import { Decks, level } from '../../projects/templates/open-world/decks.js';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../data/world/za'), arg = k => process.argv.includes('--' + k), val = k => { const i = process.argv.indexOf('--' + k); return i < 0 ? null : process.argv[i + 1]; };
 export function audit(region) {
   const tiles = new Map(), dir = path.join(ROOT, region); for (const f of fs.readdirSync(dir)) { const m = f.match(/^t_(-?\d+)_(-?\d+)\.json$/); if (m) tiles.set(m[1] + '_' + m[2], { d: JSON.parse(fs.readFileSync(path.join(dir, f))), ox: m[1] * 1000, oz: m[2] * 1000 }); }
-  const ready = t => { if (!t.hf) { t.hf = new HeightField(t.d); t.decks = new Decks(); roadGeometries(t.d, (x, z) => t.hf.at(Math.max(0, Math.min(1000, x)), Math.max(0, Math.min(1000, z))), new Set(), t.decks); } return t; };
+  const ready = t => { if (!t.hf) { t.hf = new HeightField(t.d); if (t.hf.baked) meetDecks(t.hf, t.d); else carveRoads(t.hf, t.d); earthworks(t.hf, t.d); t.decks = new Decks(); roadGeometries(t.d, (x, z) => t.hf.at(Math.max(0, Math.min(1000, x)), Math.max(0, Math.min(1000, z))), new Set(), t.decks); } return t; };
   const at = (x, z) => { const t = tiles.get(Math.floor(x / 1000) + '_' + Math.floor(z / 1000)); return t && ready(t); };
   const land = (t, x, z) => Math.max(t.hf.at(x - t.ox, z - t.oz), -1.2), near = (t, x, z) => { const all = [[t.decks, x - t.ox, z - t.oz]], E = 14, T = 1000; for (const [dx, dz] of [[x - t.ox < E ? -E : x - t.ox > T - E ? E : 0, 0], [0, z - t.oz < E ? -E : z - t.oz > T - E ? E : 0]]) { if (!dx && !dz) continue; const n = at(x + dx, z + dz); if (n && n !== t) all.push([n.decks, x - n.ox, z - n.oz]); } return all; }, onWay = (t, x, z, id) => { const h = level(near(t, x, z), -999, 0, id); return h === -999 ? null : h; };
   // pieces of road and which pieces start where they end

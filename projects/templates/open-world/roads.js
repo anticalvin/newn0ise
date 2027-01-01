@@ -164,6 +164,23 @@ export function meetDecks(hf, tile) {
 }
 
 
+/* Earthworks. Land that pokes up through a raised road is dug away under it, and a low approach stands on a bank of earth with its sides sloping off, not on a wall of concrete.
+   Ground that carries a street of its own, and the border a tile shares with its neighbour, stay as they are. */
+export const BANK = 2.6, BATTER = .45;
+export function earthworks(hf, tile) {
+  const n = hf.n, step = hf.step, cut = new Float32Array(n * n).fill(1e9), fill = new Float32Array(n * n).fill(-1e9), street = new Uint8Array(n * n); let any = false;
+  const each = (pts, reach, f) => { for (let s = 0; s < pts.length - 1; s++) { const [ax, az] = pts[s], [bx, bz] = pts[s + 1], dx = bx - ax, dz = bz - az, L2 = dx * dx + dz * dz || 1;
+    for (let j = Math.max(1, Math.floor((Math.min(az, bz) - reach) / step)); j <= Math.min(n - 2, Math.ceil((Math.max(az, bz) + reach) / step)); j++) for (let i = Math.max(1, Math.floor((Math.min(ax, bx) - reach) / step)); i <= Math.min(n - 2, Math.ceil((Math.max(ax, bx) + reach) / step)); i++) { const x = i * step - ax, z = j * step - az, t = Math.max(0, Math.min(1, (x * dx + z * dz) / L2)), d = Math.hypot(x - dx * t, z - dz * t); if (d < reach) f(j * n + i, d, s, t); } } };
+  for (const r of tile.near?.length ? [...tile.roads, ...tile.near] : tile.roads) {
+    const cls = CLASSES[r.c]; if (!cls?.car || r.tunnel === 'yes' || r.tunnel === 'building_passage') continue; const pts = []; for (let i = 0; i < r.p.length; i += 2) pts.push([r.p[i] / 10, r.p[i + 1] / 10]); const sub = resample(pts, 5), half = carriageWidth(r) / 2, bridge = r.bridge && r.bridge !== 'no';
+    if (r.deck?.length !== sub.length) { if (!bridge) each(pts, half + step, k => { street[k] = 1; }); continue; } any = true;
+    const over = sub.map((p, i) => r.deck[i] / 100), low = sub.map((p, i) => over[i] - hf.at(Math.max(0, Math.min(1000, p[0])), Math.max(0, Math.min(1000, p[1])))); r.air = low;   // how high it stands: no tar is painted on the ground beneath (surface.js)
+    each(sub, half + step * 1.1, (k, d, s, t) => { cut[k] = Math.min(cut[k], over[s] + (over[s + 1] - over[s]) * t - .12); });
+    if (!bridge) each(sub, half + 1 + BANK / BATTER, (k, d, s, t) => { const u = low[s] + (low[s + 1] - low[s]) * t; if (u > BANK || u < .05) return; fill[k] = Math.max(fill[k], over[s] + (over[s + 1] - over[s]) * t - .14 - Math.max(0, d - half - 1.2) * BATTER); });
+  }
+  if (!any) return 0; let moved = 0; for (let k = 0; k < n * n; k++) { let y = hf.h[k]; if (street[k]) continue; if (fill[k] > y) y = Math.min(fill[k], cut[k]); if (cut[k] < y && y - cut[k] < 6) y = cut[k]; if (y !== hf.h[k]) { hf.h[k] = y; moved++; } } return moved;
+}
+
 /* The stretches of a line that are clear, looked at every `step` metres and not only at its corners: [points, levels] each. The corners in between are kept, so no triangles are added. ok(point, corner index, level) */
 export function clearRuns(sub, ys, ok, step = 2) {
   const out = []; let run = null; const put = (p, y) => { if (!run) run = [[], []]; const l = run[0].at(-1); if (l && Math.hypot(l[0] - p[0], l[1] - p[1]) < .05) return; run[0].push(p); run[1].push(y); }, end = () => { if (run && run[0].length > 1) out.push(run); run = null; }; let last = null, bad = false;
@@ -250,6 +267,8 @@ export function roadIndex(tile, height) {
       if (Math.hypot(x - (g.ax + dx * t), z - (g.az + dz * t)) < g.hw + m) return true; }
     return false;
   },
+  /* does a carriageway run here with its surface between these two heights? */
+  between(x, z, margin, lo, hi, skipId = null) { for (const g of cells.get(Math.floor(x / C) + ',' + Math.floor(z / C)) || []) { if (g.id === skipId) continue; const dx = g.bx - g.ax, dz = g.bz - g.az, t = Math.max(0, Math.min(1, ((x - g.ax) * dx + (z - g.az) * dz) / (dx * dx + dz * dz || 1))), y = g.ya + (g.yb - g.ya) * t; if (y > lo && y < hi && Math.hypot(x - (g.ax + dx * t), z - (g.az + dz * t)) < g.hw + margin) return true; } return false; },
   /* is there a carriageway over (x, z) lower than y? */
   below(x, z, margin, y) {
     const l = cells.get(Math.floor(x / C) + ',' + Math.floor(z / C)); if (!l) return false;
@@ -326,16 +345,18 @@ export function* layRoads(tile, height, closed, decks, paved = null) {
     if(deck) {
       decks?.add(a,firstIndex,r);
       if(bridge) {
-        const base=start/3, bottom=a.p.length/3;
+        /* the underside, whole: a wide deck is laid in several strips, and every one of them has a soffit; the faces at the sides belong to the outer two */
+        for(let s=0;s<strips;s++){ const from=start+s*sub.length*6, base=from/3, bottom=a.p.length/3, L=s===0, Q=s===strips-1;
         for(let j=0;j<sub.length*2;j++){
-          const v=start+j*3;
-          a.p.push(a.p[v],a.p[v+1]-.7,a.p[v+2]);a.c.push(.34,.33,.31);
+          const v=from+j*3;
+          a.p.push(a.p[v],a.p[v+1]-SLAB,a.p[v+2]);a.c.push(.34,.33,.31);
           if(j%2 || j<2)continue;
           const l=base+j,b=bottom+j;
-          a.i.push(b-2,b,b-1,b-1,b,b+1,l-2,l,b-2,b-2,l,b,l-1,b-1,l+1,b-1,b+1,l+1);
-        }
-        if (cls.car && strips === 1) piers(a, sub, ys, width, height, ix, decks);
-      } else if (cls.car) retaining(a, sub, ys, width / 2 + (info.sidewalk !== 'none' ? 1.72 : 0.12), height, decks);
+          a.i.push(b-2,b,b-1,b-1,b,b+1); if(L)a.i.push(l-2,l,b-2,b-2,l,b); if(Q)a.i.push(l-1,b-1,l+1,b-1,b+1,l+1);
+        } }
+        if (cls.car && cls.w >= 4) girders(a, sub, ys, width);
+        if (cls.car) piers(a, sub, ys, width, height, ix, decks);
+      } else if (cls.car) retaining(a, sub, ys, width / 2 + (info.sidewalk !== 'none' ? 1.72 : 0.12), height, decks, (x, z, y) => ix.between(x, z, -.25, y - 4.6, y + 1.2, r.id));
     }
     if (cls.car && cls.w >= 4) {
       // pavements only where no other carriageway crosses them, so a side street never has a grey strip across its asphalt
@@ -446,22 +467,38 @@ export function post(a, x, y, z, dx, dz, along, across, h, col) {
   const nx = -dz, nz = dx, c = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([u, v]) => [x + dx * along / 2 * u + nx * across / 2 * v, z + dz * along / 2 * u + nz * across / 2 * v]), dark = col.map(v => v * 0.72);
   quad(a, [3, 2, 1, 0].map(i => [c[i][0], y + h, c[i][1]]), col); for (let i = 0; i < 4; i++) { const p = c[i], q = c[(i + 1) % 4]; quad(a, [[p[0], y, p[1]], [p[0], y + h, p[1]], [q[0], y + h, q[1]], [q[0], y, q[1]]], i & 1 ? col : dark); }
 }
-// Bridge supports: a crosshead and two columns every 24 m, wherever the deck is high enough and no road runs through the spot.
+/* a round column of cast concrete, a little thicker at the foot */
+export function column(a, x, y0, z, y1, r0, r1, col, n = 12) {
+  const b = a.p.length / 3, dark = col.map(v => v * .82); for (let i = 0; i < n; i++) { const t = i / n * Math.PI * 2, c = Math.cos(t), s = Math.sin(t); a.p.push(x + c * r0, y0, z + s * r0, x + c * r1, y1, z + s * r1); a.c.push(...dark, ...col); }
+  for (let i = 0; i < n; i++) { const p = b + i * 2, q = b + (i + 1) % n * 2; a.i.push(p, p + 1, q, q, p + 1, q + 1); }
+}
+/* the beam across the top of the columns: full depth over them, thinner towards its tips, as they are cast */
+function crosshead(a, x, top, z, dx, dz, half, legs, col) {
+  const nx = -dz, nz = dx, t = .62, at = [-half, -legs - .55, legs + .55, half], deep = [.42, .85, .85, .42], ring = at.map((o, i) => [[-t, top], [t, top], [t, top - deep[i]], [-t, top - deep[i]]].map(([u, y]) => [x + nx * o + dx * u, y, z + nz * o + dz * u])), dark = col.map(v => v * .78);
+  for (let i = 0; i < 3; i++) for (let k = 0; k < 4; k++) quad(a, [ring[i][k], ring[i][(k + 1) % 4], ring[i + 1][(k + 1) % 4], ring[i + 1][k]], k === 2 ? dark : col); quad(a, [ring[0][3], ring[0][2], ring[0][1], ring[0][0]], col); quad(a, ring[3], col);
+}
+/* what you see from below: concrete beams running with the road, SLAB under the tar and GIRDER deep */
+export const SLAB = .48, GIRDER = .5;
+function girders(a, sub, ys, width) {
+  const n = Math.max(2, Math.round(width / 2.7)), side = [.43, .42, .39], low = [.3, .29, .27]; for (let g = 0; g < n; g++) { const o = (width - 1.3) * (n > 1 ? g / (n - 1) - .5 : 0), b = a.p.length / 3;
+    for (let i = 0; i < sub.length; i++) { const [dx, dz] = tangent(sub, i), y = ys[i] - SLAB + .02; for (const [u, v, c] of [[-.3, 0, side], [-.24, -GIRDER, low], [.24, -GIRDER, low], [.3, 0, side]]) { const q = o + u; a.p.push(sub[i][0] - dz * q, y + v, sub[i][1] + dx * q); a.c.push(...c); } if (i) for (let k = 0; k < 3; k++) { const p = b + (i - 1) * 4 + k, r = b + i * 4 + k; a.i.push(p, p + 1, r, p + 1, r + 1, r); } } }
+}
+// Bridge supports: a crosshead on round columns every 24 m, wherever the deck is high enough and no road runs through the spot.
 function piers(a, sub, ys, width, height, ix, decks) {
-  let run = 12; for (let i = 1; i < sub.length - 1; i++) {
+  const DEEP = SLAB + GIRDER; let run = 12; for (let i = 1; i < sub.length - 1; i++) {
     const dx0 = sub[i][0] - sub[i - 1][0], dz0 = sub[i][1] - sub[i - 1][1], L = Math.hypot(dx0, dz0) || 1; run += L; if (run < 24) continue; const [x, z] = sub[i], g = height(x, z); if (ys[i] - g < 3.4 || g < -3) continue; const dx = dx0 / L, dz = dz0 / L, half = Math.max(0.1, width * 0.27);
-    const feet = (width > 7 ? [-half, half] : [0]).map(o => [x - dz * o, z + dx * o]); if (feet.some(f => ix.below(f[0], f[1], 1.7, ys[i] - 2.4))) continue; run = 0;   // clear of every carriageway underneath, bridges included, with room for its kerb and barrier
-    post(a, x, ys[i] - 1.55, z, dx, dz, 1.1, width * 0.86, 0.85, [0.42, 0.41, 0.38]); for (const f of feet) { const y = height(f[0], f[1]) - 0.4; post(a, f[0], y, f[1], dx, dz, 0.95, 0.95, ys[i] - 1.5 - y, [0.46, 0.45, 0.42]); if (decks) (decks.columns ||= []).push([f[0], y + 0.4, f[1], Math.atan2(dx, dz), ys[i] - 1.9 - y, i]); }
+    const feet = (width > 13 ? [-half * 1.15, 0, half * 1.15] : width > 7 ? [-half, half] : [0]).map(o => [x - dz * o, z + dx * o]); if (feet.some(f => ix.below(f[0], f[1], 1.9, ys[i] - 2.4))) continue; if ([-.45, -.3, -.15, 0, .15, .3, .45].some(u => ix.between(x - dz * width * u, z + dx * width * u, .3, ys[i] - DEEP - 5.3, ys[i] - .9))) continue; run = 0;   // clear of every carriageway underneath, bridges included, with room for its kerb and barrier, and air under the beam
+    crosshead(a, x, ys[i] - DEEP + .04, z, dx, dz, width * .45, feet.length > 1 ? (feet.length > 2 ? half * 1.15 : half) : .1, [.47, .46, .43]); for (const f of feet) { const y = height(f[0], f[1]), top = ys[i] - DEEP - .7, R = Math.min(.75, .5 + (top - y) * .018); column(a, f[0], y - .5, f[1], top, R * 1.06, R, [.49, .48, .45]); post(a, f[0], y - .5, f[1], dx, dz, R * 2 + .7, R * 2 + .7, .68, [.42, .41, .38]); if (decks) (decks.columns ||= []).push([f[0], y, f[1], Math.atan2(dx, dz), top - y, i]); }
   }
 }
-// The sides of a raised approach: a concrete wall from the road edge down into the land, so nothing floats.
-function retaining(a, sub, ys, half, height, decks) {
+/* busy(x, z, y): another carriageway lies here, at this level or not a storey below. Two roads that are one surface have no wall between them, and no wall stands in the lane of the lower one. */
+function retaining(a, sub, ys, half, height, decks, busy = () => false) {
   for (const [i, j] of [[0, 1], [sub.length - 1, sub.length - 2]]) {   // the abutment: closes the fill where the bridge takes over
-    const [x, z] = sub[i], L = Math.hypot(x - sub[j][0], z - sub[j][1]) || 1, ux = (x - sub[j][0]) / L, uz = (z - sub[j][1]) / L, l = [x - uz * half, z + ux * half], r = [x + uz * half, z - ux * half], foot = Math.min(height(...l), height(...r), height(x, z)); if (ys[i] - foot < 0.4) continue;
+    const [x, z] = sub[i], L = Math.hypot(x - sub[j][0], z - sub[j][1]) || 1, ux = (x - sub[j][0]) / L, uz = (z - sub[j][1]) / L, l = [x - uz * half, z + ux * half], r = [x + uz * half, z - ux * half], foot = Math.min(height(...l), height(...r), height(x, z)); if (ys[i] - foot < 0.4 || [.15, .5, .85].some(t => busy(l[0] + (r[0] - l[0]) * t, l[1] + (r[1] - l[1]) * t, ys[i] - .8))) continue;
     quad(a, [[r[0], foot - 0.4, r[1]], [r[0], ys[i] - 0.02, r[1]], [l[0], ys[i] - 0.02, l[1]], [l[0], foot - 0.4, l[1]]], [0.44, 0.43, 0.4]);
   }
   for (const side of [-1, 1]) { let prev = null;
-    for (let i = 0; i < sub.length; i++) { const [tx, tz] = tangent(sub, i), x = sub[i][0] - tz * half * side, z = sub[i][1] + tx * half * side, g = height(x, z), cur = [x, z, ys[i] + 0.06, Math.min(g, ys[i]) - 0.35, ys[i] - g];
+    for (let i = 0; i < sub.length; i++) { const [tx, tz] = tangent(sub, i), x = sub[i][0] - tz * half * side, z = sub[i][1] + tx * half * side, g = height(x, z), cur = [x, z, ys[i] + 0.06, Math.min(g, ys[i]) - 0.35, ys[i] - g]; if (busy(x, z, ys[i])) { prev = null; continue; }
       if (prev && (cur[4] > 0.16 || prev[4] > 0.16)) { const c = 0.47 + (i % 2) * 0.012, q = [[prev[0], prev[2], prev[1]], [cur[0], cur[2], cur[1]], [cur[0], cur[3], cur[1]], [prev[0], prev[3], prev[1]]]; quad(a, side > 0 ? q : q.reverse(), [c, c * 0.97, c * 0.91]); if (decks && Math.min(cur[4], prev[4]) > 1.5) (decks.sides ||= []).push([prev[0], prev[1], cur[0], cur[1], Math.max(ys[i] - cur[4], ys[i - 1] - prev[4]), Math.min(cur[2], prev[2]), Math.atan2(-tz * side, tx * side)]); }
       prev = cur; } }
 }

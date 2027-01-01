@@ -2,7 +2,7 @@
 // Each loaded tile gets a 2 m raster of surface classes made from the SAME records the meshes are made from (road centrelines + the width the road mesh uses, pavements, paths,
 // building footprints, parks, water, beach). Anything that wants to place something on the ground asks here: tree scatter, terrain vertex colour, props, later pedestrians
 // and decals. Nothing here is saved: it is derived from the tile data, so it is rebuilt when a tile loads or a feature is edited (`rebuildTile`).
-import { CLASSES, laneInfo, carriageWidth } from './roads.js';
+import { CLASSES, laneInfo, carriageWidth, resample } from './roads.js';
 import { doorway } from './homeplan.js';
 
 export const SURF = { NONE: 0, GREEN: 1, WATER: 2, BEACH: 3, PAVEMENT: 4, PATH: 5, ROAD: 6, BUILDING: 7, PLAZA: 8, APRON: 9, YARD: 10 };   // PLAZA: the hard ground between buildings in a city centre. YARD: earth that feet and wheels have worn bare
@@ -61,7 +61,8 @@ export function* rasterizeSteps(data, size) {
     const hw = roadWidth(r, cls, info) / 2; paintBand(g, n, pts, hw + PAVE_FROM, hw + PAVE_TO, SURF.PAVEMENT, (c, v) => c !== SURF.ROAD && c !== SURF.PATH && stronger(c, v), dir);
   }
   yield; for (const { cls, pts, r, info } of roads) { if (some(60)) yield; if (cls.car) continue; paintBand(g, n, pts, 0, Math.max(cls.w, 1.6) / 2 + 0.3, SURF.PATH, (c, v) => c !== SURF.ROAD && stronger(c, v)); void r; void info; }
-  yield; for (const { r, cls, pts, info } of roads) { if (some(60)) yield; if (!cls.car) continue; paintBand(g, n, pts, 0, roadWidth(r, cls, info) / 2, SURF.ROAD, () => true); }
+  yield; for (const { r, cls, pts, info } of roads) { if (some(60)) yield; if (!cls.car) continue; if (r.air?.some(v => v > 1.3)) { const sub = resample(pts, 5), w = roadWidth(r, cls, info) / 2; if (sub.length === r.air.length) { for (let i = 1; i < sub.length; i++) { const up = Math.min(r.air[i], r.air[i - 1]) > 1.3; paintBand(g, n, [sub[i - 1], sub[i]], 0, w, up ? SURF.PATH : SURF.ROAD, up ? c => c !== SURF.ROAD : () => true); } continue; } }   /* under a raised road lies bare earth */
+    paintBand(g, n, pts, 0, roadWidth(r, cls, info) / 2, SURF.ROAD, () => true); }
   for (let e = 0, E = data.ends || []; e < E.length; e += 7) if (E[e + 6] === 0) { const c = [[E[e] / 10, E[e + 1] / 10], [E[e] / 10 + 0.01, E[e + 1] / 10]], R = E[e + 5] / 10; paintBand(g, n, c, 0, R + 0.6, SURF.ROAD, () => true); paintBand(g, n, c, R, R + 2.4, SURF.PAVEMENT, stronger); }   // turning circles
   for (const b of data.hard?.bands || []) paintBand(g, n, b.p, 0, b.w, SURF.PATH, stronger); for (const p of data.hard?.polys || []) fillPoly(g, n, p, SURF.APRON);   // runways, circuits and aprons (venues.js)
   yield; yield* pave(g, n, data); yield; lawns(g, n); yield; if (!data.country) { yield* tidySteps(g, n); yield; }

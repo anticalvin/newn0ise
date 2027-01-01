@@ -66,7 +66,7 @@ import { bridges, surface } from './railbridges.js';
 const EDGE = 0.025;   // degrees round a detailed region that still count as inside it
 import { CLASS_ORDER } from '../../../src/core/vehclasses.js';
 import { clearRoads } from './crossings.js';
-import { RoadGraph, carveRoads, meetDecks, roadGeometries, layRoads, toGeometry, laneInfo, carriageWidth, CLASSES } from './roads.js';
+import { RoadGraph, carveRoads, meetDecks, earthworks, roadGeometries, layRoads, toGeometry, laneInfo, carriageWidth, CLASSES } from './roads.js';
 import { Launch, NightDrive } from './coast.js';
 import { Beams } from './beams.js';
 import { SURF, SurfaceMap, roadWidth } from './surface.js';
@@ -741,7 +741,7 @@ export class GeoWorld {
     const icon = b => this.landmarks.has(b.id), hf = new HeightField(data), at = (x, z) => hf.at(x, z); if (!data.country) this.provider.airfields?.grade(hf.h, hf.n - 1, t.ox, t.oz, this.T, this.frame); yield;
     if (!data.country && this.region.bbox && !this.profile) { const J = this.edgeOf(t, at); if (J) data = joinEdge(data, J.land, J.inside); yield; }
     if (data.country && data.town && !this.profile) data = yield* fillSteps(data, at, { style: this.land.style, hard: this.venues.hard(t.ox, t.oz, this.T), most: 900 });
-    if (hf.baked) meetDecks(hf, data); else carveRoads(hf, data); hf.metro = data.country||this.regionKey==='johannesburg'||this.regionKey==='durban'; yield;
+    if (hf.baked) meetDecks(hf, data); else carveRoads(hf, data); earthworks(hf, data); hf.metro = data.country||this.regionKey==='johannesburg'||this.regionKey==='durban'; yield;
     if (!data.country) { data = clearRoads(data, at, b => icon(b) || b.am === 'fuel' || b.id === 172893308 || b.id === 1125233758); yield; if (!this.profile && this.regionKey !== 'robben') data = yield* fillSteps(data, at, { style: this.land.style, hard: this.venues.hard(t.ox, t.oz, this.T), calm: this.regionKey === 'capetown' ? [-1200 - t.ox, 4500 - t.oz, 1350] : null });   /* the old centre of Cape Town is mapped to the last wall: its gaps are real squares */ yield; }
     { const s = assembleStations(data, at, icon); t.stations = s.sites; data = s.data; }
     if(!hf.metro) hf.enableDetail(t.ox, t.oz, this.summit.detail); else if (data.heights?.fine && this.wilds.crag(hf, data.heights, t.ox, t.oz)) hf.metro = false; yield;
@@ -858,12 +858,12 @@ export class GeoWorld {
     t.propCount = p.lamps.length + p.trees.length;
     yield; if (t.props !== g) return;
     // overhead gantries on one-way motorways: two legs, a beam and a green panel facing oncoming traffic
-    for (const [x, y, z, yaw, hw, label] of gantries(t.data, H)) {
-      const gr = new THREE.Group(), span = hw + 1.3, steel = this.gantryMat ||= new THREE.MeshStandardMaterial({ color: 0x8c8f93, roughness: 0.55, metalness: 0.5 });
-      const leg = new THREE.BoxGeometry(0.34, 6.6, 0.34); for (const sd of [-1, 1]) { const m = new THREE.Mesh(leg, steel); m.position.set(sd * span, 3.3, 0); gr.add(m); }
-      const beam = new THREE.Mesh(new THREE.BoxGeometry(span * 2 + 0.4, 0.5, 0.45), steel); beam.position.y = 6.5; gr.add(beam);
-      const panel = new THREE.Mesh(new THREE.PlaneGeometry(Math.min(7, hw * 1.5), 1.9), this.wilds.signMat(label)); panel.position.set(0, 7.45, -0.3); panel.rotation.y = Math.PI; gr.add(panel);
-      const back = new THREE.Mesh(new THREE.BoxGeometry(Math.min(7, hw * 1.5), 1.9, 0.08), steel); back.position.set(0, 7.45, -0.22); gr.add(back);
+    for (const [x, y, z, yaw, hw, label, arm] of gantries(t.data, H)) {
+      const gr = new THREE.Group(), span = hw + 1.3, mid = arm ? arm * span * .46 : 0, steel = this.gantryMat ||= new THREE.MeshStandardMaterial({ color: 0x8c8f93, roughness: 0.55, metalness: 0.5 });
+      const wide = arm ? .52 : .34, leg = new THREE.BoxGeometry(wide, 6.6, wide); for (const sd of arm ? [arm] : [-1, 1]) { const m = new THREE.Mesh(leg, steel); m.position.set(sd * span, 3.3, 0); gr.add(m); }
+      const beam = new THREE.Mesh(new THREE.BoxGeometry(arm ? span * 1.08 : span * 2 + 0.4, 0.5, 0.45), steel); beam.position.set(mid, 6.5, 0); gr.add(beam);
+      const panel = new THREE.Mesh(new THREE.PlaneGeometry(Math.min(7, hw * 1.5), 1.9), this.wilds.signMat(label)); panel.position.set(mid, 7.45, -0.3); panel.rotation.y = Math.PI; gr.add(panel);
+      const back = new THREE.Mesh(new THREE.BoxGeometry(Math.min(7, hw * 1.5), 1.9, 0.08), steel); back.position.set(mid, 7.45, -0.22); gr.add(back);
       gr.position.set(x, y, z); gr.rotation.y = yaw; gr.traverse(o => { o.castShadow = true; }); g.add(gr);
     }
     yield; if (t.props !== g) return;
