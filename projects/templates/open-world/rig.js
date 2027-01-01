@@ -26,7 +26,7 @@ const limbs = (c, l, lb, r, rb, la, le, ra, re, open = .06) => {
 /* anybody sitting on a seat this high above the floor under them, for whoever is not in the street */
 export const seated = (h, seed = 0) => c => { const k = 1 / c.root.scale.x, st = Math.sin(performance.now() / 1400 + seed % 7) * .03, F = fold(h * k); c.body.rotation.set(0, 0, 0); c.hips.rotation.set(0, 0, 0); c.body.position.set(0, F.hip, 0); c.spine.rotation.x = .05; limbs(c, F.leg, F.shin, F.leg, F.shin, -.5 + st, .75, -.5 - st, .75, .1); };
 export class WorldRig {
-  constructor(world, { max = 20, near = 46, far = 64 } = {}) { this.w = world; this.max = max; this.near = near; this.far = far; this.on = false; this.map = new Map(); this.floor = null; this.fc = null; this.stats = { promoted: 0, demoted: 0, downs: 0, rigs: 0 }; }
+  constructor(world, { max = 20, near = 46, far = 64 } = {}) { this.w = world; this.base = { max, near, far }; this.max = max; this.near = near; this.far = far; this.on = false; this.map = new Map(); this.floor = null; this.fc = null; this.stats = { promoted: 0, demoted: 0, downs: 0, rigs: 0 }; }
   /* make Core's ground answer with the street */
   enter() {
     if (this.on) return; const a = this.w.a, T = a.terrain, w = this.w; this.on = true; if (a.combat) { a.combat.turns = 1; a.combat.calm = 1.55; a.combat.path = (ac, dt) => skirt(w, ac, dt); }   /* one blow at a time, with room to answer it */ this.hadOwn = Object.prototype.hasOwnProperty.call(T, 'hAt'); this.origH = T.hAt;
@@ -107,6 +107,8 @@ export class WorldRig {
     ac.brain = null; ac.noRespawn = true; ac.civilian = true; ac.simId = s.id; ac.lookTag = tagOf(s.still); ac.hp = ac.maxHp = 70; this.map.set(s.id, ac); s.rig = ac; this.stats.promoted++; return ac;
   }
   drop(id) { const ac = this.map.get(id), s = this.w.sim.actors.get(id); if (s) s.rig = null; if (ac) this.w.a.combat.remove(ac); this.map.delete(id); this.stats.demoted++; }
+  /* how many people have a whole body with joints. Past the window of a fast car fewer do, and only close by; a processor that cannot keep up carries fewer too */
+  spare(fast, perf = 0) { const B = this.base; this.max = Math.max(4, Math.round(B.max * (fast ? .4 : 1) * (1 - .2 * perf))); this.near = fast ? Math.min(B.near, 26) : B.near; this.far = fast ? Math.min(B.far, 42) : B.far; }
   update(dt) {
     const w = this.w, a = w.a, sim = w.sim, T = sim.time, ox = w.origin.x, oz = w.origin.z, P = w.walker; this.keepFloor();
     // promote the nearest people (never more than `max`), demote the ones that fell out of range
@@ -114,7 +116,7 @@ export class WorldRig {
     want.sort((p, q) => p[0] - q[0]);
     // The bodies go to whoever is nearest. They used to stay with the first who came along, so on a busy street the person right beside you was still the simple figure.
     let far = null; const furthest = () => { if (!far) { far = []; for (const [id, ac] of this.map) { const s = sim.actors.get(id); if (s && !busy(ac) && !s.dead) far.push([Math.hypot(s.x - P.x, s.z - P.z), id]); } far.sort((p, q) => p[0] - q[0]); } return far.at(-1); };
-    let made = 0; for (const [d, s] of want) { if (made >= 3) break; if (this.map.size >= this.max) { const f = furthest(); if (!f || f[0] < d + 5) break; this.drop(f[1]); far.pop(); } this.spawn(s); made++; }
+    let made = 0; for (const [d, s] of want) { if (made >= 3) break; if (this.map.size >= this.max) { const f = furthest(); if (!f || f[0] < d + 5) break; this.drop(f[1]); far.pop(); if (this.map.size >= this.max) continue; } this.spawn(s); made++; }
     this.stats.rigs = this.map.size; this.stats.downs = 0;
     for (const [id, ac] of [...this.map]) {
       const s = sim.actors.get(id); if (!s) { this.drop(id); continue; }

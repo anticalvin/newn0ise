@@ -23,6 +23,8 @@ Nothing here is vendored except the paper.js path core (Studio) and the Lab code
 
 **MetaHuman character data is not covered by that licence.** DNA files, meshes, textures and the Faceboard are Epic content under Epic's own terms (MetaHuman EULA / Fab licence). n0ise ships none of it; the only DNA in the repo is `data/riglogic/demo.dna.json`, a synthetic 8-channel rig written by `tools/riglogic-fixture.mjs`. Do not add MetaHuman assets unless the licence clearly allows redistribution.
 
+Edge-directed upscaling in `src/core/upscale.js` follows the EASU pass of AMD FidelityFX Super Resolution 1 (MIT, Copyright (c) 2021 Advanced Micro Devices, Inc.; text in `licenses/fidelityfx-fsr1/LICENSE.txt`), rewritten in GLSL for three.js. Not a dependency.
+
 ## Models (downloaded on first use, then cached by the browser)
 | Model | Used for | Licence | Revision | Size |
 |---|---|---|---|---|

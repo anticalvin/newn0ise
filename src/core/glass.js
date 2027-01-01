@@ -3,6 +3,7 @@
 // is replaced by colliders for the remaining pieces (no phantom wall in the hole) and the broken part becomes physical shards.
 // Shards are one pooled InstancedMesh with a hard cap (96 on phones, 220 elsewhere). The nearest 24 are small Rapier bodies that land on floors, props and bodies;
 // the rest fall ballistically and stop on the first fixed surface. Nothing is allocated per hit once the pools exist.
+import { media, COARSE } from './media.js';
 import * as THREE from 'three';
 import { GRP_DEBRIS } from './vehicle.js';
 import { stream } from './rng.js';
@@ -12,7 +13,7 @@ const BODY_SHARDS = 24, MIN_SIDE = 0.14, MAX_PANES = 192;
 const ZERO = new THREE.Matrix4().makeScale(0, 0, 0);
 const M4 = new THREE.Matrix4(), P3 = new THREE.Vector3(), S3 = new THREE.Vector3(), Q4 = new THREE.Quaternion(), E4 = new THREE.Euler(), IDQ = new THREE.Quaternion();
 const V0 = new THREE.Vector3(), V1 = new THREE.Vector3(), V2 = new THREE.Vector3();
-const lowTier = () => typeof matchMedia === 'function' && (matchMedia('(pointer:coarse)').matches || innerWidth < 700);
+const lowTier = () => media(COARSE).matches || typeof innerWidth === 'number' && innerWidth < 700;
 
 // pane = { id, src, mat, mesh, slot, c:[x,y,z] (local centre), h:[hx,hy,hz] (local half size), t: thin axis 0|1|2, solid, col, dead, from }
 export class GlassField {

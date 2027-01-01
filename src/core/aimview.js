@@ -5,6 +5,7 @@
 //   solve(): the gameplay aim point = where the camera's centre ray first meets level geometry (or a point `range` ahead). The reticle sits on it.
 //   obstruct: 0..1 how much a nearby wall blocks the equipped item (0 = clear). The viewmodel and the third-person pose lower and fire is refused above 0.6.
 //   Sensitivity is one number per state (SENS), identical for mouse, stick and touch drag; menus never see a locked cursor.
+import { media, COARSE } from './media.js';
 import * as THREE from 'three';
 import { clamp } from './util.js';
 
@@ -121,7 +122,7 @@ export function createAimView(app) {
     const want = armed && V.owner() ? V.probeWall() : 0; V.obstruct += (want - V.obstruct) * (1 - Math.exp(-(want > V.obstruct ? 18 : 8) * dt)); V.blocked = V.obstruct > 0.6;
     if (app.player) app.player.aim = V.view === 'tp' && V.state === 'shoulder' && !V.blocked;
     if (app.ui && app.ui.modalOpen() && document.pointerLockElement) document.exitPointerLock();
-    V.touch = matchMedia('(pointer:coarse)').matches; V.updateTpReticle(dt); V.updateButton();
+    V.touch = media(COARSE).matches; V.updateTpReticle(dt); V.updateButton();
   };
 
   V.weaponPose = actor => {

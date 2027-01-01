@@ -1,9 +1,9 @@
 // New things get their shaders before you see them. A material seen for the first time in the middle of a frame stops the game while the graphics driver builds it (50 to 900 ms each, measured).
-// Here everything that joins the scene is noticed, its programs are built off the main thread (KHR_parallel_shader_compile), and it is drawn once they are ready. Nothing waits longer than LIMIT.
+// Here everything that joins the scene is noticed, its programs are built off the main thread (KHR_parallel_shader_compile), and it is drawn once they are ready. Nothing waits longer than LIMIT for its pictures, or PATIENT for a program.
 import * as THREE from 'three';
 
 // BUDGET: ms a frame for first use of finished programs and for pictures. Pictures under SMALL pixels are not worth waiting for.
-const LIMIT = 900, QUEUE = 200, BUDGET = 3, FLIGHT = 4, SMALL = 128 * 128, MAPS = ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'aoMap', 'emissiveMap', 'alphaMap', 'bumpMap'], listeners = new Set(), drawable = o => o.isMesh || o.isPoints || o.isLine || o.isSprite;
+const LIMIT = 900, PATIENT = 7000, QUEUE = 200, BUDGET = 3, FLIGHT = 4, SMALL = 128 * 128, MAPS = ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'aoMap', 'emissiveMap', 'alphaMap', 'bumpMap'], listeners = new Set(), drawable = o => o.isMesh || o.isPoints || o.isLine || o.isSprite;
 let hooked = false;
 function hook() { if (hooked) return; hooked = true; const add = THREE.Object3D.prototype.add; THREE.Object3D.prototype.add = function (...a) { const r = add.apply(this, a); for (const l of listeners) for (const o of a) if (o?.isObject3D) l.add(o); return r; }; }
 /* everything about an object that gives the same material another program */
@@ -36,8 +36,8 @@ export class Warm {
     return Promise.all(all);
   }
   fresh(o, mats) { const v = variant(o); let n = false; for (const m of mats) { let k = this.known.get(m); if (!k) this.known.set(m, k = new Set()); const id = v + m.version * 1024; if (!k.has(id)) { k.add(id); n = true; } } return n; }
-  /* call once a frame, just before the picture is drawn; target is what the scene is drawn into */
-  update(target = null) {
+  /* call once a frame, just before the picture is drawn; target is what the scene is drawn into and tone its tone mapping: both are part of a program, and one built for the screen is no use to a picture drawn into a buffer */
+  update(target = null, tone = null) {
     if (!this.on) return; if (this.kinds && --this.kindsT < 0) { this.kinds.userData.end(); this.kinds = null; } const { renderer: R, scene, camera } = this.a, now = performance.now();
     if (this.q.size) {
       const news = [], same = [], all = new Set();
@@ -48,15 +48,15 @@ export class Warm {
     let busy = 0; for (const p of this.building) if (this.used.has(p) || p.isReady()) this.building.delete(p); else busy++;
     if (this.todo.length && (busy < FLIGHT || now - this.todo[0].t > QUEUE)) {
       const list = [], kinds = new Set(); while (this.todo.length && (!this.a.geo?.ready || kinds.size < FLIGHT)) { const w = this.todo.shift(); w.mats.forEach(m => kinds.add(m)); w.o.layers.mask = w.mask; list.push(w); }
-      const keep = R.getRenderTarget(), fake = { traverseVisible() {}, traverse(fn) { for (const w of list) { fn(w.o); w.l = w.mats.map(m => R.properties.get(m).currentProgram).filter(p => p && !this.used.has(p)); } } }; fake.traverse = fake.traverse.bind(this);
-      try { R.setRenderTarget(target); R.compile(fake, camera, scene); } catch (e) { console.warn('warm: ' + e.message); } finally { R.setRenderTarget(keep); }
+      const keep = R.getRenderTarget(), look = R.toneMapping, fake = { traverseVisible() {}, traverse(fn) { for (const w of list) { fn(w.o); w.l = w.mats.map(m => R.properties.get(m).currentProgram).filter(p => p && !this.used.has(p)); } } }; fake.traverse = fake.traverse.bind(this);
+      try { R.setRenderTarget(target); if (tone != null) R.toneMapping = tone; R.compile(fake, camera, scene); } catch (e) { console.warn('warm: ' + e.message); } finally { R.setRenderTarget(keep); R.toneMapping = look; }
       const has = t => R.properties.get(t).__version === t.version;
       for (const w of list) { this.stats.built++; w.l ||= []; w.pics = pictures(w.mats, has); w.has = has; for (const p of w.l) this.building.add(p); if (w.l.length || w.pics.length || w.whole) { this.wait.push(w); w.o.layers.mask = 0; this.stats.waited++; } else this.show(w); }
     }
     // finished work is taken over a little at a time: reading a new program's inputs and sending a picture both hold up the frame
     const left = () => performance.now() - now < BUDGET; let sent = false;
     for (let i = 0; i < this.wait.length; i++) {
-      const w = this.wait[i], late = now - w.t > (this.a.geo?.ready ? LIMIT : LIMIT * 3);
+      const w = this.wait[i], late = now - w.t > (!this.a.geo?.ready ? LIMIT * 3 : w.l.length ? PATIENT : LIMIT);   // a program that is not ready and is drawn all the same stops the game until it is: a thing that comes later is the smaller fault
       if (!late) {
         while (w.l.length && left() && (this.used.has(w.l[0]) || w.l[0].isReady())) { const p = w.l.shift(); if (!this.used.has(p)) { p.getUniforms(); p.getAttributes(); this.used.add(p); } }
         while (w.pics.length && (w.has(w.pics[0]) || !sent && left())) { const t = w.pics.shift(); if (!w.has(t)) { R.initTexture(t); sent = true; } }

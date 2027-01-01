@@ -29,7 +29,7 @@ test('pictures go one a frame', () => {
   const counts = []; for (let i = 0; i < 5; i++) { const n = sent.length; w.update(); counts.push(sent.length - n); } assert.ok(counts.every(n => n <= 1), counts.join()); assert.equal(sent.length, 3); assert.equal(m.layers.mask, 1); w.stop();
 });
 test('a shader that never comes does not hide a thing for ever', () => {
-  const { w, scene } = world(), m = box(), real = performance.now; scene.add(m); w.update(); try { const t = real.call(performance); performance.now = () => t + 5000; w.update(); } finally { performance.now = real; } assert.equal(m.layers.mask, 1); assert.equal(w.stats.late, 1); w.stop();
+  const { w, scene } = world(), m = box(), real = performance.now; scene.add(m); w.update(); try { const t = real.call(performance); performance.now = () => t + 5000; w.update(); assert.equal(m.layers.mask, 0, 'drawn before its program is ready, which stops the game'); performance.now = () => t + 9000; w.update(); } finally { performance.now = real; } assert.equal(m.layers.mask, 1); assert.equal(w.stats.late, 1); w.stop();
 });
 test('stopping shows everything that was waiting', () => { const { w, scene } = world(), all = [...Array(9)].map(() => box()); scene.add(...all); w.update(); w.stop(); assert.ok(all.every(m => m.layers.mask === 1)); });
 test('a look can be made ready before it is worn', async () => { const { w } = world(), g = new THREE.Group(), m = box(); g.add(m); let done = false; const p = w.prepare(g).then(() => { done = true; }); w.update(); await null; assert.equal(done, false); m.material.userData.p.ok = true; w.update(); await p; assert.ok(done); assert.equal(m.layers.mask, 1); w.stop(); });

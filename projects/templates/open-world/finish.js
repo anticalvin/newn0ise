@@ -49,11 +49,12 @@ export const groundFinish = `
       vec3 near = textureGrad(uSurfC, vec3(rp/s, layer), rx/s, ry/s).rgb, wide = textureLod(uSurfC, vec3(turn*rp/19.+.37, layer), max(3.4, log2(max(length(rx),length(ry))*54.))).rgb;   // no finer than a hand: only its stains and cracks, not its stones
       stoneL = clamp(dot(near,vec3(.3,.55,.15))/mean, .3, 2.2); float wideL = clamp(dot(wide,vec3(.3,.55,.15))/mean, .3, 1.7);
       if ((vRoad.y>0. && vRoad.z<.5) || gravel>.5) {
-        float fade = 1.-smoothstep(150.,260.,away); diffuseColor.rgb *= mix(1., mix(1.,stoneL,.72)*mix(1.,wideL,.62), fade);
+        float fade = 1.-smoothstep(150.,260.,away); float bite = 1.+.9*smoothstep(2.,16.,away);   // further off a pixel holds many stones and their contrast averages away: give it back, and keep the stains quieter than the stones
+        diffuseColor.rgb *= mix(1., clamp(mix(1.,pow(stoneL,bite),.78),.35,1.9)*mix(1.,wideL,gravel>.5?.62:.2), fade);
         vec2 n = textureGrad(uSurfR, vec3(rp/s, layer), rx/s, ry/s).rg*2.-1.; bumpW += vec3(n.x,0.,-n.y)*(gravel>.5?.9:.62)*fade;
       }
     }
-    diffuseColor.rgb *= 1.0 + (vRoad.y>0. ? wear*.38 : grit*.5+wear*.46);
+    diffuseColor.rgb *= 1.0 + (vRoad.y>0. ? wear*.2+grit*.1 : grit*.5+wear*.46);
     if (vRoad.z>5.5) {   // the kerb: stones a metre long, each cast on another day, their joints filled with dirt
       float at = vRoad.x/.95, e = (.5-abs(fract(at)-.5))*.95, w = fwidth(vRoad.x)*.7, nearK = 1.-smoothstep(24.,80.,away); diffuseColor.rgb *= (.86+.2*gh(vec2(floor(at),3.))*nearK)*(1.-.5*nearK*(1.-smoothstep(.007,.014+w,e)))*(1.-.3*smoothstep(.55,.8,gn(rp*1.3)));
     } else if (vRoad.z>3.5) {   // road paint: worn off the tops of the stones, thinner where the traffic is

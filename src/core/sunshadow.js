@@ -41,7 +41,7 @@ export class SunShadow {
     this.place(sun, focus, dir, 200); if (!this.on) return;
     near.visible = sun.visible; near.castShadow = sun.castShadow;
     const e = cam.matrixWorld.elements, l = Math.hypot(e[8], e[10]) || 1; this.ahead ||= new THREE.Vector3(); this.ahead.set(focus.x - e[8] / l * 6, focus.y, focus.z - e[10] / l * 6); this.place(near, this.ahead, dir, 200);
-    const s = sun.shadow, jump = !this.last || this.last.distanceToSquared(focus) > 9; s.autoUpdate = false; if (turned || jump || ++this.n % this.pace === 0) { s.needsUpdate = true; (this.last ||= new THREE.Vector3()).copy(focus); }
+    const s = sun.shadow, jump = !this.last || this.last.distanceToSquared(focus) > 36;   /* at speed every frame is a jump of a metre or two: the map reaches far past that */ s.autoUpdate = false; if (turned || jump || ++this.n % this.pace === 0) { s.needsUpdate = true; (this.last ||= new THREE.Vector3()).copy(focus); }
   }
   /* 0: full. Each step up redraws the wide map less often; the last one also halves its size. The sharp map always stays. */
   level(k) { this.pace = [2, 3, 5, 8][k] || 2; const w = k >= 3 ? 1024 : 2048, s = this.sun.shadow; if (s.mapSize.x !== w) { s.mapSize.set(w, w); s.map?.dispose(); s.map = null; } if (!this.on) s.autoUpdate = true; }

@@ -1,3 +1,4 @@
+import { media, CALM } from '../../../src/core/media.js';
 // After midnight. Things from a bar or a corner shop that change how the night looks, and nothing else: no strength, no speed, no reward. Take too much and the evening ends for you: you wake up hours later somewhere in the same streets, with everything you had.
 // All of it is made up for this game: the names, the looks and how long they last say nothing about real things. You can turn it down or off (You · Night effects). add(), look(), fade(), corner() are pure (tools/night-test.mjs).
 export const NIGHT = {
@@ -27,7 +28,7 @@ export class Night {
   /* not while something that matters is going on */
   get free() { const w = this.w; return !w.driving && !w.police?.stars && !this.l.quest && !this.l.daily.law.struggle && !this.l.daily.law.led && !w.knocked && !w.indoors?.H && !w.tour.mode && !w.swimming && !w.walker.swimming && !w.play.panel && !this.going && !this.l.foes.length && !this.l.haul.on; }
   update(dt) {
-    this.t += dt; if (this.s.sum) { this.s = fade(this.s, dt); if (this.s.sum >= .98 && this.free) this.out(); } const L = this.w.play.panel || this.w.shell.paused ? this.shown && this.last : look(this.s, this.t, matchMedia('(prefers-reduced-motion:reduce)').matches ? Math.max(1, this.level) : this.level); this.show(L || null);
+    this.t += dt; if (this.s.sum) { this.s = fade(this.s, dt); if (this.s.sum >= .98 && this.free) this.out(); } const L = this.w.play.panel || this.w.shell.paused ? this.shown && this.last : look(this.s, this.t, media(CALM).matches ? Math.max(1, this.level) : this.level); this.show(L || null);
   }
   show(L) {
     const w = this.w, c = w.a.renderer?.domElement, e = w.shell.$?.haze; this.last = L; if (!c || !L && !this.shown) return; this.shown = !!L; const f = L?.filter || ''; if (c.style.filter !== f) c.style.filter = f; if (e) { e.style.opacity = L ? L.edge : 0; if (L) e.style.background = `radial-gradient(ellipse at 50% 46%,transparent 42%,rgba(${L.tone},.92) 118%)`; }
