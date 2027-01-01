@@ -15,6 +15,8 @@ import { gaitSpeed,blankWalker,walkAcceleration,contactTravel } from './locomoti
 import { stream } from './rng.js';
 const RND = stream('core/actor');
 
+/* how long it takes to get off the ground, and how much slower than the written pose that is */
+const GETUP = 1.25, RISE = .75 / GETUP;
 const fin = v => Number.isFinite(v), safeDir = (d, yaw) => { const x = d && +d.x, z = d && +d.z, l = Math.hypot(x, z); return fin(l) && l > 1e-6 ? { x: x / l, z: z / l } : { x: -Math.sin(yaw || 0), z: -Math.cos(yaw || 0) }; };
 const TAU = Math.PI * 2, wrap = a => a - TAU * Math.round(a / TAU), sstep = x => { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); };
 
@@ -174,7 +176,7 @@ export class Actor {
         break; }
       case 'hit': if (this.stateT >= this.stunT) this.state = 'free'; break;
       case 'down': if (this.stateT >= this.downDur && this.onGround) { this.state = 'getup'; this.stateT = 0; } break;
-      case 'getup': if (this.stateT >= 0.75) { this.state = 'free'; this.inv = 0.4; } break;
+      case 'getup': if (this.stateT >= GETUP) { this.state = 'free'; this.inv = 0.4; } break;
       case 'dodge': { const k = 1 - this.stateT / 0.5; const sp = TUNE.dodgeSpeed * Math.max(0, k) ** 1.2; this.vel.x = this.dodgeDir.x * sp; this.vel.z = this.dodgeDir.z * sp; if (this.stateT >= 0.5) { this.state = 'free'; if (this.queued) { const q = this.queued; this.queued = null; this.tryAttack(q); } } break; }
       case 'dead': this.deadT += dt; break;
     }
@@ -278,7 +280,7 @@ export class Actor {
       case 'mantle': if (this.cm.m) { act = this.cm.m.type === 'high' ? 'climb' : 'vault'; t = clamp(this.cm.m.t / this.cm.m.dur, 0, 1) * 0.6; } break;
       case 'hit': act = this.hitAnim; t = this.stateT; break;
       case 'down': case 'dead': act = 'down'; t = this.stateT; hold = true; break;
-      case 'getup': act = this.recoveryPose || 'getup'; t = this.stateT; break;
+      case 'getup': act = this.recoveryPose || 'getup'; t = this.stateT * RISE; break;
       case 'dodge': act = 'dodge'; t = this.stateT; break;
       default: if (this.flinchT > 0) { act = 'blockHit'; t = 0.2 - this.flinchT; } else if (this.flinchT <= 0 && this.armorFlinch) act = null;
     }

@@ -14,3 +14,5 @@ const st = JSON.parse(readFileSync(new URL('../data/world/za/police.json', impor
 say('police stations come from real OSM tags: at least 20 in Cape Town, none a traffic department', st.length >= 20 && !st.some(s => /traffic/i.test(s.name)), st.length + ' stations');
 say('stations include Woodstock, Sea Point, Claremont, Camps Bay and Hout Bay', ['Woodstock', 'Sea Point', 'Claremont', 'Camps Bay', 'Hout Bay'].every(n => st.some(s => s.name.includes(n))));
 console.log(fail ? 'law-test: ' + fail + ' failed' : 'law-test: ok'); process.exit(fail ? 1 : 0);
+
+test('a bribe: the right money nearly always works, half of it seldom, nothing never', async () => { const { taken } = await import('../projects/templates/open-world/custody.js'); assert.ok(taken(300, 300, 0, .9)); assert.ok(!taken(135, 300, 0, .5)); assert.ok(taken(135, 300, 0, .1)); assert.ok(!taken(0, 300, 0, 0)); assert.ok(!taken(300, 300, 5, .9), 'somebody known to pay is asked for more'); });

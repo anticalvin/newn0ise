@@ -362,7 +362,7 @@ export class GeoWorld {
       const man = await this.provider.getManifest(); await this.provider.getNational(); await this.wilds.ensureRoads(); await this.land.open();
       this.manifest = man;
       /* you always wake up at home, in the city you were last in, while the streets outside are still being laid */
-      const atHome=o.resume && o.lat==null && !o.region && !this.profile, base=atHome && saved?.lat!=null ? BEDS.find(b=>Math.hypot(b.lat-saved.lat,b.lon-saved.lon)<.45) : null, resumeHome=atHome && !base;
+      const atHome=o.lat==null && !o.region && !this.profile && !o.mzanziArrival, base=atHome && saved?.lat!=null ? BEDS.find(b=>Math.hypot(b.lat-saved.lat,b.lon-saved.lon)<.45) : null, resumeHome=atHome && !base;
       let lat = o.lat, lon = o.lon; if (saved && lat == null) { lat = saved.lat; lon = saved.lon; }
       if (lat == null) { lat = START.lat; lon = START.lon; }
       if (!this.active) this.enter();
@@ -381,6 +381,7 @@ export class GeoWorld {
       if (!saved && !this.profile) a.cam.yaw = this.walker.yaw + Math.PI + .19;
       materialsFor(a);   // the shops' painted materials, made now and not as you walk up to the first door
       this.ready = true; this.say(this.profile ? this.profile.hint : (this.region ? this.region.name : 'South Africa') + ' · Q gear · L dispatch · K bike · Y fly · F use · M map');
+      if(atHome){ this.waking=60; this.curtain(true); }
       if(resumeHome) this.upstairs();
     } catch (e) { this.say('Could not open the world: ' + e.message, 8000); this.ready = false; this.loading = false; this.leave(); return { ok: false, msg: e.message }; }
     this.loading = false; return { ok: true, msg: 'World open' };
@@ -440,14 +441,17 @@ export class GeoWorld {
     this.hud.querySelector('#ghome').textContent='Home';
   }
   /* at the start: up to your own flat as soon as the building stands, and your car waits outside the door */
+  /* black until you are in your own room, in your own clothes: no half-built street and no bare figure first */
+  curtain(on) { if (on && !this.veil) { const e = this.veil = document.createElement('div'); e.setAttribute('role', 'status'); e.textContent = 'Waking up at home'; e.style.cssText = 'position:fixed;inset:0;z-index:40;background:#060708;color:#fff;display:grid;place-items:center;font:600 17px system-ui,sans-serif;transition:opacity .9s;pointer-events:none'; document.body.appendChild(e); } else if (!on && this.veil) { const e = this.veil; this.veil = null; e.style.opacity = 0; setTimeout(() => e.remove(), 950); } }
   wakeAtHome(dt) {
+    if (this.waking > 0) { this.waking -= dt; if (this.home) { this.driving = false; this.woke = (this.woke || 0) + dt; } const C = this.a.bchars, dressed = !C || C.failed || this.a.player?.modelAsset || this.a.creatorBody?.mode === 'basic' || !C.on; if (this.home && (dressed && this.woke > .4 || this.woke > 14) || this.waking <= 0) { this.waking = this.woke = 0; this.curtain(false); } }
     if (this.toBed > 0) { this.toBed -= dt; const L = this.homes.L; if (this.home) this.toBed = 0; else if (L) { this.toBed = 0; this.homes.enter(); this.homes.stand(L, 0, -6.06, 0); this.homes.up(); } }
     if (this.toKerb && this.home && !this.driving) { if (this.life.toKerb(this.home.returnTo || this.walker)) this.toKerb = false; }
   }
   upstairs() {
     if (this.home) return; // preserve the current suite and exact street return point
     const h=suite(this);
-    if(!h) { if(this.regionKey==='capetown'&&!this.lift) { this.lift=20; this.say('Waiting for the lift',2500); } return; }   // the block is still streaming in: update() asks again until it is there
+    if(!h) { if(this.regionKey==='capetown'&&!this.lift) { this.lift=this.waking?120:25; if(!this.waking)this.say('Waiting for the lift',2500); } return; }   // the block is still streaming in: update() asks again until it is there
     this.lift=0;
     if(this.storeActive) this.deactivateStore();
     if(this.launch.root.visible)this.launch.toggle(this.walker);
@@ -461,7 +465,7 @@ export class GeoWorld {
     this.hud.querySelector('#ghome').textContent='Street';
     this.say('16 on Bree · ' + this.a.input.geoLabels().secondary + ' or Street to take the lift down',3500);
   }
-  leave() { this.life.daily.law.endGrip(); this.aim.give(); if (this.fov0) { this.a.camera.fov = this.fov0; this.a.camera.updateProjectionMatrix(); } this.ko.clear(); this.indoors.stations.clear(); finishDoor(this); this.radio.dispose(); this.life.leave(); this.shell.leave(); this.play.leave(); if (this.reticle) this.reticle.hidden = true; this.tour.stop(); if (this.police) { this.police.dispose(); this.police = null; } if (this.law) { this.law.dispose(); this.law = null; } if (this.kickBtn) { this.kickBtn.remove(); this.kickBtn = null; } this.rig.leave(); this.brawl.holster(); if (this.audio) this.audio.stop(); if (this.lev) { this.lev.dispose(); this.lev = null; }
+  leave() { this.waking = 0; this.curtain(false); this.life.daily.law.endGrip(); this.aim.give(); if (this.fov0) { this.a.camera.fov = this.fov0; this.a.camera.updateProjectionMatrix(); } this.ko.clear(); this.indoors.stations.clear(); finishDoor(this); this.radio.dispose(); this.life.leave(); this.shell.leave(); this.play.leave(); if (this.reticle) this.reticle.hidden = true; this.tour.stop(); if (this.police) { this.police.dispose(); this.police = null; } if (this.law) { this.law.dispose(); this.law = null; } if (this.kickBtn) { this.kickBtn.remove(); this.kickBtn = null; } this.rig.leave(); this.brawl.holster(); if (this.audio) this.audio.stop(); if (this.lev) { this.lev.dispose(); this.lev = null; }
     const a = this.a; a.shaderWarm?.stop(); this.save(); this.street(); this.homes.leave(); this.exitGod(true); this.climate?.leave(); this.climate = null; this.umbrellas?.leave(); this.umbrellas = null; this.unloadAll(); this.wilds.reset(); if (this.prompting) this.closePrompt(); if (this.prevName) a.name = this.prevName; this.group.visible = false; a.session && a.session.leave('geo'); this.ready = false;
     for (const [c, v] of this.hidden) c.visible = v; this.hidden = []; for (const [o, v] of this.entHidden || []) o.visible = v; this.entHidden = [];
     this.daylight?.leave(); this.skies?.leave(); if(a.bchars)a.bchars.soak=0; if (a.post) a.post.air = null;

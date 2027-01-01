@@ -6,7 +6,8 @@ import { STRIKES } from './moves.js';
 import { isLongGrip, poseWeapon } from './weaponpose.js';
 import { mannequin } from './soma/mannequin.js';
 import { armsAvoidTorso, reachTo } from './soma/limbs.js';
-import { Gait, solveBlock, setBlockPelvis, BLOCK_LEG } from './soma/gait.js';
+import { Gait, gaitAt, solveBlock, setBlockPelvis, BLOCK_LEG } from './soma/gait.js';
+import { Sway } from './soma/sway.js';
 import * as THREE from 'three';
 import { patchStandard } from './glsl.js';
 import { NaturalMotion } from './motion.js';
@@ -266,11 +267,11 @@ export class Character {
     const bob = -(0.5 - 0.5 * Math.cos(this.ph * 2)) * 0.05 * k * (1 + rn) * (1 - gl);
     const lean = Math.max(-0.1, Math.min(0.24, 0.015 * k + rn * 0.17 + s.leanF * 0.08)) - (s.depth > 0.6 ? 0.05 : 0);   // a capped forward lean: upright at a walk, driving forward at a sprint
     const sway1 = gl > 0.01 && this.gait ? this.gait.sway * gl : 0;   // the weight travels over the standing foot, the pelvis drops a touch on the free side
-    set('bpos', sway1 * 0.022 * k, bob - s.landT * 0.2 - Math.min(0.12, s.depth * 0.06) + br * 0.004 * idle, 0);
+    set('bpos', sway1 * 0.03 * k, bob - s.landT * 0.2 - Math.min(0.12, s.depth * 0.06) + br * 0.004 * idle, 0);
     set('body', 0, 0, s.leanR * 0.3 + sway * 0.008 * idle);
     // torso counter-motion is small: the pelvis turns a few degrees with the stride and the shoulders answer the other way, the head stays calm
     const snT = gl > 0.01 && this.gait ? this.gait.sn * fw : sn * fw;
-    set('hips', 0.0, -snT * (0.07 + 0.05 * rn) * k + sway * 0.03 * idle, sway1 * 0.035 * k);
+    set('hips', 0.0, -snT * (0.07 + 0.05 * rn) * k + sway * 0.03 * idle, sway1 * (0.06 - .025 * rn) * k);
     set('spine', lean + s.landT * 0.12 + br * 0.008 * idle, snT * 0.05 * k, 0);
     set('chest', br * 0.018 * idle, snT * (0.15 + 0.09 * rn) * k, -sway1 * (0.035 + .02 * rn) * k);
     set('head', -lean * 0.9 + Math.sin(this.t * 0.9) * 0.02 * idle, -snT * 0.07 * k + Math.sin(this.t * 0.45) * 0.08 * idle, 0);
@@ -289,27 +290,15 @@ export class Character {
     set('ftR', gR[2] * 0.8, 0, 0); set('ftL', gL[2] * 0.8, 0, 0);
     // the shoulders themselves: each rolls forward with its own arm and drops as it goes back, and both rise a little with a breath, a run or a hard landing (rigimport.js moves the collarbones by it)
     { const u = this.shrug || (this.shrug = { R: [0, 0], L: [0, 0] }), drv = gl > 0.01 && this.gait ? (this.gait.armDrive ?? this.gait.sn) : sn * dirS, e = Math.min(1, dt * 13); for (const [n, sg] of [['R', 1], ['L', -1]]) { u[n][0] += (drv * sg * (.1 + .09 * rn) * k - u[n][0]) * e; u[n][1] += (.05 * rn + br * .02 * idle + Math.abs(drv) * .03 * k + s.landT * -.12 - u[n][1]) * e; } }
-    // ---- arms: loose, like they hang. A damped spring per joint follows a small swing, so the arm lags the stride, overshoots a little and settles; the shoulder is free,
-    //      the elbow folds a touch as the arm comes forward, and nothing is held. They only go rigid (the old fixed pose) while carrying a gun, aiming, blocking or in a fight stance. ----
-    const snA = gl > 0.01 && this.gait ? (this.gait.armDrive ?? this.gait.sn) : sn, dA = gl > 0.01 && this.gait ? 1 : dirS;
-    const AS = this.as || (this.as = new Float32Array(12)), armAmp = amp * (0.86 + 0.12 * gl) * (0.4 + 0.6 * Math.abs(fw)), hold = [this.handedness === 'right' && this.gun || s.blocking || s.stance > 0.2 ? 1 : 0, this.handedness === 'left' && this.gun || s.blocking || s.stance > 0.2 ? 1 : 0];
-    const up = sstep((sp - 2.3) / 1);   // from a jog on
-    this.rig = this.rig || [0, 0]; for (let i = 0; i < 2; i++) this.rig[i] += (hold[i] - this.rig[i]) * Math.min(1, dt * 9);
-    for (let i = 0; i < 2; i++) {
-      const sg = i === 0 ? 1 : -1, o = i * 6, fwdSwing = snA * sg * dA;                         // R arm swings with the left leg
-      const tx = -snA * armAmp * sg * dA * 0.9 + 0.05 + Math.sin(this.t * 0.9 + i * 2) * 0.03 * idle, tz = sg * (-0.1 + 0.06 * Math.min(1, rn * 1.5) * k - 0.03 * Math.abs(sn) * k * (1 - rn)) - sway * sg * 0.025 * idle - side * 0.12 * sg, te = -(0.14 + 0.26 * Math.max(0, fwdSwing + .12) * k + 0.5 * up) + br * 0.01;   // running: the arms hang loose and swing from the shoulder, elbows soft
-      const sub = Math.max(1, Math.ceil(dt / 0.016)), h = Math.min(dt, 0.1) / sub;
-      for (let q = 0; q < sub; q++) for (let j = 0; j < 3; j++) { const t = j === 0 ? tx : j === 1 ? tz : te, w = (j === 2 ? 11.5 : 15) + rn * 7, zeta = j === 2 ? .58 : .62; AS[o + j * 2 + 1] += (w * w * (t - AS[o + j * 2]) - 2 * zeta * w * AS[o + j * 2 + 1]) * h; AS[o + j * 2] += AS[o + j * 2 + 1] * h; }
-      const rw = this.rig[i], rx = -snA * Math.min(0.5, amp * 0.95 * (0.4 + 0.6 * Math.abs(fw))) * sg * dA * 0.3 + 0.04, re = -(0.28 + 0.6 * rn) * k - 0.12;   // rigid pose: small swing, fixed elbow
-      const nm = i === 0 ? 'R' : 'L';
-      if (this.gun && (this.handedness === 'right') === (i === 0)) {
-        const long = isLongGrip(this.gunKind);
-        set('ua' + nm, rx - (long ? .24 : .05), 0, sg * -.11);
-        set('la' + nm, re - (long ? .35 : .04), 0, 0);
-        continue;
-      }
-      set('ua' + nm, lerp(AS[o], rx, rw), 0, lerp(AS[o + 2], sg * -0.07, rw)); set('la' + nm, lerp(AS[o + 4], re, rw), 0, 0);
-    }
+    // ---- arms: two weights hanging from a shoulder that is carried about (soma/sway.js). Blocking and the fight stance are laid over them further down. A gun in the hand hangs with its arm
+    //      until the aim takes it (weaponpose.js) ----
+    const hold = [0, 1].map(i => s.blocking || s.stance > 0.2 || this.gun && isLongGrip(this.gunKind) && (this.aimW || 0) > .5 ? 1 : 0); this.rig = this.rig || [0, 0]; for (let i = 0; i < 2; i++) this.rig[i] += (hold[i] - this.rig[i]) * Math.min(1, dt * 9);
+    const hang = s.onGround && !s.crouch && !s.riding && !s.swim ? 1 : 0; this.hangW = (this.hangW ?? 1) + (hang - (this.hangW ?? 1)) * Math.min(1, dt * 10);
+    { const S = this.sway || (this.sway = new Sway(RND() * 1000)), gun = this.gun ? this.handedness === 'left' ? 1 : 0 : -1, walks = gl > 0.01 && this.gait ? this.gait.walking : sp > .25, pitch = L[0] + L[BI.hips * 3] + L[BI.spine * 3] + L[BI.chest * 3], roll = L[2] + L[BI.hips * 3 + 2] + L[BI.spine * 3 + 2] + L[BI.chest * 3 + 2];
+      /* the stride clock: 0 when the left foot is furthest ahead, which is when the right arm is */
+      const clock = !walks ? null : gl > 0.01 && this.gait ? this.gait.phase + .44 : this.ph / (Math.PI * 2) - .25, rate = gl > 0.01 && this.gait ? gaitAt(Math.max(.3, sp)).cad / 2 : sp / stepLen / 2;
+      const A2 = S.step(dt, { vf: s.vf, vs: s.vs, yaw: this.root.rotation.y, twist: snT * (.13 + .08 * rn) * k, lift: (gl > 0.01 && this.gait ? this.gait.hipY : this.root.position.y), air: this.airW, load: gun < 0 ? null : gun ? [0, isLongGrip(this.gunKind) ? 1 : .45] : [isLongGrip(this.gunKind) ? 1 : .45, 0] }, clock, rate);
+      for (let i = 0; i < 2; i++) { const a = A2[i], sg = i ? 1 : -1, nm = i ? 'L' : 'R'; set('ua' + nm, a.x - pitch, sg * -.1 * Math.max(0, -a.x), sg * a.o - roll * .8); set('la' + nm, -a.e, sg * -.12, 0); } }
     // ---- clips: the real animation replaces the procedural gait pose; the procedural arms stay only where a hand is busy (gun, guard) ----
     if (clipOn) {
       const C = this.cl.pose, w = this.cl.w; this.clipState = w;
@@ -319,7 +308,7 @@ export class Character {
         // swing dominant and attenuate imported sideways rotations in gait.
         const gait = this.model && s.onGround && !s.crouch && !s.act && b >= 6 ? k : 0;
         for (let q = 0; q < 3; q++) {
-          const blend = kw * (arm && s.onGround ? 1 - up : 1) * (arm && s.onGround ? 1 - .55*k - .25*gl*rn : 1) * (1 - gait * (q ? .9 : arm ? .8 : .55)) * (b >= 10 ? 1 - gl : 1 - 0.65 * gl);
+          const blend = kw * (arm ? 1 - this.hangW : 1) * (1 - gait * (q ? .9 : arm ? .8 : .55)) * (b >= 10 ? 1 - gl : 1 - 0.65 * gl);   // arms that hang are nobody's clip
           L[i + q] = lerp(L[i + q], C[i + q], blend);
         }
       }
@@ -426,9 +415,11 @@ export class Character {
       if (free > 0.001) { cap('spine', -0.14, 0.16); cap('chest', -0.12, 0.12); cap('hips', -0.12, 0.12); cap('head', -0.3, 0.3); } }
     // ---- critically damped smoothing, then pose the bones ----
     const stT = A ? lerp(0.085, A.snap, wEnv) : lerp(0.085, 0.06, this.blW);
+    /* a swinging arm has its own weight already: smoothing it again made it late and stiff. What is posed (a strike, a guard) keeps the old smoothing */
+    const posed = Math.max(wEnv, this.blW, Math.min(1, st * 2), 1 - this.hangW, this.actW); this.posedA = Math.max(posed, (this.posedA || 0) * Math.exp(-dt * 7)); const stA = lerp(.022, stT, this.posedA), omA = 2 / stA, xA = omA * dt, exA = 1 / (1 + xA + 0.48 * xA * xA + 0.235 * xA * xA * xA);
     const om = 2 / stT, x = om * dt, ex = 1 / (1 + x + 0.48 * x * x + 0.235 * x * x * x), cur = this.cur, vel = this.vel;
     for (let i = 0; i < T.length; i++) {
-      const isRot = i < 3 || i >= 9, bone = (i / 3) | 0; let ch = cur[i] - T[i]; if (bone !== 1) ch = wrap(ch); const tp = (vel[i] + om * ch) * dt; vel[i] = (vel[i] - om * tp) * ex; cur[i] = T[i] + (ch + tp) * ex; void isRot;
+      const bone = (i / 3) | 0, arm = bone >= 6 && bone <= 9, O = arm ? omA : om, E = arm ? exA : ex; let ch = cur[i] - T[i]; if (bone !== 1) ch = wrap(ch); const tp = (vel[i] + O * ch) * dt; vel[i] = (vel[i] - O * tp) * E; cur[i] = T[i] + (ch + tp) * E;
     }
     for (let i = 0; i < T.length; i++) if (!(Number.isFinite(cur[i]) && Number.isFinite(vel[i]))) { this.reset(); break; }   // never keep a NaN pose: it would stay NaN forever (bones, matrices, culling) and the figure would vanish
     const N = this.nodes; for (let b = 0; b < B.length; b++) { const i = b * 3; if (b === 0) this.body.rotation.set(cur[i], cur[i + 1], cur[i + 2]); else if (b === 1) this.body.position.set(cur[i + 0], 0.96 + cur[i + 1], cur[i + 2]); else N[b].rotation.set(cur[i], cur[i + 1], cur[i + 2]); }
@@ -444,7 +435,7 @@ export class Character {
       // The planner already supplies the stride. Only carry authored squash into its pelvis target.
       const drop = s.speed > .25 && !s.crouch && !s.act ? Math.min(extra, s.landT * .2 * rs) : extra;
       gt.update(this, dt, s, G, s.ground, this.root.position.y + GM.hipY * rs, drop);
-      setBlockPelvis(this, gt.hipY); solveBlock(this, gt, G, wLeg); this.gaitLegW = wLeg;
+      { const y = this.body.position.y; setBlockPelvis(this, gt.hipY); if (/^getup/.test(s.act || '')) this.body.position.y = y + (this.body.position.y - y) * wLeg; }   /* somebody on the ground is not standing yet: lifting their hips to walking height at once threw them into the air */ solveBlock(this, gt, G, wLeg); this.gaitLegW = wLeg;
       for (let b = 10; b < 16; b++) { const n = N[b], i = b * 3; cur[i] = n.rotation.x; cur[i + 1] = n.rotation.y; cur[i + 2] = n.rotation.z; vel[i] = vel[i + 1] = vel[i + 2] = 0; }
     } else if (this.gait) this.gait.live = false;
     // ---- an authored pose bends the knees, which lifts the feet: put the lowest one (or, sliding, the hip) back on the floor ----
