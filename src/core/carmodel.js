@@ -204,15 +204,23 @@ export function buildCarModel(profile = 'coupe', color, join = true) {
   if (!skin) box(gb * 2 - 0.1, 0.03, 0.05, black, 0, yt - 0.015, zf, body);   // windscreen header
   // interior: tub, seats, dash, steering wheel
   const cabDoor=doorRect(p),seatZ = p.modern==='minibus'?(cabDoor.z0+cabDoor.z1)/2+.10:(z0+z1)/2+0.05;
-  box(p.W * 0.78, 0.1, z1 - z0 - 0.2, black, 0, Y(p.belt - 0.8), (z0 + z1) / 2, body);
-  const seats = [];
-  for (const sx of [-1, 1]) { const s = new THREE.Group(); box(0.46, 0.12, 0.5, cloth, 0, 0, 0, s); box(0.46, 0.55, 0.1, cloth, 0, 0.3, -0.22, s).rotation.x = -0.18; s.position.set(sx * 0.4, Y(p.belt - 0.43), seatZ - 0.15); body.add(s); seats.push(s); }
+  // Continuous opaque floor and bulkhead, inset from the painted exterior.
+  // The passenger tub is a rigid visual assembly, not part of the outer
+  // crumple skin. Door openings and their actual hinges remain unchanged.
+  const cabinWidth=p.W-.18,cabinFloorY=Y(p.belt-.8),floorFrom=z0-.01,floorTo=z1-.17;
+  const tubParts=[new THREE.BoxGeometry(cabinWidth,.10,floorTo-floorFrom).translate(0,cabinFloorY,(floorFrom+floorTo)/2),
+    new THREE.BoxGeometry(cabinWidth,.65,.10).translate(0,Y(p.belt-.435),z1-.30)];
+  for(const sx of [-1,1])tubParts.push(new THREE.BoxGeometry(.055,.12,floorTo-floorFrom).translate(sx*(cabinWidth/2-.0275),cabinFloorY+.065,(floorFrom+floorTo)/2));
+  const cabinTub=new THREE.Mesh(mergeGeometries(tubParts),black);cabinTub.name='Opaque cabin floor and bulkhead';cabinTub.castShadow=cabinTub.receiveShadow=true;body.add(cabinTub);tubParts.forEach(g=>g.dispose());
+  // Stock narrow models need a little more shoulder clearance, without
+  // moving a seated player across the chassis after damage.
+  const seatX=Math.max(.31,Math.min(.4,p.W*.5-.45)),seats = [];
+  for (const sx of [-1, 1]) { const s = new THREE.Group(); box(0.46, 0.12, 0.5, cloth, 0, 0, 0, s); box(0.46, 0.55, 0.1, cloth, 0, 0.3, -0.22, s).rotation.x = -0.18; s.position.set(sx * seatX, Y(p.belt - 0.43), seatZ - 0.15); body.add(s); seats.push(s); }
   if(p.modern==='minibus'){for(const z of [-.26,-1.08,-1.90]){for(const x of [-.52,0,.52]){const s=new THREE.Group();s.name='rear passenger upholstery';box(.45,.12,.44,cloth,0,0,0,s);box(.45,.49,.085,cloth,0,.25,-.22,s).rotation.x=-.08;box(.10,.24,.10,trim,0,-.14,-.08,s);s.position.set(x,Y(p.belt-.46),z);body.add(s);}}}
   box(p.W * 0.8, 0.18, 0.36, black, 0, Y(p.belt - 0.02), z1 - 0.28, body);
   // Keep the original physical rim, now as a named steerable assembly rather
   // than baked into the dashboard. The three spokes make its turn readable.
   // The driver should never see the road or front tyres through a missing footwell bulkhead.
-  box(p.W*.79,.65,.10,black,0,Y(p.belt-.435),z1-.30,body);
   const column=new THREE.Mesh(new THREE.CylinderGeometry(.035,.045,.26,12).rotateX(Math.PI/2),trim);column.position.set(-.4,Y(p.belt+.02),z1-.49);body.add(column);
   const steeringWheel=new THREE.Group(), steeringSpin=new THREE.Group();steeringWheel.name='Steering wheel';steeringWheel.position.set(-.4,Y(p.belt+.02),z1-.62);steeringWheel.rotation.x=steeringTilt(p);steeringWheel.add(steeringSpin);body.add(steeringWheel);
   const spokes=[new THREE.TorusGeometry(.17,.018,8,28)];
@@ -244,7 +252,7 @@ export function buildCarModel(profile = 'coupe', color, join = true) {
     const piv = new THREE.Group(), dz0 = doorRect(p).z0, dz1 = doorRect(p).z1, dl = dz1 - dz0; piv.position.set(sx * (p.W / 2 - 0.04), 0, dz1);
     if (skin) {   // the panel is the car's own skin, cut out where the hole is
       const hang = (g, m) => { const o = new THREE.Mesh(down(g).translate(-piv.position.x, 0, -piv.position.z), m); o.castShadow = o.receiveShadow = m === paint; piv.add(o); return o; }, dr = doorRect(p), at = sx * (p.W / 2 - .09) - piv.position.x;
-      const panel = hang(skin.paint(sx), paint); dentMeshes.push(panel); piv.name = 'door ' + (sx < 0 ? 'right' : 'left'); piv.userData.part = 'door'; const inner = new THREE.Mesh(panel.geometry, lining); piv.add(inner); hang(skin.black(sx), black); glassMeshes.push(hang(skin.glass(sx), glass));
+      const panel = hang(skin.paint(sx), paint); dentMeshes.push(panel); piv.name = 'door ' + (sx < 0 ? 'right' : 'left'); piv.userData.part = 'door'; panel.geometry.userData.shared=true;const inner = new THREE.Mesh(panel.geometry, lining); piv.add(inner); hang(skin.black(sx), black); glassMeshes.push(hang(skin.glass(sx), glass));
       box(.03, dr.y1 - dr.y0 - .06, dl * .9, trim, at, Y((dr.y0 + dr.y1) / 2), -dl * .5, piv); box(.1, .058, .36, black, at - sx * .05, Y(.68), -dl * .59, piv); box(.018, .047, .09, chrome, at - sx * .03, Y(.77), -dl * .32, piv);
       for (const [o, side] of later) if (side === sx) { o.position.x -= piv.position.x; o.position.z -= piv.position.z; piv.add(o); }
     } else {
@@ -290,9 +298,9 @@ export function buildCarModel(profile = 'coupe', color, join = true) {
   }
   root.userData = { paint, wheels: wheels.map(w => w.pivot), profile };
   const out = {
-    root, body, paint, glass, wheels, doors, dentMeshes, glassMeshes, hood: { pivot: hoodPiv, hang: 0 }, hoodHinge, lights: { heads, tails, hlM, tlM }, dims: p, seats, steeringWheel, steeringSpin,
+    root, body, paint, glass, wheels, doors, dentMeshes, glassMeshes, hood: { pivot: hoodPiv, hang: 0 }, hoodHinge, lights: { heads, tails, hlM, tlM }, dims: p, seats, cabinTub,steeringWheel, steeringSpin,
     setSteering(turn) { steeringSpin.rotation.z = -Math.max(-1.1,Math.min(1.1,(Number.isFinite(turn)?turn:0)*2.6)); },
-    anchors: { seat: [-0.4, p.belt - 0.43 + 0.06 - 0.45 + GROUND, seatZ - 0.05], doorD: [-(p.W / 2 + 0.55), GROUND + 0.9, seatZ + 0.1], doorP: [p.W / 2 + 0.55, GROUND + 0.9, seatZ + 0.1], exitD: [-(p.W / 2 + 0.95), GROUND, seatZ + 0.1], exitP: [p.W / 2 + 0.95, GROUND, seatZ + 0.1], headL: periodSaloon(p)?[-p.W*.5*.69,GROUND+.686,hl+.065]:[-p.W*.33,GROUND+p.belt-.18,hl], headR: periodSaloon(p)?[p.W*.5*.69,GROUND+.686,hl+.065]:[p.W*.33,GROUND+p.belt-.18,hl] },
+    anchors: { seat: [-seatX, p.belt - 0.43 + 0.06 - 0.45 + GROUND, seatZ - 0.05], doorD: [-(p.W / 2 + 0.55), GROUND + 0.9, seatZ + 0.1], doorP: [p.W / 2 + 0.55, GROUND + 0.9, seatZ + 0.1], exitD: [-(p.W / 2 + 0.95), GROUND, seatZ + 0.1], exitP: [p.W / 2 + 0.95, GROUND, seatZ + 0.1], headL: periodSaloon(p)?[-p.W*.5*.69,GROUND+.686,hl+.065]:[-p.W*.33,GROUND+p.belt-.18,hl], headR: periodSaloon(p)?[p.W*.5*.69,GROUND+.686,hl+.065]:[p.W*.33,GROUND+p.belt-.18,hl] },
     setLamps(head, brake, reverse) { hlM.emissiveIntensity = head ? (period?2:2.4) : (period?.04:.15); tlM.emissiveIntensity = brake ? 3.2 : head ? 0.9 : 0.25; },
     trunk:{pivot:hinge,target:0},
     togglePanel(index) {

@@ -1,7 +1,7 @@
 import test from 'node:test';import assert from 'node:assert/strict';
 import {RadioDirectory,matchDirectory,directoryServers} from '../projects/templates/open-world/radio-directory.js';
 import {APPROVED_RADIO_SOURCES,approvedRadioSource} from '../projects/templates/open-world/radio-sources.js';
-import {Radio,LIVE_STATIONS} from '../projects/templates/open-world/radio.js';
+import {Radio,LIVE_STATIONS,officialPlayerURL,liveFor,stationBadge} from '../projects/templates/open-world/radio.js';
 const id=n=>`${String(n).padStart(8,'0')}-0000-4000-8000-0123456789ab`,row=(name,n,extra={})=>({name,stationuuid:id(n),countrycode:'ZA',lastcheckok:1,url:'https://untrusted.invalid/audio',url_resolved:'https://untrusted.invalid/audio2',favicon:'https://untrusted.invalid/favicon',...extra});
 test('directory restricts matches to exact existing dial aliases + ZA, deduplicates and discards endpoint data',()=>{
  const map=matchDirectory(LIVE_STATIONS,[row('KAYA FM 95.9',1),row('Kaya FM',1),row('UCT Radio',2),row('UCT Radio',3,{lastcheckok:0}),row('HOT 102.7 FM Club',4),row('HOT 102.7 FM',5,{lastcheckok:0}),row('East Coast Radio',6,{countrycode:'GB'}),row('Vuma FM',7),row('UCT Radio extra',8),row('Jozi FM',9,{stationuuid:'nope'})]);
@@ -29,3 +29,14 @@ test('service worker never captures cross-origin audio into its CDN cache',()=>{
 
 import {Shell} from '../projects/templates/open-world/shell.js';
 test('focused native audio keys cannot move the player and are not preventDefault-ed',()=>{let clear=0,stopped=0,prevented=0;const w={active:true,ready:true,mode:'play',play:{},a:{ui:{},input:{keys:{clear(){clear++;}}}}};const shell=new Shell(w);shell.el={hidden:false};const target={closest:s=>s==='.z-live-player audio'?target:null};shell.key({key:'ArrowRight',target,stopImmediatePropagation(){stopped++;},preventDefault(){prevented++;}});assert.equal(clear,1);assert.equal(stopped,1);assert.equal(prevented,0);});
+
+test('947 is a Johannesburg official-site station, not an unauthorized stream or iframe',()=>{
+ const {w,host,r,made}=fixture(),station=LIVE_STATIONS.find(s=>s.id==='947');
+ assert.equal(LIVE_STATIONS.length,29);assert.equal(station.near,'johannesburg');assert.equal(station.linkOnly,true);
+ assert.equal(officialPlayerURL(station),'https://www.primediaplus.com/station/947');assert.equal(approvedRadioSource(APPROVED_RADIO_SOURCES,'947'),null);
+ assert.equal(stationBadge('947').mark,'947');assert.ok(liveFor('johannesburg').findIndex(s=>s.id==='947')<liveFor('johannesburg').findIndex(s=>s.id==='uct'));
+ assert.equal(matchDirectory(LIVE_STATIONS,[row('947',1),row('947 Johannesburg',2),row('947 Club',3)]).get('947').count,2);
+ assert.equal(r.connectLive('uct',host),true);const prior=r.liveAudio;
+ assert.equal(r.connectLive('947',host),true);assert.equal(prior.removed,true);assert.equal(made.length,1);assert.equal(r.liveFrame,null);assert.equal(r.liveAudio,null);assert.equal(r.heard,false);assert.equal(r.liveChoice.id,'947');assert.match(r.label(),/official site/);
+ assert.equal(r.connectLive('947',host,true),false);r.checkLive();assert.equal(made.length,1);r.stopLive();assert.equal(r.liveChoice,null);
+});

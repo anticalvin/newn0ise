@@ -4,12 +4,13 @@ import {Contracts} from './contracts.js';
 import {INK,paintGround,roadRank} from './mapink.js';
 import * as THREE from 'three';
 import {Hud,HTML as HUD_HTML,CSS as HUD_CSS} from './hud.js';
+import {COMPASS_HTML,COMPASS_CSS,mapFacing,updateCompass} from './compass.js';
 import {Wheel} from './wheel.js';
 import {WEAPONS,PRICES,names,routeFor,advance,result,purchase} from './dispatch.js';
 
 const SAVE='n0ise.za.dispatch.v1';
 const labels={stash:'Stash house',jewels:'Jewellery shop',courier:'Courier',sprint:'Street sprint'};
-const style=HUD_CSS+`
+const style=HUD_CSS+COMPASS_CSS+`
 #za-play{position:fixed;inset:0;pointer-events:none;z-index:31;font:500 13px/1.35 var(--f-ui,system-ui);color:#ffffff}
 #za-play [hidden]{display:none!important}
 #za-play button{cursor:pointer;pointer-events:auto;color:inherit;font:inherit}
@@ -51,11 +52,11 @@ export class StreetPlay {
       el.innerHTML=`<style>${style}</style>
       <div class="za-view" hidden><b></b><span>Move to return to street level</span></div>
       <div class="za-strip"><button data-do="wheel"><em>Q</em>Weapons</button><button data-do="jobs"><em>L</em>Dispatch</button><button data-do="map"><em>M</em>Map</button><button data-do="pause"><em>Esc</em>Menu</button></div>
-      <div class="za-left">${HUD_HTML}<div class="za-goal" hidden><canvas width="464" height="332"></canvas><strong></strong><span></span><small>© OpenStreetMap contributors</small></div></div>
+      <div class="za-left">${HUD_HTML}<div class="za-goal" hidden><div class="za-map-frame"><canvas width="464" height="332" aria-label="Minimap"></canvas>${COMPASS_HTML}</div><strong></strong><span></span><small>© OpenStreetMap contributors</small></div></div>
       <div class="za-modal" hidden role="dialog" aria-label="Dispatch and equipment"></div>`;
       document.body.append(el);
       this.modal=el.querySelector('.za-modal');this.goal=el.querySelector('.za-goal');
-      this.ctx=el.querySelector('canvas').getContext('2d');
+      this.ctx=el.querySelector('canvas').getContext('2d');this.compass=el.querySelector('.za-compass');
       this.corner=new Hud(this.w,el);this.w.shell.dress?.();
       this.strip=el.querySelector('.za-strip');this.view=el.querySelector('.za-view');
       el.addEventListener('click',e=>{
@@ -352,7 +353,8 @@ export class StreetPlay {
     this.paint(j.cases&&j.gate<j.cases?[p,g]:j.path.slice(j.gate?j.gates[j.gate-1].index:0),g,Math.min(1.15,116/Math.max(20,dist)));
   }
   paint(path,g,scale){
-    const c=this.ctx,w=this.w,p=w.walker;
+    const c=this.ctx,w=this.w,p=w.walker,yaw=mapFacing(w);
+    updateCompass(this.compass,yaw);
     c.setTransform(1,0,0,1,0,0);c.fillStyle=INK.land;c.fillRect(0,0,464,332);
     c.save();c.translate(232,166);c.rotate(w.a.cam.yaw);c.scale(scale,scale);c.translate(-p.x,-p.z);
     const centreX=Math.floor(p.x/128),centreZ=Math.floor(p.z/128),radius=Math.min(6,Math.ceil(300/scale/128));
@@ -384,7 +386,7 @@ export class StreetPlay {
       c.fillStyle='#fff';c.fillRect(-4,-4,8,8);c.font='600 17px system-ui';
       c.textAlign='center';c.strokeStyle='#101214d0';c.lineWidth=4;c.strokeText(place.n,0,-10);c.fillText(place.n,0,-10);c.restore();
     }
-    c.translate(p.x,p.z);c.rotate(-p.yaw);c.fillStyle='#fff';c.beginPath();
+    c.translate(p.x,p.z);c.rotate(Number.isFinite(yaw)?-yaw:0);c.fillStyle='#fff';c.beginPath();
     c.moveTo(0,19/scale);c.lineTo(-12/scale,-12/scale);c.lineTo(0,-6/scale);c.lineTo(12/scale,-12/scale);c.closePath();c.strokeStyle='#0c0e10';c.lineWidth=4/scale;c.stroke();c.fill();c.restore();
   }
 }

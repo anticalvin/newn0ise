@@ -27,5 +27,5 @@ export class EngineVoice {
     const L = this.load; this.drive.gain.setTargetAtTime(.42 + L * .75, t, .05); this.lp.frequency.setTargetAtTime(520 + 1500 * this.x + 2600 * L * (.3 + this.x), t, .06); this.g.gain.setTargetAtTime(vol * (.1 + .07 * this.x + .1 * L), t, .06); this.air.gain.setTargetAtTime(vol * L * (.006 + .02 * this.x), t, .08); this.airF.frequency.setTargetAtTime(500 + 1500 * this.x, t, .08);
   }
   off() { if (!this.c || !this.on) return; this.on = false; const t = this.c.currentTime; this.g.gain.setTargetAtTime(0, t, .12); this.air.gain.setTargetAtTime(0, t, .1); }
-  drop() { for (const { s } of this.src || []) { try { s.stop(); s.disconnect(); } catch { /* already stopped */ } } this.g?.disconnect(); this.air?.disconnect(); this.src = null; }
+  drop() { for (const { s } of this.src || []) { try { s.stop(); s.disconnect(); } catch { /* already stopped */ } } this.g?.disconnect(); this.air?.disconnect(); this.src = null; this.c=null; this.on=false; }
 }

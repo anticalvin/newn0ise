@@ -19,7 +19,7 @@ export const TOP = 52;
 export const stickSteer = v => Math.sign(v) * (.35 * Math.abs(v) + .65 * Math.abs(v) ** 2.2);
 export class Car {
   constructor({physicsOnly = false} = {}) {
-    this.x = 0; this.z = 0; this.y = 0; this.yaw = 0; this.speed = 0; this.lat = 0; this.aLong = 0; this.slip = 0; this.cls = VEHICLE_CLASSES.sedan; this.clsId = 'sedan'; this.steer = 0; this.pitch = 0; this.roll = 0; this.wheelSpin = 0; this.hue = 0.58; this.onRoad = true;
+    this.x = 0; this.z = 0; this.y = 0; this.yaw = 0; this.speed = 0; this.lat = 0; this.aLong = 0; this.audioThrottle = 0; this.slip = 0; this.cls = VEHICLE_CLASSES.sedan; this.clsId = 'sedan'; this.steer = 0; this.pitch = 0; this.roll = 0; this.wheelSpin = 0; this.hue = 0.58; this.onRoad = true;
     if (physicsOnly) return;
     // one car model for the whole engine: the same carMesh the level car uses (the old hand-built box car here was a duplicate)
     const g = new THREE.Group(), car = carMesh(this.cls.color, this.cls.model); car.position.y = this.rideY = 0.86; g.add(car); finishOwnCar(car); this.mesh = car; this.bodyMat = car.userData.paint; this.wheels = car.userData.wheels;
@@ -39,6 +39,9 @@ export class Car {
     this.pedSweep=null;
     if (this.off) throttle = 0;   // the engine is not running (theft.js)
     if (this.air) { throttle = 0; brake = false; }   // wheels off the ground: nothing to push against, and nothing to steer with
+    // Read-only applied drive demand for audio. Braking/reverse transition,
+    // bicycle, failed ignition and airborne cutoffs never fake engine load.
+    this.audioThrottle=this.pedal||this.off||brake?0:Math.max(0,Math.min(1,throttle>0?throttle:this.speed<=.5?-throttle:0));
     const ground=(x,z,y,contact)=>this.pedal&&w.cycleGroundAt?w.cycleGroundAt(x,z,y,this.roadWay,contact):w.groundAt(x,z,y,this.roadWay,contact);
     const road = w.venues?.trackAt(this.x, this.z) || w.roadAt(this.x, this.z), onRoad = !!road && road.d < road.edge.cls.w / 2 + 2.5; this.onRoad = onRoad;
     const loose = onRoad && (road.edge.c === 'track' || /^(gravel|unpaved|dirt|ground|sand|fine_gravel)$/.test(road.edge.r?.surface));

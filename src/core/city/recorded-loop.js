@@ -4,7 +4,10 @@
 export const RECORDINGS = Object.freeze(Object.fromEntries(
   ['rain', 'wind', 'traffic', 'engine'].map(name => [name, 'assets/core/recordings/' + name + '.mp3'])
 ));
-export const RECORDING_FILES = Object.freeze(Object.values(RECORDINGS));
+export const ENGINE_RECORDINGS = Object.freeze(Object.fromEntries(
+  ['saloon','sports','bakkie','van'].map(name => [name,'assets/core/recordings/accel-'+name+'.mp3'])
+));
+export const RECORDING_FILES = Object.freeze([...Object.values(RECORDINGS),...Object.values(ENGINE_RECORDINGS)]);
 
 export class RecordedLoop {
   constructor(url, scale = 1, options = {}) {
