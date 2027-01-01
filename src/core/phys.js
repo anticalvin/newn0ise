@@ -20,6 +20,8 @@ export const LEVEL_HALF = 500;
 // Only solid things stop or push a body: without this flag the controller also collides with sensors, and a crate in the hands shoves its carrier along.
 const SOLID = R => R.QueryFilterFlags.EXCLUDE_SENSORS;
 const WALKS = (1 << 16) | 0xfff7;   // everything but the walls that only falling bodies feel (cage.js)
+// a vector turned by a quaternion
+const turn = (q, v) => { const x = 2 * (q.y * v.z - q.z * v.y), y = 2 * (q.z * v.x - q.x * v.z), z = 2 * (q.x * v.y - q.y * v.x); return { x: v.x + q.w * x + q.y * z - q.z * y, y: v.y + q.w * y + q.z * x - q.x * z, z: v.z + q.w * z + q.x * y - q.y * x }; };
 export class Phys {
   constructor(app) {
     this.a = app; this.ready = false; this.failed = false; this.R = null; this.world = null; this.hf = null; this.hfRev = -1; this.hfAt = 0;
@@ -170,7 +172,7 @@ export class Phys {
       return;
     }
     const want = { x: a.vel.x * dt, y: a.vel.y * dt, z: a.vel.z * dt }, ride = a.onGround && a.vel.y <= 0 && this.pre.length && this.a.lv?.rt && !this.a.geo?.active ? this.rideOn(a) : null;
-    if (ride) this.carry(a, want, ride, dt);
+    if (ride) this.carry(a, ride); else if (a.ride) a.ride = null;
     const carried = a.soma?.move(this.cc, want, dt);
     if (!carried) {
       this.cc.computeColliderMovement(a.col, want, SOLID(this.R), WALKS);
@@ -183,24 +185,29 @@ export class Phys {
       const r = (RAD * (a.fscale || 1) + 0.09) / wantH, top = this.groundAt(a.pos.x + want.x * r, a.pos.z + want.z * r, a.pos.y + 0.42, 0.44), rise = top === null ? 0 : top - a.pos.y;
       if (rise > 0.015 && rise < 0.4) { this.cc.computeColliderMovement(a.col, { x: want.x, y: Math.min(rise + 0.03, dt * 2.4), z: want.z }, SOLID(this.R), WALKS); const up = this.cc.computedMovement(); if (up.y > 1e-3) { m = up; grounded = true; } }
     }
+    if (ride && wantH < 1e-5) m = { x: 0, y: m.y, z: 0 };   // standing still on something that moves: only it moves you
     a.pos.x += m.x; a.pos.y += m.y; a.pos.z += m.z; a.wasGround = a.onGround;
     if (grounded && a.vel.y <= 0) { a.vel.y = 0; a.onGround = true; } else if (!grounded) a.onGround = false;
     if (a.vel.y > 0 && m.y < want.y - 1e-3) a.vel.y = 0;                       // bumped a ceiling
     const vg = this.a.voxelGround; if (vg && vg.active) { if (a.pos.y < -30) { a.pos.y = vg.service.heightAt(a.pos.x, a.pos.z) + 1; a.vel.y = 0; } }   // voxel ground has real colliders (tunnels and caves: no floor clamp), only a fall out of the world is caught
     else { const f = a.streetFloor?.(a.pos.x, a.pos.z), g = Number.isFinite(f) ? f : T.hAt(a.pos.x, a.pos.z);   /* somebody in a house has the floor of that house, not the hill over it */ if (a.pos.y < g - 0.6) { a.pos.y = g; a.vel.y = 0; } else if (Number.isFinite(f) && !a.isPlayer && !a.fall && !(a.swim > .01) && a.vel.y <= 0 && a.pos.y < g - 0.05) { a.pos.y = Math.min(g, a.pos.y + dt * 2.4); a.vel.y = 0; a.onGround = true; } }   // onto a kerb or a slab that has no collider of its own; and a safety net while the heightfield is rebuilding
+    if (ride) this.stand(a, ride);
     a.body.setNextKinematicTranslation({ x: a.pos.x, y: a.pos.y + a.footY, z: a.pos.z });
   }
-  // the moving thing under somebody's feet (a platform, a lift, a block a story moves), or null
+  // the moving thing under somebody's feet (a lift, a raft, a block a story moves), or null. MovingPlatform has its own stance (soma/response.js)
   rideOn(a) {
     const R = this.R, hit = this.world.castRay(new R.Ray({ x: a.pos.x, y: a.pos.y + 0.3, z: a.pos.z }, { x: 0, y: -1, z: 0 }), 0.75, true, undefined, undefined, a.col, a.body), b = hit && hit.collider.parent();
-    return b && b.isKinematic() && !hit.collider.userData?.actor ? b : null;
+    return b && b.isKinematic() && !hit.collider.userData?.actor && !hit.collider.userData?.platform ? b : null;
   }
-  // go where it goes: along with it, round with it, and up with it before it can push through the feet
-  carry(a, want, b, dt) {
-    const v = b.linvel(), w = b.angvel(), c = b.translation(), x = a.pos.x - c.x, y = a.pos.y - c.y, z = a.pos.z - c.z, dx = (v.x + w.y * z - w.z * y) * dt, dy = (v.y + w.z * x - w.x * z) * dt, dz = (v.z + w.x * y - w.y * x) * dt;
-    want.x += dx; want.z += dz; if (Math.abs(w.y) > 1e-4) a.yaw += w.y * dt;
-    if (dy > 0) { a.pos.y += dy; a.body.setTranslation({ x: a.pos.x, y: a.pos.y + a.footY, z: a.pos.z }, true); this.world.propagateModifiedBodyPositionsToColliders(); } else want.y += dy;
+  // go where it goes. The spot somebody stands on is remembered on the thing itself, so nothing is lost when a step runs twice or is missed
+  carry(a, b) {
+    const r = a.ride; if (!r || r.b !== b) return; const c = b.translation(), q = b.rotation(), p = turn(q, r.l), dx = c.x + p.x - r.x, dy = c.y + p.y - r.y, dz = c.z + p.z - r.z; if (Math.abs(dx) + Math.abs(dy) + Math.abs(dz) > 2) return;
+    const yaw = Math.atan2(2 * (q.w * q.y + q.x * q.z), 1 - 2 * (q.y * q.y + q.x * q.x)), d = Math.atan2(Math.sin(yaw - r.yaw), Math.cos(yaw - r.yaw)); if (Math.abs(d) > 1e-5) a.yaw += d;
+    // walls still stop a rider; the thing itself is left out, because touching it bends the controller's answer
+    this.cc.computeColliderMovement(a.col, { x: dx, y: 0, z: dz }, SOLID(this.R), WALKS, h => h.parent() !== b); const m = this.cc.computedMovement();
+    a.pos.x += m.x; a.pos.y += dy; a.pos.z += m.z; a.body.setTranslation({ x: a.pos.x, y: a.pos.y + a.footY, z: a.pos.z }, true); this.world.propagateModifiedBodyPositionsToColliders();
   }
+  stand(a, b) { const c = b.translation(), q = b.rotation(), i = { x: -q.x, y: -q.y, z: -q.z, w: q.w }; a.ride = { b, x: a.pos.x, y: a.pos.y, z: a.pos.z, l: turn(i, { x: a.pos.x - c.x, y: a.pos.y - c.y, z: a.pos.z - c.z }), yaw: Math.atan2(2 * (q.w * q.y + q.x * q.z), 1 - 2 * (q.y * q.y + q.x * q.x)) }; }
   teleport(a) { if (a && a.body) a.body.setTranslation({ x: a.pos.x, y: a.pos.y + a.footY, z: a.pos.z }, true); }
   // Vehicles are stiff, so they want 2 sub-steps; but only while one is awake near the player, being driven or under power (on one step the tyres of a car pulling away only spin). Parked cars do fine on one (checked every 15 steps).
   needSubsteps() {

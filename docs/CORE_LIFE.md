@@ -8,7 +8,7 @@ Select an object, open **Scene**, and tap a tile. Tap it again to take it off. E
 
 Each has a few settings further down the panel. Only the ones that matter for the chosen movement are shown. Use an **Effect point** (Gameplay) for particles or sound with no object.
 
-Moving things push what is in the way, and people ride on them. This also holds for the Moving platform piece and for objects moved by a story.
+Moving things push what is in the way, and people ride on them. This also holds for objects moved by a story.
 
 Stories can use **Turn on** and **Turn off** for an object's movement, particles and sound. Clear "On from the start" to have it wait for a rule.
 
