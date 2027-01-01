@@ -218,14 +218,17 @@ export function deckVerts(r) {
   for (let i = 2; i < r.p.length; i += 2) { n += Math.max(1, Math.ceil(Math.hypot(r.p[i] / 10 - r.p[i - 2] / 10, r.p[i + 1] / 10 - r.p[i - 1] / 10) / 5)); out.push((r.deck[n] ?? r.deck.at(-1)) / 100); }
   return out;
 }
-export function roadIndex(tile, height) {
-  const cells = new Map(), C = 24;
+export function roadIndex(tile, height) { const g=roadIndexSteps(tile,height);let r;while(!(r=g.next()).done){}return r.value; }
+export function* roadIndexSteps(tile, height) {
+  const cells = new Map(), C = 24;let work=0;
   for (const r of tile.near?.length ? [...tile.roads, ...tile.near] : tile.roads) {
+    if(++work%48===0)yield;
     const cls = CLASSES[r.c]; if (!cls || !cls.car || cls.w < 4 || r.tunnel === 'yes' || r.tunnel === 'building_passage') continue;
     const hw = carriageWidth(r) / 2, bridge = r.bridge && r.bridge !== 'no', dv = height ? deckVerts(r) : null, vy = i => dv ? dv[i / 2] : height ? height(r.p[i] / 10, r.p[i + 1] / 10) : 0;
     /* a raised road is known every five metres: between two far apart points on the map its deck rises and sinks, and a straight line from one to the other is metres off */
     let P = r.p, Y = vy; if (r.deck && height) { const q = []; for (let i = 0; i < r.p.length; i += 2) q.push([r.p[i] / 10, r.p[i + 1] / 10]); const st = resample(q, 5); if (st.length === r.deck.length) { P = st.flatMap(p => [p[0] * 10, p[1] * 10]); Y = i => r.deck[i / 2] / 100; } }
     for (let i = 0; i + 3 < P.length; i += 2) {
+      if(++work%48===0)yield;
       const sg = { ax: P[i] / 10, az: P[i + 1] / 10, bx: P[i + 2] / 10, bz: P[i + 3] / 10, hw, id: r.id, r, aEnd:i===0, bEnd:i+4===P.length, bridge, ya: Y(i), yb: Y(i + 2), lyr: Number(r.layer) || (bridge || r.deck ? 1 : 0), walk: !bridge && laneInfo(r).sidewalk !== 'none' };
       for (let cx = Math.floor((Math.min(sg.ax, sg.bx) - hw - 3) / C); cx <= Math.floor((Math.max(sg.ax, sg.bx) + hw + 3) / C); cx++) for (let cz = Math.floor((Math.min(sg.az, sg.bz) - hw - 3) / C); cz <= Math.floor((Math.max(sg.az, sg.bz) + hw + 3) / C); cz++) { const k = (cx + 4096) * 8192 + cz + 4096; (cells.get(k) || cells.set(k, []).get(k)).push(sg); }
     }

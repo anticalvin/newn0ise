@@ -74,7 +74,7 @@ export class Gyms {
   get me() { const m = this.l.daily.me; return m.body && m.body === this.b ? this.b : (this.b = m.body = clean(m.body)); }
   /* ---- the body ---- */
   apply() { const P = this.w.a.player; if (!P) return; const b = this.me, full = !P.maxHp || P.hp >= P.maxHp - 1; this.was ||= { hp: P.maxHp, power: P.power }; P.power = power(b); P.maxHp = health(b); if (full || P.hp > P.maxHp) P.hp = P.maxHp; }
-  leave() { this.stop(true); this.drop(); const P = this.w.a.player; if (P && this.was) { P.maxHp = this.was.hp; P.power = this.was.power; P.hp = Math.min(P.hp, P.maxHp); this.was = null; } }
+  leave() { this.stop(true); this.drop(); this.told=undefined; const P = this.w.a.player; if (P && this.was) { P.maxHp = this.was.hp; P.power = this.was.power; P.hp = Math.min(P.hp, P.maxHp); this.was = null; } }
   ate(name, hp, drink) { eat(this.me, hp, drink); this.apply(); }
   rested(h) { pass(this.me, h, true); this.apply(); }
   /* your shape follows, a little at a time: a new body is only built when the change would show */
@@ -158,7 +158,7 @@ export class Gyms {
   /* hunger and healing: you mend when you are fed and left alone */
   live(dt) {
     const w = this.w, P = w.a.player, b = this.me; if (!P || P.hp == null || this.bout) return; const max = P.maxHp || 120; this.quiet = P.hp < (this.hpWas ?? P.hp) - .6 ? 0 : (this.quiet || 0) + dt; const m = mend(b, P.hp / max, this.quiet); if (m) P.hp = Math.max(1, Math.min(max, P.hp + m * dt * (m > 0 ? zest(this.l.mood?.joy ?? 58) : 1))); this.hpWas = P.hp;
-    const h = hunger(b); if (h > (this.told ?? h)) w.say(['', 'Getting hungry. Any spaza, stall or shop will sort you out', 'Very hungry. You are slowing down', 'You have not eaten. Your health is going'][h], 4200); this.told = h;
+    const h = hunger(b); if (h > (this.told ?? 0)) w.say(['', 'Getting hungry. Any spaza, stall or shop will sort you out', 'Very hungry. Eating restores your running speed', 'You have not eaten. Running is slower and hunger can drain health'][h], 4200); this.told = h;
   }
   update(dt) { this.w.home?.updateTrainingBag?.(dt); if(this.job)this.hint();
     const w = this.w, b = this.me, me = w.walker; this.t += dt; if ((this.slow = (this.slow || 0) - dt) < 0) { this.slow = 1.5; const h = w.a.env.p.time, d = this.h0 == null ? 0 : (h - this.h0 + 24) % 24; this.h0 = h; if (d > 0 && d < 1) pass(b, d); this.apply(); if (!w.driving && !w.tour.mode && !me.swimming && !this.bout && !this.job) this.reshape(); }

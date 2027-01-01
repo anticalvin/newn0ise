@@ -15,7 +15,7 @@ import {createOnlinePeers} from './online-peers.js';
 import {createOnlineMissionMarker} from './online-mission-marker.js';
 import { installFilm,FILM } from './filmtone.js';
 import { Governor, RUNGS, firstRung, scaleFor } from './governor.js';
-import {displayRenderMode,renderPolicy,blankLook,streamedLook,legacyBlankLook} from './render-profile.js';
+import {displayRenderMode,renderPolicy,blankLook,streamedLook,streamedClouds,legacyBlankLook} from './render-profile.js';
 import './stillmatrix.js';
 import { MATERIALS } from './physmaterials.js';
 import { take as takeHandoff } from '../handoff.js';
@@ -544,7 +544,7 @@ const drawNativePhoto=p=>{if(p.legacy)return renderer.render(scene,camera);const
 const PLAIN=Object.freeze({strength:0,ao:0,mirror:0,air:null,clouds:null,lens:0,vignette:0,grain:0,grade:null,crisp:0,speedCue:0,samples:2,photographic:false});
 const speedOptics=new SpeedOptics();const drawWorld=(dt)=>{
  const p=renderPolicyFor('streamed');applyShadowBudget(p);app.post.look=null;const post=app.post.on&&p.compose,vol=app.env.sky.material.uniforms.uVol;
- if(vol)vol.value=post&&p.full&&app.post.clouds?1:0;
+ if(vol)vol.value=post&&streamedClouds(app.post,p)?1:0;
  PHOTO_SURFACE.value=p.legacy?0:1;
  if(!post){speedOptics.clear();drawNativePhoto(p);}else {const settings=streamedLook(app.post,p,{region:app.geo?.regionKey,day:app.env.day,interior:app.env.nightInterior});settings.speedCue=speedOptics.sample({car:app.geo?.driving?app.geo.car:null,route:app.geo,position:app.geo?.car,policy:p,dt,blocked:!!(app.perfLevel||app.geo?.switching||app.geo?.shell?.paused||app.geo?.play?.panel||app.phone.open||ui.modalOpen())});if(p.legacy&&p.full)app.post.renderWith({speedCue:0});else app.post.renderWith(settings);}
 };

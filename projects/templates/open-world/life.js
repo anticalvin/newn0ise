@@ -110,7 +110,7 @@ export class Life {
     return out;
   }
   push(r, rad) {
-    const w = this.w; if (!w.driving && !w.boarding && rad < .385) for (const b of this.cars(r.x, r.z)) {   /* people only: a car asks here too, and would be pushed out of itself */ const o = boxPush(r.x, r.z, rad, b, w.walker.y); if (o) { r.x = o.x; r.z = o.z; r.moved = true; } } for (const b of this.boxes(r.x, r.z)) { const o = boxPush(r.x, r.z, rad, b, this.w.walker.y); if (o) { r.x = o.x; r.z = o.z; r.moved = true; } } }
+    const w = this.w; if (!w.driving && !w.boarding && rad < .385) for (const b of this.cars(r.x, r.z)) {   /* people only: a car asks here too, and would be pushed out of itself */ const o = boxPush(r.x, r.z, rad, b, w.walker.y); if (o) { r.x = o.x; r.z = o.z; r.moved = true; } } for (const b of this.boxes(r.x, r.z)) { const o = boxPush(r.x, r.z, rad, b, w.carCoasting ? w.car.y : w.walker.y); if (o) { r.x = o.x; r.z = o.z; r.moved = true; } } }
 
   // ---------- people ----------
   spot(e, f, side, extra = 1.1) { const dx = (e.b.x - e.a.x) / e.len, dz = (e.b.z - e.a.z) / e.len, off = e.cls.car ? carriageWidth(e.r) / 2 + extra : 0.9; return { x: e.a.x + (e.b.x - e.a.x) * f - dz * off * side, z: e.a.z + (e.b.z - e.a.z) * f + dx * off * side, yaw: Math.atan2(dz * side, -dx * side) }; }

@@ -39,8 +39,8 @@ export class Rides {
   }
   label() { const O = this.on, m = this.trip.L - O.s; return { kind: 'ride', text: 'Sleep until ' + O.p.n + ' · ' + (m < 950 ? Math.round(m / 10) * 10 + ' m' : (m / 1000).toFixed(m < 1e4 ? 1 : 0) + ' km') }; }
   /* out onto the pavement, with your own car back where it was */
-  end(there) {
-    const O = this.on, w = this.w, c = w.car; if (!O) return; this.on = null; this.trip = null; const x = c.x + Math.cos(c.yaw) * 2.6, z = c.z - Math.sin(c.yaw) * 2.6, f = w.resolve(x, z, .4); w.driving = false; Object.assign(w.walker, { x: f.x, z: f.z, y: w.groundAt(f.x, f.z), yaw: c.yaw, vx: 0, vz: 0, vy: 0 }); this.back(); if (there) { w.shell.card(O.p.n, 'You are here', true); w.a.hap?.(); this.l.event = 'ride'; } else w.say('Short left', 1600); this.l.save(); w.save();
+  end(there,exit=null) {
+    const O = this.on, w = this.w, c = w.car; if (!O) return; this.on = null; this.trip = null; const x = c.x + Math.cos(c.yaw) * 2.6, z = c.z - Math.sin(c.yaw) * 2.6, f = w.resolve(x, z, .4); w.driving = false; Object.assign(w.walker, exit ? {x:exit.x,z:exit.z,y:exit.y,yaw:exit.yaw,vx:exit.vx,vz:exit.vz,vy:exit.vy} : { x: f.x, z: f.z, y: w.groundAt(f.x, f.z,c.y), yaw: c.yaw, vx: 0, vz: 0, vy: 0 }); this.back(); if (there) { w.shell.card(O.p.n, 'You are here', true); w.a.hap?.(); this.l.event = 'ride'; } else w.say('Short left', 1600); this.l.save(); w.save();
   }
   back() { const c = this.w.car, P = this.prev; if (!P) return; c.setClass(P.cls); c.cargoId=P.cargoId||null; c.setHue(P.hue); c.bodyMat.color.setHex(P.col); if (P.style) applyStyle(c, P.style); Object.assign(c, { x: P.x, y: P.y, z: P.z, yaw: P.yaw, speed: 0, steer: 0, pitch: 0, roll: 0 }); c.root.visible = P.vis; this.prev = null; }
   /* the world is going somewhere else: just give your own car back */

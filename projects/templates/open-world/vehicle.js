@@ -39,7 +39,7 @@ export class Car {
     this.pedSweep=null;
     if (this.off) throttle = 0;   // the engine is not running (theft.js)
     if (this.air) { throttle = 0; brake = false; }   // wheels off the ground: nothing to push against, and nothing to steer with
-    const ground=(x,z,y,contact)=>w.groundAt(x,z,y,this.roadWay,contact);
+    const ground=(x,z,y,contact)=>this.pedal&&w.cycleGroundAt?w.cycleGroundAt(x,z,y,this.roadWay,contact):w.groundAt(x,z,y,this.roadWay,contact);
     const road = w.venues?.trackAt(this.x, this.z) || w.roadAt(this.x, this.z), onRoad = !!road && road.d < road.edge.cls.w / 2 + 2.5; this.onRoad = onRoad;
     const loose = onRoad && (road.edge.c === 'track' || /^(gravel|unpaved|dirt|ground|sand|fine_gravel)$/.test(road.edge.r?.surface));
     const sand = loose ? road.edge.r?.surface === 'sand' : !onRoad && w.surface?.nameAt(this.x, this.z) === 'beach';
@@ -56,16 +56,17 @@ export class Car {
     const topNow = wade ? Math.min(top, Math.max(1.6, 9 * (1 - wade / 1.05))) : top;
     // Longitudinal: throttle, brake, coast, then the handbrake (which also takes the rear grip, below).
     let a;
-    if (throttle > 0) a = 7.5 * (this.power ?? 1) * hv.accel * Math.sqrt(bo) * throttle * (1 - Math.max(0, this.speed) / topNow);
+    if(this.pedal)a=this.air?-Math.sign(this.speed)*Math.min(.25,Math.abs(this.speed)/Math.max(dt,.001)):brake?-Math.sign(this.speed)*Math.min(5.5,Math.abs(this.speed)/Math.max(dt,.001)):(this.pedalAccel||0)-this.speed*wade*1.9;
+    else if (throttle > 0) a = 7.5 * (this.power ?? 1) * hv.accel * Math.sqrt(bo) * throttle * (1 - Math.max(0, this.speed) / topNow);
     else if (throttle < 0) a = (this.speed > 0.5 ? -13 * hv.braking : -4.5) * -throttle;
     else a = -Math.sign(this.speed) * Math.min(Math.abs(this.speed) / dt, this.air ? .25 : 2.6);
-    if (brake) a += -Math.sign(this.speed) * Math.min(Math.abs(this.speed) / dt, 12 * hv.braking * (1 - .72 * Math.min(1, Math.abs(this.strIn || 0) * 1.3) * (this.speed > 7 ? 1 : 0)));   /* turned in, the locked back wheels skate sideways instead of stopping you */
+    if (brake&&!this.pedal) a += -Math.sign(this.speed) * Math.min(Math.abs(this.speed) / dt, 12 * hv.braking * (1 - .72 * Math.min(1, Math.abs(this.strIn || 0) * 1.3) * (this.speed > 7 ? 1 : 0)));   /* turned in, the locked back wheels skate sideways instead of stopping you */
     // Let momentum bleed off across verges and changes of road class.
-    if (!this.air) {
+    if (!this.air&&!this.pedal) {
       const grade = rough ? clamp(-Math.sin(this.pitch), -.55, .55) : 0;
       a -= this.speed * (drag + wade * 1.9) + (throttle || Math.abs(this.speed) > .5 ? grade * 5 : 0);
     }
-    this.speed = clamp(this.speed + a * dt, wade ? -2.5 : -7, Math.max(topNow, this.speed - (4 + wade * 16) * dt)); this.aLong += (a - this.aLong) * (1 - Math.exp(-10 * dt));
+    this.speed = this.pedal?clamp(this.speed+a*dt,-1.3,wade?Math.max(1.6,9*(1-wade/1.05)):17.5):clamp(this.speed + a * dt, wade ? -2.5 : -7, Math.max(topNow, this.speed - (4 + wade * 16) * dt)); this.aLong += (a - this.aLong) * (1 - Math.exp(-10 * dt));
     // Lateral. Steering sets a yaw rate from the wheelbase (bicycle model); the front tyres can only deliver so much sideways acceleration (grip x surface x friction circle), the
     // rear likewise, minus whatever the driven axle is spending on acceleration (rwd loses rear grip under power, fwd loses front grip), and the handbrake takes most of the rear grip.
     // Velocity keeps its direction while the body turns, then the rear tyres pull it back: where the pull is too weak the car slides. Understeer at the front limit, power oversteer, handbrake drifts.
@@ -79,7 +80,7 @@ export class Car {
     /* held sideways on the throttle the car stays there: the back tyres spin and stop pulling it straight. Lift off, or straighten up, and it grips again. */
     const wants = !this.bike && !this.air && throttle > .25 && this.speed > 7 && Math.abs(this.spin || 0) < .8, sl = Math.abs(this.lat) / Math.max(3, Math.abs(this.speed)); this.sliding = wants && (brake || (this.sliding || 0) > .05 && sl > .12) ? Math.min(1, (this.sliding || 0) + dt * 5) : Math.max(0, (this.sliding || 0) - dt * 3.2); const held = this.sliding * clamp(1.5 - sl * 1.4, .35, 1);
     let yawRate = this.speed / C.wb * Math.tan(this.steer + (this.toe || 0));
-    const lim = Math.max(frontCap, muG * .93 * (this.sliding || 0)) * 1.05 / Math.max(Math.abs(this.speed), 2); if (!brake) yawRate = clamp(yawRate, -lim, lim); else { const flick = this.speed > 7 ? this.strIn * 2 : 0; yawRate = clamp(Math.abs(flick) > Math.abs(yawRate) ? flick : yawRate * 1.2, -2.4, 2.4); }   // front tyres saturate: understeer. Handbrake: the tail swings
+    const lim = Math.max(frontCap, muG * .93 * (this.sliding || 0)) * 1.05 / Math.max(Math.abs(this.speed), 2); if (!brake||this.pedal) yawRate = clamp(yawRate, -lim, lim); else { const flick = this.speed > 7 ? this.strIn * 2 : 0; yawRate = clamp(Math.abs(flick) > Math.abs(yawRate) ? flick : yawRate * 1.2, -2.4, 2.4); }   // front tyres saturate: understeer. Handbrake: the tail swings
     if (this.air) yawRate = 0; if (this.spin) { yawRate += this.spin; this.spin -= Math.sign(this.spin) * Math.min(Math.abs(this.spin), (this.air ? .1 : 2.4 + Math.abs(this.spin) * 1.6) * dt); }   // a crash leaves the car turning until the tyres catch it
     const dy = yawRate * dt, cd = Math.cos(dy), sd = Math.sin(dy); this.yaw += dy;
     const f2 = this.speed * cd + this.lat * sd, l2 = this.lat * cd - this.speed * sd; this.speed = f2; this.lat = l2;
@@ -95,7 +96,7 @@ export class Car {
     }
     if (ground(nx, nz, this.y) < -0.9) { nx = this.x; nz = this.z; this.speed *= -0.25; this.lat *= 0.4; w.onImpact?.(); }
     else { const n = Math.hypot(px, pz); if (n > 1e-4) this.strike(px / n, pz / n, hx, hz, lx, lz, w, end); }
-    if (!this.air && w.car===this && w.driving && !w.life?.rides?.on && (nx-this.x)*mx+(nz-this.z)*mz>0) {
+    if (!this.air && w.car===this && (w.driving||w.carCoasting) && !w.life?.rides?.on && (nx-this.x)*mx+(nz-this.z)*mz>0) {
       this.pedSweep={x:this.x,z:this.z,nx,nz,yaw:this.yaw,speed:motionSpeed};
       const dims=this.mesh?.userData.model?.dims,scale=this.mesh?.scale;
       const hits=!this.bike&&w.sim?.hitRoadSigns?.({x:this.x,z:this.z,nx,nz,y:this.y,yaw:this.yaw,width:dims&&scale?dims.W*scale.x:1.8,length:dims&&scale?dims.L*scale.z:4.2,dt})||0;
@@ -103,26 +104,29 @@ export class Car {
     }
     this.x = nx; this.z = nz;
     // suspension: four wheel samples give ride height, pitch and roll, smoothed so kerbs and hills feel like springs
-    const fx = hx * 1.35, fz = hz * 1.35, rx = hz * 0.95, rz = -hx * 0.95;
+    const half=this.pedal?C.wb/2:1.35,side=this.pedal?0:.95;
+    const fx = hx * half, fz = hz * half, rx = hz * side, rz = -hx * side;
     const E=road?.edge,aligned=E?.a&&E?.b&&Math.abs((E.b.x-E.a.x)*hx+(E.b.z-E.a.z)*hz)/(Math.hypot(E.b.x-E.a.x,E.b.z-E.a.z)||1)>.78;
     const contact={candidate:!this.air&&aligned&&road.d<Math.max(1.2,E.cls.w*.45)?E.r?.id??E.way:null},hc=ground(this.x,this.z,this.y,contact);this.roadWay=contact.way??null;const wheel = (x, z, d) => { const h = ground(this.x + x, this.z + z, this.y); return Math.abs(h - hc) > d * 1.15 ? hc : h; };   // a wheel over the edge of a wall or a high road hangs level: it does not tip the car after it
-    const hf = wheel(fx, fz, 1.35), hb = wheel(-fx, -fz, 1.35), hl = wheel(-rx, -rz, .95), hr = wheel(rx, rz, .95);
+    const hf = wheel(fx, fz, half), hb = wheel(-fx, -fz, half), hl = this.pedal?hc:wheel(-rx, -rz, side), hr = this.pedal?hc:wheel(rx, rz, side);
     // ride height never sinks into the road: the body follows the highest of the centre and the axle averages at once going up (a stiff spring), and settles
     // down smoothly (no jumping off crests into the ground). The old 5-sample average lagged behind on climbs and dipped below crests, so the car sank through.
-    const ty = Math.max(hc, (hf + hb) / 2, (hl + hr) / 2), sk = 1 - Math.exp(-14 * dt);
+    const ty = this.pedal?(hf+hb)/2:Math.max(hc, (hf + hb) / 2, (hl + hr) / 2), sk = 1 - Math.exp(-14 * dt);
     const py = this.y;
     if (this.air) {   // airborne off a lip: ballistic, nose follows the flight path, wheels back on the ground at touchdown
       this.vy -= 14 * dt; this.y += this.vy * dt; this.airT = (this.airT || 0) + dt;
       if (this.y <= ty) { const run = Math.max(2, Math.abs(this.speed) * .12), sg = Math.sign(this.speed) || 1, slope = (ground(this.x + hx * run * sg, this.z + hz * run * sg, ty + .6) - ty) / run * Math.abs(this.speed), hard = Math.max(0, slope - this.vy); this.y = ty;  this.air = false; this.landed = { hard, t: this.airT }; this.rise = Math.max(slope, (ty - ground(this.x - hx * 2 * sg, this.z - hz * 2 * sg, ty)) / 2 * Math.abs(this.speed)); this.susV = (this.susV || 0) - Math.min(3.2, hard * .34); if (hard > 2.5) w.onImpact?.(Math.min(1, hard / 15)); if (hard > 11) this.speed *= .86; this.vy = 0; this.pitch *= 0.5; }
       else this.pitch += (-Math.atan2(this.vy, Math.max(5, Math.abs(this.speed))) * 0.6 - this.pitch) * (1 - Math.exp(-5 * dt));
     } else {
-    if (ty > this.y) this.y = Math.max(ty - 0.02, this.y + (ty - this.y) * (1 - Math.exp(-45 * dt))); else this.y += (ty - this.y) * sk;
+    if(this.pedal)this.y=ty;
+    else if (ty > this.y) this.y = Math.max(ty - 0.02, this.y + (ty - this.y) * (1 - Math.exp(-45 * dt))); else this.y += (ty - this.y) * sk;
     // The road ahead against the path the car would fly from here: when the ground drops faster than gravity can follow, the wheels leave it. A crest, a ramp, a hump or a kerb taken too fast.
     const v = Math.abs(this.speed), t = .12, run = v * t * (Math.sign(this.speed) || 1); let up = 0, gone = false;
     if (v > 6) { const sg = Math.sign(this.speed), b = Math.min(2, Math.abs(run)), back = ground(this.x - hx * b * sg, this.z - hz * b * sg, this.y), soon = ground(this.x + hx * run * .35, this.z + hz * run * .35, this.y), next = ground(this.x + hx * run, this.z + hz * run, this.y); up = Math.min((hc - back) / b * v, v * .5); this.susV = (this.susV || 0) + clamp((up - (this.rise || 0)) * .16, -.3, .3); gone = next < hc + up * t - .5 * 14 * t * t - .07 && soon < hc + up * t * .35 - .02 && (up > 1.5 || hc - next > .5) || this.y - ty > .5; }
     if (gone) { this.air = true; this.airT = 0; this.vy = Math.max(0, up, Math.min(this.rise || 0, v * .5)); this.y = Math.max(this.y, ty); } this.rise = up;
     }
-    if (!this.air) {   // squat under power, dive under braking; lean into the bend
+    if(!this.air&&this.pedal){this.pitch=Math.atan2(hb-hf,C.wb);this.roll=0;}
+    else if (!this.air) {   // squat under power, dive under braking; lean into the bend
       this.pitch += (Math.atan2(hb - hf, 2.7) - this.aLong * 0.0032 * (C.mass / 1500) ** 0.5 - this.pitch) * tilt(this.pitch, Math.atan2(hb - hf, 2.7), dt);
       this.roll += (Math.atan2(hl - hr, 1.9) - this.roll) * tilt(this.roll, Math.atan2(hl - hr, 1.9), dt);   // positive: up on the left
     } else this.roll += (0 - this.roll) * (1 - Math.exp(-3 * dt));

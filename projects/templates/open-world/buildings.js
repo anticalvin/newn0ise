@@ -9,7 +9,7 @@ import { grain, groundFinish, facadeFinish } from './finish.js';
 import { kept as lookedAfter } from './precincts.js';
 import { CRACKS, CRACK_GLSL } from './cracks.js';
 import { wearOf, working, landOf, pack } from './wear.js';
-import { roadIndex, carriageWidth, deckVerts } from './roads.js';
+import { roadIndex, roadIndexSteps, carriageWidth, deckVerts } from './roads.js';
 import { CAR } from './carfinish.js';
 import { LAMPS, lampKind } from './lighting.js';
 import { WET, wetSurface, wetNormal, wetLamps } from './climate.js';
@@ -513,16 +513,19 @@ export function gantries(tile, height) {
 }
 
 /* Street furniture and trees for the near ring: lamp posts along roads with a pavement, trees in parks. Deterministic from OSM ids. */
-export function streetProps(tile, height, roadsOk, vegOk = null, postOk = null, over = null) {
-  const lamps = [], trees = [], ix = roadIndex(tile, height);
+export function streetProps(...args) { const g=streetPropSteps(...args);let r;while(!(r=g.next()).done){}return r.value; }
+export function* streetPropSteps(tile, height, roadsOk, vegOk = null, postOk = null, over = null) {
+  const lamps = [], trees = [], ix = yield* roadIndexSteps(tile, height);let work=0;
   for (const r of tile.roads) {
+    if(++work%24===0)yield;
     if (!roadsOk(r) || r.p.length < 4) continue;
     if (r.tunnel === 'yes' || r.tunnel === 'building_passage' || (r.bridge && r.bridge !== 'no' && !r.deck) || r.dirt || (tile.country && !tile.town && !/^(motorway|trunk)$/.test(r.c))) continue; const kind = lampKind(r.c), wide = kind === 1 && !/yes/.test(r.oneway || ''), deck = r.deck ? deckVerts(r) : null; let acc = hash(r.id) * 24, side = hash(r.id * 3) > 0.5 ? 1 : -1;
     for (let i = 0; i < r.p.length - 2; i += 2) {
+      if(++work%24===0)yield;
       const ax = r.p[i] / 10, az = r.p[i + 1] / 10, bx = r.p[i + 2] / 10, bz = r.p[i + 3] / 10, L = Math.hypot(bx - ax, bz - az); if (L < 1) continue;
       const nx = -(bz - az) / L, nz = (bx - ax) / L, gap = LAMPS[kind].gap;
       const off = carriageWidth(r) / 2 + (deck ? .25 : kind === 2 ? 1.7 : 1.35);     // at the back of the kerb or on the parapet, never on the carriageway, whatever the road's width
-      let d = acc; for (; d < L; d += gap) { if (wide) side = -side; const u = d / L, x = ax + (bx - ax) * u + nx * off * side, z = az + (bz - az) * u + nz * off * side; const y = deck ? deck[i / 2] * (1 - u) + deck[i / 2 + 1] * u : height(x, z);
+      let d = acc; for (; d < L; d += gap) { if(++work%24===0)yield; if (wide) side = -side; const u = d / L, x = ax + (bx - ax) * u + nx * off * side, z = az + (bz - az) * u + nz * off * side; const y = deck ? deck[i / 2] * (1 - u) + deck[i / 2 + 1] * u : height(x, z);
         // The whole pole footprint must be outside every occupied carriageway at
         // its actual height (including its own road and nearby parallel decks).
         // A seam halo is reserved for adjacent tile roads that are not yet indexed;
@@ -542,6 +545,7 @@ export function streetProps(tile, height, roadsOk, vegOk = null, postOk = null, 
     const p = a.p.map(v => v / 10); let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; for (let i = 0; i < p.length; i += 2) { x0 = Math.min(x0, p[i]); x1 = Math.max(x1, p[i]); z0 = Math.min(z0, p[i + 1]); z1 = Math.max(z1, p[i + 1]); }
     const step = a.k === 'wood' ? 7 : 11; let seed = a.id;
     for (let x = x0; x < x1; x += step) for (let z = z0; z < z1; z += step) {
+      if(++work%24===0)yield;
       seed = (seed * 1103515245 + 12345) >>> 0; const jx = x + ((seed >>> 8) % 100) / 100 * step, jz = z + ((seed >>> 16) % 100) / 100 * step;
       let ins = false; for (let i = 0, j = p.length - 2; i < p.length; j = i, i += 2) if ((p[i + 1] > jz) !== (p[j + 1] > jz) && jx < (p[j] - p[i]) * (jz - p[i + 1]) / (p[j + 1] - p[i + 1]) + p[i]) ins = !ins;
       if (ins && trees.length < 900 && (!vegOk || vegOk(jx, jz, 1.2))) trees.push([jx, height(jx, jz), jz, 0.8 + ((seed >>> 4) % 60) / 100]);

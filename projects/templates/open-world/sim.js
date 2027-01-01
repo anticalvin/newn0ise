@@ -336,8 +336,8 @@ export class Sim {
   /* Nobody on their feet is ever inside your car, at any speed: whoever it reaches is moved to the nearest side of it, and steps back from a slow one. */
   part(car) {
     const T = this.time; for (const a of [...this.actors.values(), ...(this.others?.() || [])]) {
-      if (a.kind === 'car' || a.gone || a.tier !== 'near' || a.dead || a.down > T || this.actorFloor && Math.abs(this.actorFloor(a) - car.y) > 1.65) continue;
-      const m = aside(car, a, this.origin); if (!m) continue; a.x += m.x; a.z += m.z; a.ox = (a.ox || 0) + m.x; a.oz = (a.oz || 0) + m.z; if (a.rig?.pos) { a.rig.pos.x += m.x; a.rig.pos.z += m.z; }
+      if (a.kind === 'car' || a.gone || a.tier !== 'near' || a.dead || a.down > T) continue;
+      const m = aside(car, a, this.origin); if (!m || this.actorFloor && Math.abs(this.actorFloor(a) - car.y) > 1.65) continue; a.x += m.x; a.z += m.z; a.ox = (a.ox || 0) + m.x; a.oz = (a.oz || 0) + m.z; if (a.rig?.pos) { a.rig.pos.x += m.x; a.rig.pos.z += m.z; }
       if (m.ahead && Math.abs(car.speed) > .6) { a.stopT = Math.max(a.stopT || 0, T + .35); if (Math.abs(car.speed) < 6.5) car.speed *= .97; }
     }
   }

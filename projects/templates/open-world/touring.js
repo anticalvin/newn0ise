@@ -1,5 +1,5 @@
 // Reusable touring vehicles. Coordinates stay in the region frame until draw().
-import { ride, rider, standing, unpark } from './cycle.js';
+import { ride, rider, standing, unpark, cycleContact, resetCycleRide } from './cycle.js';
 import * as THREE from 'three';
 import { Car } from './vehicle.js';
 import { fly, hover } from './crafts.js';
@@ -112,7 +112,7 @@ export class Touring {
     } else {
       const bike = this.physics ||= new Car({physicsOnly:true});
       Object.assign(bike, this.startPoint, { yaw:this.yaw, speed:0, lat:0, vy:0, air:false,
-        rise:0, pitch:0, roll:0, steer:0, aLong:0, traction:1, bike:true });
+        rise:0, pitch:0, roll:0, steer:0, aLong:0, traction:1, bike:true,pedal:false,pedalAccel:0,roadWay:null });
       bike.cls = {...bike.cls, drive:'rwd', wb:1.58, mass:205};
       g.a.cam.dist = 5;
       g.say('Trail bike · WASD ride · Space brake · F dismount');
@@ -122,10 +122,10 @@ export class Touring {
   board(item) {
     const g = this.world, w = g.walker, c = item.c; if (this.mode || !g.ready || g.driving || g.home || g.knocked || g.inStore()) return false; this.hold = false;
     if (item.from) unpark(g, item);   // out of its rack
-    this.item = item; item.busy = true; this.mode = c.kind === 'bike' ? 'bike' : 'plane'; this.camera = { dist: g.a.cam.dist, pitch: g.a.cam.pitch, yaw: g.a.cam.yaw }; g.brawl.holster();
+    this.cycleLift=0; this.item = item; item.busy = true; this.mode = c.kind === 'bike' ? 'bike' : 'plane'; this.camera = { dist: g.a.cam.dist, pitch: g.a.cam.pitch, yaw: g.a.cam.yaw }; g.brawl.holster();
     item.mesh ||= craftMesh(item.id, item.paint); g.group.add(item.mesh); this.yaw = w.yaw = item.yaw; this.speed = this.bank = this.pitch = w.speed = w.vx = w.vz = w.vy = 0; w.x = item.x; w.z = item.z; w.y = item.y; this.startPoint = { x: w.x, y: w.y, z: w.z, yaw: w.yaw };
     g.a.cam.dist = c.dist; g.a.cam.pitch = c.kind === 'bike' ? .16 : .2; g.a.cam.yaw = item.yaw + Math.PI;
-    if (c.kind === 'bike') { const b = this.physics ||= new Car({ physicsOnly: true }); Object.assign(b, this.startPoint, { speed: 0, lat: 0, vy: 0, air: false, rise: 0, pitch: 0, roll: 0, steer: 0, aLong: 0, traction: 1, bike: !c.flat }); b.cls = { ...b.cls, drive: c.drive, wb: c.wb, mass: c.mass }; this.track = Object.create(g, { boost: { value: c.boost }, roadAt: { value: (x, z) => g.venues?.trackAt(x, z) || g.roadAt(x, z) } }); if (c.pedal) { const ch = g.a.character, pose = ch.poser = q => { if (this.item !== item) { if (q.poser === pose) q.poser = null; return; } rider(q, item.mesh, standing()); }; } g.say(c.pedal ? 'Bicycle · WASD ride · Shift stand on the pedals · Space brake · F get off' : `${c.name} · WASD ride · Space brake · F get off`, 3600); }
+    if (c.kind === 'bike') { const b = this.physics ||= new Car({ physicsOnly: true }); Object.assign(b, this.startPoint, { speed: 0, lat: 0, vy: 0, air: false, rise: 0, pitch: 0, roll: 0, steer: 0, aLong: 0, traction: 1, bike: !c.flat,pedal:!!c.pedal,pedalAccel:0,roadWay:null }); b.cls = { ...b.cls, drive: c.drive, wb: c.wb, mass: c.mass }; this.track = Object.create(g, { boost: { value: c.boost }, roadAt: { value: (x, z) => g.venues?.trackAt(x, z) || g.roadAt(x, z) } }); if (c.pedal) { resetCycleRide(); const ch = g.a.character, pose = ch.poser = q => { if (this.item !== item) { if (q.poser === pose) q.poser = null; return; } rider(q, item.mesh, standing()); }; } g.say(c.pedal ? 'Bicycle · WASD ride · Shift stand on the pedals · Space brake · F get off' : `${c.name} · WASD ride · Space brake · F get off`, 3600); }
     else {
       this.air = { x: w.x, y: w.y, z: w.z, yaw: item.yaw, pitch: 0, bank: 0, speed: 0, throttle: 0, sink: 0, ground: true };
       if (c.kind === 'heli') g.say(`${c.name} · Shift up · Space down · W S fly · A D turn · F get out`, 7000);
@@ -174,8 +174,9 @@ export class Touring {
       this.speed = b.speed;
       this.yaw = b.yaw;
       Object.assign(w,{x:b.x,y:b.y,z:b.z,yaw:b.yaw});
+      this.cycleLift=0;
       this.bank = clamp(-b.steer*b.speed*.22,-.65,.65);
-      if (this.item) { if (this.item.c.flat) this.bank *= -.12; this.item.mesh.rotation.set(b.pitch,b.yaw,this.bank-b.roll,'YXZ'); this.item.mesh.userData.tick(dt,0,0,b.speed); return; }
+      if (this.item) { if (this.item.c.flat) this.bank *= -.12; this.item.mesh.rotation.set(b.pitch,b.yaw,this.bank-b.roll,'YXZ'); if(this.item.c.pedal&&!b.air){const ground=(x,z,y)=>g.cycleGroundAt?g.cycleGroundAt(x,z,y,b.roadWay):g.groundAt(x,z,y);const contact=cycleContact(b.x,b.z,b.y,b.pitch,b.yaw,this.bank,ground);this.cycleLift=contact.offset;this.item.mesh.rotation.x=contact.pitch;} this.item.mesh.userData.tick(dt,0,0,b.speed); return; }
       this.bike.root.rotation.set(b.pitch,b.yaw,this.bank-b.roll,'YXZ');
       for (const wheel of this.bike.wheels) wheel.rotation.z += b.speed*dt/.39;
       return;
@@ -207,7 +208,7 @@ export class Touring {
   }
   draw(character,dt) {
     const g = this.world, w = g.walker, root = this.item ? this.item.mesh : this[this.mode].root, seat = this.item?.c.seat;
-    root.position.set(w.x-g.origin.x,w.y,w.z-g.origin.z);
+    root.position.set(w.x-g.origin.x,w.y+(this.item?.c.pedal?(this.cycleLift||0):0),w.z-g.origin.z);
     character.root.visible = this.mode === 'bike' && !g.god;
     if (!character.root.visible) return;
     character.root.position.set(...(seat || [0,.39,-.15])).applyQuaternion(root.quaternion).add(root.position);
