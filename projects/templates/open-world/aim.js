@@ -146,11 +146,11 @@ export class Aim {
     el.hidden = !B.canAttack() || (bare && !text);
     if (el.hidden) return;
     const F = FEEL[B.weapon] || FEEL.pistol, i = this.in[0];
-    const gap = D ? Math.tan(spreadOf(D, { aim: i, speed: w.walker.speed, bloom: B.recoil * D.steady })) * innerHeight / 2 / Math.tan(fov * Math.PI / 360) : 4, hit = this.hitT > 0 ? this.hit : null; if (B.weapon === 'spray' || B.weapon === 'ball') { const p = (B.weapon === 'ball' ? w.ball : w.graffiti).nib(fov), k = 'can' + p.key; if (k !== this.key) { this.key = k; el.innerHTML = p.svg(); } return; }
+    const gap = D ? Math.tan(spreadOf(D, { aim: i, speed: w.walker.speed, bloom: B.recoil * D.steady })) * innerHeight / 2 / Math.tan(fov * Math.PI / 360) : 4, hit = this.hitT > 0 ? this.hit : null; if (B.weapon === 'spray' || B.weapon === 'ball') { const p = (B.weapon === 'ball' ? w.ball : w.graffiti).nib(fov), k = 'can' + p.key; if (k !== this.drawn) { this.drawn = k; el.innerHTML = p.svg(); } return; }
     const width = Math.round(44 * Math.min(1, Math.max(0, fill)));
     const key = (bare ? 'bare' : F.mark + gap.toFixed(0) + i.toFixed(1) + hit) + text + width;
-    if (key === this.key) return;
-    this.key = key;
+    if (key === this.drawn) return;
+    this.drawn = key;
     const svg = bare ? '<svg viewBox="-70 -70 140 140" width="140" height="140"></svg>' : mark(F.mark, gap, i, hit);
     const badge = `<g fill="#fff"><rect x="-22" y="34" width="44" height="1.5" rx=".75" opacity=".25"/><rect x="-22" y="34" width="${width}" height="1.5" rx=".75"/></g>`;
     el.innerHTML = text ? svg.replace('</svg>', badge + '</svg>') : svg;
