@@ -71,8 +71,8 @@ export function loftBody(p, step = 0.07) {
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(tri.flat(), 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(tri.length * 2), 2)); g.translate(0, GROUND, 0); return toCreasedNormals(g, 0.55);
 }
 /** The whole car as one light geometry for traffic: `color` attribute plus `paintMask` (1 where the instance colour paints it). Same proportions as the car you drive. Wheels on the ground at y = 0. */
-export function trafficGeometry(profile) {
-  if (VEHICLES[profile]?.modern) return modernGeometry(VEHICLES[profile], VEHICLES[profile].modern);
+export function trafficGeometry(profile, distant = false) {
+  if (VEHICLES[profile]?.modern) return modernGeometry(VEHICLES[profile], VEHICLES[profile].modern, distant);
   const p = VEHICLES[profile], hl = p.L / 2, parts = [], add = (g, hex) => { g = g.index ? g.toNonIndexed() : g; g.deleteAttribute('uv'); if (!g.attributes.normal) g.computeVertexNormals(); const n = g.attributes.position.count, c = new THREE.Color(hex ?? 0xffffff), a = new Float32Array(n * 3), m = new Float32Array(n).fill(hex == null ? 1 : 0); for (let i = 0; i < n; i++) c.toArray(a, i * 3); g.setAttribute('color', new THREE.BufferAttribute(a, 3)); g.setAttribute('paintMask', new THREE.BufferAttribute(m, 1)); parts.push(g); };
   const bx = (w, h, d, x, y, z, c) => add(new THREE.BoxGeometry(w, h, d).translate(x, y, z), c), up = g => g.translate(0, -GROUND, 0), ga = p.W * p.ga, gb = p.W * p.gb, zf = p.cabin[1] - p.screen, zr = p.cabin[0] + p.back, yt = p.H - 0.04;
   add(up(loftBody(p, 0.2))); add(up(greenhouse(p)), 0x1a242c); for (const sx of [-1, 1]) { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([sx * ga, p.belt, p.cabin[0], sx * ga, p.belt, p.cabin[1], sx * gb, yt, zf, sx * gb, yt, zr], 3)); g.setIndex(sx > 0 ? [0, 2, 1, 0, 3, 2] : [0, 1, 2, 0, 2, 3]); add(g, 0x1a242c); }

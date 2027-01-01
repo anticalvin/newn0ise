@@ -92,7 +92,7 @@ export class WorldRig {
     const pose = poseOf(s), live = LIVELY[pose]; if (!live && !/^(sit|bench|ground|lie|catch)$/.test(pose || '')) return null; const T = () => this.w.sim.time, base = new THREE.Matrix4(), tmp = new THREE.Matrix4(), v = new THREE.Vector3(), q = new THREE.Quaternion(), one = new THREE.Vector3();
     return c => {
       const t = T(), k = 1 / c.root.scale.x, st = Math.sin(t * .7 + s.seed % 7) * .03; c.body.rotation.set(0, 0, 0); c.body.position.set(0, .96, 0); c.hips.rotation.set(0, 0, 0);
-      if (live) { live.body(t, s, base.identity(), tmp); base.decompose(v, q, one); c.body.quaternion.copy(q); c.body.position.set(0, .96, 0).applyQuaternion(q).add(v); limbs(c, ...live.limbs(t * live.rate + s.seed % 11, s.hue)); }
+      if (live) { live.body(t, s, base.identity(), tmp); base.decompose(v, q, one); c.body.quaternion.copy(q); c.body.position.set(0, .96, 0).applyQuaternion(q).add(v); limbs(c, ...live.limbs(t * live.rate + s.seed % 11, s.hue)); if (s.brolly > .02) { c.armR.up.rotation.set(-.62,.1,-.06); c.armR.lo.rotation.set(-1.72,.1,0); } }
       else if (pose === 'ground') { c.body.position.y = .2; c.spine.rotation.x = .12; limbs(c, -1.95, .85, -1.75, .55, .55 + st, .1, -.75 - st, .5); }
       else if (pose === 'lie') { c.body.rotation.x = -Math.PI / 2; c.body.position.set(0, .16, -.1); limbs(c, s.hue > .5 ? -.75 : -.02, s.hue > .5 ? 1.45 : .04, -.02, .04, .06, .1, s.hue > .3 ? .06 : -2.7, s.hue > .3 ? .1 : 1.2); }
       else if (pose === 'catch') { const w = Math.sin(t * 3.3 + s.seed % 7) * .16; limbs(c, -.16, .28, .1, .22, -.75 + w, .95, -.75 + w, .95); }
@@ -104,7 +104,7 @@ export class WorldRig {
     // Foot IK uses the full-resolution street, including the selected bridge deck.
     ac.groundFn=()=>ac.streetFloor;
     ac.streetFloor=(x,z)=>w.actorFloor(x+w.origin.x,z+w.origin.z,s);
-    ac.brain = null; ac.noRespawn = true; ac.civilian = true; ac.simId = s.id; ac.lookTag = tagOf(s.still); ac.hp = ac.maxHp = 70; this.map.set(s.id, ac); s.rig = ac; this.stats.promoted++; return ac;
+    ac.brain = null; ac.noRespawn = true; ac.civilian = true; ac.simId = s.id; ac.lookTag = tagOf(s.still); ac.hp = ac.maxHp = 70; this.map.set(s.id, ac); s.rig = ac; if (s.brolly > .02) ac.carryPose = 'brolly'; this.stats.promoted++; return ac;
   }
   drop(id) { const ac = this.map.get(id), s = this.w.sim.actors.get(id); if (s) s.rig = null; if (ac) this.w.a.combat.remove(ac); this.map.delete(id); this.stats.demoted++; }
   /* how many people have a whole body with joints. Past the window of a fast car fewer do, and only close by; a processor that cannot keep up carries fewer too */

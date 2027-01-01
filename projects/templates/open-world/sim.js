@@ -14,7 +14,7 @@ import {updateShift,towardHub} from './shifts.js';
 import { away } from './wits.js';
 import { decide, jogs, poseOf, step as errand } from './habits.js';
 import { aside,impact,respond} from './contacts.js';
-import { bodies,fleetModel,trafficModel } from './traffic-models.js';
+import { bodies,fleetModel } from './traffic-models.js';
 import * as THREE from 'three';
 import { inShadow } from './ground.js';
 import { VEHICLE_CLASSES } from '../../../src/core/vehclasses.js';
@@ -108,7 +108,8 @@ export class Sim {
       const {geometry,material}=fleetModel(id,true);
       return [id,mk(geometry,material)];
     }));
-    { const {geometry,material}=trafficModel(false,true); this.fleet.distant=mk(geometry,material); this.fleet.distant.castShadow=false; }   // any car more than 110 m off
+    // Keep a class-specific silhouette at distance, with fewer vertices and no shadow.
+    for (const id of Object.keys(bodies)) { const {geometry,material}=fleetModel(id,true,true,this.fleet[id].geometry); const b=this.fleet['far:'+id]=mk(geometry,material); b.castShadow=false; }
     this.cars=this.fleet.sedan;this.waiting=[];
     // people are small articulated figures: head, hair, torso, two arms and two legs, each its own instanced mesh so limbs can swing. Skin, hair, shirt and trousers vary per person.
     const limbGeo = (r, l) => shade([new THREE.CapsuleGeometry(r, l - r, 2, 7).translate(0, -l / 2, 0), 1]), shinGeo = () => shade([new THREE.CapsuleGeometry(0.062, 0.33, 2, 8).translate(0, -0.19, 0), 1], [new THREE.CapsuleGeometry(.045, .15, 3, 8).rotateX(Math.PI / 2).scale(1, .9, 1).translate(0, -.385, .05), .16], [new THREE.BoxGeometry(.088, .02, .25).translate(0, -.418, .05), 2.2]), std = () => inShadow(new THREE.MeshStandardMaterial({ roughness: 0.78, vertexColors: true })), fore = () => shade([new THREE.CapsuleGeometry(.036, .19, 2, 7).translate(0, -.12, 0), 1], [new THREE.SphereGeometry(.042, 7, 6).scale(.7, 1.35, .95).translate(0, -.285, .008), 1]);
@@ -172,6 +173,7 @@ export class Sim {
   rng(a) { a.seed = (Math.imul(a.seed, 1664525) + 1013904223) >>> 0; return a.seed / 4294967296; }
   /* advance along the graph by dt seconds; false if the actor's edge is not loaded (it stays frozen) */
   advance(a, dt) {
+    if (a.loose) return true; // a wreck's physical body owns position; don't advance its old lane
     if (a.still) { if (a.panic > this.time && !a.still.stay) this.leave(a); else return true; }
     if (a.trip && errand(a, dt, this.time, this.open ||= (x, z) => !(this.carsNear?.(x, z) || []).some(c => { const u = x - c[0], v = z - c[1], n = Math.sin(c[2]), k = Math.cos(c[2]); return Math.abs(u * k - v * n) < c[4] + .12 && Math.abs(u * n + v * k) < c[3] + .12; }))) return true;
     if (a.buddy) { if (this.with(a)) return true; a.buddy = null; }
@@ -484,22 +486,24 @@ export class Sim {
     let nc=0,np=0,ns=0;this.frame=(this.frame||0)+1;const seen=viewTest(camera);this.sight=(x,z,d)=>seen(x-ox,camera?camera.position.y-1:0,z-oz,d);
     for(const batch of Object.values(this.fleet))batch.count=0; const X=this.extras; if(X){X.tick();X.begin();}
     const occupancy=this.occupancy ||= new TrafficOccupants(this.group,media(COARSE).matches?2:4);
-    const ring = { car: new Uint16Array(48), ped: new Uint16Array(48) }, drawn = a => !(a.gone || a.tier === 'far' || a.tier === 'unknown' || (a.x === 0 && a.z === 0)), far = a => a.away;   /* how far off, worked out once a frame for those who are drawn at all */ const cast = this.cast ||= []; cast.length = 0; const eye = camera ? camera.position.y - 1 : 0; for (const a of this.actors.values()) if (drawn(a)) { a.away = Math.hypot(a.x - this.fx, a.z - this.fz); a.insight = seen(a.x - ox, eye, a.z - oz, a.away); cast.push(a); } /* only what the camera can see counts against the budget: somebody behind you takes nobody's place */
+    const ring = { car: new Uint16Array(48), ped: new Uint16Array(48) }, drawn = a => !(a.gone || a.loose || a.tier === 'far' || a.tier === 'unknown' || (a.x === 0 && a.z === 0)), far = a => a.away;   /* how far off, worked out once a frame for those who are drawn at all */ const cast = this.cast ||= []; cast.length = 0; const eye = camera ? camera.position.y - 1 : 0; for (const a of this.actors.values()) if (drawn(a)) { a.away = Math.hypot(a.x - this.fx, a.z - this.fz); a.insight = seen(a.x - ox, eye, a.z - oz, a.away); cast.push(a); } /* only what the camera can see counts against the budget: somebody behind you takes nobody's place */
     for (const a of cast) if (a.insight && (!a.rig || a.rig.plain)) ring[a.kind === 'car' ? 'car' : 'ped'][Math.min(47, Math.floor(far(a) / 20))]++; const cut = { car: reach(ring.car, 320), ped: reach(ring.ped, 640) };
-    occupancy.begin(cast.filter(a=>a.kind==='car'&&!a.loose&&far(a)<(occupancy.live.has(a.id)?36:32)&&a.insight).sort((a,b)=>(far(a)-(occupancy.live.has(a.id)?3:0))-(far(b)-(occupancy.live.has(b.id)?3:0))||String(a.id).localeCompare(String(b.id))).map(a=>a.id));
+    occupancy.begin(cast.filter(a=>a.kind==='car'&&!a.loose&&far(a)<(occupancy.live.has(a.id)?36:32)&&a.insight).sort((a,b)=>(far(a)-(occupancy.live.has(a.id)?6:0))-(far(b)-(occupancy.live.has(b.id)?6:0))||String(a.id).localeCompare(String(b.id))).map(a=>a.id));
     const under = this.under ||= new UnderCars(this.group); under.begin(); this.mine?.(under);   /* yours first: there are only so many */
     /* nearest first: the last band only gets the places that are left, always for the same people */
     for (const last of cut.car < Infinity || cut.ped < Infinity ? [false, true] : [false]) for (const a of cast) {
       const away = far(a), edge = cut[a.kind === 'car' ? 'car' : 'ped']; if (away > 60 && !a.insight || (last ? away < edge || away >= edge + 20 : away >= edge)) continue;
       const R = a.rig?.plain ? a.rig : null; let x = a.x, z = a.z; if (R) { x = R.rpos.x + ox; z = R.rpos.z + oz; } else if (a.tier === 'medium') { const k = Math.min(1, a.acc / 0.25); x = a.px + (a.x - a.px) * k; z = a.pz + (a.z - a.pz) * k; }
-      p.set(x - ox, this.floorFor(a, x, z, away, height) + (a.kind === 'car' ? 0.02 : 0), z - oz); if (!seen(p.x, p.y, p.z, away)) continue; if (a.kind === 'car' && away < 110) this.lean(a, x, z, height, q); else q.setFromAxisAngle(up, a.yaw); const LK = a.kind === 'car' ? this.look(a) : null; M.compose(p,q,s);
+      p.set(x - ox, this.floorFor(a, x, z, away, height) + (a.kind === 'car' ? 0.02 : 0), z - oz); if (!seen(p.x, p.y, p.z, away)) continue; if (a.kind === 'car' && away < 110) this.lean(a, x, z, height, q); else q.setFromAxisAngle(up, a.yaw); const LK = a.kind === 'car' ? this.look(a) : null; M.compose(p,q,s.setScalar(1)); // person() mutates s; never inherit a pedestrian's stature
       if(LK){
         if(a.loose)continue;
         if(nc++>=320)continue;
         const color=a.vc==='taxi'?c.setHex(0xf3eee1):LK.color?c.setHSL(...LK.color):c.setHSL(a.hue,a.hue>.6?.05:.45,a.hue>.6?.55:.4);
         if(away<90){const D=VEHICLES[VEHICLE_CLASSES[a.vc]?.model]||VEHICLES.saloon;under.add(p,q,D.W,D.L,away);}
         if(occupancy.use(a,p,q,color))continue;
-        const batch=away>110?this.fleet.distant:this.fleet[a.vc];
+        // Hysteresis belongs to the stable actor, not the recycled instance slot.
+        a.distantCar = a.distantCar ? away > 100 : away > 120;
+        const batch=this.fleet[(a.distantCar?'far:':'')+a.vc] || this.fleet.sedan;
         batch.setMatrixAt(batch.count,M);
         batch.setColorAt(batch.count++,color);
       }
@@ -543,7 +547,7 @@ export class Sim {
     const base = BASE.compose(p.set(x, y + bob, z), q.setFromAxisAngle(up, a.yaw), s.setScalar(P.lot ? this.extras.sets[P.i].tall : .93 + .13 * h('z'))), tmp = TMP, rot = ROT;
     if (a.down > this.time) { const k = Math.min(1, (this.time - (a.downAt || 0)) / 0.35), get = Math.max(0, Math.min(1, (a.down - this.time) / 0.6)), f = Math.min(k, get) * Math.PI / 2 * (a.fallDir || 1); base.multiply(rot.makeTranslation(0, 0.12 * Math.min(k, get), 0)).multiply(tmp.makeRotationX(f)); }   // knocked down (brawl.js): fall flat, lie, get up
     const up1 = !(a.down > this.time), pose = up1 ? poseOf(a) : null, beach = !!a.still?.beach, lie = pose === 'lie', ground = pose === 'ground', catching = pose === 'catch', live = LIVELY[pose]; if (live) live.body(this.time, a, base, rot); if (lie) base.multiply(rot.makeTranslation(0, .13, 0)).multiply(tmp.makeRotationX(-Math.PI / 2)); if (ground) base.multiply(rot.makeTranslation(0, -.76, 0));
-    const sit = pose === 'sit' || pose === 'bench', hold = pose === 'phone' || pose === 'hold' || a.brolly > .02; const F = sit ? fold(seatOf(a, y), .43, .45) : null; if (sit) base.multiply(rot.makeTranslation(0, F.hip - .88, 0));
+    const sit = pose === 'sit' || pose === 'bench', brolly = a.brolly > .02, hold = pose === 'phone' || pose === 'hold'; const F = sit ? fold(seatOf(a, y), .43, .45) : null; if (sit) base.multiply(rot.makeTranslation(0, F.hip - .88, 0));
     const limb = (m, ox, oy, ang) => { tmp.makeTranslation(ox, oy, 0); rot.makeRotationX(ang); m.setMatrixAt(i, M.multiplyMatrices(base, tmp).multiply(rot)); };
     const E = P.lot && this.extras.now; if (!E) { P.head.setMatrixAt(i, base); P.torso.setMatrixAt(i, base); const v = h('w'), f = v < .2 ? .92 : v < .45 ? 1.17 : 1; tmp.makeTranslation(0, 1.642 * (1 - f), 0); rot.makeScale(f, f, f); P.hair.setMatrixAt(i, M.multiplyMatrices(base, tmp).multiply(rot)); }   // cropped, full or in between
     const arm = (up, lo, ox, ang, bend) => { if (E) { const j = ox < 0 ? 1 : 0; E.up[j] = ang; E.low[j] = .1 - bend; return; } limb(up, ox, 1.42, ang); tmp.makeTranslation(ox, 1.42 - Math.cos(ang) * .27, -Math.sin(ang) * .27); rot.makeRotationX(ang - bend); lo.setMatrixAt(i, M.multiplyMatrices(base, tmp).multiply(rot)); };
@@ -551,9 +555,19 @@ export class Sim {
     if (ground) { leg(P.legL, P.shinL, -.12, -1.95, .85); leg(P.legR, P.shinR, .12, -1.75, .55); arm(P.armL, P.foreL, -.225, .55 + st, .1); arm(P.armR, P.foreR, .225, -.75 - st, .5); }
     else if (lie) { leg(P.legL, P.shinL, -.1, a.hue > .5 ? -.75 : -.02, a.hue > .5 ? 1.45 : .04); leg(P.legR, P.shinR, .1, -.02, .04); arm(P.armL, P.foreL, -.25, .06, .1); arm(P.armR, P.foreR, .25, a.hue > .3 ? .06 : -2.7, a.hue > .3 ? .1 : 1.2); }
     else if (catching) { const w = Math.sin(this.time * 3.3 + a.seed % 7) * .16; leg(P.legL, P.shinL, -.14, -.16, .28); leg(P.legR, P.shinR, .14, .1, .22); arm(P.armL, P.foreL, -.23, -.75 + w, .95); arm(P.armR, P.foreR, .23, -.75 + w, .95); }
-    else if (live) { const T = this.time * live.rate + a.seed % 11, [l, lb, r, rb, la, le, ra, re] = live.limbs(T, a.hue); leg(P.legL, P.shinL, -.12, l, lb); leg(P.legR, P.shinR, .12, r, rb); arm(P.armL, P.foreL, -.23, la, le); arm(P.armR, P.foreR, .23, ra, re); }
+    else if (live) { const T = this.time * live.rate + a.seed % 11, [l, lb, r, rb, la, le, ra, re] = live.limbs(T, a.hue); leg(P.legL, P.shinL, -.12, l, lb); leg(P.legR, P.shinR, .12, r, rb); arm(P.armL, P.foreL, -.23, brolly ? -.45 : la, brolly ? 1.75 : le); arm(P.armR, P.foreR, .23, ra, re); }
     else if (sit) { leg(P.legL, P.shinL, -0.12, F.leg, F.shin); leg(P.legR, P.shinR, 0.12, F.leg, F.shin); arm(P.armL, P.foreL, -0.225, -0.5 + st, .75); arm(P.armR, P.foreR, 0.225, -0.5 - st, .75); }
-    else { leg(P.legL, P.shinL, -0.095, sw * 0.8, still ? 0.03 : .03 + (.07 + Math.max(0, Math.cos(ph)) * 0.75) * bent); leg(P.legR, P.shinR, 0.095, -sw * 0.8, still ? 0.03 : .03 + (.07 + Math.max(0, -Math.cos(ph)) * 0.75) * bent); arm(P.armL, P.foreL, -0.23, -sw * 0.75 + st, .16 + .3 * bent); arm(P.armR, P.foreR, 0.23, hold ? -.45 : sw * 0.75 - st, hold ? 1.75 : .16 + .3 * bent); }
+    else { leg(P.legL, P.shinL, -0.095, sw * 0.8, still ? 0.03 : .03 + (.07 + Math.max(0, Math.cos(ph)) * 0.75) * bent); leg(P.legR, P.shinR, 0.095, -sw * 0.8, still ? 0.03 : .03 + (.07 + Math.max(0, -Math.cos(ph)) * 0.75) * bent); arm(P.armL, P.foreL, -0.23, brolly ? -.45 : -sw * 0.75 + st, brolly ? 1.75 : .16 + .3 * bent); arm(P.armR, P.foreR, 0.23, hold ? -.45 : sw * 0.75 - st, hold ? 1.75 : .16 + .3 * bent); }
+    if (brolly) {
+      const palm = a.brollyHand ||= new THREE.Vector3();
+      const sampled = E && this.extras.palmAt(palm, P.i, E.up[1], E.low[1], base);
+      if (!E) {
+        // The visible right proxy forearm is at negative X (like Character's
+        // full right arm). Sample its rendered hand center, not a guessed yaw offset.
+        P.foreL.getMatrixAt(i, M); palm.set(0, -.285, .008).applyMatrix4(M);
+      }
+      if (!E || sampled) a.brollyFrame = this.frame;
+    }
     if (E) return this.extras.put(P.lot, P.i, a, base, E.up, E.low);
     const body = this.bodyOf(a); if (body) {
       const C = a.paint ||= Object.fromEntries(Object.entries(colours(body, a.id)).map(([k, v]) => [k, new THREE.Color(v)])); P.head.setColorAt(i, C.skin); P.foreL.setColorAt(i, C.skin); P.foreR.setColorAt(i, C.skin); P.hair.setColorAt(i, C.hair);

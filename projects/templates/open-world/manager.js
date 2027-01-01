@@ -12,6 +12,7 @@ import { provinceOf } from './daily-rules.js';
 import { plates } from '../../../src/core/plates.js';
 import { topAt } from './parkour.js';
 import { Eyes } from './eyes.js';
+import {cameraRoute,cameraFirst,cockpitView,cameraNear,faceEye,rearBoom} from '../../../src/core/perspective.js';
 import { flight, upstairs } from './flight.js';
 import { covered, insist } from './backdrop.js';
 import { Aim } from './aim.js';
@@ -387,7 +388,11 @@ export class GeoWorld {
     this.loading = false; return { ok: true, msg: 'World open' };
   }
   enter() { this.brawl.attach(this.a.scene); this.aim.bind();
-    const a = this.a, s = a.scene; a.session && a.session.enter('geo'); this.group.visible = true; this.hidden = [];
+    const a = this.a, s = a.scene;
+    // The streamed host takes presentation ownership before local drawFrame can
+    // run again. Restore native lower-body masks and the original near plane.
+    a.walkView?.leave(); if(a.cabNear!==undefined){cameraNear(a.camera,a.cabNear);a.cabNear=undefined;a.player.root.visible=true;}
+    a.session && a.session.enter('geo'); this.group.visible = true; this.hidden = [];
     const keep = new Set([...(a.envChildren || []), this.group, a.character.root, a.entities.group]);
     for (const c of s.children) if (!keep.has(c)) { this.hidden.push([c, c.visible]); c.visible = false; }
     this.entHidden = []; a.entities.rt.forEach((rt, id) => { this.entHidden.push([rt.object, rt.object.visible]); rt.object.visible = false; });
@@ -466,7 +471,7 @@ export class GeoWorld {
     this.say('16 on Bree · ' + this.a.input.geoLabels().secondary + ' or Street to take the lift down',3500);
   }
   leave() { this.waking = 0; this.curtain(false); this.life.daily.law.endGrip(); this.aim.give(); if (this.fov0) { this.a.camera.fov = this.fov0; this.a.camera.updateProjectionMatrix(); } this.ko.clear(); this.indoors.stations.clear(); finishDoor(this); this.radio.dispose(); this.life.leave(); this.shell.leave(); this.play.leave(); if (this.reticle) this.reticle.hidden = true; this.tour.stop(); if (this.police) { this.police.dispose(); this.police = null; } if (this.law) { this.law.dispose(); this.law = null; } if (this.kickBtn) { this.kickBtn.remove(); this.kickBtn = null; } this.rig.leave(); this.brawl.holster(); if (this.audio) this.audio.stop(); if (this.lev) { this.lev.dispose(); this.lev = null; }
-    const a = this.a; a.shaderWarm?.stop(); this.save(); this.street(); this.homes.leave(); this.exitGod(true); this.climate?.leave(); this.climate = null; this.umbrellas?.leave(); this.umbrellas = null; this.unloadAll(); this.wilds.reset(); if (this.prompting) this.closePrompt(); if (this.prevName) a.name = this.prevName; this.group.visible = false; a.session && a.session.leave('geo'); this.ready = false;
+    const a = this.a; this.eyes?.bare(false); a.viewGesture?.cancel(); a.shaderWarm?.stop(); this.save(); this.street(); this.homes.leave(); this.exitGod(true); this.climate?.leave(); this.climate = null; this.umbrellas?.leave(); this.umbrellas = null; this.unloadAll(); this.wilds.reset(); if (this.prompting) this.closePrompt(); if (this.prevName) a.name = this.prevName; this.group.visible = false; a.session && a.session.leave('geo'); this.ready = false;
     for (const [c, v] of this.hidden) c.visible = v; this.hidden = []; for (const [o, v] of this.entHidden || []) o.visible = v; this.entHidden = [];
     this.daylight?.leave(); this.skies?.leave(); if(a.bchars)a.bchars.soak=0; if (a.post) a.post.air = null;
     a.env.fogHeld = false; if (this.saved) { a.env.sky.material.uniforms.uCape.value=0;a.env.setRegionalSky(null,false); a.env.glow = 0; a.env.nightInterior = false; a.renderer.toneMapping = this.saved.tone; if (this.saved.post) a.post.set(this.saved.post); if (this.saved.fogColor) a.scene.fog.color.copy(this.saved.fogColor); a.camera.far = this.saved.far; a.camera.near = this.saved.near; a.camera.updateProjectionMatrix(); const sc = a.env.sun.shadow.camera; sc.left = -80; sc.right = 80; sc.top = 80; sc.bottom = -80; sc.updateProjectionMatrix(); a.env.set({ time: this.saved.time }); }
@@ -1031,7 +1036,7 @@ export class GeoWorld {
       this.placeFar(); this.ramps.update(this.origin); this.doorTick(dt);
       { const tk = a.input.keys.has('t'); if (!this.driving && tk && !this.tDown && !this.ui_blocked) this.spawnItem('ramp', 8); if (!this.driving) this.tDown = tk; }
       this.flair?.update(dt); (this.onlookers ||= new Onlookers(this)).update(dt); (this.wits ||= new Wits(this)).update(Math.min(dt, .1)); (this.lives ||= new Lives(this)).update(Math.min(dt, .1)); this.folk.update(dt); (this.minds ||= new Minds(this)).update(dt); (this.precincts ||= new Precincts(this)).update(dt); this.summit.update(dt, inp); this.ranger.update(dt, inp);
-      this.sim.carsNear??=(x,z)=>this.clutter?.carsNear(x,z)||[];this.sim.mine??=u=>this.underMine(u);this.sim.origin=this.origin;this.sim.hour=a.env.p.time;this.sim.kit.night=this.dark;this.sim.others??=()=>[...(this.life?.foes||[]).map(f=>f.who),...(this.police?.officers||[]).map(o=>o.who)];this.sim.rain=a.weather?.rain||0;this.sim.doors??=(x,z)=>{const t=this.tileAt(x,z),l=t?.doors;if(!l?.length)return null;if(!t.doorCells){t.doorCells=new Map();for(const d of l){const k=Math.floor(d.x/20)+','+Math.floor(d.z/20);(t.doorCells.get(k)||t.doorCells.set(k,[]).get(k)).push(d);}}const o=[],i=Math.floor(x/20),j=Math.floor(z/20);for(let u=-1;u<2;u++)for(let v=-1;v<2;v++)o.push(...(t.doorCells.get((i+u)+','+(j+v))||[]));return o;};this.sim.actorFloor=(a)=>this.actorFloor(a.x,a.z,a); this.sim.obs = this.driving ? this.car : this.tour.mode === 'bike' ? this.tour.physics : null; this.sim.foot = this.driving || this.tour.mode ? null : this.walker; this.sim.parked = !this.driving && this.car?.root.visible ? this.car : null; this.sim.update(dt, w.x, w.z); (this.sim.crash = this.crash ||= new Crashes(this)).update(Math.min(dt, .05)); this.rig.update(dt); this.trafficHits(); if (this.driving && !this.life.rides.on) { const h = this.sim.hitByVehicle(this.car, this.brawl); h.cars += this.crash.told || 0; this.crash.told = 0; if (h.cars + h.peds) this.say(h.peds ? 'You hit someone.' : 'You hit a car.', 2500); } this.sim.render(this.origin.x, this.origin.z, (x,z,actor)=>this.actorFloor(x,z,actor),a.camera); (this.umbrellas ||= new Umbrellas(this)).update(Math.min(dt, .1));
+      this.sim.carsNear??=(x,z)=>this.clutter?.carsNear(x,z)||[];this.sim.mine??=u=>this.underMine(u);this.sim.origin=this.origin;this.sim.hour=a.env.p.time;this.sim.kit.night=this.dark;this.sim.others??=()=>[...(this.life?.foes||[]).map(f=>f.who),...(this.police?.officers||[]).map(o=>o.who)];this.sim.rain=a.weather?.rain||0;this.sim.doors??=(x,z)=>{const t=this.tileAt(x,z),l=t?.doors;if(!l?.length)return null;if(!t.doorCells){t.doorCells=new Map();for(const d of l){const k=Math.floor(d.x/20)+','+Math.floor(d.z/20);(t.doorCells.get(k)||t.doorCells.set(k,[]).get(k)).push(d);}}const o=[],i=Math.floor(x/20),j=Math.floor(z/20);for(let u=-1;u<2;u++)for(let v=-1;v<2;v++)o.push(...(t.doorCells.get((i+u)+','+(j+v))||[]));return o;};this.sim.actorFloor=(a)=>this.actorFloor(a.x,a.z,a); this.sim.obs = this.driving ? this.car : this.tour.mode === 'bike' ? this.tour.physics : null; this.sim.foot = this.driving || this.tour.mode ? null : this.walker; this.sim.parked = !this.driving && this.car?.root.visible ? this.car : null; this.sim.update(dt, w.x, w.z); (this.umbrellas ||= new Umbrellas(this)).prepare(Math.min(dt, .1)); (this.sim.crash = this.crash ||= new Crashes(this)).update(Math.min(dt, .05)); this.rig.update(dt); this.trafficHits(); if (this.driving && !this.life.rides.on) { const h = this.sim.hitByVehicle(this.car, this.brawl); h.cars += this.crash.told || 0; this.crash.told = 0; if (h.cars + h.peds) this.say(h.peds ? 'You hit someone.' : 'You hit a car.', 2500); } this.sim.render(this.origin.x, this.origin.z, (x,z,actor)=>this.actorFloor(x,z,actor),a.camera); this.umbrellas.render();
       (this.audio || (this.audio = new CityAudio(this.a, this))).update(dt);
       (this.law || (this.law = new Law(this))).update(dt); (this.police || (this.police = new Police(this))).update(dt); this.life.update(dt); { const f = this.focus(); (this.hospitals ||= new Hospitals(this)).update(dt, f.x, f.z); }
       if (this.profile) (this.lev || (this.lev = new LeviathanUI(this))).update(dt);
@@ -1110,7 +1115,8 @@ export class GeoWorld {
     if(w.swimming || this.launch.root.visible){const sea=this.waterTop(cam.position.x+this.origin.x,cam.position.z+this.origin.z);cam.position.y=w.swimming&&w.dive>.6?Math.min(cam.position.y,sea-.25):Math.max(cam.position.y,sea+.45);}
     const fl = this.heightAt(cam.position.x + this.origin.x, cam.position.z + this.origin.z) + (w.dive > .6 ? .35 : 0.9); { const low = this.driving || this.god || this.tour.mode || w.swimming ? fl : fl - .6; if (cam.position.y < low) { if (eye.y > low + .1 && c.pitch < .1) cam.position.lerp(eye, clamp((low - cam.position.y) / (eye.y - cam.position.y), 0, .92)); else cam.position.y = Math.max(cam.position.y, low); } }   /* looking up from low down: come closer, never into the ground */
     if (this.up > .004) { const k = Math.min(1, this.up); eye.x -= Math.sin(c.yaw) * 1.05 * k; eye.z -= Math.cos(c.yaw) * 1.05 * k; eye.y -= .5 * k; } cam.lookAt(eye); if (!this.god) { const f = (this.fov0 ||= cam.fov) - V.zoom + (this.flair?.zoom || 0) * 9 - (this.brawl?.down.zoom || 0) * 7 + DC.zoom(wheelsCam ? Math.abs(this.car.speed) : 0, this.car.push || 0, dt, this.calmView ??= matchMedia('(prefers-reduced-motion:reduce)').matches); if (Math.abs(cam.fov - f) > .02) { cam.fov = f; cam.updateProjectionMatrix(); } } this.aim.draw(this.reticle, this.brawl.def(this.brawl.weapon), cam.fov); if (this.god) this.godCam(); else if (cam.far !== 140000) { cam.far = 140000; cam.near = 0.4; cam.updateProjectionMatrix(); }
-    let own=false; if(this.indoors.stations.frame(cam)){
+    const viewRoute=cameraRoute(a),first=cameraFirst(a),manualThird=viewRoute==='geo:foot'&&a.viewGesture?.choice==='third',back=!!a.viewGesture?.back&&!!viewRoute;
+    let own=false,cabin=false;if(this.indoors.stations.frame(cam)){
       // after an arrest: station.js holds the camera
     }else if(this.home&&this.shell.tv.focusCamera(cam)){
       // Television-only camera: same world mesh/video, no avatar obstruction.
@@ -1121,15 +1127,35 @@ export class GeoWorld {
       const H=this.home,D=Math.max(2.6,Math.min(3.8,c.dist)),ux=px+this.origin.x+Math.sin(c.yaw)*D*cp-H.x,uz=pz+this.origin.z+Math.cos(c.yaw)*D*cp-H.z,ca=Math.cos(H.angle),sa=Math.sin(H.angle),lx=Math.max(-5.15,Math.min(1.1,ux*ca-uz*sa)),lz=Math.max(-7.2,Math.min(5.7,ux*sa+uz*ca));
       cam.position.set(H.x-this.origin.x+lx*ca+lz*sa,Math.max(w.y+1.35,Math.min(H.y+3.1,w.y+1.55+Math.sin(c.pitch)*D)),H.z-this.origin.z-lx*sa+lz*ca);
       c.target.set(px-Math.sin(c.yaw)*2.2,w.y+1.12,pz-Math.cos(c.yaw)*2.2);cam.lookAt(c.target);a.character.root.visible=true;
-    }else if(this.home?.visit&&this.indoors.H&&(this.aim.armed||this.scuffle(dt)>.02)){   /* with a gun out, or your fists up, you see yourself, over the shoulder, and never through a wall */
-      const o=Math.max(this.aim.armed?Math.min(1,this.aim.out[0]*1.4):0,this.scuffle(0)),i=this.aim.in[0],R=.42*o,B=(1.75-.55*i)*o,sy=Math.sin(c.yaw),cy=Math.cos(c.yaw),ex=px+R*cy,ez=pz-R*sy,OX=this.origin.x,OZ=this.origin.z,f0=this.indoors.reach(px+OX,pz+OZ,ex+OX,ez+OZ),x1=px+(ex-px)*f0,z1=pz+(ez-pz)*f0,x2=x1+sy*cp*B,z2=z1+cy*cp*B,f1=this.indoors.reach(x1+OX,z1+OZ,x2+OX,z2+OZ);
+    }else if(viewRoute==='geo:car'&&first&&(cabin=cockpitView(cam,this.car.mesh,this.car.mesh?.userData.model,c.yaw,c.pitch,back,!!this.life.rides.on))){
+      a.character.root.visible=false;
+    }else if(viewRoute==='geo:foot'&&first){
+      this.eyes.look(cam,c.target); own=true; cameraNear(cam,.045);
+    }else if(this.home?.visit&&this.indoors.H&&(manualThird||this.aim.armed||this.scuffle(dt)>.02)){   /* with a gun out, or your fists up, you see yourself, over the shoulder, and never through a wall */
+      const o=Math.max(manualThird?1:0,this.aim.armed?Math.min(1,this.aim.out[0]*1.4):0,this.scuffle(0)),i=this.aim.in[0],R=.42*o,B=(1.75-.55*i)*o,sy=Math.sin(c.yaw),cy=Math.cos(c.yaw),ex=px+R*cy,ez=pz-R*sy,OX=this.origin.x,OZ=this.origin.z,f0=this.indoors.reach(px+OX,pz+OZ,ex+OX,ez+OZ),x1=px+(ex-px)*f0,z1=pz+(ez-pz)*f0,x2=x1+sy*cp*B,z2=z1+cy*cp*B,f1=this.indoors.reach(x1+OX,z1+OZ,x2+OX,z2+OZ);
       cam.position.set(x1+(x2-x1)*f1,Math.min(this.home.base+this.indoors.head()-.12,w.y+1.62+Math.max(-.4,Math.sin(c.pitch)*B*f1*.6)),z1+(z2-z1)*f1);
       c.target.set(cam.position.x-sy*cp*3,cam.position.y-Math.sin(c.pitch)*3,cam.position.z-cy*cp*3);cam.lookAt(c.target);a.character.root.visible=f1*B>.75;
-    }else if(this.home||this.inShop){
+    }else if((this.home||this.inShop)&&!manualThird){
       this.eyes.look(cam,c.target); own=true;
     }
     else if (!this.driving && !this.god && Math.hypot(cam.position.x - px, cam.position.z - pz) < .72 && cam.position.y < w.y + 2.1) a.character.root.visible = false;   // backed against a wall: look past yourself, not through yourself
-    if(!this.driving&&!this.god&&this.eyes.place(cam))own=this.eyes.k>.35; this.eyes.bare(own); if (this.talkcam.place(cam, dt)) { own = false; this.eyes.bare(false); } else this.life.night.lean(cam);
+    if(!this.driving&&!this.god&&this.eyes.place(cam))own=this.eyes.k>.35;
+    if(viewRoute&&!cabin)cameraNear(cam,own ? .045 : (shop||this.home?.visit) ? .06 : .4);
+    this.eyes.bare(own);
+    if (this.talkcam.place(cam, dt)) { own = false; this.eyes.bare(false); }
+    else {
+      if(back&&!cabin){
+        if(own)faceEye(cam,c.yaw,c.pitch,true);
+        else rearBoom(cam,target,(t,p)=>{
+          if(this.home?.visit&&this.indoors.H){
+            const ox=this.origin.x,oz=this.origin.z,k=this.indoors.reach(t.x+ox,t.z+oz,p.x+ox,p.z+oz);
+            p.lerp(t,1-k);p.y=Math.min(p.y,this.home.base+this.indoors.head()-.12);
+          }else this.boom(t,p);
+          p.y=Math.max(p.y,this.groundAt(p.x+this.origin.x,p.z+this.origin.z)+.3);
+        });
+      }
+      this.life.night.lean(cam);
+    }
     this.life.daily.inFront();
     if(!this.shell.tv.focused)this.play.camera(cam,dt,inp);
     this.life.haul.late();

@@ -53,8 +53,21 @@ export function* lightenSteps(T, skin = null) {
   for (const m of meshes) { if (m.rank > 2 || HAIR.test(m.name) && !m.slot || /head|shoes/.test(m.slot || '')) continue; const n = m.V.low.length, hid = new Uint8Array(n); for (let i = 0; i < n; i++) { if (i % SLICE === SLICE - 1) yield; const x = m.V.p[i * 3], y = m.V.p[i * 3 + 1], z = m.V.p[i * 3 + 2]; if (y > 1.5) continue; if (!m.rank && y > .74 && y < 1.16 && m.V.up[i * 4] + m.V.up[i * 4 + 1] < .3) { hid[i] = 1; continue; }   /* nobody walks about with a bare middle */ for (const [a, b, c] of [[0, 0, 0], [C, 0, 0], [-C, 0, 0], [0, C, 0], [0, -C, 0], [0, 0, C], [0, 0, -C]]) if ((cells.get(key(x + a, y + b, z + c)) || 0) > m.rank) { hid[i] = 1; break; } } const keep = []; for (let t = 0; t < m.tris.length; t += 3) if (!(hid[m.tris[t]] && hid[m.tris[t + 1]] && hid[m.tris[t + 2]])) keep.push(m.tris[t], m.tris[t + 1], m.tris[t + 2]); m.tris = keep; }
   const make = function* (f) { const o = { p: [], n: [], c: [], up: [], low: [], idx: [] }; for (const m of meshes) { const p = m.V.p, b = yield* boilSteps(m.V, m.tris, i => { const y = p[i * 3 + 1], arm = m.V.up[i * 4] + m.V.up[i * 4 + 1] > .5; return (y > 1.44 ? .021 : arm ? .03 : y < .1 ? .034 : .043) * (y > .86 && y < 1.14 ? Math.min(f, 1.1) : f); }), at = o.p.length / 3; for (let i = 0; i < b.low.length; i++) { const g = m.rank * .003; o.p.push(b.p[i * 3] + b.n[i * 3] * g, b.p[i * 3 + 1] + b.n[i * 3 + 1] * g, b.p[i * 3 + 2] + b.n[i * 3 + 2] * g); o.low.push(b.low[i], m.tint); if (m.tint) for (let a = 0; a < 3; a++) b.c[i * 3 + a] /= Math.max(.02, m.mat[a]); } for (const q of ['n', 'c', 'up']) for (const x of b[q]) o[q].push(x); for (const x of b.idx) o.idx.push(x + at); }
     const g = new THREE.BufferGeometry(), A = (n, a, s) => g.setAttribute(n, new THREE.Float32BufferAttribute(a, s)); A('position', o.p, 3); A('normal', o.n, 3); A('color', o.c, 3); A('aUp', o.up, 4); A('aLow', o.low, 2); g.setIndex(o.idx); return g; };
+  // The baked proxy uses exactly the same arm pivots and angles as its vertex
+  // shader. Keep the bind-space palm so attached props follow that mesh too.
+  const hand = R['hand.R'], palm = hand?.getWorldPosition(new THREE.Vector3());
+  const mid = hand?.children.find(b => /^finger3-1/i.test(b.name));
+  if (palm && mid) palm.lerp(mid.getWorldPosition(new THREE.Vector3()), .75);
+  if (palm) palm.multiplyScalar(k);
   const base = s => meshes.find(m => s.includes(m.slot))?.mat || [1, 1, 1];
-  return { fine: yield* make(1), coarse: yield* make(2.1), arm: [sh.y * k, sh.z * k, el.y * k, el.z * k], leg: [hip.y * k, hip.z * k, knee.y * k, knee.z * k], tall: 1 / k, top: base(['outer', 'top', 'suit']), low: base(['bottom', 'suit']) };
+  return { fine: yield* make(1), coarse: yield* make(2.1), palm, arm: [sh.y * k, sh.z * k, el.y * k, el.z * k], leg: [hip.y * k, hip.z * k, knee.y * k, knee.z * k], tall: 1 / k, top: base(['outer', 'top', 'suit']), low: base(['bottom', 'suit']) };
+}
+// Mirror the render shader's lower-arm then upper-arm rotation, in world space.
+export function proxyPalm(out, palm, arm, up, low, base) {
+  out.copy(palm);
+  const bend = (y, z, a) => { const dy = out.y - y, dz = out.z - z; out.y = y + dy * Math.cos(a) - dz * Math.sin(a); out.z = z + dy * Math.sin(a) + dz * Math.cos(a); };
+  bend(arm[2], arm[3], low); bend(arm[0], arm[1], up);
+  return out.applyMatrix4(base);
 }
 const HEAD = 'attribute vec4 aUp; attribute vec2 aLow; attribute vec4 iUp; attribute vec4 iLow; attribute vec3 iTop; attribute vec3 iLeg; uniform vec4 uArm; uniform vec4 uLeg;\nvec3 bend(vec3 p, vec2 c, float a) { float s = sin(a), k = cos(a); vec2 d = p.yz - c; return vec3(p.x, c.x + d.x * k - d.y * s, c.y + d.x * s + d.y * k); }\n';
 const TURN = 'float leggy = step(.001, aUp.z + aUp.w - aUp.x - aUp.y); vec4 piv = mix(uArm, uLeg, leggy); float aU = dot(aUp, iUp), aL = aLow.x * dot(aUp, iLow) / max(.001, dot(aUp, vec4(1.)));\n';
@@ -77,7 +90,7 @@ export class Extras {
     const t0 = performance.now(), J = this.job; try { let r; do { r = J.g.next(); if (r.done) { this.job = null; this.make(J.i, r.value); } } while (!r.done && performance.now() - t0 < ms); } catch (e) { this.job = null; this.sets[J.i] = { bad: true }; this.stats.failed = String(e.stack || e).slice(0, 300); } this.stats.ms = Math.max(this.stats.ms, performance.now() - t0);
   }
   make(i, o) {
-    const { m, d } = dress(o), S = { tall: o.tall, top: o.top, low: o.low, lv: [] };
+    const { m, d } = dress(o), S = { tall: o.tall, palm: o.palm, arm: o.arm, top: o.top, low: o.low, lv: [] };
     for (const [g, n, near] of [[o.fine, FINE, true], [o.coarse, COARSE, false]]) { for (const [k, s] of PER) { const a = new THREE.InstancedBufferAttribute(new Float32Array(n * s), s); a.setUsage(THREE.DynamicDrawUsage); g.setAttribute(k, a); } const q = new THREE.InstancedMesh(g, m, n); q.instanceMatrix.setUsage(THREE.DynamicDrawUsage); q.count = 0; q.visible = false; q.frustumCulled = false; q.castShadow = near; q.receiveShadow = false; q.customDepthMaterial = d; q.name = 'extra ' + i; S.lv.push(q); this.group.add(q); }
     this.sets[i] = S; this.stats.made++;
   }
@@ -87,6 +100,7 @@ export class Extras {
     const n = q.count++, S = this.sets[i], A = q.geometry.attributes; q.setMatrixAt(n, base); A.iUp.array.set(up, n * 4); A.iLow.array.set(low, n * 4);
     const C = a.coat ||= (() => { const b = this.w[i], one = (s, mat) => { const h = dye(b, a.id, s); if (!h) return mat; const c = this.c.set(h), v = Math.max(c.r, c.g, c.b, .001), f = Math.max(1, .5 / v); return [c.r, c.g, c.b].map((x, j) => mat[j] + (x * f - mat[j]) * .8); }; const t = one('top', S.top); return { i, t, l: b.one ? t : one('bottom', S.low) }; })(); A.iTop.array.set(C.t, n * 3); A.iLeg.array.set(C.l, n * 3);
   }
+  palmAt(out, i, up, low, base) { const set = this.sets[i]; if (!set?.palm) return false; proxyPalm(out, set.palm, set.arm, up, low, base); return true; }
   begin() { for (const S of this.sets) if (S?.lv) for (const q of S.lv) q.count = 0; }
   done() { let d = 0; for (const S of this.sets) if (S?.lv) for (const q of S.lv) { d += q.count; q.visible = q.count > 0 || q.castShadow && (this.shown = (this.shown || 0) + 1) < 4;   /* drawn empty the first few times, while the place loads: their shadow's program is their own and is built then, not when somebody first walks up */ if (!q.count) continue; const up = (a, s) => { a.clearUpdateRanges(); a.addUpdateRange(0, q.count * s); a.needsUpdate = true; }; up(q.instanceMatrix, 16); for (const [k, s] of PER) up(q.geometry.attributes[k], s); } this.stats.drawn = d; }
 }

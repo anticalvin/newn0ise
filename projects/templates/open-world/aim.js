@@ -31,14 +31,15 @@ export function snapTo(dir, people, cone = .36, range = 45) {
 }
 /* the mark for a gun: `gap` in pixels from the middle to where the shot can land, `aim` 0..1, `hit` null | 'hit' | 'hurt' | 'down' */
 export function mark(kind, gap, aim, hit) {
-  const g = clamp(gap, 3, 46), n = v => v.toFixed(1), l = lerp(10, 7, aim), dot = `<circle r="${n(lerp(1.3, 1.7, aim))}" fill="#fff"/>`; let d = '', more = '';
+  const g = clamp(gap, 3, 46), n = v => v.toFixed(1), l = lerp(10, 7, aim), dot = `<circle r="${n(lerp(1.3, 1.7, aim))}" fill="#fff" stroke="#0b1016" stroke-width="1" stroke-opacity=".95"/>`; let d = '', more = '';
   if (kind === 'three') d = `M${n(-g - l)} 0H${n(-g)}M${n(g)} 0H${n(g + l)}M0 ${n(g)}V${n(g + l)}`;
   else if (kind === 'chevron') { d = `M${n(-g - l)} ${n(l * .55)}L${n(-g)} 0M${n(g + l)} ${n(l * .55)}L${n(g)} 0M0 ${n(g + 2)}V${n(g + l + 4)}`; }
   else if (kind === 'cross') d = `M${n(-g - l - 3)} 0H${n(-g)}M${n(g)} 0H${n(g + l + 3)}M0 ${n(g)}V${n(g + l + 3)}M0 ${n(-g)}V${n(-g - l - 3)}`;
   else if (kind === 'brackets') { const h = l * .8; d = `M${n(-g + 1)} ${n(-h)}H${n(-g - 4)}V${n(h)}H${n(-g + 1)}M${n(g - 1)} ${n(-h)}H${n(g + 4)}V${n(h)}H${n(g - 1)}`; }
   else if (kind === 'ring') { const r = Math.max(12, g); d = [45, 135, 225, 315].map(a => { const p = q => [r * Math.cos((a + q) * Math.PI / 180), r * Math.sin((a + q) * Math.PI / 180)].map(n).join(' '); return `M${p(-32)}A${n(r)} ${n(r)} 0 0 1 ${p(32)}`; }).join(''); }
+  else d = 'M-12 0H-6M6 0H12M0 -12V-6M0 6V12'; // fallback visual marker, never just a dot
   if (hit) { const c = hit === 'down' ? '#ff5a4d' : hit === 'hurt' ? '#ffc24a' : '#ffffff', a = 7, b = hit === 'down' ? 17 : 14; more = `<path d="M${a} ${a}L${b} ${b}M${-a} ${a}L${-b} ${b}M${a} ${-a}L${b} ${-b}M${-a} ${-a}L${-b} ${-b}" stroke="${c}" stroke-width="${hit === 'down' ? 3.2 : 2.4}"/>`; }
-  return `<svg viewBox="-70 -70 140 140" width="140" height="140" fill="none" stroke-linecap="round">${d ? `<path d="${d}" stroke="#000" stroke-opacity=".38" stroke-width="4"/><path d="${d}" stroke="#fff" stroke-width="2"/>` : ''}${dot}${more}</svg>`;
+  return `<svg viewBox="-70 -70 140 140" width="140" height="140" fill="none" stroke-linecap="round">${d ? `<path d="${d}" stroke="#080d14" stroke-opacity=".9" stroke-width="4.5"/><path d="${d}" stroke="#f7fbff" stroke-width="2.2"/>` : ''}${dot}${more}</svg>`;
 }
 
 export class Aim {

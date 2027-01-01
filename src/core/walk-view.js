@@ -4,10 +4,11 @@ import {authoredMovement} from './movement-profile.js';
 import * as THREE from 'three';
 import {blankWalkRoute} from './locomotion.js';
 import {TUNE} from './tune.js';
+import {cameraFirst,faceEye,cameraNear} from './perspective.js';
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 export function walkViewActive(app) {
   const p=app?.player;
-  return !!(app?.shooter?.active&&!app.shooter.armed&&!app.shooter.pending&&p?.alive&&blankWalkRoute(p)&&['free','mantle','slide','roll'].includes(p.state));
+  return !!(((app?.shooter?.active&&!app.shooter.armed&&!app.shooter.pending)||(!app?.shooter?.active&&cameraFirst(app)))&&p?.alive&&blankWalkRoute(p)&&['free','mantle','slide','roll'].includes(p.state));
 }
 // Eyes follow the interpolated body and actual capsule scale. A stair may
 // move the feet immediately; the view may lag only a safe small distance.
@@ -25,7 +26,7 @@ export function walkEye(s,{base,scale=1,low=false,dt=0,impact=0,phase=0,speed=0,
 export class WalkView {
   constructor(app){this.a=app;this.state={};this.mask=new Map();this.o=new THREE.Vector3();this.offset=new THREE.Vector3();this.reduced=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)');this.active=false;this.visible=0;}
   restore(){for(const [m,k] of this.mask)m.layers.mask=k;this.mask.clear();this.visible=0;}
-  leave(){if(!this.active)return;this.restore();this.a.player.root.visible=!this.a.shooter?.active;this.state={};this.active=false;}
+  leave(){if(!this.active)return;this.restore();this.a.player.root.visible=!this.a.shooter?.active;if(this.near!==undefined){cameraNear(this.a.camera,this.near);this.near=undefined;}this.state={};this.active=false;}
   lowerBody(p){
     // The Character Builder already binds exact garment names to the bottom
     // and shoes slots. Unknown one-piece rigs and full suits stay in their
@@ -50,7 +51,8 @@ export class WalkView {
     let y=walkEye(this.state,{base:r.y,scale,low:!!p.isLow,dt,impact:p.landT,phase:p.character.ph||0,speed:p.speed,reduced:!!this.reduced?.matches,shake:move?.shake??TUNE.shake,bobScale:move?.shake??1});
     this.o.set(r.x,r.y+.42*scale,r.z);this.offset.set(0,Math.max(0,y-this.o.y),0);
     if(a.phys?.ready&&this.offset.y>.01){const clearance=a.phys.cameraClearance(this.o,this.offset);if(Number.isFinite(clearance))y=this.o.y+this.offset.y*clamp(clearance,0,1);}
-    c.position.set(r.x,y,r.z); // native look rotation remains untouched
+    c.position.set(r.x,y,r.z); // native shooter keeps its own rotation
+    if(!a.shooter?.active){this.near??=c.near;cameraNear(c,.045);faceEye(c,a.cam.yaw,a.cam.pitch,!!a.viewGesture?.back);}
     if(move&&Math.abs(c.fov-move.fov)>.02){c.fov=move.fov;c.updateProjectionMatrix();}
     a.post?.overlayCamera?.position.copy(c.position);if(p.state==='free')this.lowerBody(p);else{this.restore();p.root.visible=false;}return true;
   }

@@ -30,8 +30,8 @@ function skyMaterial(shared, disc) {
           float storm=smoothstep(.6,1.,uCloud); vec3 c=belly*mix(1.,.34+.34*n0noise(q*.9+4.),storm)*(.62+.5*h)+(sunC*lit+sunC*pow(mu,10.)*.9*exp(-sh))*(1.-.86*storm); acc+=T*a*c; T*=1.-a; if(T<.03) break; }
         float far=smoothstep(.012,mix(.16,.05,smoothstep(.6,1.,uCloud)),up); return vec4(acc,1.-T)*far; }
       // Thin high ice clouds are separate from the existing kilometre-scale cumulus
-      // volume; low-device cumulus uses seven stable angular samples rather than a
-      // screen-space random seed. No extra render targets or textures.
+      // volume; low-device cumulus uses seven stable angular samples with a
+      // restrained phase offset to avoid coarse stippled painting. No extra targets.
       vec4 n0PhotoCirrus(vec3 d){
         if(d.y<.016||uCloud<.025)return vec4(0.);
         vec2 q=n0rot*(d.xz/(d.y+.16)*1.12+uCloudOff*.40);
@@ -47,7 +47,7 @@ function skyMaterial(shared, disc) {
         vec3 key=night>.5?uMoon:uSun,s=normalize(key+vec3(0.,.12,0.));float over=smoothstep(.58,1.,uCloud),dim=(1.-.62*over)*(1.-.45*uGloom),T=1.,m=max(dot(d,key),0.);
         vec3 sunC=(vec3(1.18,1.12,1.04)*day+vec3(.95,.47,.12)*low+vec3(.024,.039,.070)*moon)*dim;
         vec3 shade=(vec3(.27,.38,.54)*day+vec3(.095,.06,.085)*low)*(1.-.42*over)*(1.-.35*uGloom)+(vec3(.010,.013,.023)+uTown*vec3(.048,.027,.012))*night;
-        vec3 acc=vec3(0.);float j=uDisc>.5?mix(.16,.84,n0noise(d.xz*92.+d.y*31.)):.5;for(int i=0;i<7;i++){
+        vec3 acc=vec3(0.);float j=uDisc>.5?mix(.42,.58,n0noise(d.xz*92.+d.y*31.)):.5;for(int i=0;i<7;i++){
           float h=(float(i)+j)/7.;vec2 q=d.xz/(up+.06)*(1.12+h*.36)+uCloudOff*2.6;float k=n0cum(q,h);
           if(k<.01)continue;float sh=n0cum(q+s.xz*.24,min(1.,h+.23));float lit=exp(-sh*2.1)*(.30+.70*h),a=1.-exp(-k*.84);
           vec3 c=shade*(.52+.48*h)+sunC*(lit*.82+pow(m,12.)*.30*exp(-sh*1.8));acc+=T*a*c;T*=1.-a;if(T<.025)break;

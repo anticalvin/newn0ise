@@ -10,7 +10,7 @@ import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { AmbientPass } from './ambient.js';
 import { AirPass } from './airpass.js';
 import { MirrorPass } from './mirrorpass.js';
-import { CloudPass } from './cloudpass.js';
+import { CloudPass, cloudSampling } from './cloudpass.js';
 import { LensPass } from './lenspass.js';
 import { EDGE_GLSL } from './edge-finish.js';
 import { SPEED_GLSL } from './speed-optics.js';
@@ -42,10 +42,15 @@ export function createPost(app) {
   // Retarget the composer at another scene and camera (a game that owns its own scene); P.scene = null returns to the editor's.
   P.set = o => { Object.assign(P, o); if (bloom) { bloom.strength = P.strength; bloom.radius = P.radius; bloom.threshold = P.threshold; } };
   P.render = () => {
-    if (!comp) build(); const [sw, sh] = sizes(); if (sw !== w || sh !== h) { w = sw; h = sh; comp.setSize(w, h); world.setSize(w, h); bloom.resolution.set(w, h); }
+    if (!comp) build(); const [sw, sh] = sizes();
+    const cloud = cloudSampling(P.cloudScale || 2, Math.min(sw / Math.max(1, buf.x), sh / Math.max(1, buf.y)), P.photographic && !!P.clouds);
+    const cloudChanged = cloudPass.scale !== cloud.scale || cloudPass.filter !== cloud.filter;
+    cloudPass.scale = cloud.scale; cloudPass.filter = cloud.filter;
+    if (sw !== w || sh !== h) { w = sw; h = sh; comp.setSize(w, h); world.setSize(w, h); bloom.resolution.set(w, h); }
+    else if (cloudChanged) cloudPass.setSize(w, h);
     { const ms=Math.min(renderer.capabilities.maxSamples||4,Math.max(0,P.samples|0));if(world.samples!==ms){world.dispose();world.samples=ms;} }
     { const n = P.overlay ? 4 : 0; for (const t of [comp.renderTarget1, comp.renderTarget2]) if (t.samples !== n) { t.dispose(); t.samples = n; } }   // hands drawn over the picture need smooth edges of their own
-    mainPass.scene = P.scene || scene; mainPass.camera = aoPass.camera = P.camera || camera; aoPass.enabled = P.ao > 0; aoPass.amount = P.ao; aoPass.radius = P.aoRadius; aoPass.bounce = P.bounce; aoPass.sun = P.sun; lensPass.camera = P.camera || camera; lensPass.lens = P.lens; lensPass.enabled = !!P.lens && P.lens.amount > .02; mirrorPass.camera = airPass.camera = cloudPass.camera = mainPass.camera; cloudPass.sky = P.clouds; cloudPass.enabled = !!P.clouds; { const k = P.cloudScale || 2; if (k !== cloudPass.scale) { cloudPass.scale = k; cloudPass.setSize(w, h); } } mirrorPass.amount = P.mirror; mirrorPass.enabled = P.mirror > .01; airPass.air = P.air; airPass.enabled = !!P.air && P.air.density > 0; ovPass.scene = P.overlay || ovPass.scene; ovPass.camera = P.overlayCamera || P.camera || camera; ovPass.enabled = !!P.overlay;
+    mainPass.scene = P.scene || scene; mainPass.camera = aoPass.camera = P.camera || camera; aoPass.enabled = P.ao > 0; aoPass.amount = P.ao; aoPass.radius = P.aoRadius; aoPass.bounce = P.bounce; aoPass.sun = P.sun; lensPass.camera = P.camera || camera; lensPass.lens = P.lens; lensPass.enabled = !!P.lens && P.lens.amount > .02; mirrorPass.camera = airPass.camera = cloudPass.camera = mainPass.camera; cloudPass.sky = P.clouds; cloudPass.enabled = !!P.clouds; mirrorPass.amount = P.mirror; mirrorPass.enabled = P.mirror > .01; airPass.air = P.air; airPass.enabled = !!P.air && P.air.density > 0; ovPass.scene = P.overlay || ovPass.scene; ovPass.camera = P.overlayCamera || P.camera || camera; ovPass.enabled = !!P.overlay;
     bloom.enabled=P.strength>0; const lk = P.scene ? null : P.look; gradePass.enabled = !!lk || P.edgeSafe && w < buf.x || P.vignette > 0 || P.grain > 0 || !!P.grade || P.crisp > 0 || P.speedCue>.001; gradePass.uniforms.speedCue.value=P.speedCue;gradePass.uniforms.edgeSafe.value=!!P.edgeSafe; gradePass.uniforms.crisp.value = P.crisp > 0 || P.edgeSafe ? Math.min(.34, P.crisp + .3 * (1 - w / Math.max(1, buf.x))) : 0;   /* fewer pixels, a little more bite before they are spread out */ gradePass.uniforms.px.value.set(1 / w, 1 / h); { const g = P.grade, u = gradePass.uniforms; u.gain.value.fromArray(g?.gain || [1, 1, 1]); u.shade.value.fromArray(g?.shade || [1, 1, 1]); u.sc.value.set(g?.sat ?? 1, g?.contrast ?? 1); if (lk) { for (const v of [u.gain.value, u.shade.value]) { v.x *= lk.gain[0]; v.y *= lk.gain[1]; v.z *= lk.gain[2]; } u.sc.value.x *= lk.sat; u.sc.value.y *= lk.contrast; } } gradePass.uniforms.vig.value = Math.max(P.vignette, lk?.edges || 0); gradePass.uniforms.grain.value = P.grain; gradePass.uniforms.time.value = (gradePass.uniforms.time.value + 0.37) % 100; outputPass.enabled=!P.photographic;photoPass.enabled=!!P.photographic;const ex=photoExposure(renderer.toneMappingExposure);photoPass.uniforms.exposure.value=ex;bloom.materialHighPassFilter.uniforms.n0PhotoBloomOn.value=P.photographic?1:0;bloom.materialHighPassFilter.uniforms.n0PhotoExposure.value=ex;comp.render();up.render(renderer,comp.readBuffer.texture,w,h,w===buf.x&&h===buf.y);P.frames++;
   };
   // draw one frame with other settings, for a level that has not chosen a look (P itself stays as it was)

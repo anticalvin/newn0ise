@@ -2,6 +2,7 @@
 // Gamepad: same conventions as src/gamepad.js (deadzone .14, A confirm, B back, X undo, Y mode, the n0.gpcfg swap-sticks / invert-look / vibration
 // settings, DualSense and Xbox labels). That module is a cursor emulator wired into Studio's orbit controls, so Core reads the pad directly instead.
 // Radial deadzone + rescale, trigger hysteresis, edge-detected buttons. The pad never types into text fields.
+import {CameraGesture,CAMERA_KEY,cameraInputRoute,cameraDefaultFirst} from './perspective.js';
 import {blankWalkRoute,unarmedBlankRoute} from './locomotion.js';
 import { sonyPad, padLabels, geoPad, clearGeoPad } from './geo-pad.mjs';
 const DZ = 0.14;
@@ -30,6 +31,30 @@ export class Input {
     this.pinch = 0; this.jumpEdge = false;
     // semantic actions: edges are latched here and consumed by the fixed 60 Hz step (take), so a tap is never lost between frames
     this.edge = { jump: false, punch: false, kick: false, dodge: false }; this.jumpHeld = false; this.touchJump=false; this.padJump=false; this.touchCrouch=false; this.padCrouch=false; this.blockHeld = false; this.padGrab = false; this.touchBlock = false; this.mv = { x: 0, y: 0, run: false, analog: false };
+    const view=app.viewGesture=new CameraGesture(), route=()=>cameraInputRoute(app);
+    const chosen=()=>app.ui?.say?.(view.select(cameraDefaultFirst(app))==='first'?'First person':'Third person',1300);
+    const editable=e=>e.target?.isContentEditable||e.target?.closest?.('input,textarea,select,button,a,[role=dialog],[data-ui-allow]');
+    addEventListener('keydown',e=>{
+      if(e.code!==CAMERA_KEY||e.ctrlKey||e.metaKey||e.altKey||editable(e)||!route())return;
+      e.preventDefault();e.stopImmediatePropagation();
+      if(!e.repeat){view.suppressed.delete('key');view.sync('key',true,route(),performance.now(),cameraDefaultFirst(app));}
+    },true);
+    addEventListener('keyup',e=>{
+      if(e.code!==CAMERA_KEY)return;
+      const owned=view.held?.source==='key';
+      if(owned){e.preventDefault();e.stopImmediatePropagation();}
+      if(view.sync('key',false,route(),performance.now(),cameraDefaultFirst(app)))chosen();
+    },true);
+    this.viewPoll=(down,edge)=>{const r=route();
+      if(down&&!edge&&view.held?.source!=='pad')view.suppressed.add('pad');
+      if(view.sync('pad',down,r,performance.now(),cameraDefaultFirst(app)))chosen();
+      return !!r;
+    };
+    const loseView=()=>{view.cancel();view.suppressed.add('pad');};
+    addEventListener('blur',loseView);
+    document.addEventListener('visibilitychange',()=>{if(document.hidden)loseView();});
+    addEventListener('gamepaddisconnected',loseView);
+    app.session?.input?.onChange(()=>view.cancel());
     const typing = e => /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName) && e.target.type !== 'range';
     const keyboard = () => this.setPadActive(false);
     addEventListener('keydown', e => { if (!typing(e) && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey) keyboard(); }, true);
@@ -185,6 +210,8 @@ export class Input {
     mx += this.stick[0]; mz -= this.stick[1]; if (this.stick[0] || this.stick[1]) analog = true;
     let padApply = false, padInv = false;
     const gp = navigator.getGamepads ? [...navigator.getGamepads()].find(g => g && g.connected) : null; if (!gp && this.pad.on) { this.pad.on = null; this.pad.lost = true; this.pad.held = {}; this.pad.prev = {}; this.padJump=false; this.jumpHeld=!!(this.touchJump||k.has(' ')); clearGeoPad(a.geo, this.pad); }
+    this.app.viewGesture?.tick(cameraInputRoute(a),performance.now());
+    if(!gp)this.viewPoll?.(false,false);
     let handbrake=false,dive=0;
     if(this.walkPadNeutral&&(!gp||gp.axes.every(v=>Math.abs(v)<DZ)&&gp.buttons.every(v=>v.value<.3)))this.walkPadNeutral=false;
     if (gp && !(unarmedBlankRoute(a.player)&&(this.walkPadNeutral||document.hidden)) && (!a.ui.modalOpen() || a.geo?.active)) {
@@ -195,21 +222,22 @@ export class Input {
       P.prev = cur;this.padCrouch=unarmedBlankRoute(a.player)&&!!cur[1]; const trig = Math.max(b(6) || 0, b(7) || 0), squeeze = trig - (P.rest ?? trig) > .12; P.rest = Math.min(P.rest ?? trig, trig);
       if((lsx||lsy||rsx||rsy||squeeze||Object.keys(cur).some(k=>cur[k]&&!was[k]))&&!P.active) this.setPadActive(true);
       const edge = i => cur[i] && !was[i];
+      const viewOwned=this.viewPoll?.(!!cur[11],edge(11));
       const combatPad = a.mode === 'explore' && !a.geo.active && !(a.shooter && a.shooter.active);
       if (lsx || lsy) analog = true;
       mx += lsx; mz -= lsy; lx += rsx * 2.6 * dt * 60 * 0.02 * 60 / 60; ly += rsy * 1.8 * dt;
       const geoOwned=!!a.geo?.active; Object.assign(P,{lx:lsx,ly:lsy,rx:rsx,ry:rsy0,lt:b(6)||0,rt:b(7)||0,dt});
       const G=geoOwned&&P.active?geoPad(a.geo,P,cur,edge,!!window.__N0_PLAYER__):null;
       if (geoOwned && !G?.editor) { if(G?.blocked){mx=mz=lx=ly=0; jump=false;}else if(G){if(G.throttle!==undefined) mz=G.throttle;run=run||G.run; jump=jump||G.jump;handbrake=G.handbrake;dive=G.dive||0;}}
-      else if (combatPad) {   // A jump, X punch, Y kick, B dodge, LT block, RT grab, RB lock-on, LB use, L3 run, R3 recentre, Select edit
+      else if (combatPad) {   // A jump, X punch, Y kick, B dodge, LT block, RT grab, RB lock-on, LB use, L3 run, R3 view/back, Select edit
         run = run || cur[10]; if (edge(0)) { jump = true; this.edge.jump = true; } this.padJump=!!cur[0]; this.jumpHeld=!!(this.padJump||this.touchJump||k.has(' '));
         if (edge(2)) this.edge.punch = true; if (edge(3)) this.edge.kick = true; if (edge(1)) this.edge.dodge = true; const armedTp = a.guns && a.guns.cur && a.player && a.player.alive && !a.driving && a.session.owner() === 'play'; if (armedTp) { if (cur[6] !== !!was[6]) a.aimv.press(!!cur[6]); if (cur[7] !== !!was[7]) a.guns.firing = !!cur[7]; if (edge(7)) this.edge.punch = true; } else { block = block || cur[6]; grabHeld = cur[7]; }   // armed: LT aims (hold shoulder, double-tap sight), RT fires
-        if (edge(5)) a.combat.toggleLock(); if (edge(4)) a.interact(); if (edge(11)) a.resetCam(); if (edge(8)) a.toggleMode(); if (edge(9)) (a.ui.openMenu ? a.ui.openMenu() : a.ui.showGuide());
+        if (edge(5)) a.combat.toggleLock(); if (edge(4)) a.interact(); if (edge(11)&&!viewOwned) a.resetCam(); if (edge(8)) a.toggleMode(); if (edge(9)) (a.ui.openMenu ? a.ui.openMenu() : a.ui.showGuide());
       } else {
         run = run || cur[6] && a.mode === 'explore' || cur[10];
         if (a.mode === 'explore') { if (edge(0)) {jump=true;if(!geoOwned)this.edge.jump=true;} if(!geoOwned){this.padJump=!!cur[0];this.jumpHeld=!!(this.padJump||this.touchJump||k.has(' '));} }
         else { padApply = cur[7] || cur[0]; padInv = cur[6]; }
-        if (edge(11)) a.boulderAtCursor();
+        if (edge(11)&&!viewOwned) a.boulderAtCursor();
         if (edge(5) && a.mode === 'explore') a.interact();
         if (edge(3) && !geoOwned) a.toggleMode(); if (edge(2)) a.undo(); if (edge(1) && a.mode === 'edit') a.setMode('explore'); if (edge(9)) (a.ui.openMenu ? a.ui.openMenu() : a.ui.showGuide());
         if (edge(4)) a.ui.cycleTool(-1); if (edge(5) && a.mode !== 'explore') a.ui.cycleTool(1);

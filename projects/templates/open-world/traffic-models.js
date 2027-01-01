@@ -66,9 +66,17 @@ export const bodies={
   citi:[null,1.62,1.41,3.8], cross:[null,1.84,1.61,4.4], estate:[null,1.84,1.5,4.85], mpv:[null,1.84,1.76,4.68], exec:[null,1.88,1.46,5.02], dcab:[null,1.88,1.82,5.36], courier:[null,2,2.57,5.8],
   truck:[null,2.24,3.1,7.2], taxi:[null,1.88,2.3,5.36], cashvan:[null,1.98,2.36,5.43], police:[null,1.75,1.58,4.58], policevan:[null,1.84,1.99,5.2], hatch:[null,1.76,1.46,4.02], suv:[null,1.88,1.7,4.56], metro:[null,1.82,1.44,4.62], karoogt:[null,1.76,1.26,4.5], kewer:[null,1.58,1.5,4.05], ouma:[null,1.84,1.44,4.85]
 };
-export function fleetModel(id,lamps=false){
+export function fleetModel(id,lamps=false,distant=false,nearGeometry=null){
   const [name,w,h,l]=bodies[id], own={citi:'citi',cross:'cross',estate:'estate',mpv:'mpv',exec:'exec',dcab:'dcab',courier:'courier',sedan:'saloon',sports:'sports',taxi:'minibus',bakkie:'bakkie',cashvan:'cashvan',police:'police',policevan:'policevan',hatch:'hatch',suv:'suv',metro:'metro',van:'panelvan',truck:'boxtruck',karoogt:'fastback',kewer:'beetle',ouma:'finned'}[id];
-  if(own)return {geometry:trafficGeometry(own),material:paintMaterial(lamps,own)};
+  if(own){
+    const geometry=trafficGeometry(own,distant);
+    if(distant&&nearGeometry){ // keep extents and contact frame through the LOD handoff
+      geometry.computeBoundingBox();nearGeometry.computeBoundingBox();
+      const from=geometry.boundingBox,to=nearGeometry.boundingBox,s=to.getSize(new THREE.Vector3()).divide(from.getSize(new THREE.Vector3())),c=from.getCenter(new THREE.Vector3());
+      geometry.translate(-c.x,-c.y,-c.z).scale(s.x,s.y,s.z);const t=to.getCenter(new THREE.Vector3());geometry.translate(t.x,t.y,t.z);geometry.computeBoundingBox();geometry.computeBoundingSphere();
+    }
+    return {geometry,material:paintMaterial(lamps,own)};
+  }
   if(!name)return trafficModel(true,lamps);
   const [v,faces]=kit[name],geometry=new THREE.BufferGeometry();
   const pos=[],colors=[],mask=[],color=new THREE.Color();
