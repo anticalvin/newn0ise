@@ -58,6 +58,7 @@ import * as THREE from 'three';
 import {WindowNightClock,NIGHT_OCCUPANCY} from './night-cycle.js';
 import { DataProvider, Storage } from './data.js';
 import { writeCheckpoint } from './local-checkpoint.js';
+import { CHAPTER_HOME,canStartChapter,chapterData,chapterHere,chapterEvent,chapterCycle,ownedStoryHouse,storyStart } from './chapter-one.js';
 import { gameProfile } from '../../../ui/mzanzi-state.js';
 import { RegionFrame, zoneOf, fromLatLon, toLatLon } from './georef.js';
 import { Daylight } from './daylight.js';
@@ -396,13 +397,16 @@ export class GeoWorld {
       this.manifest = man;
       // Reload/Resume is a separate startup path from a fresh chosen city.
       // Use the saved region's authored apartment only when it actually exists.
-      const apartment=local?resumeApartment(o,launch,saved,man):null, atHome=!!apartment;
+      const newChapter=local&&canStartChapter(launch,o,saved)&&man.regions?.johannesburg?.tiles?.[CHAPTER_HOME.tile];
+      const storyHome=!!(local&&launch.mode==='story'&&o.homeResume&&saved?.region===CHAPTER_HOME.region&&chapterData(this.life)&&this.life.data.me.deeds?.some(d=>d.k===CHAPTER_HOME.region+':'+CHAPTER_HOME.id));
+      const apartment=local&&!storyHome?resumeApartment(o,launch,saved,man):null, atHome=!!apartment||storyHome;
       let lat=o.lat,lon=o.lon,region=o.region;
       if(saved&&lat==null){lat=saved.lat;lon=saved.lon;}
       if(!Number.isFinite(lat)||!Number.isFinite(lon)){lat=o.arrivalLat;lon=o.arrivalLon;}
       if(!Number.isFinite(lat)||!Number.isFinite(lon)){lat=START.lat;lon=START.lon;}
+      if(newChapter||storyHome){const R=man.regions[CHAPTER_HOME.region];({lat,lon}=new RegionFrame(R.zone,R.e0,R.n0).toLatLon(CHAPTER_HOME.x,CHAPTER_HOME.z));region=CHAPTER_HOME.region;}
       if(apartment){const R=man.regions[apartment.region],door=toWorld(apartment.home,0,1.3);({lat,lon}=new RegionFrame(R.zone,R.e0,R.n0).toLatLon(door.x,door.z));region=apartment.region;}
-      if(local){this.startupPending={apartment,started:0};this.waking=atHome?1:0;this.curtain(true,atHome?'Waking up at home':'Preparing your character');}
+      if(local){this.startupPending={apartment,storyHome:storyHome||!!newChapter,started:0};this.waking=atHome?1:0;this.curtain(true,atHome?'Waking up at home':'Preparing your character');}
       if(!this.active)this.enter();
       if(local)this.a.bchars?.beginStartup?.();
       if(saved){this.edits=saved.edits||this.edits;this.storeStates=saved.storeStates||{};this.broken=saved.broken||{};this.storeState=saved.storeState||null;}
@@ -415,10 +419,12 @@ export class GeoWorld {
       if (saved && saved.car && this.region && !o.mzanziArrival) { Object.assign(this.car, { x: saved.car.x, z: saved.car.z, y: saved.car.y ?? this.heightAt(saved.car.x,saved.car.z), yaw: saved.car.yaw }); if (saved.car.cls) this.car.setClass(saved.car.cls); this.car.cargoId=validCargoId(saved.car.cargoId)?saved.car.cargoId:null; this.car.setHue(saved.car.hue ?? 0.58); if (Number.isFinite(saved.car.col)) this.car.bodyMat.color.setHex(saved.car.col); if (saved.car.style) applyStyle(this.car, saved.car.style); }
       if(o.mzanziArrival)this.car.cargoId=null;
       if (saved && saved.yaw != null && !o.mzanziArrival) this.walker.yaw = saved.yaw;
-      this.driving = !!(saved && saved.car && saved.car.driving && this.region && !atHome && !o.mzanziArrival); this.toKerb = atHome && !!saved; this.toBed = 0;
+      this.driving = !!(saved && saved.car && saved.car.driving && this.region && !atHome && !o.mzanziArrival); this.toKerb = !!apartment && !!saved; this.toBed = 0;
+      if(saved?.car?.visible===false&&chapterHere(this)){this.car.root.visible=false;this.driving=false;}
       if (!saved && !this.profile) a.cam.yaw = this.walker.yaw + Math.PI + .19;
       materialsFor(a);   // the shops' painted materials, made now and not as you walk up to the first door
       this.ready = true; this.say(this.profile ? this.profile.hint : (this.region ? this.region.name : 'South Africa') + ' · Q gear · L dispatch · K bike · Y fly · F use · M map');
+      if(newChapter&&!storyStart(this)){this.startupPending.storyHome=false;this.say('The family home could not be prepared. Existing progress was not reset.',4500);}
       if(local)await this.waitStartup();
     } catch (e) { this.say('Could not open the world: ' + e.message, 8000); this.ready = false; this.loading = false; this.endStartup(true); this.leave(); return { ok: false, msg: e.message }; }
     this.loading = false; return { ok: true, msg: 'World open' };
@@ -495,10 +501,10 @@ export class GeoWorld {
     gate.started=performance.now();
     while(this.active&&this.startupPending===gate){
       this.wakeAtHome(0);
-      const home=!gate.apartment||!!(this.home&&!this.home.lobby&&!this.home.visit&&!this.home.parking&&this.regionKey===gate.apartment.region),state=startupStatus(this.a,home,gate.started,performance.now());
-      this.curtain(true,!home?'Preparing your apartment…':!state.human?'Preparing your character…':state.waiting.length?'Preparing nearby people…':'Finishing the scene…');
+      const home=gate.storyHome?!!(this.home&&this.indoors.H?.I.id===CHAPTER_HOME.id):!gate.apartment||!!(this.home&&!this.home.lobby&&!this.home.visit&&!this.home.parking&&this.regionKey===gate.apartment.region),state=startupStatus(this.a,home,gate.started,performance.now());
+      this.curtain(true,!home?(gate.storyHome?'Preparing your family home…':'Preparing your apartment…'):!state.human?'Preparing your character…':state.waiting.length?'Preparing nearby people…':'Finishing the scene…');
       if(state.ready||state.expired||state.failed&&home){
-        if(!home)this.say('Your apartment could not load in time. You are outside it; your save is intact.',6000);
+        if(!home)this.say((gate.storyHome?'Your family home':'Your apartment')+' could not load in time. You can enter when the assets are ready; your save is intact.',6000);
         if(!state.human||state.fallbackWaiting.length)this.a.bchars?.finishStartup?.(state);
         if(!state.human)this.say('Human assets are unavailable right now. Using the basic character for this session.',6000);
         this.endStartup();break;
@@ -512,6 +518,13 @@ export class GeoWorld {
   }
   wakeAtHome(dt) {
     const g=this.startupPending;
+    if(g?.storyHome&&!this.home&&!this.driving){
+      const I=ownedStoryHouse(this);
+      if(I&&this.indoors.deeds.owns(I)){
+        if(this.indoors.kit.ok&&this.indoors.furn.ok)this.indoors.go(I,{woke:true});
+        else if(!g.houseWarm){g.houseWarm=true;this.indoors.kit.load().catch(()=>{});this.indoors.furnish().catch(()=>{});}
+      }
+    }
     if(g?.apartment&&(!this.home||this.home===this.homes.L)&&!this.driving&&this.homes.L?.key===g.apartment.region)this.homes.wakeFlat();
     if(this.toKerb&&this.home&&!this.driving){if(this.life.toKerb(this.home.returnTo||this.walker))this.toKerb=false;}
   }
@@ -1127,7 +1140,7 @@ export class GeoWorld {
       this.flair?.update(dt); (this.onlookers ||= new Onlookers(this)).update(dt); (this.wits ||= new Wits(this)).update(Math.min(dt, .1)); (this.lives ||= new Lives(this)).update(Math.min(dt, .1)); this.folk.update(dt); (this.minds ||= new Minds(this)).update(dt); (this.precincts ||= new Precincts(this)).update(dt); this.summit.update(dt, inp); this.ranger.update(dt, inp);
       this.sim.carsNear??=(x,z)=>this.clutter?.carsNear(x,z)||[];this.sim.mine??=u=>this.underMine(u);this.sim.origin=this.origin;this.sim.hour=a.env.p.time;this.sim.kit.night=this.dark;this.sim.others??=()=>[...(this.life?.foes||[]).map(f=>f.who),...(this.police?.officers||[]).map(o=>o.who)];this.sim.rain=a.weather?.rain||0;this.sim.doors??=(x,z)=>{const t=this.tileAt(x,z),l=t?.doors;if(!l?.length)return null;if(!t.doorCells){t.doorCells=new Map();for(const d of l){const k=Math.floor(d.x/20)+','+Math.floor(d.z/20);(t.doorCells.get(k)||t.doorCells.set(k,[]).get(k)).push(d);}}const o=[],i=Math.floor(x/20),j=Math.floor(z/20);for(let u=-1;u<2;u++)for(let v=-1;v<2;v++)o.push(...(t.doorCells.get((i+u)+','+(j+v))||[]));return o;};this.sim.actorFloor=(a)=>this.actorFloor(a.x,a.z,a); this.sim.obs = this.driving ? this.car : this.tour.mode === 'bike' ? this.tour.physics : null; this.sim.foot = this.driving || this.tour.mode ? null : this.walker; this.sim.parked = !this.driving && this.car?.root.visible ? this.car : null; this.sim.update(dt, w.x, w.z); (this.umbrellas ||= new Umbrellas(this)).prepare(Math.min(dt, .1)); (this.sim.crash = this.crash ||= new Crashes(this)).update(Math.min(dt, .05)); this.rig.update(dt); this.trafficHits(); if (this.driving && !this.life.rides.on) { const h = this.sim.hitByVehicle(this.car, this.brawl); h.cars += this.crash.told || 0; this.crash.told = 0; if (h.cars + h.peds) this.say(h.peds ? 'You hit someone.' : 'You hit a car.', 2500); } this.sim.render(this.origin.x, this.origin.z, (x,z,actor)=>this.actorFloor(x,z,actor),a.camera); this.umbrellas.render(); this.minds.render();
       (this.audio || (this.audio = new CityAudio(this.a, this))).update(dt);
-      (this.law || (this.law = new Law(this))).update(dt); (this.police || (this.police = new Police(this))).update(dt); if(!this.startupPending)this.life.update(dt); { const f = this.focus(); (this.hospitals ||= new Hospitals(this)).update(dt, f.x, f.z); }
+      (this.law || (this.law = new Law(this))).update(dt); (this.police || (this.police = new Police(this))).update(dt); if(!this.startupPending){this.life.update(dt);if(chapterHere(this)){chapterCycle(this);if(this.skate.active||this.tour.item?.chapterOne&&this.tour.mode==='bike'){const p=this.walker,prior=this.chapterRideAt;this.chapterRideAt={x:p.x,z:p.z};if(prior){const d=Math.hypot(p.x-prior.x,p.z-prior.z);if(d<6)this.chapterRide=(this.chapterRide||0)+d;}if(this.chapterRide>30)chapterEvent(this,'rode');}else this.chapterRideAt=null;}} { const f = this.focus(); (this.hospitals ||= new Hospitals(this)).update(dt, f.x, f.z); }
       if (this.profile) (this.lev || (this.lev = new LeviathanUI(this))).update(dt);
       if (w.swimming && !(w.dive > .5) && w.speed > .5 && (this.strokeTimer = (this.strokeTimer || 0)-dtc) <= 0) {
         this.strokeTimer = .52 / Math.max(1,w.speed*.7);
@@ -1388,7 +1401,7 @@ export class GeoWorld {
   saveEntry() {
     if (!this.active || !this.ready) return null;
     const ll = this.tour.mode === 'plane' && !this.tour.item?.ground ? this.latLon(this.tour.startPoint.x,this.tour.startPoint.z) : this.home ? this.latLon(this.home.returnTo.x,this.home.returnTo.z) : this.latLon(), actors = {}; if (this.regionKey) actors[this.regionKey] = this.sim.serialize(); const prev = Storage.load(); if (prev && prev.actors) for (const k of Object.keys(prev.actors)) if (!actors[k]) actors[k] = prev.actors[k];
-    return Storage.entry({ v: 1, upstairs:!!this.home && !this.home.lobby && !this.home.small, region: this.regionKey, lat: ll.lat, lon: ll.lon, yaw: this.walker.yaw, time: this.a.env.p.time, windowNight:this.windowNight?.seed??0, car: (P => P ? { x: P.x, z: P.z, y: P.y, yaw: P.yaw, hue: P.hue, cls: P.cls, cargoId:validCargoId(P.cargoId)?P.cargoId:null, col: P.col, style: P.style, driving: false } : { x: this.car.x, z: this.car.z, y:this.car.y, yaw: this.car.yaw, hue: this.car.hue, cls: this.car.clsId, cargoId:validCargoId(this.car.cargoId)?this.car.cargoId:null, col: this.car.bodyMat.color.getHex(), style: this.car.style, driving: this.driving })(this.life.rides.prev), actors, edits: this.edits, broken:this.broken, storeStates: this.storeActive ? {...this.storeStates,[this.store.id]:this.a.entities.get('geo.store').state} : this.storeStates });
+    return Storage.entry({ v: 1, upstairs:!!this.home && !this.home.lobby && !this.home.small, region: this.regionKey, lat: ll.lat, lon: ll.lon, yaw: this.walker.yaw, time: this.a.env.p.time, windowNight:this.windowNight?.seed??0, car: (P => P ? { x: P.x, z: P.z, y: P.y, yaw: P.yaw, hue: P.hue, cls: P.cls, cargoId:validCargoId(P.cargoId)?P.cargoId:null, col: P.col, style: P.style, driving: false } : { x: this.car.x, z: this.car.z, y:this.car.y, yaw: this.car.yaw, hue: this.car.hue, cls: this.car.clsId, cargoId:validCargoId(this.car.cargoId)?this.car.cargoId:null, col: this.car.bodyMat.color.getHex(), style: this.car.style, driving: this.driving,...(chapterHere(this)?{visible:!!this.car.root.visible}:{}) })(this.life.rides.prev), actors, edits: this.edits, broken:this.broken, storeStates: this.storeActive ? {...this.storeStates,[this.store.id]:this.a.entities.get('geo.store').state} : this.storeStates });
   }
 
   save() {

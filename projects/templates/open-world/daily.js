@@ -1,3 +1,4 @@
+import {chapterEvent} from './chapter-one.js';
 import { shopAccess, shopHours, shopClock } from './shop-hours.js';
 // An ordinary day in South Africa: food you buy at a real shop, hold and eat; a tank that runs down and real petrol stations with an attendant; your flat, with a bed, a fridge and a
 // wardrobe; and real places worth stopping at. Rules and words are in daily-rules.js; life.js owns the save, the people and what E does.
@@ -123,7 +124,7 @@ export class Daily {
   menuAt(name, k, role, got) {
     const prov = this.prov(), list = menu(k, prov, name in this.tables ? name : undefined); this.shopAt = { name, k, role, prov }; if (!list) return; this.w.shell.menu(name, role, list, this.cash, got, 'life:take:');
   }
-  take(i) { const s = this.shopAt, g = s && menu(s.k, s.prov, s.name in this.tables ? s.name : undefined)[i]; if (!g) return; if (!this.fits(g[0])) return this.w.shell.note('Your bag is full'); if (!this.spend(g[1])) return; this.l.event = 'buy'; this.give(g[0]); this.menuAt(s.name, s.k, s.role, g[0]); }
+  take(i) { const s = this.shopAt, g = s && menu(s.k, s.prov, s.name in this.tables ? s.name : undefined)[i]; if (!g) return; if (!this.fits(g[0])) return this.w.shell.note('Your bag is full'); if (!this.spend(g[1])) return; this.l.event = 'buy'; this.give(g[0]); if(FOOD[g[0]])chapterEvent(this.w,'food'); this.menuAt(s.name, s.k, s.role, g[0]); }
   sight(p) {
     const w = this.w, m = this.me, first = !m.seen[p.id], ll = w.frame.toLatLon(p.x, p.z), pr = provinceOf(ll.lat, ll.lon); if (first) { m.seen[p.id] = [p.n, p.k, pr]; this.l.pay(famous(p.n) ? 200 : 60); this.l.save(); w.a.hap?.(); }
     w.shell.talk(p.n, '', sightNote(p.n, p.k), [['close', first ? 'Take a photo' : 'Walk on', first ? '+ R ' + (famous(p.n) ? 200 : 60) : '']], kindName(p.k) + ' · ' + PROVINCE[pr]);
@@ -164,7 +165,7 @@ export class Daily {
   music(on) { clearInterval(this.beat); this.beat = 0; if (this.gain) { this.gain.gain.setTargetAtTime(0, this.gain.context.currentTime, 0.2); this.gain = null; } if (!on) return this.w.say('Needle up', 1400); const C = this.ctx ||= new AudioContext(), g = this.gain = C.createGain(); C.resume?.(); g.gain.value = 0.06; g.connect(C.destination); let i = 0; const note = (f, t, l, v, type) => { const o = C.createOscillator(), e = C.createGain(); o.type = type; o.frequency.value = f; e.gain.setValueAtTime(0, t); e.gain.linearRampToValueAtTime(v, t + 0.02); e.gain.exponentialRampToValueAtTime(0.001, t + l); o.connect(e).connect(g); o.start(t); o.stop(t + l + 0.05); }, CH = [[349.2, 440, 523.3, 659.3], [392, 466.2, 587.3, 698.5], [261.6, 329.6, 392, 493.9], [293.7, 349.2, 440, 523.3]], B = [87.3, 98, 130.8, 73.4]; const bar = () => { const t = C.currentTime + 0.05, k = i++ % 4; for (const [n, f] of CH[k].entries()) { note(f, t + n * 0.02, 1.5, 0.3, 'sine'); note(f, t + 1.05 + n * 0.015, 0.7, 0.2, 'sine'); } note(B[k], t, 0.9, 0.7, 'triangle'); note(B[k] * 1.5, t + 1.4, 0.5, 0.45, 'triangle'); }; bar(); this.beat = setInterval(bar, 2100); this.w.say('Side A', 1600); }
   cut(i) { return SETS[OUTFITS[i][0]] || [OUTFITS[i][1], ['female_casualsuit01', 'female_elegantsuit01', 'female_elegantsuit01', 'female_casualsuit01', 'female_casualsuit02', 'female_casualsuit02'][i]]; }
   async wear(i, quiet) {
-    const o = OUTFITS[i]; this.w.play.close(); if (!o) return; this.me.outfit = i; this.goods.takeOff(); this.l.save(); return this.style(o[0], this.cut(i), this.me.tint?.[i] || o[2], quiet);
+    const o = OUTFITS[i]; this.w.play.close(); if (!o) return; this.me.outfit = i; this.goods.takeOff(); this.l.save(); if(!quiet)chapterEvent(this.w,'outfit'); return this.style(o[0], this.cut(i), this.me.tint?.[i] || o[2], quiet);
   }
   /* the first body of the day is made with your own clothes and hair already on it. They used to be put on one after the other, so you changed in front of everybody. */
   whole(look) {
@@ -174,7 +175,7 @@ export class Daily {
   put(base, pair, color) { const set = pair[base.base === 'female' ? 1 : 0]; if (typeof set === 'object') return wearSet(base, set, color); if (base.head) base.head = { ...base.head, style: 'none' }; return Object.assign(base, { suit: { ...base.suit, style: pair[base.base === 'female' ? 1 : 0], color }, top: { ...base.top, style: 'none' }, bottom: { ...base.bottom, style: 'none' }, ...(base.outer ? { outer: { ...base.outer, style: 'none' } } : null) }); }
   /* the same clothes on a changed body (gym.js) */
   /* a haircut: a new head of hair on the same person, kept for next time. True when it worked. */
-  async hair(v) { const T = this.w.a.bchars?.userT, L = T?.look; if (!L?.hair) return false; const style = CUTS[v]; if (!style) return false; await this.shape({ hair: { ...L.hair, style } }); const ok = this.w.a.bchars.userT !== T; if (ok) { this.me.hair = v; this.l.save(); } return ok; }
+  async hair(v) { const T = this.w.a.bchars?.userT, L = T?.look; if (!L?.hair) return false; const style = CUTS[v]; if (!style) return false; await this.shape({ hair: { ...L.hair, style } }); const ok = this.w.a.bchars.userT !== T; if (ok) { this.me.hair = v; this.l.save(); chapterEvent(this.w,'cut'); } return ok; }
   async shape(s) { const bc = this.w.a.bchars, P = this.w.a.player; if (!bc?.h || bc.busy || bc.building || !bc.userT?.look) return; const look = { ...structuredClone(bc.userT.look), ...s }; bc.building = true; try { const T = await bc.makeTemplate(look, 'you'); bc.userT = T; bc.swap(P, T, true); } catch (e) { console.warn('shape', e.message); } finally { bc.building = false; } }
   // Latest requested outfit wins. The Human builder is shared with NPCs; never
   // enqueue a trail of obsolete preview jobs or let an old bake swap in later.

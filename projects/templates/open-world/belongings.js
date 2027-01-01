@@ -1,3 +1,4 @@
+import {chapterEvent} from './chapter-one.js';
 // Your things in the world: what lies in the street, what real shops sell, the shelf in your flat, the wardrobe, the Things page and Stoep Market on the phone. The rules are in goods.js.
 import * as THREE from 'three';
 import {isCargoAt} from './cargo-key.js';
@@ -138,7 +139,7 @@ export class Belongings {
   keep() {
     const f=this.fit,m=this.d.me,w=this.w;if(!f||!this.fitting)return;
     if(f.q.id!=null){if(!this.g.move(f.q.id,'worn'))return;}else{this.g.takeOff();m.outfit=f.q.i;(m.tint||={})[f.q.i]=f.c;}
-    this.fitting.committed=[f.q.name,f.q.pair,f.c];this.save();w.play.close();w.a.fx?.play?.('click',.6);w.say(f.q.name,1800);
+    this.fitting.committed=[f.q.name,f.q.pair,f.c];this.save();chapterEvent(w,'outfit');w.play.close();w.a.fx?.play?.('click',.6);w.say(f.q.name,1800);
   }
   closeFitting() {
     const F=this.fitting;if(!F)return;this.fitting=this.fit=null;this.counter=null;this.d.cancelStyle();

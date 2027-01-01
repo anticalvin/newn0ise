@@ -1,3 +1,4 @@
+import {chapterHere} from './chapter-one.js';
 // A small, independent story opening bound to real lobby/flat interactions.
 // Save only the arrival phase; ordinary jobs and house access are untouched.
 import { gameProfile } from '../../../ui/mzanzi-state.js';
@@ -12,7 +13,7 @@ export function advanceArrival(life,key,next) { const me=life.data.me, old=me.ar
 function at(w,h,spot){if(!spot||!h||Math.abs(w.walker.y-h.y)>.9)return false; const [u,v]=toHome(h,w.walker.x,w.walker.z);return Math.hypot(u-spot[0],v-spot[1])<=spot[2]+.03;}
 export class HomeWelcome {
   constructor(homes){this.homes=homes;this.w=homes.w;this.pending=null;const p=gameProfile();this.definition=arrivalFor(p,ARRIVALS[p?.kind]?.region);}
-  get def(){const w=this.w;return !w.a.online&&!w.profile&&this.definition?.region===w.regionKey?this.definition:null;}
+  get def(){const w=this.w;return !chapterHere(w)&&!w.a.online&&!w.profile&&this.definition?.region===w.regionKey?this.definition:null;}
   phase(d=this.def){return d?arrivalPhase(this.w.life.data.me,d.key):null;}
   ownFlat(h=this.w.home){const d=this.def,L=this.homes.L;return !!d&&!!h&&h===this.w.home&&h.small&&!h.visit&&!h.parking&&L?.key===d.region&&L.h===HOMES[d.region]&&h.name===L.h.name;}
   brief(){const d=this.def,p=this.phase(d); if(!d||p===null)return null;const upstairs=this.ownFlat();return {name:d.title,text:p===0?'Speak to '+HOMES[d.region].host[0]+' at '+HOMES[d.region].name:(p===1||p===2)&&!upstairs?'Take the lift to your flat':p===1||p===2?'Walk over to the view':p===3?'Welcome home':'Welcome skipped',status:p===3?'Done':p===4?'Skipped':p===0?'Optional':'In progress'};}
