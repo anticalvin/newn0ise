@@ -2,6 +2,7 @@
 // so the same file answers for rules.check, the prefab validators, the visual editor and node tests. storyworld.js runs what is described here.
 //
 // References in an action: an entity id, "tag:name", "player", "it" (the thing the event is about) or "who" (the person the event is about).
+import { LOOKS } from './looks.js';
 const num = v => typeof v === 'number' && Number.isFinite(v);
 const str = v => typeof v === 'string' && v.length > 0;
 const vec = v => Array.isArray(v) && v.length === 3 && v.every(num);
@@ -43,6 +44,7 @@ export const MORE_ACT = {
   give: a => GIVES[a.give] ? null : `cannot give "${a.give}"; use one of ${Object.keys(GIVES).join(', ')}`,
   time: a => num(a.time) && a.time >= 0 && a.time <= 24 ? over(a) : 'time must be 0 to 24 hours',
   weather: a => a.weather in WEATHER ? null : `unknown weather "${a.weather}"; use one of ${Object.keys(WEATHER).join(', ')}`,
+  look: a => LOOKS[a.look] ? over(a) : `unknown look "${a.look}"; use one of ${Object.keys(LOOKS).join(', ')}`,
   shake: a => num(a.shake) && a.shake > 0 && a.shake <= 1 ? null : 'shake must be between 0 and 1',
   slow: a => num(a.slow) && a.slow >= .05 && a.slow <= 1 && num(a.seconds) && a.seconds > 0 ? null : 'slow needs a speed from 0.05 to 1 and "seconds"',
   title: a => str(a.title) ? null : 'title needs some text',

@@ -2,6 +2,7 @@
 // each slot into something you tap. Blocks read and write the plain rule JSON that rules.js runs, so a rule made by hand, by a command or here is the same rule.
 //
 // slot types: thing (an entity, a tag, the player ...), zone, talk, mission, objective, prefab, text, words (long text), number, offset, angles, choice, answer, name
+import { LOOKS } from './looks.js';
 import { SOUNDS, EFFECTS, WEATHER, GIVES, EASES } from './storydata.js';
 export const TODO = '?';      // a slot nobody has filled in yet: valid to save, does nothing in Play, shown as "Choose"
 
@@ -85,6 +86,7 @@ export const THEN = [
   { id: 'sound', key: 'sound', cat: 'Sound and effects', icon: 'sound', name: 'Play a sound', say: 'Play {sound}', slots: { sound: choice(SOUNDS, 'success') }, more: { at: thing({ def: '', label: 'Comes from', empty: 'Everywhere' }), volume: number(1, { type: 'percent', max: 1, step: .1, label: 'Volume' }) } },
   { id: 'effect', key: 'effect', cat: 'Sound and effects', icon: 'burst', name: 'Play an effect', say: 'Play {effect} at {at}', slots: { effect: choice(EFFECTS, 'explosion'), at: thing() }, more: { size: number(1, { min: .2, max: 5, step: .1, label: 'Size' }) } },
   { id: 'time', key: 'time', cat: 'World', icon: 'sun', name: 'Change the time of day', say: 'Make it {time} over {over}', slots: { time: number(20, { type: 'hour', max: 24 }), over: over(4) } },
+  { id: 'look', key: 'look', cat: 'World', icon: 'sun', name: 'Change the look', say: 'Change the look to {look} over {over}', slots: { look: choice(Object.fromEntries(Object.entries(LOOKS).map(([k, v]) => [k, v.name])), 'horror'), over: over(4) }, hint: 'Light, weather and colour together.' },
   { id: 'weather', key: 'weather', cat: 'World', icon: 'rain', name: 'Change the weather', say: 'Make the weather {weather}', slots: { weather: choice(Object.fromEntries(Object.keys(WEATHER).map(k => [k, k])), 'rain') } },
 
   { id: 'teleport', key: 'teleport', cat: 'Player', icon: 'enter', name: 'Teleport', say: 'Teleport {teleport} to {to}', slots: { teleport: thing({ def: 'player' }), to: thing() } },
