@@ -36,11 +36,17 @@ export class Solids {
     const w = this.w, o = w.origin; for (const [ac, s] of this.streets) if (!falls.has(ac) || !ac.fall) { try { P.world.removeCollider(s.col, false); } catch { /* the world was rebuilt */ } this.streets.delete(ac); }
     for (const ac of falls) {
       if (ac.housed || ac.isPlayer && (w.home || w.indoors?.H)) continue; const f = ac.isPlayer ? (x, z) => w.groundAt(x + o.x, z + o.z, ac.pos.y + .5) : ac.streetFloor; if (!f) continue;
-      const p = ac.fall.rig.parts.pelvis.translation(), s = this.streets.get(ac); if (s && s.rig === ac.fall.rig && Math.hypot(p.x - s.x, p.z - s.z) < 1.5) continue;
-      const n = PATCH, verts = new Float32Array(n * n * 3), faces = new Uint32Array((n - 1) ** 2 * 6), h0 = f(p.x, p.z); if (!Number.isFinite(h0)) continue; let q = 0;
+      const p=ac.fall.rig.parts.pelvis.translation(),s=this.streets.get(ac),h0=f(p.x,p.z);
+      if(!Number.isFinite(h0))continue;
+      const refs=[];
+      for(const [dx,dz] of [[0,0],[-3,-3],[-3,3],[3,-3],[3,3]]){
+        const t=w.tileAt?.(p.x+o.x+dx,p.z+o.z+dz);refs.push(t?.roadMeshes,t?.hf?.drawn);
+      }
+      if(s&&s.rig===ac.fall.rig&&s.gen===w.heightGen&&Math.abs(s.h0-h0)<.02&&refs.every((v,i)=>v===s.refs[i])&&Math.hypot(p.x-s.x,p.z-s.z)<1.5)continue;
+      const n = PATCH, verts = new Float32Array(n * n * 3), faces = new Uint32Array((n - 1) ** 2 * 6); let q = 0;
       for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const k = j * n + i, x = p.x + (i - (n - 1) / 2) * CELL, z = p.z + (j - (n - 1) / 2) * CELL, h = f(x, z); verts[k * 3] = x; verts[k * 3 + 1] = (Number.isFinite(h) && h < p.y + .9 ? h : h0) + .012; verts[k * 3 + 2] = z; if (i && j) { faces[q++] = k - n - 1; faces[q++] = k - 1; faces[q++] = k - n; faces[q++] = k - 1; faces[q++] = k; faces[q++] = k - n; } }
       const col = P.world.createCollider(P.R.ColliderDesc.trimesh(verts, faces).setFriction(1).setRestitution(0).setCollisionGroups(CAGE)); if (s) try { P.world.removeCollider(s.col, false); } catch { /* the world was rebuilt */ }
-      this.streets.set(ac, { col, x: p.x, z: p.z, rig: ac.fall.rig }); for (const b of Object.values(ac.fall.rig.parts)) for (let i = 0; i < b.numColliders(); i++) b.collider(i).setCollisionGroups(ON_STREET);
+      this.streets.set(ac, { col, x: p.x, z: p.z, rig: ac.fall.rig, gen:w.heightGen,h0,refs }); for (const b of Object.values(ac.fall.rig.parts)) for (let i = 0; i < b.numColliders(); i++) b.collider(i).setCollisionGroups(ON_STREET);
     }
   }
   /* Cars near somebody who is down, moving or not: a bonnet and a cabin that travel with the car, so a body is carried, rolls over it and drops off it. Low things go under the sills */
@@ -61,9 +67,37 @@ export class Solids {
 }
 /* every part of a fallen body stays on top of the ground under it, not only its middle. floor(x, z) in scene metres; how: metres of flesh below the middle of each part */
 const THICKNESS = { pelvis: .095, torso: .1, head: .095, thighL: .065, thighR: .065 };
+const shapeMemo=new WeakMap();
+// Actual rotated collider support, rather than a fixed centre thickness.
+// SOMA's rigid parts use centred cuboids, capsules, and a spherical head.
+export function supportDeficit(k,b,floor) {
+  const t=b.translation(),ground=floor(t.x,t.z);
+  if(!b.numColliders?.()||!b.rotation)return Number.isFinite(ground)?ground+(THICKNESS[k]||.055)+.005-t.y:0;
+  let shape=shapeMemo.get(b);
+  if(!shape){const q=b.collider(0).shape;shape=q?.type===1?{kind:'box',h:q.halfExtents}:q?.type===2?{kind:'capsule',r:q.radius,l:q.halfHeight}:q?.type===0?{kind:'ball',r:q.radius}:null;if(shape)shapeMemo.set(b,shape);}
+  if(!shape)return Number.isFinite(ground)?ground+(THICKNESS[k]||.055)+.005-t.y:0;
+  const q=b.rotation(),x=q.x,y=q.y,z=q.z,w=q.w, X=[1-2*(y*y+z*z),2*(x*y+w*z),2*(x*z-w*y)],Y=[2*(x*y-w*z),1-2*(x*x+z*z),2*(y*z+w*x)],Z=[2*(x*z+w*y),2*(y*z-w*x),1-2*(x*x+y*y)];
+  let max=-Infinity;
+  const sample=(x,y,z)=>{const h=floor(x,z);if(Number.isFinite(h))max=Math.max(max,h+.004-y);};
+  const bound=shape.kind==='box'?Math.abs(X[1])*shape.h.x+Math.abs(Y[1])*shape.h.y+Math.abs(Z[1])*shape.h.z:shape.r+(shape.l||0)*Math.abs(Y[1]);
+  if(Number.isFinite(ground)&&t.y-bound>ground+.5)return ground+bound-t.y;
+  if(shape.kind==='box'){
+    const h=shape.h;
+    for(const i of [-1,1])for(const j of [-1,1])for(const k of [-1,1])sample(t.x+X[0]*i*h.x+Y[0]*j*h.y+Z[0]*k*h.z,t.y+X[1]*i*h.x+Y[1]*j*h.y+Z[1]*k*h.z,t.z+X[2]*i*h.x+Y[2]*j*h.y+Z[2]*k*h.z);
+    for(const [axis,e] of [[X,h.x],[Y,h.y],[Z,h.z]])for(const sign of [-1,1])sample(t.x+axis[0]*e*sign,t.y+axis[1]*e*sign,t.z+axis[2]*e*sign);
+  } else {
+    const r=shape.r,half=shape.l||0,rr=r*Math.SQRT1_2;
+    for(const s of half?[-1,0,1]:[0]){
+      const px=t.x+Y[0]*half*s,py=t.y+Y[1]*half*s,pz=t.z+Y[2]*half*s;
+      sample(px,py-r,pz);
+      for(const [a,b] of [[rr,0],[-rr,0],[0,rr],[0,-rr]])sample(px+a,py-rr,pz+b);
+    }
+  }
+  return Number.isFinite(max)?max:0;
+}
 export function above(parts, floor) {
-  const p = parts.pelvis.translation(), f = floor(p.x, p.z), whole = Number.isFinite(f) ? f + THICKNESS.pelvis - p.y : 0; let n = 0;
+  const whole=supportDeficit('pelvis',parts.pelvis,floor);let n=0;
   if (whole > .25) for (const b of Object.values(parts)) { const t = b.translation(), v = b.linvel(); b.setTranslation({ x: t.x, y: t.y + whole, z: t.z }, true); if (v.y < 0) b.setLinvel({ x: v.x, y: 0, z: v.z }, true); n++; }
-  for (const [k, b] of Object.entries(parts)) { const t = b.translation(), g = floor(t.x, t.z), up = Number.isFinite(g) ? g + (THICKNESS[k] || .055) - t.y : 0; if (up < .004 || up > 1.4) continue; const v = b.linvel(); b.setTranslation({ x: t.x, y: t.y + up, z: t.z }, up > .02); if (v.y < 0) b.setLinvel({ x: v.x * .92, y: 0, z: v.z * .92 }, up > .02); n++; }
+  for (const [k, b] of Object.entries(parts)) { const t=b.translation(),up=supportDeficit(k,b,floor); if (up < .004 || up > 1.4) continue; const v = b.linvel(); b.setTranslation({ x: t.x, y: t.y + up, z: t.z }, up > .02); if (v.y < 0) b.setLinvel({ x: v.x * .92, y: 0, z: v.z * .92 }, up > .02); n++; }
   return n;
 }

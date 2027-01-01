@@ -155,6 +155,7 @@ export class Car {
     this.root.position.set(this.x - ox, this.y, this.z - oz); this.root.rotation.set(0, this.yaw, 0);
     this.model.rotation.set(...this.lean(), 'ZXY'); this.mesh.rotation.z = this.sway || 0; this.mesh.rotation.x = this.squat || 0; const hang = (this.sus || 0) + (this.bike ? 0 : (this.soft || 0)); this.mesh.position.y = this.rideY + hang; carry(this);
     if (hang) this.wheels.forEach(m => { m.userData.y0 ??= m.position.y; m.position.y = m.userData.y0 - hang / (this.mesh.scale.y || 1); });
+    this.mesh.userData.model?.setSteering?.(this.steer);
     this.wheels.forEach((m, i) => { m.children[0].rotation.x = this.wheelSpin; m.children[1].rotation.x = this.wheelSpin; if (i < 2) m.rotation.y = this.steer; });
   }
 }

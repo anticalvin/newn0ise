@@ -94,7 +94,7 @@ export class WorldRig {
   /* the floating origin moved: shift everything that lives in scene coordinates */
   rebase(dx, dz) {
     const a = this.w.a, P = a.phys; this.clear();
-    for (const ac of a.combat.actors) { if (ac.isPlayer) continue; ac.pos.x += dx; ac.pos.z += dz; ac.prev.x += dx; ac.prev.z += dz; if (ac.rpos) ac.rpos.x += dx; if (ac.rpos) ac.rpos.z += dz; if (ac.home) { ac.home[0] += dx; ac.home[1] += dz; } if (P && P.teleport) P.teleport(ac); }
+    for (const ac of a.combat.actors) { if (ac.isPlayer) continue; ac.pos.x += dx; ac.pos.z += dz; ac.prev.x += dx; ac.prev.z += dz; if (ac.rpos) ac.rpos.x += dx; if (ac.rpos) ac.rpos.z += dz; if(ac.wentP){ac.wentP.x+=dx;ac.wentP.z+=dz;} if (ac.home) { ac.home[0] += dx; ac.home[1] += dz; } if (P && P.teleport) P.teleport(ac); }
     this.fc = null; if (this.floor && P) { try { P.world.removeCollider(this.floor, false); } catch (e) { void e; } this.floor = null; }
   }
   /* The body of somebody who is busy with something: the same limbs the simple figures use (sim.js), put on a full one. Returns what to do to the character each frame, or null for standing and walking. */
@@ -176,14 +176,18 @@ export class WorldRig {
       ac.prev.y=Math.max(ac.prev.y,ac.streetFloor(ac.prev.x,ac.prev.z));
     }
     /* whoever is down: every limb on top of the ground it lies on, and walls and cars to stop them */
-    if (n && P?.ready) { (this.solids ||= new Solids(w)).update(); for (const ac of P.falls) { const f = ac.isPlayer ? w.home && !w.home.visit || w.indoors?.H ? null : (x, z) => w.groundAt(x + w.origin.x, z + w.origin.z, ac.pos.y + .5) : ac.streetFloor; if (f && ac.fall) above(ac.fall.rig.parts, f); } }
+    if (n && P?.ready) (this.solids ||= new Solids(w)).update();
     if (n) for (const ac of a.combat.actors) this.walls(ac);
+    // A wall correction can move a horizontal limb onto a curb. Resolve
+    // its actual support after that final displacement, before rendering.
+    if(n&&P?.ready)for(const ac of P.falls){const f=ac.isPlayer?w.home&&!w.home.visit||w.indoors?.H?null:(x,z)=>w.groundAt(x+w.origin.x,z+w.origin.z,ac.pos.y+.5):ac.streetFloor;if(f&&ac.fall)above(ac.fall.rig.parts,f);}
     if (P && P.ready) P.interp(al);
     // Enter the knockout before selecting the render owner: this frame's
     // fresh state may differ from the manager's previous-frame flag.
     const me = a.player; if (me && !w.ko.down && (me.state === 'dead' || me.hp <= 0)) w.ko.fell();
     for (const ac of a.combat.actors) { if (ac.flash > 0) { ac.flash = 0; ac.character.setFlash?.(0); }   /* nobody lights up red on this street */ if (ac.isPlayer) { if (!physicalBodyOwns(w, ac)) continue; releaseStandingPose(ac); }
       /* somebody behind you, or a good way off, is drawn from fewer frames; the time they miss is made up, so they walk no slower */
-      ac.owed = (ac.owed || 0) + dt; const x = ac.pos.x + w.origin.x, z = ac.pos.z + w.origin.z, d = Math.hypot(x - w.walker.x, z - w.walker.z), every = ac.fall || ac.state !== 'free' || d < 7 ? 1 : w.sim.sight && !w.sim.sight(x, z, d) ? 4 : d > 24 ? 2 : 1; const shine = ac.character.model?.shine, close = d < 9; if (shine && ac.shone !== close) { ac.shone = close; for (const m of shine) m.visible = close; } if (d > 26 !== !!ac.plainEyes && ac.character.model?.group) { ac.plainEyes = d > 26; ac.character.model.group.traverse(m => { if (m.isMesh && /lash/i.test(m.name)) m.visible = d <= 26; }); }   /* the wet layer over an eye is a pixel at nine metres */ ac.turnN = (ac.turnN || 0) + 1; if (ac.turnN < every) continue; ac.turnN = 0; ac.render(al, Math.min(.1, ac.owed)); ac.owed = 0; }
+      ac.interpolate?.(al); // proxy root travel must never depend on the expensive skeleton pose budget
+      ac.owed = (ac.owed || 0) + dt; const x = ac.pos.x + w.origin.x, z = ac.pos.z + w.origin.z, d = Math.hypot(x - w.walker.x, z - w.walker.z), seen=!w.sim.sight||w.sim.sight(x,z,d), visibleWalk=ac.guided&&!ac.plain&&!ac.spot&&seen; const every = ac.fall || ac.state !== 'free' || d < 7 || visibleWalk ? 1 : !seen ? 4 : d > 24 ? 2 : 1; const shine = ac.character.model?.shine, close = d < 9; if (shine && ac.shone !== close) { ac.shone = close; for (const m of shine) m.visible = close; } if (d > 26 !== !!ac.plainEyes && ac.character.model?.group) { ac.plainEyes = d > 26; ac.character.model.group.traverse(m => { if (m.isMesh && /lash/i.test(m.name)) m.visible = d <= 26; }); }   /* the wet layer over an eye is a pixel at nine metres */ ac.turnN = (ac.turnN || 0) + 1; if (ac.turnN < every) continue; ac.turnN = 0; ac.render(al, Math.min(.1, ac.owed)); ac.owed = 0; }
   }
 }

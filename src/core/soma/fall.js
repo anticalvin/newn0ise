@@ -136,6 +136,41 @@ export function tickPhysicalFall(actor, dt) {
   }
 }
 
+// The fitted mesh is not exactly the same shape as its physical proxy. Keep
+// visible skin and clothing on the mapped ground, without moving the bodies.
+// Cache a sparse set of rest-space surface extrema per dominant skin bone.
+const supportSamples = new WeakMap(), supportPoint = new THREE.Vector3();
+function skinSamples(geo) {
+  let result = supportSamples.get(geo); if (result) return result;
+  const p = geo.attributes.position, si = geo.attributes.skinIndex, sw = geo.attributes.skinWeight;
+  const groups = new Map(), stride = Math.max(1, Math.floor(p.count / 1500));
+  for (let i = 0; i < p.count; i += stride) {
+    let bone = 0;
+    if (si && sw) { const w = [sw.getX(i), sw.getY(i), sw.getZ(i), sw.getW(i)]; bone = [si.getX(i), si.getY(i), si.getZ(i), si.getW(i)][w.indexOf(Math.max(...w))]; }
+    let g = groups.get(bone); if (!g) groups.set(bone, g = { lo: [Infinity, Infinity, Infinity], hi: [-Infinity, -Infinity, -Infinity], a: [], b: [] });
+    const v = [p.getX(i), p.getY(i), p.getZ(i)];
+    for (let j = 0; j < 3; j++) { if (v[j] < g.lo[j]) { g.lo[j] = v[j]; g.a[j] = i; } if (v[j] > g.hi[j]) { g.hi[j] = v[j]; g.b[j] = i; } }
+  }
+  result = [...new Set([...groups.values()].flatMap(g => [...g.a, ...g.b]))];
+  supportSamples.set(geo, result); return result;
+}
+function supportFittedSkin(actor) {
+  const c = actor.character, group = c.model?.group, floor = actor.streetFloor;
+  if (!c.model?.rigged || !group || !floor) return;
+  c.root.updateMatrixWorld(true); let lift = 0, samples = 0;
+  group.traverseVisible(m => {
+    if (!m.isSkinnedMesh || !m.geometry.attributes.position) return;
+    for (const i of skinSamples(m.geometry)) {
+      samples++; m.getVertexPosition(i, supportPoint).applyMatrix4(m.matrixWorld);
+      const h = floor(supportPoint.x, supportPoint.z);
+      if (Number.isFinite(h)) lift = Math.max(lift, h - supportPoint.y + .012);
+    }
+  });
+  // No snap to another storey or distant surface; the physical rig owns position.
+  lift = Math.min(.45, lift); c.root.position.y += lift; c.root.updateMatrixWorld(true);
+  actor.fall.visualLift = lift; actor.fall.visualSamples = samples;
+}
+
 export function renderPhysicalFall(actor) {
   // Nobody is walking: without this the foot planner's last weight held a dressed character's hips at standing height, and the body lay in the air.
   actor.character.gaitLegW = 0;
@@ -151,6 +186,7 @@ export function renderPhysicalFall(actor) {
     object.updateMatrixWorld();
   }
   c.model?.sync();
+  supportFittedSkin(actor);
 }
 
 export function clearPhysicalFall(actor) {
@@ -161,6 +197,8 @@ export function clearPhysicalFall(actor) {
   ph.falls.delete(actor);
   // Getting up turns the person round to the way they lie. Say where the body is in that new frame, or it spins and jumps in the first frame on its way up.
   const last = rig.q('pelvis'), lie = rig.p('pelvis'), turned = actor.state === 'getup';
+  // Carry the visible contact into the get-up spring, not an underground pose.
+  if (turned) lie.y += actor.fall.visualLift || 0;
   rig.dispose(); actor.fall = null;
   if (turned) { const r = actor.character.root, b = actor.character.body; r.position.copy(actor.pos); r.rotation.set(0, actor.yaw, 0); r.updateMatrixWorld(true); b.position.copy(r.worldToLocal(lie)); b.quaternion.copy(r.getWorldQuaternion(inv).invert().multiply(last)); actor.rpos.copy(actor.pos); actor.ryaw = actor.yaw; }
   actor.col?.setEnabled(true);

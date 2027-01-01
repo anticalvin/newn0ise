@@ -206,7 +206,7 @@ export class Car {
       if(at.length()<3.4) this.model.togglePanel(at.z < -1.35 ? 2 : at.x < 0 ? 0 : 1);
     }
     this.panelDown=key;
-    this.model.setLamps(this.headOn || (this.driven && this.a.env?.day < .36), this.braking, this.reversing); this.model.update(dt);
+    this.model.setSteering?.(this.steer); this.model.setLamps(this.headOn || (this.driven && this.a.env?.day < .36), this.braking, this.reversing); this.model.update(dt);
   }
   // put the car back on its wheels at a position and heading (race reset, falling out of the world)
   reset(x, y, z, yaw) { const b = this.body; b.setTranslation({ x, y: y + 1, z }, true); b.setRotation({ x: 0, y: Math.sin(yaw / 2), z: 0, w: Math.cos(yaw / 2) }, true); b.setLinvel({ x: 0, y: 0, z: 0 }, true); b.setAngvel({ x: 0, y: 0, z: 0 }, true); this.steer = 0; this.gear = 1; this.wheelState.forEach(s => { s.omega = 0; s.s = s.sPrev = SREST; }); this.pp.set(x, y + 1, z); this.cp.copy(this.pp); this.pq.copy(this.cq.set(0, Math.sin(yaw / 2), 0, Math.cos(yaw / 2))); this.cq.copy(this.pq); }
