@@ -8,6 +8,7 @@ import { MATERIALS } from './buildkit.js';
 import { LEVEL_ITEMS, CATS } from './levelkit.js';
 import { sampleLevel } from './level.js';
 import { stream } from './rng.js';
+import { createEditTools } from './edittools.js';
 const RND = stream('core/editor3d');
 
 const KIT = [
@@ -44,7 +45,8 @@ export function createEditor(app) {
     gizmo.detach(); gizmo.enabled = false; gh.visible = false;
   }
   function refreshGizmo() {
-    const one = S.sel.length === 1 && S.tool === 'select' && active() ? objOf(S.sel[0]) : null;
+    const many = S.sel.length > 1 && S.tool === 'select' && active() && !tools.holding && tools.centre();
+    const one = tools.holding ? gizmo.object : many ? tools.pivot : S.sel.length === 1 && S.tool === 'select' && active() && !tools.locked(S.sel[0]) ? objOf(S.sel[0]) : null;
     if (gizmo.object !== one) releaseGizmo();
     if (one && one.parent) { one.addEventListener('removed', releaseGizmo); gizmo.attach(one); gizmo.setMode(S.xf); gizmo.setTranslationSnap(S.grid || null); gizmo.setRotationSnap(S.grid ? Math.PI / 12 : null); gizmo.setScaleSnap(S.grid ? 0.1 : null); gizmo.enabled = true; gh.visible = true; }
     else releaseGizmo();
@@ -59,6 +61,7 @@ export function createEditor(app) {
   let before = null;
   gizmo.addEventListener('dragging-changed', e => {
     app.input.gizmoDown = e.value; ed.dragging = e.value ? 'gizmo' : null;
+    if (gizmo.object === tools.pivot) { if (e.value) tools.grab(S.sel); else tools.letGo({ translate: 'Move', rotate: 'Turn', scale: 'Resize' }[S.xf]); return; }
     const id = S.sel[0]; if (!id) return;
     if (e.value) { before = true; return; }
     if (before) { before = null; commitTransform(id); }
@@ -76,14 +79,15 @@ export function createEditor(app) {
   const rc = new THREE.Raycaster(), ndc = new THREE.Vector2();
   function ray(e) { const r = canvas.getBoundingClientRect(); ndc.set((e.clientX - r.left) / r.width * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1); rc.setFromCamera(ndc, camera); return rc; }
   function entityOf(o) { while (o) { if (o.userData && o.userData.entityId) return o.userData.entityId; o = o.parent; } return null; }
-  function pick(e) {
-    const r = ray(e), hits = r.intersectObject(E.group, true).filter(h => { let o = h.object, ok = true; while (o) { if (o.visible === false) ok = false; o = o.parent; } return ok; });
+  function pick(e, keep) {
+    const r = ray(e), hits = r.intersectObject(E.group, true).filter(h => { if (keep && !keep(h.object)) return false; let o = h.object, ok = true; while (o) { if (o.visible === false) ok = false; o = o.parent; } return ok; });
     const t = app.terrain.ray(r.ray.origin, r.ray.direction), eh = hits[0];
     const dT = t ? t.distanceTo(r.ray.origin) : Infinity;
     if (eh && eh.distance < dT) { const n = eh.face ? eh.face.normal.clone().transformDirection(eh.object.matrixWorld) : new THREE.Vector3(0, 1, 0); return { p: eh.point.clone(), n, id: entityOf(eh.object), onEntity: true }; }
     return t ? { p: t.clone(), n: new THREE.Vector3(0, 1, 0), id: null } : null;
   }
   ed.pick = pick; ed.gizmoHot = () => !!(S.tool === 'select' && gizmo.enabled && gizmo.axis);
+  const tools = ed.tools = createEditTools(app, ed, { gizmo, objOf, pick, refresh: () => refreshGizmo(), outline: () => updateOutline() });
   const gp = h => new THREE.Vector3(snap(h.p.x), h.n.y > 0.5 ? h.p.y : h.p.y, snap(h.p.z));
 
   // ---- the ghost shown while placing ----
@@ -143,11 +147,8 @@ export function createEditor(app) {
     groupLast(ids.length, 'Build room'); select(ids.slice(0, 1)); return ids;
   }
   ed.createWall = createWall; ed.createFloor = createFloor; ed.createRoom = createRoom;
-  function duplicate() {
-    const made = []; for (const id of S.sel.slice()) { if (!E.recs.has(id)) continue; const r = E.get(id); const c = make({ prefab: r.prefab, parameters: structuredClone(r.parameters), position: [r.transform.position[0] + (S.grid || 1), r.transform.position[1], r.transform.position[2] + (S.grid || 1)], rotation: r.transform.rotation.slice(), scale: r.transform.scale.slice(), components: structuredClone(r.components), tags: [...(r.tags || [])] }); if (c.ok) made.push(c.entity.id); }
-    groupLast(made.length, 'Duplicate'); if (made.length) select(made); return made;
-  }
-  function remove() { const ids = S.sel.slice(); let n = 0; for (const id of ids) { if (!E.recs.has(id)) continue; const r = core.exec({ cmd: 'entity.remove', id }); if (r.ok) n++; } select([]); groupLast(n, 'Delete'); return n; }
+  const duplicate = () => tools.duplicate();
+  function remove() { const ids = S.sel.filter(id => !tools.locked(id)); if (S.sel.length && !ids.length) app.ui.toast('That is locked. Unlock it first (L).'); let n = 0; for (const id of ids) { if (!E.recs.has(id)) continue; const r = core.exec({ cmd: 'entity.remove', id }); if (r.ok) n++; } if (n) select([]); groupLast(n, 'Delete'); return n; }
   function focus() {
     const bounds = new THREE.Box3();
     for (const id of S.sel) {
@@ -223,24 +224,28 @@ export function createEditor(app) {
     if (!active() || e.button !== 0) return false;
     if (ed.asking) { const h = pick(e); if (!h?.id) return 'empty'; const o = ed.asking; let id = h.id; while (E.recs.get(id)?.parent) id = E.recs.get(id).parent; ed.asking = null; canvas.style.cursor = ''; removeEventListener('keydown', escPick, true); if (o.done(id) === false) ed.pickOne(o); return true; }
     if (S.tool === 'select' && gizmo.enabled && gizmo.axis) return true;   // the gizmo owns this press
+    if (S.tool === 'select' && !S.pending && (e.metaKey || e.ctrlKey)) { tools.boxStart(e); return true; }
     const h = pick(e); if (!h) { if (S.tool === 'select' && !S.pending) return 'empty'; return true; }   // empty space: the press becomes camera orbit; a click without movement deselects (input.js)
     if (S.pending) { placeItem(S.pending, gp(h)); return true; }
-    if (S.tool === 'select') { if (h.id) {
+    if (S.tool === 'select') { if (h.id && tools.locked(h.id)) return 'empty'; if (h.id) {
       const add = S.multi || e.shiftKey;
       if (add && S.sel.includes(h.id)) select(S.sel.filter(id => id !== h.id));
-      else select([h.id], add);
+      else if (add || !S.sel.includes(h.id)) select([h.id], add);
+      if (S.sel.includes(h.id)) tools.dragStart(e, h);
     } else return 'empty'; return true; }
     drag = { a: gp(h) }; app.input.editorDrag = true; return true;
   };
-  ed.pointerMove = e => { if (!drag) return; const h = pick(e); if (!h) return; const b = gp(h); b.y = drag.a.y; drag.b = b; preview(drag.a, b); };
+  ed.pointerMove = e => { if (tools.boxMove(e) || tools.dragMove(e) || !drag) return; const h = pick(e); if (!h) return; const b = gp(h); b.y = drag.a.y; drag.b = b; preview(drag.a, b); };
   ed.pointerUp = () => {
+    if (tools.boxEnd() || tools.dragEnd()) return;
     if (!drag) return; const { a, b } = drag; drag = null; hidePrev(); app.input.editorDrag = false; if (!b) return;
     if (S.tool === 'wall') { const r = createWall(a, b); if (r && r.ok) { select([r.entity.id]); app.ui.updHist(); } }
     else if (S.tool === 'floor') { const r = createFloor(a, b); if (r && r.ok) { select([r.entity.id]); app.ui.updHist(); } }
     else if (S.tool === 'room') createRoom(a, b, { roof: S.roof });
   };
-  ed.cancel = () => { drag = null; hidePrev(); };
-  ed.hover = e => { if (active() && S.pending && !drag) moveGhost(e); else if (ghost) ghost.visible = false; };
+  ed.cancel = () => { tools.back(); drag = null; hidePrev(); };
+  ed.hover = e => { T0.e = e; if (active() && S.pending && !drag) moveGhost(e); else if (ghost) ghost.visible = false; };
+  const T0 = ed.at = { e: null };   // where the pointer last was, for paste
   // dragging an item out of the palette and dropping it on the scene
   let dnd = null;
   ed.beginDrag = (it, e) => {
@@ -268,8 +273,16 @@ export function createEditor(app) {
     if (!active() || app.ui.modalOpen() || e.target.closest?.('#dr.on') || /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) return;
     const k = e.key.toLowerCase(), mod = e.ctrlKey || e.metaKey; let used = true;
     if (mod && k === 'd') duplicate();
+    else if (mod && k === 'c') { if (getSelection()?.toString()) used = false; else used = tools.copy(); }
+    else if (mod && k === 'x') { if ((used = tools.copy())) remove(); }
+    else if (mod && k === 'v') { const h = T0.e && pick(T0.e); tools.at = h ? h.p : null; tools.paste(); }
+    else if (mod && k === 'a') select([...E.recs.values()].filter(r => !r.parent && !tools.locked(r.id) && !tools.hidden.has(r.id)).map(r => r.id));
     else if (mod) used = false;
     else if (k === 'delete' || k === 'backspace') remove();
+    else if (/^arrow/.test(k) && S.sel.length) { const g = (S.grid || .1) * (e.shiftKey ? 5 : 1), y = Math.round((app.cam.yaw || 0) / (Math.PI / 2)) * Math.PI / 2, [u, v] = { arrowup: [0, -1], arrowdown: [0, 1], arrowleft: [-1, 0], arrowright: [1, 0] }[k]; if (e.altKey) tools.nudge(0, -v * g, 0); else tools.nudge((u * Math.cos(y) + v * Math.sin(y)) * g, 0, (v * Math.cos(y) - u * Math.sin(y)) * g); }
+    else if (k === 'end' || (k === 'p' && S.sel.length)) tools.drop();
+    else if (k === 'l' && S.sel.length) tools.lock();
+    else if (k === 'h') { if (e.shiftKey) tools.showAll(); else if (S.sel.length) tools.hide(); else used = false; }
     else if (k === 'g' && e.shiftKey) { S.grid = S.grid ? 0 : 1; refreshGizmo(); app.ui.refreshPanel(); }
     else if (k === '[' || k === ']') { if (S.pending) S.yaw += (k === ']' ? 1 : -1) * Math.PI / 4; else if (S.sel.length === 1) { const rr = E.get(S.sel[0]), ro = rr.transform.rotation.slice(); ro[1] += (k === ']' ? 1 : -1) * Math.PI / 4; core.exec({ cmd: 'entity.set', id: S.sel[0], rotation: ro }); app.ui.updHist(); refreshGizmo(); app.ui.refreshPanel(); } }
     else if (k === 'g') { S.xf = 'translate'; refreshGizmo(); app.ui.refreshPanel(); }
@@ -277,7 +290,7 @@ export function createEditor(app) {
     else if (k === 't') { S.xf = 'scale'; refreshGizmo(); app.ui.refreshPanel(); }
     else if (k === 'v') setTool('select');
     else if (k === 'f' && S.sel.length) focus();
-    else if (k === 'escape') { if (S.pending || drag) { S.pending = null; clearGhost(); ed.cancel(); app.ui.refreshPanel(); } else select([]); }
+    else if (k === 'escape') { if (tools.holding) tools.back(); else if (S.pending || drag) { S.pending = null; clearGhost(); ed.cancel(); app.ui.refreshPanel(); } else select([]); }
     else used = false;
     if (used) { e.preventDefault(); e.stopImmediatePropagation(); }
   }, true);
@@ -465,7 +478,7 @@ export function createEditor(app) {
     const act = el('div', 'row'); const col2 = !(r.components.collider && r.components.collider.type === 'none'); act.appendChild(chip('Solid', col2, () => { set({ components: { collider: { type: col2 ? 'none' : 'static' } } }); ed.panelScene(p); }, 'Solid objects stop the player'));
     const d = el('button', 'chip', 'Duplicate'); d.type = 'button'; d.onclick = duplicate; const f = el('button', 'chip', 'Focus'); f.type = 'button'; f.onclick = focus; const x = el('button', 'chip', 'Delete'); x.type = 'button'; x.onclick = remove; act.append(d, f, x); det.appendChild(act);
   };
-  ed.update = () => { if (!active()) { if (gizmo.enabled) refreshGizmo(); outline.visible = false; hidePrev(); return; } updateOutline(); if (S.sel.length === 1 && !gizmo.enabled && S.tool === 'select') refreshGizmo(); };
+  ed.update = () => { ed.tick?.(); if (tools.hidden.size) tools.veil(app.mode === 'edit' && !app.lv?.rt); if (!active()) { if (gizmo.enabled) refreshGizmo(); outline.visible = false; hidePrev(); return; } updateOutline(); if (S.sel.length && !gizmo.enabled && S.tool === 'select' && !tools.holding && !S.sel.every(tools.locked)) refreshGizmo(); };
   core.on(() => { try { ed.prune(); } catch (e) { /* scene is changing */ } });
   ed.prune = () => { const keep = S.sel.filter(id => E.recs.has(id)); if (keep.length !== S.sel.length) select(keep); };
   return ed;

@@ -176,6 +176,7 @@ try{const ch=await import('./core-smoke-character.mjs');extra=extra.concat(ch.te
 try{const ix=await import('./core-smoke-interact.mjs');extra=extra.concat(ix.tests||[]);}catch(e){console.error('interact tests failed to load:',e.message);}
 try{const sy=await import('./core-smoke-story.mjs');extra=extra.concat(sy.tests||[]);}catch(e){console.error('story tests failed to load:',e.message);}
 try{const al=await import('./core-smoke-behaviour.mjs');extra=extra.concat(al.BEHAVIOUR_TESTS);}catch(e){console.error('life tests failed to load:',e.message);}
+try{const m=await import('./core-smoke-edit.mjs');extra=extra.concat(m.EDIT_TESTS);}catch(e){console.error('editing tests failed to load:',e.message);}
 try{const st=await import('./core-smoke-starters.mjs');extra=extra.concat(st.tests||[]);}catch(e){console.error('starter tests failed to load:',e.message);}
 try{const cp=await import('./core-smoke-components.mjs');extra=extra.concat(cp.tests||[]);}catch(e){console.error('component tests failed to load:',e.message);}
 try{const sd=await import('./core-smoke-sdf.mjs');extra=extra.concat(sd.tests||[]);}catch(e){console.error('sdf tests failed to load:',e.message);}

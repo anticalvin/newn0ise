@@ -3,6 +3,7 @@ import {playtestPanel, syncPlaytest} from './playtest-ui.js';
 // UI: warm graphite glass. Bottom dock (Land / Surface / Nature / Sky), mode switch, one-line hint, console, guide with honest status table.
 import { gamePanel } from './gamepanel.js';
 import { createStoryPanel } from './storyui.js';
+import { createEditBar } from './editbar.js';
 import { lifePanel } from './lifeui.js';
 import { shownFields } from './components.js';
 import { nameOf } from './names.js';
@@ -25,7 +26,7 @@ const SLIDERS = [['time', 'Time', 0, 24, 0.05, v => { const h = Math.floor(v), m
   ['cloud', 'Cloud', 0, 1, 0.01, v => Math.round(v * 100) + '%'], ['wind', 'Wind', 0, 1, 0.01, v => Math.round(v * 100) + '%'],
   ['fogAmount','Atmospheric fog',0,8,.05,v=>v.toFixed(2)+'×'],['fogHeight','Mist height',.2,4,.05,v=>v.toFixed(2)+'×'],['fogShafts','Light shafts',0,2,.05,v=>v.toFixed(2)+'×']];
 const STATUS = [
-  ['Working', 'Story: rules, conversations with answers, cutscenes filmed on a timeline. Movement, particles and looping sound on any object with one tap; people ride moving things. Also objectives, moving objects and people, all authored as cards. Terrain sculpt + paint with undo and redo. Rapier physics: heightfield collider that follows your sculpting, a character controller, solid pier, shack and imported shapes, boulders that roll and float. Walkable character, Gerstner ocean with shoreline foam and swash, wet and dry sand, footprints, instanced palms and grass, day and night sky, command console with the same commands an AI can send, autosave, .n0scene export and import (version 4, reads 2 and 3), .n0world import (shapes and prefabs, with a report). Entities with stable ids, undo and saves; a searchable asset catalog with licence fields; a convenience store built from a seed, with a real door, windows, aisles, over a thousand stocked product instances in three draw calls, and products you can pick up and put back (F, RB or the Use button).'],
+  ['Working', 'Editing: drag things across the scene, box select, move and turn many at once, copy and paste, repeat in a line, circle or grid, drop to ground, lock, hide, and a finder (Cmd K). Story: rules, conversations with answers, cutscenes filmed on a timeline. Movement, particles and looping sound on any object with one tap; people ride moving things. Also objectives, moving objects and people, all authored as cards. Terrain sculpt + paint with undo and redo. Rapier physics: heightfield collider that follows your sculpting, a character controller, solid pier, shack and imported shapes, boulders that roll and float. Walkable character, Gerstner ocean with shoreline foam and swash, wet and dry sand, footprints, instanced palms and grass, day and night sky, command console with the same commands an AI can send, autosave, .n0scene export and import (version 4, reads 2 and 3), .n0world import (shapes and prefabs, with a report). Entities with stable ids, undo and saves; a searchable asset catalog with licence fields; a convenience store built from a seed, with a real door, windows, aisles, over a thousand stocked product instances in three draw calls, and products you can pick up and put back (F, RB or the Use button).'],
   ['Approximated', 'Melee hit checks are a reach-and-cone test, not per-limb hitboxes. The fighters are block-built characters with no skinned mesh and no ragdoll; knockdowns are authored poses. Grab holds a prop with a velocity target, it is not a rope or joint. Sand grains are thousands of small visual particles that fall, bounce and settle. They are not a granular simulation, and the beach is a heightfield. The ocean is a visual wave model, not a fluid simulation. If Rapier cannot load, a simple built-in solver takes over. The character is a procedural two-bone rig; imported characters are retargeted to it by bone direction, so fingers and cloth do not animate and clothing is kept clear of the body by moving covered skin vertices, not by simulation. Furniture and imported model colliders are boxes merged from voxelised geometry, so curved shapes are stepped. Imported worlds are placed as static solid shapes. Catalog assets are generated in code (simple shapes), not scanned models: the GLB importer works but no third-party model is bundled yet because none has a verified licence. Interiors are lit by two cheap point lights.'],
   ['Planned', 'The repo human with its walk cycle and ragdoll, scattering any prefab (palms only for now), transactional preview and commit for agents, licensed GLB assets, per-character animation clips and facial rigs, navmesh and people, vehicles, pedestrians and crowds, buildings and interiors, streaming world tiles (the world is 256 m for now), saving grass and footprints, node graph (Fuse), look and effects pipeline, placing .n0world rules, doors and drivable vehicles.'],
 ];
@@ -395,9 +396,10 @@ export function mountWorkspace(n0) {
     <button data-view="home" title="Return to player">Home</button>
     <button data-view="plan" title="Look down at the current target">Plan</button>
     <button data-view="angle" title="Three-quarter view">Angle</button>
-    <button data-view="focus" title="Frame selection (F)">Focus</button>`));
+    <button data-view="focus" title="Frame selection (F)">Focus</button>
+    <button data-view="find" title="Find an action, a piece or an object">Find <kbd>⌘K</kbd></button>`));
   on(views, 'click', e => {
-    const view = e.target.dataset.view;
+    const view = e.target.closest('[data-view]')?.dataset.view; if (view === 'find') return editBar.openFind();
     if (!view || a.mode !== 'edit') return;
     if (view === 'focus') {
       if (!a.editor.selected().length) return ui.toast('Select an object in Build or Scene first.');
@@ -485,6 +487,7 @@ export function mountWorkspace(n0) {
   const buildPanel = createBuildPanel(a, { toast: (m, t) => ui.toast(m, t), select: id => { selectEntity(id); setWorkspace('Scene'); } });
   const modelPanel = createCoreModelPanel(a, { toast: (m, t) => ui.toast(m, t) });
   const askBar = add(root, el('div', 'ws-ask glass', '<span></span><button type="button">Cancel</button>')); askBar.hidden = true; askBar.lastChild.onclick = () => a.editor.cancelPick();
+  const editBar = createEditBar(a, { root, toast: (m, t) => ui.toast(m, t), go: n => setWorkspace(n), workspaces: nav.map(x => [x[0], labelOf(x[0])]) }); a.editor.tick = editBar.draw;
   const story = createStoryPanel(a, { root, toast: (m, t) => ui.toast(m, t), select: id => selectEntity(id), pickInScene: o => { askBar.firstChild.textContent = o.msg; askBar.hidden = false; a.editor.pickOne({ done: id => { const ok = o.done(id); askBar.hidden = ok !== false; return ok; }, cancel: () => { askBar.hidden = true; } }); } });
   hookUI('after:updHist', () => { if (workspace === 'Story') story.refresh(); });
   function renderDetails() {
