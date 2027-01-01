@@ -93,11 +93,11 @@ body.za-calm .za-left,body.za-calm .z-cash,body.za-calm .z-help{opacity:.28}.za-
 #za-shell .z-card span{display:inline-block;margin-top:12px;font-size:18px;max-width:min(620px,86vw)}
 /* Transparent bumper stickers float above play; the source alpha and natural
    aspect ratio are preserved. Shadows follow the actual silhouette, not a box. */
-#za-shell .z-card.city-art{top:calc(10vh + env(safe-area-inset-top));pointer-events:none}
-#za-shell .z-card .z-city-art{display:block;width:min(58vw,520px,85vh);height:auto;object-fit:contain;margin:auto;background:transparent;border:0;border-radius:0;box-shadow:none;filter:drop-shadow(0 3px 5px #0009);pointer-events:none}
+#za-shell .z-card.city-art{top:var(--city-top,calc(12px + env(safe-area-inset-top)));padding-inline:env(safe-area-inset-left) env(safe-area-inset-right);box-sizing:border-box;pointer-events:none}
+#za-shell .z-card .z-city-art{display:block;width:var(--city-width,min(58vw,520px,85vh,calc(100vw - 36px - env(safe-area-inset-left) - env(safe-area-inset-right))));height:auto;object-fit:contain;margin:auto;position:relative;left:var(--city-shift,0px);background:transparent;border:0;border-radius:0;box-shadow:none;filter:drop-shadow(0 3px 5px #0009);pointer-events:none}
 #za-shell .z-card.city-art b{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
-#za-shell .z-card.city-art span{font-size:clamp(11px,1.6vw,15px);font-weight:650;margin:3px auto 0;padding:0;max-width:90vw;background:transparent;text-shadow:0 1px 2px #000,0 0 5px #000,0 1px 8px #000;color:white}
-@media (max-width:600px) and (orientation:portrait){#za-shell .z-card.city-art{top:calc(14vh + env(safe-area-inset-top))}#za-shell .z-card .z-city-art{width:min(calc(100vw - 36px),85vh)}}
+#za-shell .z-card.city-art span{font-size:clamp(11px,1.6vw,15px);font-weight:650;margin:3px auto 0;padding:0;max-width:var(--city-width,90vw);position:relative;left:var(--city-shift,0px);background:transparent;text-shadow:0 1px 2px #000,0 0 5px #000,0 1px 8px #000;color:white}
+@media (max-width:600px) and (orientation:portrait){#za-shell .z-card .z-city-art{width:var(--city-width,min(calc(100vw - 36px - env(safe-area-inset-left) - env(safe-area-inset-right)),85vh))}}
 @media (prefers-reduced-motion:reduce){#za-shell .z-card{transition:none;transform:none}}
 #za-shell .z-hurt{position:absolute;inset:0;box-shadow:inset 0 0 160px #000;opacity:0;transition:opacity .25s}
 #za-shell .z-pause{position:absolute;inset:0;pointer-events:auto;display:grid;grid-template-columns:minmax(260px,34%) 1fr;background:rgba(6,7,8,.62);backdrop-filter:blur(26px) saturate(.7);-webkit-backdrop-filter:blur(26px) saturate(.7);opacity:0;visibility:hidden;transition:opacity .25s,visibility .25s}
@@ -151,6 +151,8 @@ export class Shell {
 <div class="z-key z-glass" hidden><kbd></kbd><span></span></div><div class="z-speed" hidden><b></b><span></span><em></em></div><div class="z-live" hidden data-ui-allow><div class="z-live-panel z-glass" id="za-live-panel" hidden role="region" aria-label="Official live radio player"><strong>Live radio · Online</strong><p class="z-live-help z-live-status" role="status"></p><div class="z-live-player"></div><div class="z-live-tools"><button type="button" data-z-live="disconnect">Disconnect</button><a class="z-live-external" target="_blank" rel="noopener noreferrer">Open official player ↗</a></div><p class="z-live-help">Press Play once. The station’s own player does not let a game start it. No music plays until you start the station. Uses internet data.</p></div><div class="z-live-strip"><button type="button" class="z-live-now" data-z-live="player" aria-controls="za-live-panel" aria-expanded="false"><b class="z-station-mark z-live-mark" aria-hidden="true">FM</b><div class="z-live-copy"><strong class="z-live-title">Radio</strong><small class="z-live-state">Tune station</small></div></button><button type="button" data-z-live="toggle" aria-label="Choose radio station (semicolon)" title="Choose radio station · ;" aria-controls="za-radio-picker" aria-expanded="false">;</button></div></div><div class="z-stations z-glass" hidden role="dialog" aria-modal="true" aria-label="Choose radio station" id="za-radio-picker" data-ui-allow><strong>Radio</strong><div class="z-station-grid">${LIVE_STATIONS.map(x => `<button type="button" data-station="live:${x.id}"><b class="z-station-mark" aria-hidden="true" style="--station-color:${stationBadge(x.id).color}">${stationBadge(x.id).mark}</b>${esc(x.name)}<span>Online · Select</span></button>`).join('')}<button type="button" data-station="off"><b class="z-station-mark" aria-hidden="true">OFF</b>Off<span>Silence</span></button></div><p class="z-live-help z-station-status" role="status" aria-live="polite"></p><p class="z-live-help">Real stations, live. Pick one, then press Play once in its player. Listen on foot or in a vehicle. . and , change station.</p><button type="button" data-station="close">Done</button></div><div class="z-card" role="status" aria-live="polite" aria-atomic="true"><b></b><span></span></div><div class="z-talk z-glass" hidden role="dialog"></div>
 <div class="z-pause" role="dialog" aria-label="Paused" aria-hidden="true"><nav class="z-nav"><h2></h2><button data-z="resume">Resume</button><button data-z="save-game">Save Game</button><p class="z-save-status" role="status" aria-live="polite"></p><button data-z="missions">Missions</button><button data-z="you">You</button><button data-z="things">Things</button><button data-z="travel">Travel</button><button data-z="map">Map</button><button data-z="controls">Controls</button><button data-z="settings">Settings</button><button data-z="exit">Leave</button></nav><div class="z-page"></div></div>`;
       document.body.append(el); this.q = s => el.querySelector(s); this.$ = { haze: this.q('.z-haze'), bars: this.q('.z-bars'), cash: this.q('.z-cash'), gain: this.q('.z-gain'), stars: this.q('.z-stars'), job: this.q('.z-job'), key: this.q('.z-key'), speed: this.q('.z-speed'), card: this.q('.z-card'), talk: this.q('.z-talk'), pause: this.q('.z-pause'), page: this.q('.z-page'), hurt: this.q('.z-hurt'), fade: this.q('.z-fade'), tr: this.q('.z-tr'), liveRadio: this.q('.z-live'), radioPicker: this.q('.z-stations') };
+      if(typeof ResizeObserver==='function'){this.cityObserver=new ResizeObserver(()=>this.layoutCityArt());for(const e of [this.$.tr,this.$.job,this.q('.z-gun'),document.documentElement])this.cityObserver.observe(e);}
+      addEventListener('resize',()=>this.layoutCityArt());
       el.addEventListener('click', e => { const b = e.target.closest('button[data-z]'); if (b && !b.disabled) this.act(b.dataset.z); });
       this.$.liveRadio.addEventListener('pointerdown', e => e.stopPropagation());
       this.$.liveRadio.addEventListener('click', e => { const b = e.target.closest('button[data-z-live]'); if (!b) return; e.stopPropagation(); const r = this.w.radio, x = b.dataset.zLive; this.w.a.input.keys.clear();
@@ -318,7 +320,25 @@ export class Shell {
   note(t) { this.w.say(t, 2600); }
   card(title, line, now, hold, region) { const last = this.cards.at(-1); if (last && last[0] === title) return; if (now) this.cards.length = 0; this.cards.push([title, line, hold ? 3.4 : 3, region]); if (now) this.cardT = Math.min(this.cardT, 0.3); }
   cityArrival(region,title,line) { this.card(title,line,true,false,region); }
-  clearCardArt() { const c=this.$?.card; if(!c)return; c.classList.remove('city-art'); c.querySelector('.z-city-art')?.remove(); }
+  clearCityLayout(c){for(const k of ['--city-top','--city-width','--city-shift'])c.style.removeProperty(k);}
+  clearCardArt() { const c=this.$?.card; if(!c)return; c.classList.remove('city-art'); c.querySelector('.z-city-art')?.remove(); this.clearCityLayout(c); }
+  layoutCityArt() {
+    const c=this.$?.card,img=c?.querySelector('.z-city-art');if(!img||img.hidden||!c.classList.contains('on')||!c.classList.contains('city-art'))return;
+    // Anchor at the top safe area. If money/wanted level or mission UI is
+    // occupying it, find the highest free band; portrait stays centered and
+    // a wider screen can use the center of its unobstructed top corridor.
+    this.clearCityLayout(c);const style=getComputedStyle(c),top=parseFloat(style.top)||12,W=innerWidth,H=innerHeight,safeL=parseFloat(style.paddingLeft)||0,safeR=parseFloat(style.paddingRight)||0,center=(safeL+W-safeR)/2,portrait=W<=600&&H>W,desired=img.getBoundingClientRect().width;
+    if(!(desired>0))return;
+    const hs=c.querySelector('span').getBoundingClientRect().height+6,ratio=img.naturalHeight/img.naturalWidth,gap=10;
+    const blocks=[this.$.tr,this.$.job,this.q('.z-gun')].filter(e=>e&&!e.hidden&&getComputedStyle(e).visibility!=='hidden'&&Number(getComputedStyle(e).opacity)>.05).map(e=>e.getBoundingClientRect()).filter(r=>r.width>1&&r.height>1&&r.top<H*.55);
+    const min=Math.min(desired,portrait?240:Math.max(210,desired*.60)),tops=[top,...blocks.map(r=>Math.max(top,r.bottom+gap))].sort((a,b)=>a-b);
+    for(const y of tops){
+      let intervals=[[safeL+12,W-safeR-12]];const bottom=y+desired*ratio+hs+12; // include the existing entrance easing
+      for(const b of blocks){if(y>=b.bottom+gap||bottom<=b.top-gap)continue;const l=b.left-gap,r=b.right+gap;intervals=intervals.flatMap(([a,z])=>z<=l||a>=r?[[a,z]]:[...(a<l?[[a,l]]:[]),...(z>r?[[r,z]]:[])]);}
+      let pick=null;for(const [a,z] of intervals){const usable=portrait?2*Math.min(center-a,z-center):z-a,width=Math.min(desired,usable);if(width<min)continue;const x=portrait?center:Math.max(a+width/2,Math.min(z-width/2,center));if(!pick||width>pick.width+.5||Math.abs(width-pick.width)<=.5&&Math.abs(x-center)<Math.abs(pick.x-center))pick={width,x};}
+      if(pick){c.style.setProperty('--city-top',Math.ceil(y)+'px');c.style.setProperty('--city-width',Math.floor(pick.width)+'px');c.style.setProperty('--city-shift',(pick.x-center)+'px');return;}
+    }
+  }
   showCard([title,line,t,region]) {
     const c=this.$.card; this.clearCardArt(); c.querySelector('b').textContent=title; c.querySelector('span').textContent=line;
     c.classList.add('on'); this.cardT=t;
@@ -326,7 +346,7 @@ export class Shell {
     if(!art)return;
     const img=document.createElement('img'); img.className='z-city-art'; img.alt=''; img.setAttribute('aria-hidden','true'); img.width=art.width; img.height=art.height; img.decoding='async'; img.hidden=true;
     // A late load/error from a replaced card must not show another city's art.
-    img.onload=()=>{if(img.parentNode!==c||!c.classList.contains('on'))return; img.hidden=false; c.classList.add('city-art');};
+    img.onload=()=>{if(img.parentNode!==c||!c.classList.contains('on'))return; img.hidden=false; c.classList.add('city-art'); this.layoutCityArt();};
     img.onerror=()=>{if(img.parentNode===c)this.clearCardArt();};
     c.prepend(img); img.src=art.src;
   }
