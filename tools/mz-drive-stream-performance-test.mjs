@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {createHash} from 'node:crypto';
-import {streetProps,streetPropSteps} from '../projects/templates/open-world/buildings.js';
+import {streetProps,streetPropSteps,streetPropRoad} from '../projects/templates/open-world/buildings.js';
 import {HeightField} from '../projects/templates/open-world/terrain.js';
 import {RoadGraph,CLASSES} from '../projects/templates/open-world/roads.js';
 import {Sim} from '../projects/templates/open-world/sim.js';
@@ -32,7 +32,13 @@ test('actual GeoWorld builder yields mapped street calculation across scheduler 
  const t={key:'-1_4',data:load('-1_4')};t.hf=new HeightField(t.data);
  t.jobs=(function*(){t.street=yield* world.streetSteps(t);t.jobs=null;})();world.tiles.set(t.key,t);
  let frames=0;while(t.jobs&&frames++<1000)world.runJobs(.15);
- assert.ok(frames>1);assert.ok(!t.jobs);assert.ok(t.steps>100);assert.equal(hash(t.street),prior[0][3]);
+ assert.ok(frames>1);assert.ok(!t.jobs);assert.ok(t.steps>100);
+ // The mapped Duncan update deliberately admits named lit service routes;
+ // the old predicate's eight hashes above remain unchanged. Assert exact new
+ // manager policy and parity with synchronous placement for this actual tile.
+ assert.equal(t.street.lamps.length,407);assert.equal(t.street.trees.length,189);
+ assert.equal(hash(t.street),'f812bf53ed359f7fb653fa24eba68593ea5c032541ce8a869773ba79ed01db1a');
+ assert.deepEqual(t.street,streetProps(t.data,(x,z)=>t.hf.at(x,z),streetPropRoad));
 });
 test('player contact checks floor only for actual overlap, preserves deck separation',()=>{
  const s=new Sim(new RoadGraph()),car={x:0,z:0,y:0,yaw:0,speed:0};

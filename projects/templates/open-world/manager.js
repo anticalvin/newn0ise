@@ -77,6 +77,7 @@ import { RoadGraph, carveRoads, meetDecks, earthworks, roadGeometries, layRoads,
 import { Launch, NightDrive } from './coast.js';
 import { Beams } from './beams.js';
 import { SURF, SurfaceMap, roadWidth } from './surface.js';
+import { mappedPortAreas } from './port-areas.js';
 import { Flora, KIND, CELL as LAND_CELL } from './flora.js';
 import { GrassField, windU, PLANTING } from './foliage.js';
 import { assembleStations, spot } from './stations.js';
@@ -88,7 +89,8 @@ import { TalkCam } from './talkcam.js';
 import { Hug } from './hug.js';
 import { Trespass } from './trespass.js';
 import { Brawl } from './brawl.js';
-import { buildGeometry, stepsBack, tileMaterial, fadeIn, BuildingIndex, streetPropSteps, gantries, truthOf, uSoil } from './buildings.js';
+import { normalizeMassing } from './massing.js';
+import { buildGeometry, stepsBack, tileMaterial, fadeIn, BuildingIndex, streetPropSteps, streetPropRoad, gantries, truthOf, uSoil } from './buildings.js';
 import { Venues } from './venues.js';
 import { isGrocery } from './grocerplan.js';
 import { Precincts } from './precincts.js';
@@ -755,7 +757,7 @@ export class GeoWorld {
     try{
       const [data,peaks,blocks]=await Promise.all([this.backdrop(region.horizon),part(region.peaks),part(region.blocks,'arrayBuffer')]);
       if(this.region!==region||this.horizon)return;
-      this.horizon=new Horizon(data,peaks,blocks);this.group.add(this.horizon.mesh);if(this.horizon.blocks)this.group.add(this.horizon.blocks.mesh);
+      this.horizon=new Horizon(data,peaks,blocks,this.regionKey);this.group.add(this.horizon.mesh);if(this.horizon.blocks)this.group.add(this.horizon.blocks.mesh);
       this.sunField?.dispose();this.sunField=new SunField(...this.horizon.box(),(x,z)=>this.horizon.fineAt(x,z));this.sunField.use();this.sunField.update(this.a.env.lightDir,true);
       if(late)this.buildFar();
     }catch(e){
@@ -844,6 +846,7 @@ export class GeoWorld {
   reliefFor(t) { const q = this.frame.toLatLon((t.tx + .5) * this.T, (t.tz + .5) * this.T); return this.provider.relief.load(q.lat, q.lon, 1.5).then(() => new Promise(r => setTimeout(r))); }
   /* Getting a new square ready, a step a frame (runJobs). Until the last step the coarse land stands there; nothing is registered before that but the surface, so a square you turned away from can simply be dropped. */
   *initTile(t, data) {
+    data=mappedPortAreas(data,this.regionKey);
     const icon = b => this.landmarks.has(b.id), hf = new HeightField(data), at = (x, z) => hf.at(x, z); if (!data.country) this.provider.airfields?.grade(hf.h, hf.n - 1, t.ox, t.oz, this.T, this.frame); yield;
     if (!data.country && this.region.bbox && !this.profile) { const J = this.edgeOf(t, at); if (J) data = joinEdge(data, J.land, J.inside); yield; }
     if (data.country && data.town && !this.profile) data = yield* fillSteps(data, at, { style: this.land.style, hard: this.venues.hard(t.ox, t.oz, this.T), most: 900 });
@@ -854,10 +857,10 @@ export class GeoWorld {
     // the cities' own files have no railway: it comes from the country data, so a train there runs on rails too
     if (!data.country && this.land.on && !this.profile) { const rails = this.land.railsIn(t.tx, t.tz, (x, z) => x >= t.ox && z >= t.oz && x <= t.ox + this.T && z <= t.oz + this.T ? at(x - t.ox, z - t.oz) : this.heightAt(x, z)); if (rails.length) { data = { ...data, rails }; const near = rails.map(r => { const p = []; for (let i = 0; i < r.p.length; i += 2) p.push([r.p[i] / 10, r.p[i + 1] / 10]); return { p, w: 2.6 }; }); data.hard = { bands: [...(data.hard?.bands || []), ...near], polys: data.hard?.polys || [] }; } yield; }
     // Railways for detailed cities are attached above, after infill. Reject only generated plots now, before mesh/collision/mask registration.
-    data = clearGeneratedPlots(data); yield;
+    data = normalizeMassing(clearGeneratedPlots(data)); yield;
     if (data.quay) data = { ...data, hard: { bands: data.hard?.bands || [], polys: [...(data.hard?.polys || []), data.quay.map(v => v / 10)] } };
     t.mask = landMask(data); yield;
-    this.surface.T = this.T; yield* this.surface.addSteps(t.key, { ...data, hard: join(this.venues.hard(t.ox, t.oz, this.T), data.hard) }, t.ox, t.oz); yield;
+    this.surface.T = this.T; yield* this.surface.addSteps(t.key, { ...data, hard: join(this.venues.hard(t.ox, t.oz, this.T), data.hard) }, t.ox, t.oz,(x,z)=>at(x,z)>.35); yield;
     if (!data.groceries) { const own = tagged(data); data = { ...data, groceries: true, ...(own.length ? { pois: [...(data.pois || []), ...own] } : {}) }; }
     for (const p of data.pois || []) if (p.sourceName===undefined) Object.assign(p, mappedBusinessFields(p.k, p.n || '')); t.data = data; t.hf = hf; t.prep = null; this.heightGen++; t.state = 'building'; t.latency = performance.now() - t.t0; this.stats.loaded++;
     t.group = new THREE.Group(); t.group.position.set(t.ox - this.origin.x, 0, t.oz - this.origin.z); this.group.add(t.group);
@@ -962,7 +965,7 @@ export class GeoWorld {
       if (fd && t.data && this.floraOn !== false) { const plant = function* () { const live = () => t.floraD === fd && this.tiles.get(t.key) === t; if (!live()) return; const T = this.T, H = (x, z) => t.hf.at(clamp(x, 0, T), clamp(z, 0, T)); const G = this.flora.grow(t, H, this.surfaceOn ? (() => { const open = this.venues.open(t.ox, t.oz, T); const road = (x, z, r) => !this.graph.clearOfRoads(t.ox + x, t.oz + z, r + .4); return Object.assign((x, z, r, stone) => !(open && open(t.ox + x, t.oz + z)) && this.surface.vegetationOk(t.ox + x, t.oz + z, r) && !(stone && road(x, z, r)), { road }); })() : null, fd); let r; while (!(r = G.next()).done) { yield; if (!live()) return; } this.flora.drop(t.flora); t.flora = r.value; if (t.flora) { t.group.add(t.flora); this.stage?.weed(t); } }.bind(this); t.plant = plant; (t.later ||= []).push(plant()); } }
   }
   streetOf(t) {const g=this.streetSteps(t);let r;while(!(r=g.next()).done){}return r.value;}
-  *streetSteps(t) { const T = this.T, H = (x, z) => t.hf.at(clamp(x, 0, T), clamp(z, 0, T)); return yield* streetPropSteps(t.data, H, r => !!CLASSES[r.c] && CLASSES[r.c].car && r.c !== 'service' && r.c !== 'track', this.surfaceOn ? (x, z, rad) => this.surface.vegetationOk(t.ox + x, t.oz + z, rad) : null, this.surfaceOn ? (x, z) => { const c = this.surface.classAt(t.ox + x, t.oz + z); return c !== SURF.BUILDING && c !== SURF.WATER; } : null, t.decks ? (x, z, y, h) => { for (const [a, b] of [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]]) for (let d = 2.5; d <= h; d += 2) if (t.decks.at(x + a, z + b, y, y + d) > y + 1.6) return true; return false; } : null); }
+  *streetSteps(t) { const T = this.T, H = (x, z) => t.hf.at(clamp(x, 0, T), clamp(z, 0, T)); return yield* streetPropSteps(t.data, H, streetPropRoad, this.surfaceOn ? (x, z, rad) => this.surface.vegetationOk(t.ox + x, t.oz + z, rad) : null, this.surfaceOn ? (x, z) => { const c = this.surface.classAt(t.ox + x, t.oz + z); return c !== SURF.BUILDING && c !== SURF.WATER; } : null, t.decks ? (x, z, y, h) => { for (const [a, b] of [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]]) for (let d = 2.5; d <= h; d += 2) if (t.decks.at(x + a, z + b, y, y + d) > y + 1.6) return true; return false; } : null); }
   /* the first part stands at once, the rest follows a step a frame */
   addProps(t) { const g = this.propSteps(t); if (!g.next().done) (t.later ||= []).push(g); }
   *propSteps(t) {

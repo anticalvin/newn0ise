@@ -61,7 +61,7 @@ const SHOW = { suburb: ['plaster', 'spiked', 'hedge', 'picket', 'facebrick', 'sa
 export const wallKind = (w, L, region, rural) => { const a = L.lots[w.a - 1], b = w.b ? L.lots[w.b - 1] : a, works = a.kind === 'works' && b.kind === 'works', town = a.kind !== 'home' && a.kind !== 'works', set = w.street ? SHOW[works ? 'works' : town ? 'town' : rural ? 'country' : a.zone === 'kasi' ? 'kasi' : 'suburb'] : works ? KEEP.works : a.zone === 'kasi' ? KEEP.kasi : KEEP[region] || KEEP.capetown; return set[Math.floor(h1(w.street ? a.seed : w.seed, 853) * set.length)]; };
 
 /* shops stand open to the street: no wall runs out past their front, and in the middle of town no house has a garden wall on the pavement either */
-export const shopfront = (w, lots) => { const L = [lots[w.a - 1], w.b ? lots[w.b - 1] : null].filter(Boolean); return L.some(l => l.kind === 'shop' || l.kind === 'public' || l.kind === 'flat' && l.zone === 'centre') || L.every(l => l.zone === 'centre' && l.kind !== 'works'); };
+export const shopfront = (w, lots) => { const L = [lots[w.a - 1], w.b ? lots[w.b - 1] : null].filter(Boolean); if(w.privatePair)return false; return L.some(l => l.kind === 'shop' || l.kind === 'public' || l.kind === 'flat' && l.zone === 'centre') || L.every(l => l.zone === 'centre' && l.kind !== 'works'); };
 
 /* Fill one square's land. S: from survey(). d: { H, put, fits, items, paint, long, paint tins, region, rural, most }. Yields now and then. */
 export function* furnish(S, d) {
