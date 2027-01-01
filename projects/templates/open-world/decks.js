@@ -49,7 +49,7 @@ export class Decks {
       const u=((x-A[0])*ez-(z-A[2])*ex)/det,v=(dx*(z-A[2])-dz*(x-A[0]))/det;
       if(u<-.001||v<-.001||u+v>1.001)continue;
       const y=A[1]+u*(B[1]-A[1])+v*(C[1]-A[1]);
-      if(way==null&&y>=ground&&y-ground<.60&&(low===null||y>low)){low=y;lowId=id;}   // nobody stands under a road this low: the ground beneath it is not a choice
+      if(way==null&&y>=ground&&y-ground<=.60&&(low===null||y>low)){low=y;lowId=id;}   // nobody stands under a road this low: the ground beneath it is not a choice
       const d=Math.abs(last-y);
       if(way==null)(ys||=[]).push(y);
       if(d<score){height=y;score=d;selected=way??id;}

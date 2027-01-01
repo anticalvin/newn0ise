@@ -227,7 +227,7 @@ export function roadIndex(tile, height) {
     let P = r.p, Y = vy; if (r.deck && height) { const q = []; for (let i = 0; i < r.p.length; i += 2) q.push([r.p[i] / 10, r.p[i + 1] / 10]); const st = resample(q, 5); if (st.length === r.deck.length) { P = st.flatMap(p => [p[0] * 10, p[1] * 10]); Y = i => r.deck[i / 2] / 100; } }
     for (let i = 0; i + 3 < P.length; i += 2) {
       const sg = { ax: P[i] / 10, az: P[i + 1] / 10, bx: P[i + 2] / 10, bz: P[i + 3] / 10, hw, id: r.id, r, aEnd:i===0, bEnd:i+4===P.length, bridge, ya: Y(i), yb: Y(i + 2), lyr: Number(r.layer) || (bridge || r.deck ? 1 : 0), walk: !bridge && laneInfo(r).sidewalk !== 'none' };
-      for (let cx = Math.floor((Math.min(sg.ax, sg.bx) - hw - 3) / C); cx <= Math.floor((Math.max(sg.ax, sg.bx) + hw + 3) / C); cx++) for (let cz = Math.floor((Math.min(sg.az, sg.bz) - hw - 3) / C); cz <= Math.floor((Math.max(sg.az, sg.bz) + hw + 3) / C); cz++) { const k = cx + ',' + cz; (cells.get(k) || cells.set(k, []).get(k)).push(sg); }
+      for (let cx = Math.floor((Math.min(sg.ax, sg.bx) - hw - 3) / C); cx <= Math.floor((Math.max(sg.ax, sg.bx) + hw + 3) / C); cx++) for (let cz = Math.floor((Math.min(sg.az, sg.bz) - hw - 3) / C); cz <= Math.floor((Math.max(sg.az, sg.bz) + hw + 3) / C); cz++) { const k = (cx + 4096) * 8192 + cz + 4096; (cells.get(k) || cells.set(k, []).get(k)).push(sg); }
     }
   }
   return {
@@ -240,7 +240,7 @@ export function roadIndex(tile, height) {
   },
   /* is (x, z) inside another carriageway on the SAME level (bridges and decks count; a road passing above or below does not)? Used to stop paint and barriers where two roads merge or overlap. */
   coverSame(x, z, margin, skipId, lyr, y, continuation = null) {
-    const l = cells.get(Math.floor(x / C) + ',' + Math.floor(z / C)); if (!l) return false;
+    const l = cells.get((Math.floor(x / C) + 4096) * 8192 + Math.floor(z / C) + 4096); if (!l) return false;
     for (const g of l) { if (g.id === skipId || (y === undefined && Math.abs(g.lyr - lyr) >= 1)) continue; const dx = g.bx - g.ax, dz = g.bz - g.az, L2 = dx * dx + dz * dz || 1, t = Math.max(0, Math.min(1, ((x - g.ax) * dx + (z - g.az) * dz) / L2)); let clearance=1.6;
       // A fork with a common, co-height motorway node is one envelope
       // until the ribbons physically separate. The baked heights may
@@ -271,17 +271,17 @@ export function roadIndex(tile, height) {
     return false;
   },
   /* does a carriageway run here with its surface between these two heights? */
-  between(x, z, margin, lo, hi, skipId = null) { for (const g of cells.get(Math.floor(x / C) + ',' + Math.floor(z / C)) || []) { if (g.id === skipId) continue; const dx = g.bx - g.ax, dz = g.bz - g.az, t = Math.max(0, Math.min(1, ((x - g.ax) * dx + (z - g.az) * dz) / (dx * dx + dz * dz || 1))), y = g.ya + (g.yb - g.ya) * t; if (y > lo && y < hi && Math.hypot(x - (g.ax + dx * t), z - (g.az + dz * t)) < g.hw + margin) return true; } return false; },
+  between(x, z, margin, lo, hi, skipId = null) { for (const g of cells.get((Math.floor(x / C) + 4096) * 8192 + Math.floor(z / C) + 4096) || []) { if (g.id === skipId) continue; const dx = g.bx - g.ax, dz = g.bz - g.az, t = Math.max(0, Math.min(1, ((x - g.ax) * dx + (z - g.az) * dz) / (dx * dx + dz * dz || 1))), y = g.ya + (g.yb - g.ya) * t; if (y > lo && y < hi && Math.hypot(x - (g.ax + dx * t), z - (g.az + dz * t)) < g.hw + margin) return true; } return false; },
   /* is there a carriageway over (x, z) lower than y? */
   below(x, z, margin, y) {
-    const l = cells.get(Math.floor(x / C) + ',' + Math.floor(z / C)); if (!l) return false;
+    const l = cells.get((Math.floor(x / C) + 4096) * 8192 + Math.floor(z / C) + 4096); if (!l) return false;
     for (const g of l) { const dx = g.bx - g.ax, dz = g.bz - g.az, t = Math.max(0, Math.min(1, ((x - g.ax) * dx + (z - g.az) * dz) / (dx * dx + dz * dz || 1))); if (g.ya + (g.yb - g.ya) * t < y && Math.hypot(x - (g.ax + dx * t), z - (g.az + dz * t)) < g.hw + margin) return true; }
     return false;
   },
   /* on the pavement strip of a street, or right behind it? */
-  kerbside(x, z, margin) { for (const g of cells.get(Math.floor(x / C) + ',' + Math.floor(z / C)) || []) { if (!g.walk) continue; const dx = g.bx - g.ax, dz = g.bz - g.az, t = Math.max(0, Math.min(1, ((x - g.ax) * dx + (z - g.az) * dz) / (dx * dx + dz * dz || 1))); if (Math.hypot(x - (g.ax + dx * t), z - (g.az + dz * t)) < g.hw + margin) return true; } return false; },
+  kerbside(x, z, margin) { for (const g of cells.get((Math.floor(x / C) + 4096) * 8192 + Math.floor(z / C) + 4096) || []) { if (!g.walk) continue; const dx = g.bx - g.ax, dz = g.bz - g.az, t = Math.max(0, Math.min(1, ((x - g.ax) * dx + (z - g.az) * dz) / (dx * dx + dz * dz || 1))); if (Math.hypot(x - (g.ax + dx * t), z - (g.az + dz * t)) < g.hw + margin) return true; } return false; },
   cover(x, z, margin = 0, skipId = null) {
-    const l = cells.get(Math.floor(x / C) + ',' + Math.floor(z / C)); if (!l) return false;
+    const l = cells.get((Math.floor(x / C) + 4096) * 8192 + Math.floor(z / C) + 4096); if (!l) return false;
     for (const g of l) { if (g.id === skipId || g.bridge) continue; const dx = g.bx - g.ax, dz = g.bz - g.az, L2 = dx * dx + dz * dz || 1, t = Math.max(0, Math.min(1, ((x - g.ax) * dx + (z - g.az) * dz) / L2)); if (Math.hypot(x - (g.ax + dx * t), z - (g.az + dz * t)) < g.hw + margin) return true; }
     return false;
   } };
@@ -293,11 +293,14 @@ export function roadGeometries(...a) { const g = layRoads(...a); let r; do r = g
 /* how far a strip sinks, by how deep inside a crossing it is (negative: inside) */
 export const under = o => .07 * Math.max(0, Math.min(1, (-o - 1) / 2));
 /* the same a few roads at a time, for the loader */
+export const STEP_MS = 3;
 export function* layRoads(tile, height, closed, decks, paved = null) {
   const out = { major: acc(), minor: acc() }, ix = roadIndex(tile, height), E = tile.ends || [], inCircle = (x, z) => { for (let e = 0; e < E.length; e += 7) if (E[e + 6] === 0 && Math.hypot(E[e] / 10 - x, E[e + 1] / 10 - z) < E[e + 5] / 10 + 0.4) return true; return false; };
-  const cross = crossings(tile), zone = zones(cross); yield; const mitre = endMitres(tile), joins = new Map(); let turn = 0; yield;
+  const cross = crossings(tile), zone = zones(cross); yield; const mitre = endMitres(tile), joins = new Map(); yield;
+  /* never more than a few milliseconds at a time: this runs between two frames while you drive */
+  let mark = performance.now(); const due = () => performance.now() - mark > STEP_MS;
   for (const r of tile.roads) {
-    if (++turn % 10 === 0) yield;
+    if (due()) { yield; mark = performance.now(); }
     const cls = CLASSES[r.c]; if (!cls || r.tunnel === 'yes' || r.tunnel === 'building_passage') continue;
     const a = (MAJOR.has(r.c) ? out.major : out.minor), info = laneInfo(r), width = carriageWidth(r);
     const pts = []; for (let i = 0; i < r.p.length; i += 2) pts.push([r.p[i] / 10, r.p[i + 1] / 10]);
@@ -361,11 +364,13 @@ export function* layRoads(tile, height, closed, decks, paved = null) {
         if (cls.car) piers(a, sub, ys, width, height, ix, decks);
       } else if (cls.car) retaining(a, sub, ys, width / 2 + (info.sidewalk !== 'none' ? 1.72 : 0.12), height, decks, (x, z, y) => ix.between(x, z, -.25, y - 4.6, y + 1.2, r.id));
     }
+    if (due()) { yield; mark = performance.now(); }
     if (cls.car && cls.w >= 4) {
       // pavements only where no other carriageway crosses them, so a side street never has a grey strip across its asphalt
       if (info.sidewalk !== 'none' && (!bridge || deck)) { const sc = new THREE.Color(0x8e8a80), off = width / 2 + 0.9;
         /* a crossing ends in an arc, so it is asked at the far side of the pavement and not in the middle of the road: the two meet along the whole width, kerb included */
         for (const side of [1, -1]) {
+          if (due()) { yield; mark = performance.now(); }
           const clear = (q, i, y) => { const [dx, dz] = tangent(sub, i);
             return zone.outside(q[0] - dz * (off + .8) * side, q[1] + dx * (off + .8) * side) >= 0 && !inCircle(q[0] - dz * off * side, q[1] + dx * off * side) && [0, 0.8, -0.8].every(w => { const x = q[0] - dz * off * side, z = q[1] + dx * off * side; return deck ? !ix.coverSame(x + (-dz) * w * side, z + dx * w * side, 0.2, r.id, 0, y) : !ix.cover(x + (-dz) * w * side, z + dx * w * side, 0.2, r.id); }); };
           for (const [run, levels] of clearRuns(sub, ys, clear)) {
@@ -392,14 +397,14 @@ export function* layRoads(tile, height, closed, decks, paved = null) {
         const N = Math.max(4, Math.ceil(Math.hypot(sub[k][0] - sub[i][0], sub[k][1] - sub[i][1]) / .8)); for (let n = 1; n <= N; n++) { const p = at(n / N); if (!free(p[0] - dz * off, p[1] + dx * off, p[2], SOLID)) break; lo = n / N; } return lo > .06 ? at(lo) : null;
       };
       if (/^(motorway|trunk)(_link)?$/.test(r.c)) {
-        for (const side of [-1,1]) clipped(side*(width/2-.37), (sb, yb) => paint(a,()=>ribbon(a,sb,yb,.15,side*(width/2-.37),
-          new THREE.Color(side===-direction(r) || !info.oneway ? 0xffc936 : 0xfff9e9),.072+up,H,floor)));
-        for(let lane=1;lane<Math.min(info.lanes,7);lane++) { const off = width*(lane/info.lanes-.5);
+        for (const side of [-1,1]) { if (due()) { yield; mark = performance.now(); } clipped(side*(width/2-.37), (sb, yb) => paint(a,()=>ribbon(a,sb,yb,.15,side*(width/2-.37),
+          new THREE.Color(side===-direction(r) || !info.oneway ? 0xffc936 : 0xfff9e9),.072+up,H,floor))); }
+        for(let lane=1;lane<Math.min(info.lanes,7);lane++) { if (due()) { yield; mark = performance.now(); } const off = width*(lane/info.lanes-.5);
           clipped(off, (sb, yb) => paint(a,()=>dashed(a,sb,yb,.19,new THREE.Color(0xfffdf8),.095+up,H,off,floor))); }
       }
       // Barriers: both sides of every highway, and along any road once it stands more than 1.1 m above the land beside it. They open where another road joins.
       { const fast = r.c === 'motorway' || r.c === 'trunk' && (!tile.country || r.oneway === 'yes' && !tile.town), edge = width / 2 + (info.sidewalk !== 'none' ? 1.66 : 0.28); const passes = cls.car && /^(trunk|primary|secondary|tertiary|unclassified)$/.test(r.c) && !r.dirt;
-        for (const side of [-1, 1]) { const off = side * edge, open = sub.map((q, i) => { if (fast) return false; if (!deck && !passes) return true; const p0 = sub[Math.max(0, i - 1)], p1 = sub[Math.min(sub.length - 1, i + 1)], L = Math.hypot(p1[0] - p0[0], p1[1] - p0[1]) || 1, nx = -(p1[1] - p0[1]) / L, nz = (p1[0] - p0[0]) / L; if (deck) return ys[i] - height(q[0] + nx * (off + side), q[1] + nz * (off + side)) < 1.1; return !fallsAway(d => height(q[0] + nx * (off + side * d), q[1] + nz * (off + side * d)), ys[i]); });
+        for (const side of [-1, 1]) { if (due()) { yield; mark = performance.now(); } const off = side * edge, open = sub.map((q, i) => { if (fast) return false; if (!deck && !passes) return true; const p0 = sub[Math.max(0, i - 1)], p1 = sub[Math.min(sub.length - 1, i + 1)], L = Math.hypot(p1[0] - p0[0], p1[1] - p0[1]) || 1, nx = -(p1[1] - p0[1]) / L, nz = (p1[0] - p0[0]) / L; if (deck) return ys[i] - height(q[0] + nx * (off + side), q[1] + nz * (off + side)) < 1.1; return !fallsAway(d => height(q[0] + nx * (off + side * d), q[1] + nz * (off + side * d)), ys[i]); });
           if (!deck && passes) steady(open);
           clipped(off, (sb, yb, i0) => { for (let i = 0; i < sb.length - 1;) { if (open[i0 + i] || open[i0 + i + 1]) { i++; continue; } let j = i + 1; while (j + 1 < sb.length && !open[i0 + j + 1]) j++; const s2 = cut(sb, i, j), y2 = yb.slice(i, j + 1);
             if (i === 0) { const p = reach(i0, i0 - 1, off); if (p) { s2.unshift([p[0], p[1]]); y2.unshift(p[2]); } } if (j === sb.length - 1) { const p = reach(i0 + j, i0 + j + 1, off); if (p) { s2.push([p[0], p[1]]); y2.push(p[2]); } } { let L = 0; for (let m = 1; m < s2.length; m++) L += Math.hypot(s2[m][0] - s2[m - 1][0], s2[m][1] - s2[m - 1][1]); if (L < 4) { i = j; continue; } }   // a stump of barrier on its own guards nothing
@@ -414,13 +419,14 @@ export function* layRoads(tile, height, closed, decks, paved = null) {
           }
         }
         for(let lane=1;lane<Math.min(7,lanes);lane++){
+          if (due()) { yield; mark = performance.now(); }
           const off=lanesW*(lane/lanes-.5);
           clipped(off,(sb,yb)=>paint(a,()=>dashed(a,sb,yb,arterial?.16:.105,new THREE.Color(arterial?0xfffdf4:0xc7c5b9),.086+up,H,off,floor)));
         }
       }
     }
   }
-  arrows(tile, height, out); yield* layCrossings(tile, height, out, decks, cross);
+  yield; arrows(tile, height, out); yield; yield* layCrossings(tile, height, out, decks, cross);
   roadEnds(tile, height, out, decks);
   // Raised roads meet at every angle and width: a fan of asphalt between the corners of their ends closes the slivers you would see through, or drop through.
   for (const l of joins.values()) for (const top of l) { if (top.done) continue; const g = l.filter(o => !o.done && Math.abs(o.y - top.y) < .5); for (const o of g) o.done = true; if (g.length < 2) continue;

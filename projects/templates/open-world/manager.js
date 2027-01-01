@@ -25,7 +25,7 @@ import { Contact, past, overhead, raised } from './contact.js';
 import { lightCars } from './carfinish.js';
 import {board,finishDoor,poseDoor} from './boarding.js';
 import {posePlayerInCar,releasePlayerCar} from './vehicle-occupants.js';
-import {frontages,yards} from './yards.js';
+import {tendPorches,frontages,yards} from './yards.js';
 import {StreetPlay} from './streetplay.js';
 import {CapeLife} from './cape.js';
 import {ICONS,landmark} from './landmarks.js';
@@ -719,7 +719,7 @@ export class GeoWorld {
       if (t.state !== 'loading' && d > BUDGET.unloadRadius) this.unloadTile(k);
     }
     while (this.tiles.size > BUDGET.maxTiles) { let far = null, fd = -1; for (const t of this.tiles.values()) { const d = this.rectDist(t, f.x, f.z); if (!wantKeys.has(t.key) && d > fd) { fd = d; far = t; } } if (!far) break; if (far.state === 'loading') { far.abort.abort(); this.tiles.delete(far.key); this.surface.removeTile(far.key); } else this.unloadTile(far.key); }
-    for (const t of this.tiles.values()) if (t.state === 'ready' || t.state === 'building') this.applyLod(t, this.nearing(t));
+    for (const t of this.tiles.values()) if (t.state === 'ready' || t.state === 'building') { this.applyLod(t, this.nearing(t)); if (t.porch) { const f = this.focus(); tendPorches(t, f.x - t.ox, f.z - t.oz); } }
     fill();
   }
   startLoad(t) {
@@ -746,7 +746,7 @@ export class GeoWorld {
     const icon = b => this.landmarks.has(b.id), hf = new HeightField(data), at = (x, z) => hf.at(x, z); if (!data.country) this.provider.airfields?.grade(hf.h, hf.n - 1, t.ox, t.oz, this.T, this.frame); yield;
     if (!data.country && this.region.bbox && !this.profile) { const J = this.edgeOf(t, at); if (J) data = joinEdge(data, J.land, J.inside); yield; }
     if (data.country && data.town && !this.profile) data = yield* fillSteps(data, at, { style: this.land.style, hard: this.venues.hard(t.ox, t.oz, this.T), most: 900 });
-    if (hf.baked) meetDecks(hf, data); else carveRoads(hf, data); earthworks(hf, data); hf.metro = data.country||this.regionKey==='johannesburg'||this.regionKey==='durban'; yield;
+    if (hf.baked) meetDecks(hf, data); else carveRoads(hf, data); yield; earthworks(hf, data); hf.metro = data.country||this.regionKey==='johannesburg'||this.regionKey==='durban'; yield;
     if (!data.country) { data = clearRoads(data, at, b => icon(b) || b.am === 'fuel' || b.id === 172893308 || b.id === 1125233758); yield; if (!this.profile && this.regionKey !== 'robben') data = yield* fillSteps(data, at, { style: this.land.style, hard: this.venues.hard(t.ox, t.oz, this.T), calm: this.regionKey === 'capetown' ? [-1200 - t.ox, 4500 - t.oz, 1350] : null });   /* the old centre of Cape Town is mapped to the last wall: its gaps are real squares */ yield; }
     { const s = assembleStations(data, at, icon); t.stations = s.sites; data = s.data; }
     if(!hf.metro) hf.enableDetail(t.ox, t.oz, this.summit.detail); else if (data.heights?.fine && this.wilds.crag(hf, data.heights, t.ox, t.oz)) hf.metro = false; yield;
@@ -984,7 +984,7 @@ export class GeoWorld {
       { const n=(1-a.env.day)*(this.town||0), c=a.scene.fog.color; c.r+=.030*n; c.g+=.015*n; c.b+=.004*n; }   // town light hanging in the air
     }
     this.breathe(dt);
-    if (a.bchars) a.bchars.soak = this.home || this.driving || this.inStore?.(.3) ? 0 : Math.max(this.climate.wet || 0, 0); { const v = this.driving ? Math.abs(this.car.speed) : 0, perf = a.perfLevel || 0; this.fast = v > (this.fast ? 9 : 12); this.rig.spare(this.fast, perf); if (a.bchars) { a.bchars.hurry = this.fast; a.bchars.max = Math.max(4, Math.round((a.bchars.most ||= a.bchars.max) * (1 - .2 * perf))); } } a.bchars?.step(dt);   // the shared realistic people: you and the nearest pedestrians
+    if (a.bchars) a.bchars.soak = this.home || this.driving || this.inStore?.(.3) ? 0 : Math.max(this.climate.wet || 0, 0); { const v = this.driving ? Math.abs(this.car.speed) : 0, perf = a.perfLevel || 0; this.fast = v > (this.fast ? 9 : 12); this.rig.spare(this.fast, perf); if (a.bchars) { a.bchars.hurry = this.driving && v > 3; a.bchars.max = Math.max(4, Math.round((a.bchars.most ||= a.bchars.max) * (1 - .2 * perf))); } } a.bchars?.step(dt);   // the shared realistic people: you and the nearest pedestrians
     this.clutter?.update(dt); this.stage?.update(dt); this.fences?.update(); this.pylons.update(this.focus()); (this.trains ||= new Trains(this)).update(Math.min(dt, .1));
     if (this.flora.near.parent !== this.group) this.group.add(this.flora.near); this.flora.near.visible = this.floraOn !== false; { const f = this.focus(); this.flora.follow(f.x - this.origin.x, f.z - this.origin.z, this.origin); }
     windU.uTime.value += dt; windU.uWindy.value = 0.35 + a.env.p.wind * 1.6;
