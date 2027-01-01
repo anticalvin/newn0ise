@@ -79,19 +79,27 @@ export const TYPES = {
   },
 };
 
+// what the `talk` and `use` components give an object, whatever its prefab
+TYPES.speak = { verb: ({ aff }) => aff.verb || 'Talk', can: ({ w, e }) => { const t = w.story?.talk; return t && t.open ? 'They are already talking.' : null; },
+  run({ w, actor, e, aff }) { w.emit('talked', { entity: e.id, actor: actor.id }); if (aff.talk && w.story && actor.isPlayer) w.story.talk.begin(aff.talk, { with: e.id }); return null; } };
+TYPES.press = { verb: ({ aff }) => aff.verb || 'Use', can: ({ w, e }) => e.st.used === true || e.st.ready > w.t ? ' ' : null,
+  run({ w, actor, e, aff }) { if (aff.once) e.st.used = true; else e.st.ready = w.t + (aff.wait ?? .5); w.a.fx?.play?.('click', .7); w.emit('used', { entity: e.id, actor: actor.id }); return null; } };
+const fromComponents = rec => { const c = rec.components || {}; return [...(c.talk ? [{ type: 'speak', reach: c.talk.reach, anchor: [0, 1, 0], verb: c.talk.prompt || 'Talk', talk: c.talk.conversation }] : []), ...(c.use ? [{ type: 'press', reach: c.use.reach, anchor: [0, .9, 0], verb: c.use.prompt || 'Use', once: c.use.once, wait: c.use.wait }] : [])]; };
+
 // ---- the world: every interactive entity in the running scene ----
 export class InteractWorld {
-  constructor(app) {
-    this.a = app; this.entries = new Map(); this.actors = new WeakMap(); this.touched = new Set(); this.hint = null;
+  constructor(app, people = []) {
+    this.a = app; this.t = 0; this.people = people; this.entries = new Map(); this.actors = new WeakMap(); this.touched = new Set(); this.hint = null;
     this.events = app.events || (app.events = new Events());
-    const E = app.entities; E.recs.forEach((r, id) => { const def = E.prefabs.get(r.prefab); if (!def || !def.affordances) return; const rt = E.rt.get(id); if (rt) this.add(r, def, rt); });
+    const E = app.entities; E.recs.forEach((r, id) => { const def = E.prefabs.get(r.prefab); if (!def || !(def.affordances || r.components.talk || r.components.use)) return; const rt = E.rt.get(id); if (rt) this.add(r, def, rt); });
   }
   add(rec, def, rt) {
-    const affs = def.affordances(rec).map(a => ({ reach: 1.8, ...a }));
+    const affs = [...(def.affordances ? def.affordances(rec) : []), ...fromComponents(rec)].map(a => ({ reach: 1.8, ...a }));
     // runtime state starts from the authored record and is never copied back
     const st = { open: !!(rec.state && rec.state.open), side: 1, angle: 0, target: 0, left: rec.state && rec.state.left != null ? rec.state.left : 1 };
     if (st.open) { const a = (affs.find(x => x.type === 'open') || {}).angle ?? 100; st.angle = st.target = a * D2R; }
-    const e = { id: rec.id, rec, rt, get obj() { return this.rt.liveObject || this.rt.object; }, affs, st, by: null, moving: false, home: { pos: rt.object.position.clone(), quat: rt.object.quaternion.clone() } };
+    const person = this.people.find(x => x.fromEntity === rec.id) || null;
+    const e = { id: rec.id, rec, rt, person, get obj() { return this.person ? this.person.character.root : this.rt.liveObject || this.rt.object; }, affs, st, by: null, moving: false, home: { pos: rt.object.position.clone(), quat: rt.object.quaternion.clone() } };
     this.entries.set(rec.id, e); e.st.k = e.st.kt = 0; e.st.on = !!(rec.state && rec.state.on); this.applyVisual(e); for (const a of affs) { const T = TYPES[a.type]; if (T && T.apply) T.apply(e, a); }
   }
   applyVisual(e) { const a = e.affs.find(x => x.type === 'open'), part = a && e.rt.parts && e.rt.parts[a.part || 'leaf']; if (part) part.rotation.y = e.st.angle; if (e.rt.setLevel) e.rt.setLevel(e.st.left); }
@@ -99,7 +107,7 @@ export class InteractWorld {
   emit(type, data) { this.events.emit('interaction.' + type, data); }
   refresh() { this.a.entities.changed(); }
   teleport(actor) { if (this.a.phys && this.a.phys.ready) this.a.phys.teleport(actor); }
-  world(e, local, of) { e.obj.updateMatrixWorld(true); const o = (of && e.rt.parts && e.rt.parts[of]) || e.obj; return V2.set(...local).applyMatrix4(o.matrixWorld).clone(); }   // `of`: an anchor can ride a moving part (the lift cabin)
+  world(e, local, of) { if (e.person) { const p = e.person.pos; return V2.set(p.x + local[0], p.y + local[1], p.z + local[2]).clone(); } e.obj.updateMatrixWorld(true); const o = (of && e.rt.parts && e.rt.parts[of]) || e.obj; return V2.set(...local).applyMatrix4(o.matrixWorld).clone(); }   // `of`: an anchor can ride a moving part (the lift cabin)
 
   // ---- 1. discovery + 2. availability ----
   // `wide`: ignore reach, height and facing, so an NPC can plan (which free chair is nearest?) before it walks there
@@ -110,13 +118,13 @@ export class InteractWorld {
       return tv ? [{ entity: tv.id, type: 'toggle', verb: 'Turn on the television', dist: -1, available: true, reason: null, aff: tv.affs.find(a => a.type === 'toggle') }, stand] : [stand];
     }
     const consider = (e, aff) => {
-      const T = TYPES[aff.type]; if (!T) return;
+      const T = TYPES[aff.type]; if (!T || e.storyHidden || (e.person && (!e.person.alive || e.person === actor || e.person.brain?.aggro))) return;
       const held = st.carrying && st.carrying.id === e.id; if (T.needsHeld ? !held : held) return;
       const a = this.world(e, aff.anchor || [0, 0.5, 0], aff.of), dx = a.x - actor.pos.x, dz = a.z - actor.pos.z, dist = Math.hypot(dx, dz), dy = Math.abs(a.y - (actor.pos.y + 0.9));
       if (!wide && !held && (dist > aff.reach || dy > 1.8)) return;   // what is in your hand is always in reach
       const facing = dist < 0.01 ? 1 : (dx * fx + dz * fz) / dist;   // 1 = straight ahead; things beside you still count, things behind you do not
       if (!wide && !held && facing < -0.1 && dist > 0.8) return;
-      const reason = e.locked || T.can({ w: this, actor, st, e, aff });
+      const reason = e.locked || T.can({ w: this, actor, st, e, aff }); if (reason === ' ') return;   // nothing to say about it: not there right now
       out.push({ entity: e.id, type: aff.type, verb: T.verb({ e, aff }), dist: +(dist - facing * 0.3).toFixed(3), available: !reason, reason, aff });
     };
     if (st.carrying) { const e = this.entries.get(st.carrying.id); out.push({ entity: e.id, type: 'place', verb: 'Put down', dist: -1, available: true, reason: null }); e.affs.forEach(aff => consider(e, aff)); }
@@ -190,7 +198,7 @@ export class InteractWorld {
 
   // ---- fixed step: animate moving parts, keep carried things in the hands ----
   tick(dt) {
-    this.entries.forEach(e => { for (const aff of e.affs) { const T = TYPES[aff.type]; if (T && T.tick && e.moving) T.tick(this, e, aff, dt); } if (e.rt.setLevel) e.rt.setLevel(e.st.left); });
+    this.t += dt; this.entries.forEach(e => { for (const aff of e.affs) { const T = TYPES[aff.type]; if (T && T.tick && e.moving) T.tick(this, e, aff, dt); } if (e.rt.setLevel) e.rt.setLevel(e.st.left); });
     for (const actor of this.touched) {
       const st = this.actors.get(actor), c = st && st.carrying; if (!c) continue; const e = this.entries.get(c.id), P = c.profile, [fx, fz] = fwd(actor.yaw);
       const side = P.hands === 1 ? -0.26 : 0, up = P.hands === 1 ? 1.0 : 1.12, out = P.out ?? (P.hands === 1 ? 0.28 : 0.5), rx = Math.cos(actor.yaw), rz = -Math.sin(actor.yaw);   // one hand: beside the hip; two hands: hugged at the chest
@@ -206,14 +214,15 @@ export class InteractWorld {
     // the on-screen prompt for the player
     const pl = this.a.player; if (pl && (this.a.driving || this.a.cinematic || (this.a.phone && this.a.phone.open) || (this.a.seats && this.a.seats.busy()))) { this.hint = null; this.showHint(null); } else if (pl) { const d = this.best(pl); this.hint = d || null; this.showHint(d); }
   }
+  nameOf(d) { const r = this.a.entities.recs.get(d.entity); if (r && r.name) return ' · ' + r.name; return d.type === 'press' || d.type === 'speak' ? '' : ' · ' + d.entity.replace(/_\d+$/, '').replace(/^(interact|prop|pickup)[._]/, '').replace(/_/g, ' '); }
   showHint(d) {
     if (!this.el) { const el = this.el = document.createElement('div'); el.className = 'ix-hint'; el.setAttribute('role', 'status'); el.style.cssText = 'position:fixed;left:50%;bottom:calc(120px + env(safe-area-inset-bottom));transform:translateX(-50%);padding:9px 16px;border-radius:999px;font:600 13px/1 system-ui,sans-serif;color:#f4efe6;background:rgba(18,18,20,.62);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border:1px solid rgba(255,255,255,.18);pointer-events:none;transition:opacity .15s;opacity:0;z-index:30;white-space:nowrap'; document.body.appendChild(el); }
-    const mv = d && d.type !== 'place' && this.entries.get(d.entity) && this.entries.get(d.entity).affs.some(a => a.type === 'move'); const txt = d ? (d.available ? (mv ? 'T  Move · ' : '') + `F  ${d.verb}${d.type === 'place' ? '' : ' · ' + d.entity.replace(/_\d+$/, '').replace(/^(interact|prop|pickup)[._]/, '').replace(/_/g, ' ')}` : d.reason) : ''; if (txt !== this.lastTxt) { this.el.textContent = txt; this.lastTxt = txt; } this.el.style.opacity = txt ? 1 : 0;
+    const mv = d && d.type !== 'place' && this.entries.get(d.entity) && this.entries.get(d.entity).affs.some(a => a.type === 'move'); const txt = d ? (d.available ? (mv ? 'T  Move · ' : '') + `F  ${d.verb}${d.type === 'place' ? '' : this.nameOf(d)}` : d.reason) : ''; if (txt !== this.lastTxt) { this.el.textContent = txt; this.lastTxt = txt; } this.el.style.opacity = txt ? 1 : 0;
   }
   // Stop: give everything back exactly as authored
   dispose() {
     for (const actor of [...this.touched]) this.release(actor);
-    this.entries.forEach(e => { if (e.rt.lift) { e.rt.lift.reset(); e.moving = false; e.by = null; } if (e.st.sleep) { e.st.sleep = null; } if (e.rt.liveBody) return; e.obj.position.copy(e.home.pos); e.obj.quaternion.copy(e.home.quat); e.st.angle = 0; e.st.open = !!(e.rec.state && e.rec.state.open); e.st.left = e.rec.state && e.rec.state.left != null ? e.rec.state.left : 1; const a = e.affs.find(x => x.type === 'open'); if (e.st.open && a) e.st.angle = (a.angle ?? 100) * D2R; this.applyVisual(e); e.moving = false; if (e.rt.moving) e.rt.moving = false; for (const af of e.affs) { const T = TYPES[af.type]; if (T && T.apply) T.apply(e, af); } });
+    this.entries.forEach(e => { if (e.rt.lift) { e.rt.lift.reset(); e.moving = false; e.by = null; } if (e.st.sleep) { e.st.sleep = null; } if (e.rt.liveBody || e.person) return; e.obj.position.copy(e.home.pos); e.obj.quaternion.copy(e.home.quat); e.st.angle = 0; e.st.open = !!(e.rec.state && e.rec.state.open); e.st.left = e.rec.state && e.rec.state.left != null ? e.rec.state.left : 1; const a = e.affs.find(x => x.type === 'open'); if (e.st.open && a) e.st.angle = (a.angle ?? 100) * D2R; this.applyVisual(e); e.moving = false; if (e.rt.moving) e.rt.moving = false; for (const af of e.affs) { const T = TYPES[af.type]; if (T && T.apply) T.apply(e, af); } });
     this.refresh(); this.entries.clear(); if (this.el) { this.el.remove(); this.el = null; }
   }
   describe() { const out = []; this.entries.forEach(e => out.push({ entity: e.id, affordances: e.affs.map(a => a.type), open: e.st.open, by: e.by, left: e.st.left })); return out; }

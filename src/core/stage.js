@@ -50,7 +50,7 @@ export function createSequenceService(app) {
     document.body.append(ui.bars, ui.cap, ui.skip); ui.skip.focus({ preventScroll: true });
   };
   const unmount = () => { for (const k of ['bars', 'skip', 'cap']) if (ui[k]) { ui[k].remove(); ui[k] = null; } };
-  const key = e => { if (!S.active) return; if (e.key === 'Escape' || e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopImmediatePropagation(); if (!e.repeat) S.skip(); } };
+  const key = e => { if (!S.active) return; if (e.key === 'Escape' || e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopImmediatePropagation(); if (!e.repeat && film.skip !== false) S.skip(); } };
   let prompt = null, fired = false;
   const hidePrompt = () => { if (prompt) { prompt.remove(); prompt = null; } };
   const watch = () => { const T = DIRECTION.trigger, st = S.stage(); if (S.active || !T || !st || !st.playerPos || (T.once && fired) || !DIRECTION.shots.length || DIRECTION.check().length || !st.idle()) return hidePrompt(); const p = st.playerPos(); if (!p || Math.hypot(p[0] - T.at[0], p[1] - T.at[1]) > T.radius) return hidePrompt();
@@ -59,6 +59,7 @@ export function createSequenceService(app) {
   const key2 = e => { const T = DIRECTION.trigger; if (!prompt || !T || e.repeat || e.ctrlKey || e.metaKey || e.altKey || /^(INPUT|TEXTAREA|SELECT)$/.test(e.target && e.target.tagName)) return; if (e.key.toLowerCase() === T.key) { e.preventDefault(); e.stopImmediatePropagation(); S.trigger(); } };
   addEventListener('keydown', key2, true);
   addEventListener('keydown', key, true);
+  let cur = null, film = {};   // the location and options of what is playing now
   const S = {
     stages, get active() { return !!player && player.active; }, get player() { return player; },
     useStage(name, st) { stages.set(name, st); }, dropStage(name) { if (stages.get(name) && S.active) S.stop(); stages.delete(name); },
@@ -67,17 +68,21 @@ export function createSequenceService(app) {
     goto(m) { const st = S.stage(); if (!st) return { ok: false, msg: 'No scene is running.' }; if (S.active) return { ok: false, msg: 'A sequence is playing.' }; st.control({ role: 'player', bind: 'player', pos: [m.pos[0], m.pos[1] - 1.5, m.pos[2]], yaw: m.yaw }); return { ok: true, msg: 'Standing at the bookmark.' }; },
     capabilities() { return Object.fromEntries([...stages.entries()].map(([k, s]) => [k, s.caps])); },
     caption(role, text) { if (!ui.cap) return; const who = DIRECTION.roles[role] ? DIRECTION.roles[role].label : role; ui.cap.textContent = who + ': ' + text; clearTimeout(ui.t); ui.t = setTimeout(() => { if (ui.cap) ui.cap.textContent = ''; }, 2800); },
-    play() { if (S.active) return { ok: false, code: 'sequence.busy', msg: 'A sequence is already playing.' }; const st = S.stage(); if (!st) return { ok: false, code: 'sequence.nostage', msg: 'No location is running. Start a scene first.' };
+    say(who, text, secs) { if (!ui.cap) return; ui.cap.textContent = who ? who + ': ' + text : text; clearTimeout(ui.t); ui.t = setTimeout(() => { if (ui.cap) ui.cap.textContent = ''; }, secs * 1000); },
+    dark(k) { if (!ui.dark) { if (k <= 0) return; ui.dark = el('div', 'position:fixed;inset:0;z-index:10002;pointer-events:none;background:#000'); document.body.append(ui.dark); } ui.dark.style.opacity = k; if (k <= 0) { ui.dark.remove(); ui.dark = null; } },
+    get film() { return S.active ? film.id || null : null; }, preview: null,   // preview: a view the cutscene editor holds on screen
+    play(o = {}) { if (S.active) return { ok: false, code: 'sequence.busy', msg: 'A sequence is already playing.' }; const st = o.stage || S.stage(); if (!st) return { ok: false, code: 'sequence.nostage', msg: 'No location is running. Start a scene first.' };
       if (app.mode !== 'explore' && st.route === 'core') return { ok: false, code: 'sequence.idle', msg: 'Press Play first: a sequence plays in the running world.' };
-      player = new SequencePlayer(DIRECTION, st, { onEnd: how => { unmount(); app.session.leave('sequence'); last = { how, dropped: player.dropped, log: player.log, outcome: st.outcome() }; app.events && app.events.emit('sequence.end', { how }); } });
-      const r = player.start(); if (!r.ok) { player = null; return r; } S._last = 0; app.session.enter('sequence'); mount(); app.events && app.events.emit('sequence.start', {}); return r; },
+      cur = st; film = o;
+      player = new SequencePlayer(o.D || DIRECTION, st, { onEnd: how => { S.dark(0); unmount(); app.session.leave('sequence'); last = { how, dropped: player.dropped, log: player.log, outcome: st.outcome() }; app.events && app.events.emit(o.id ? 'cutscene.end' : 'sequence.end', { how, ...(o.id ? { cutscene: o.id } : {}) }); o.onEnd?.(how); } });
+      const r = player.start(); if (!r.ok) { player = null; return r; } S._last = 0; app.session.enter('sequence'); mount(); if (o.skip === false) ui.skip.hidden = true; if (o.bars === false) ui.bars.hidden = true; app.events && app.events.emit(o.id ? 'cutscene.start' : 'sequence.start', o.id ? { cutscene: o.id } : {}); return r; },
     trigger() { hidePrompt(); fired = true; return S.play(); },
     skip() { if (!S.active) return { ok: false, code: 'sequence.idle', msg: 'Nothing is playing.' }; return player.skip(); },
-    stop() { if (!S.active) return { ok: true, msg: 'Nothing is playing.' }; player.stop(); unmount(); app.session.leave('sequence'); return { ok: true, msg: 'Stopped.' }; },
+    stop() { if (!S.active) return { ok: true, msg: 'Nothing is playing.' }; player.stop(); S.dark(0); unmount(); app.session.leave('sequence'); return { ok: true, msg: 'Stopped.' }; },
     // time is the frame time, but never less than the wall clock up to a quarter second, so a slow machine (or software GL) still plays the sequence in about its real length
-    tick(dt) { const now = performance.now(), real = Math.min(0.25, (now - (S._last || now)) / 1000); S._last = now; return Math.max(dt, real); },
+    tick(dt) { if (app.play?.paused) { S._last = 0; return 0; } const now = performance.now(), real = Math.min(0.25, (now - (S._last || now)) / 1000); S._last = now; return Math.max(dt, real); },
     update(dt) { if (S.active) player.update(S.tick(dt)); else S._last = 0; },
-    apply(camera, dt) { if (!S.active) return; player.update(S.tick(dt)); const st = S.stage(); if (st && st.applyCamera) st.applyCamera(camera); },
+    apply(camera, dt) { if (!S.active) { if (S.preview) aimCamera(camera, S.preview); return; } player.update(S.tick(dt)); if (!S.active) return; const st = cur; if (st && st.applyCamera) st.applyCamera(camera); },
     state() { const st = S.stage(); return { ok: true, msg: '', active: S.active, t: player ? Math.round(player.t * 100) / 100 : 0, duration: player && player.plan ? player.plan.duration : 0, route: S.route(), last, outcome: st ? st.outcome() : null }; },
     // a small rendered still of a frame (for previews): moves the camera for one render, then puts it back
     async renderFrame(f) { const st = S.stage(); if (!st || !f.camera || !app.renderer) return null; const cam = st.camera3 ? st.camera3() : app.camera, keep = poseOfCamera(cam), fov = cam.fov; aimCamera(cam, f.camera); app.renderer.render(st.scene3 ? st.scene3() : app.scene, cam); const url = thumbOf(app.renderer, 320); aimCamera(cam, keep); cam.fov = fov; cam.updateProjectionMatrix(); return url; },

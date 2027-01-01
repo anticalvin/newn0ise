@@ -662,7 +662,7 @@ function frame(now) {
   if (app.shooter.active) app.shooter.cameraUpdate();
   if(walkViewActive(app))(app.walkView ||= new WalkView(app)).update(dt);else app.walkView?.leave();
   if (app.intro.active) app.intro.apply(camera, dt);
-  if (app.sequence.active) app.sequence.apply(camera, dt);   // a playing sequence owns the camera for its length; Direction decides what is on screen
+  if (app.sequence.active || app.sequence.preview) app.sequence.apply(camera, dt); else if (app.fly?.on) app.fly.update(camera, dt);   // a playing sequence owns the camera for its length; Direction decides what is on screen
   app.film.camera(camera, dt, inp);
   app.phone.cameraApply(camera);
   // edit cursor + stroke

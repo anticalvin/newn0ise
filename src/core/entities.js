@@ -51,7 +51,7 @@ export class Entities {
   instanceCount() { let n = 0; this.rt.forEach(r => { n += r.instanceCount ? r.instanceCount() : 0; }); return n; }
   ctx() { return { app: this.a, assets: this.a.assets, shared: this.a.shared, entities: this, material: (c, r = 0.7) => this.mats[c + r] || (this.mats[c + r] = patchStandard(new THREE.MeshStandardMaterial({ color: c, roughness: r }), this.a.shared, {}, 'ent')) }; }
   changed() { this.rev++; this.a.nav && this.a.nav.dirty(); this.a.surfaceChanged && this.a.surfaceChanged(); if (this._cols) return; this._cols = true; queueMicrotask(() => { this._cols = false; this.a.refreshColliders && this.a.refreshColliders(); }); }
-  colliders() { const out = []; this.rt.forEach((r, id) => { const rec = this.recs.get(id); if (rec.visible !== false && !r.held && !(rec.components.collider && rec.components.collider.type === 'dynamic')) out.push(...r.colliders()); }); return out; }
+  colliders() { const out = []; this.rt.forEach((r, id) => { const rec = this.recs.get(id); if (rec.visible !== false && !r.held && !r.storyOff && !(rec.components.collider && rec.components.collider.type === 'dynamic')) out.push(...r.colliders()); }); return out; }
 
   // ---- validation: turns a loose spec into a canonical record or throws EntityError ----
   normalize(spec, base) {
@@ -86,6 +86,7 @@ export class Entities {
     if (spec.state !== undefined) { if (!spec.state || typeof spec.state !== 'object') bad('entity.invalid', 'state must be an object', 'state'); r.state = def.validateState ? def.validateState(spec.state, r) : spec.state; }
     else if (!base && def.initState) r.state = def.initState(r);
     if (spec.link !== undefined) { if (spec.link === null) delete r.link; else if (spec.link && typeof spec.link.inst === 'string' && typeof spec.link.local === 'string') r.link = { inst: spec.link.inst, local: spec.link.local }; else bad('entity.invalid', 'link must be {inst, local}', 'link'); }   // prefab instance children point at their root and definition entity
+    if (spec.name !== undefined) { const n = spec.name == null ? '' : String(spec.name).trim().slice(0, 40); if (n) r.name = n; else delete r.name; }   // what the author calls it; ids stay the reference
     if (spec.tags !== undefined) { if (!Array.isArray(spec.tags) || spec.tags.length > 16) bad('entity.invalid', 'tags must be a list of up to 16 strings', 'tags'); r.tags = spec.tags.map(s => String(s).slice(0, 24)); }
     return r;
   }
@@ -121,14 +122,14 @@ export class Entities {
   }
   restore(list) { for (const r of list) { const c = structuredClone(r); const rt = this.buildRT(c); this.recs.set(c.id, c); this.rt.set(c.id, rt); this.a.dyn && this.a.dyn.refresh(c.id); } this.changed(); }
   inspect(id) { const r = this.get(id), rt = this.rt.get(id), b = new THREE.Box3().setFromObject(rt.object); return { ...structuredClone(r), bounds: b.isEmpty() ? null : [...b.min.toArray().map(n => +n.toFixed(3)), ...b.max.toArray().map(n => +n.toFixed(3))], instances: rt.instanceCount ? rt.instanceCount() : 0, colliders: rt.colliders().length, ...(rt.info ? { info: rt.info() } : {}) }; }
-  list() { return [...this.recs.values()].map(r => ({ id: r.id, prefab: r.prefab, parent: r.parent, position: r.transform.position, tags: r.tags })); }
+  list() { return [...this.recs.values()].map(r => ({ id: r.id, prefab: r.prefab, parent: r.parent, position: r.transform.position, tags: r.tags, ...(r.name ? { name: r.name } : {}) })); }
   clear() { if (this.a.dyn) [...this.a.dyn.live.keys()].forEach(i => this.a.dyn.detach(i)); [...this.recs.keys()].reverse().forEach(id => { const rt = this.rt.get(id); rt.object.removeFromParent(); rt.dispose && rt.dispose(); }); this.recs.clear(); this.rt.clear(); this.changed(); }
   serialize() { this.a.dyn && this.a.dyn.sync(); return [...this.recs.values()].map(r => structuredClone(r)); }
   // load saved records; parents first. Returns a list of problems (never throws for one bad record, so one broken entity cannot lose a whole scene)
   load(list) {
     this.clear(); const probs = [], todo = (list || []).map(r => structuredClone(r)), done = new Set(); let guard = todo.length + 1;
     while (todo.length && guard--) for (let i = 0; i < todo.length;) { const r = todo[i]; if (r.parent && !done.has(r.parent) && todo.some(o => o.id === r.parent)) { i++; continue; } todo.splice(i, 1);
-      try { const spec = { prefab: r.prefab, id: r.id, parent: r.parent, transform: r.transform, parameters: r.parameters, components: r.components, state: r.state, tags: r.tags, link: r.link }; this.create(spec); done.add(r.id); } catch (e) { probs.push({ id: r.id, code: e.code || 'entity.load', msg: e.message }); } }
+      try { const spec = { prefab: r.prefab, id: r.id, parent: r.parent, transform: r.transform, parameters: r.parameters, components: r.components, state: r.state, tags: r.tags, link: r.link, name: r.name }; this.create(spec); done.add(r.id); } catch (e) { probs.push({ id: r.id, code: e.code || 'entity.load', msg: e.message }); } }
     todo.forEach(r => probs.push({ id: r.id, code: 'entity.parent', msg: 'parent missing' })); return probs;
   }
   tick(dt, t) { this.rt.forEach(r => r.tick && r.tick(dt, t)); }

@@ -23,6 +23,7 @@ export function compile(D, init = {}) {
     }
     st = end;
   }
+  for (const q of D.cues || []) eff.push({ ...q });   // a cutscene's captions and steps (cutdata.js)
   eff.sort((x, y) => x.t - y.t || x.id.localeCompare(y.id));
   const duration = r3(st), roleAt = (r, t) => keys[r] ? keyAt(keys[r], t) : D.poseAt(r, t);
   const doors = {}, amb = eff.filter(e => e.kind === 'audio' && e.mode === 'ambience').pop(); for (const e of eff) if (e.kind === 'door') doors[e.target] = e.open;

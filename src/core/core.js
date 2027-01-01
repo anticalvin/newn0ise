@@ -382,7 +382,7 @@ export class Core {
           if (c.cmd === 'rules.emit') { if (!c.event) return { ok: false, code: 'rules.invalid', msg: 'event is required', path: 'event' }; a.events.emit(String(c.event), c.data || {}); return { ok: true, msg: 'Emitted ' + c.event }; }
           const m = w.find(c.mission); if (!m) return { ok: false, code: 'rules.unknown', msg: `No mission "${c.mission ?? ''}" in this scene. Add a Mission from the Gameplay palette.`, path: 'mission' };
           if (m.status === 'active') return { ok: false, code: 'rules.busy', msg: m.title + ' is already running.' };
-          m.flags = {}; m.counts = {}; m.obj.clear(); m.fired.clear(); m.timers = []; w.start(m); return { ok: true, msg: 'Started ' + m.title };
+          w.restart(m); return { ok: true, msg: 'Started ' + m.title };
         }
         case 'mission.asset.export': case 'mission.asset.check': case 'mission.asset.import': return missionAssetCommand(a,this,c);
         case 'mission.checkpoints': {try{if(a.play?.playing||a.mode!=='edit')return {ok:false,msg:'Stop Play before editing a course.'};const rec=a.entities.get(String(c.id));if(rec.prefab!=='logic.mission')return {ok:false,msg:'Choose an existing Mission entity.'};if(readCheckpointRules(rec.id,rec.parameters.rules)===null)return {ok:false,msg:'Custom rules are present. They were not replaced.'};const rules=checkpointRules(rec.id,c.steps,checkpointZones(a.entities.recs.values()));return this.entityCmd({cmd:'entity.set',id:rec.id,parameters:{rules:JSON.stringify(rules)}});}catch(e){return {ok:false,msg:e.message,code:'mission.checkpoints'};}}
