@@ -4,7 +4,7 @@ import { SomaRig, bodyDef } from '../src/core/soma/rig.js'; import { Limp, REACH
 await RAPIER.init(); const OLD = process.argv.includes('--old'), DT = 1 / 60;
 function fall(seed, { dead = true, part = 'torso', push = 3, G = -9.81 } = {}) {
   const rnd = mulberry(seed), w = new RAPIER.World({ x: 0, y: G, z: 0 }); w.timestep = DT; w.createCollider(RAPIER.ColliderDesc.cuboid(30, .5, 30).setTranslation(0, -.5, 0).setFriction(.9));
-  const rig = new SomaRig(RAPIER, w, bodyDef({ height: 1.65, mass: 70, arms: true }), [0, 0, 0], 0, { collisionGroups: (4 << 16) | 0xfffb, damping: 1.1, sleep: true, reach: OLD ? null : STOPS }), a = rnd() * 6.283, d = { x: Math.sin(a), z: Math.cos(a) };
+  const rig = new SomaRig(RAPIER, w, bodyDef({ height: 1.65, mass: 70, arms: true }), [0, 0, 0], 0, { collisionGroups: (4 << 16) | 0xffff, solid: true, damping: 1.1, sleep: true, reach: OLD ? null : STOPS }), a = rnd() * 6.283, d = { x: Math.sin(a), z: Math.cos(a) };
   for (const b of Object.values(rig.parts)) b.setLinvel({ x: d.x * push, y: push * .18, z: d.z * push }, true); for (const k of Object.keys(REACH)) rig.target[k] = new THREE.Quaternion();
   const t = rig.p(part); rig.parts[part].applyImpulseAtPoint({ x: d.x * 60, y: 8, z: d.z * 60 }, t, true);
   const limp = OLD ? null : new Limp(rig, { rnd, dead, part }); let top = 0;

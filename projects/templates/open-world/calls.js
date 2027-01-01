@@ -52,7 +52,7 @@ export class Calls {
     if (C.state === 'talk') { if (!a.still && a.trip?.kind !== 'report') { if (a.panic > T) { C.state = 'clear'; C.t = 0; } else { set(a, 'report', a.x, a.z, T, TALK, a.yaw); a.trip.go = 0; a.trip.until = T + TALK; a.trip.pose = 'phone'; } } }
     if (r === 'through') { this.on = null; this.free(C); return this.through(C); } this.show(C, a);
   }
-  through(C) { this.stats.through++; this.tried.clear(); this.p.add(0, Math.max(this.p.heat, C.heat)); this.p.last ||= { x: C.at.x, z: C.at.z }; this.w.say('The call went through', 2200); }
+  through(C) { this.stats.through++; this.p.why = this.p.did; this.tried.clear(); this.p.add(0, Math.max(this.p.heat, C.heat)); this.p.last ||= { x: C.at.x, z: C.at.z }; this.w.say('The call went through', 2200); }
   /* the phone over their head, and how far they have got */
   show(C, a) {
     const w = this.w; if (!this.icon) { this.tex = new THREE.CanvasTexture(face(0)); this.icon = new THREE.Sprite(new THREE.SpriteMaterial({ map: this.tex, depthTest: false, transparent: true, sizeAttenuation: false, fog: false, toneMapped: false })); this.icon.scale.setScalar(.055); this.icon.renderOrder = 200; this.icon.name = 'witness'; w.group.add(this.icon); }

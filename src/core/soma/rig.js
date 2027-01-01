@@ -45,10 +45,10 @@ export class SomaRig {
     const local = (name, p) => { const b = this.parts[name], t = b.translation(), r = b.rotation(), inv = new THREE.Quaternion(r.x, r.y, r.z, r.w).invert(), v = new THREE.Vector3(p.x - t.x, p.y - t.y, p.z - t.z).applyQuaternion(inv); return V(v.x, v.y, v.z); };
     const link = (a, b, p, kind, key) => {
       const jd = kind === 'hinge' ? R.JointData.revolute(local(a, p), local(b, p), V(1, 0, 0)) : R.JointData.spherical(local(a, p), local(b, p));
-      const j = world.createImpulseJoint(jd, this.parts[a], this.parts[b], true); if (kind === 'hinge') j.setLimits(key === 'elbow' ? -2.45 : 0, key === 'elbow' ? .12 : 2.4);
+      const j = world.createImpulseJoint(jd, this.parts[a], this.parts[b], true); if (opts.solid) j.setContactsEnabled?.(false); if (kind === 'hinge') j.setLimits(key === 'elbow' ? -2.45 : 0, key === 'elbow' ? .12 : 2.4);
       /* a ball joint only turns as far as a real one (limp.js): the three angular axes are 3, 4 and 5 in Rapier's own joint */
       const reach = opts.reach?.[b]; if (reach && kind === 'ball') reach.forEach(([lo, hi], i) => j.rawSet.jointSetLimits(j.handle, 3 + i, lo, hi));
-      this.joints.push({ a, b, key, kind, j });
+      this.joints.push({ a, b, key, kind, j, la: local(a, p), lb: local(b, p) });
     };
     for (const s of [-1, 1]) {
       const n = s < 0 ? 'R' : 'L', hx = s * d.hipHalf;
@@ -66,6 +66,17 @@ export class SomaRig {
     for (const b of Object.values(this.parts)) { const pi = b.principalInertia(); b.setAdditionalMassProperties(0, V(0, 0, 0), V(Math.max(0, floor - pi.x), Math.max(0, floor - pi.y), Math.max(0, floor - pi.z)), { x: 0, y: 0, z: 0, w: 1 }, true); }
     this.target = {};   // joint child name -> THREE.Quaternion (world); filled each step by the controller
     this.mass = Object.values(this.parts).reduce((s, b) => s + b.mass(), 0);
+  }
+  /* Put the whole body in a pose at once: the pelvis where it is (p, q), and every part hung from its joint at the angle asked for (turns[child]: world quaternion), inside the reach of a real one.
+     Without this a fall began with everybody snapping upright for a frame. */
+  pose(p, q, turns, reach = {}) {
+    const Q = new THREE.Quaternion(), rel = new THREE.Quaternion(), A = new THREE.Vector3(), B = new THREE.Vector3(), put = (b, v, r) => { b.setTranslation({ x: v.x, y: v.y, z: v.z }, true); b.setRotation({ x: r.x, y: r.y, z: r.z, w: r.w }, true); }; put(this.parts.pelvis, p, q);
+    for (const { a, b, kind, la, lb } of this.joints) {
+      const qa = this.q(a), R = reach[b]; rel.copy(qa).invert().multiply(turns[b] || this.q(b)); if (rel.w < 0) rel.set(-rel.x, -rel.y, -rel.z, -rel.w);
+      if (kind === 'hinge') { const t = 2 * Math.atan2(rel.x, rel.w), [lo, hi] = R ? R[0] : [-2.4, 2.4]; rel.setFromAxisAngle(A.set(1, 0, 0), Math.max(lo, Math.min(hi, t))); }
+      else if (R) { const v = [rel.x, rel.y, rel.z].map((n, i) => Math.sin(Math.max(R[i][0] + .02, Math.min(R[i][1] - .02, 2 * Math.asin(Math.max(-1, Math.min(1, n))))) / 2)), l = v[0] ** 2 + v[1] ** 2 + v[2] ** 2; if (l < 1) rel.set(v[0], v[1], v[2], Math.sqrt(1 - l)); }
+      Q.copy(qa).multiply(rel).normalize(); A.set(la.x, la.y, la.z).applyQuaternion(qa).add(this.p(a)).sub(B.set(lb.x, lb.y, lb.z).applyQuaternion(Q)); put(this.parts[b], A, Q);
+    }
   }
   q(name) { const r = this.parts[name].rotation(); return new THREE.Quaternion(r.x, r.y, r.z, r.w); }
   p(name) { const t = this.parts[name].translation(); return new THREE.Vector3(t.x, t.y, t.z); }
