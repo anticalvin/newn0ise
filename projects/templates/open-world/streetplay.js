@@ -193,6 +193,8 @@ export class StreetPlay {
     this.close();
     if(id==='map')return this.w.a.map.toggle(true);
     if(id==='phone')return this.w.a.phone?.toggle?.();
+    if(id==='board'){const r=this.w.skate.startFromItems();this.w.say(r.msg,4000);return r;}
+    if(id==='hands'&&this.w.skate?.active){const r=this.w.skate.stop();this.w.say(r.msg,2200);return r;}
     if(id==='torch')return this.w.indoors?.house?.toggle?.()||this.w.say('The torch is for dark rooms. Take it out inside',2400);
     const b=this.w.brawl;
     if(!b.canAttack())return this.w.say('Equip weapons on foot');

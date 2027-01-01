@@ -20,6 +20,7 @@ export function geoModeAllowed(w, exported=false) {
   return !!w?.active && !!w.ready && !exported && !w.profile && !w.prompting && !w.play?.panel && !w.shell?.paused && !w.shell?.radioPicker && !w.shell?.computer?.opened && !w.shell?.tv?.seated && !w.life?.gyms?.job && !w.law?.theft?.job && !w.a?.map?.el?.classList.contains('on') && !w.a?.phone?.open && !w.a?.ui?.modalOpen?.();
 }
 export function clearGeoPad(w,pad) {
+  w?.skate?.clearInput?.();
   w?.life?.daily?.law?.struggle?.input('pad',false);
   if(pad){pad.turn=0;pad.downAt={};pad.missionHeld=false;if(pad.wheelHeld){pad.wheelHeld=false;if(w?.play?.panel==='wheel')w.play.close();}}
   if (!pad?.geoHeld) return;
@@ -47,7 +48,7 @@ function focusMenu(el,edge) {
 /* who has the controller now: a menu, a struggle, a lock, or you in the street */
 export function owner(w) {
   const a=w.a, sh=w.shell, l=w.life; if(!w.ready||w.profile)return 'away'; if(w.prompting)return 'prompt'; if(sh?.computer?.opened)return 'computer'; if(sh?.radioPicker)return 'radio'; if(sh?.paused)return 'pause'; if(w.play?.panel)return 'panel:'+w.play.panel; if(a?.map?.el?.classList.contains('on'))return 'map'; if(a?.phone?.open)return 'phone'; if(l?.daily?.law?.struggle)return 'struggle';
-  if(w.ko?.down)return 'ko'; if(w.law?.theft?.job)return 'lock'; if(l?.gyms?.job)return 'gym'; if(sh?.tv?.seated)return 'tv'; return 'street';
+  if(w.ko?.down)return 'ko'; if(w.law?.theft?.job)return 'lock'; if(l?.gyms?.job)return 'gym'; if(sh?.tv?.seated)return 'tv'; return w.skate?.active?'skate':'street';
 }
 /* A button belongs to whoever had the controller when it went down. When that changes, everything held is let go for the old one, and the new one hears of a button only once it has been let go and pressed again. */
 export function geoPad(w,pad,cur,edge,exported=false) {
@@ -136,6 +137,7 @@ function route(w,pad,cur,edge,exported) {
   else if(edge(11)&&w.home?.visit)w.indoors?.house.toggle();
   else if(edge(11)&&foot&&w.eyes?.can)w.eyes.toggle();
   else if(edge(11)){const v=w.tour?.mode?w.tour:sail?w.launch:w.driving?w.car:me;if(v&&a.cam){a.cam.yaw=v.yaw+Math.PI;if(!w.driving)a.cam.pitch=.2;}}
+  if(w.skate?.active){if(secondary){const r=w.skate.stop();w.say(r.msg,2200);}else w.skate.pad(cur,edge,pad);return {blocked:true};}
   /* moving your own furniture: the sticks still walk and look */
   const room=w.indoors?.deeds?.arrange;
   if(room?.on&&foot){if(confirm)room.do('use');else if(use)room.do('turn');else if(secondary)room.do('away');else if(edge(15))room.do('shop');else if(back)room.do('back');return {throttle:undefined,run:false,jump:false};}

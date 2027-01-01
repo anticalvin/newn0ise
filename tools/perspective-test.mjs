@@ -45,3 +45,14 @@ test('cockpit eye follows actual seat local coordinates, scaled mesh and orienta
  assert.ok(cockpitView(cam,mesh,model,Math.PI*1.5,.15,true,true));const b=cam.getWorldDirection(new THREE.Vector3());assert.ok(b.x<-.99);
  const q=mesh.worldToLocal(cam.position.clone());assert.ok(Math.abs(q.x-passenger.position.x)<1e-6);
 });
+
+test('skate mount/dismount changes gesture owner without replacing foot presentation or moving yaw',()=>{
+ const a={ui:{modalOpen:()=>false},viewGesture:new CameraGesture(),cam:{yaw:.63}},w=a.geo={active:true,ready:true,mode:'play',walker:{},a,skate:{active:false}};
+ const g=a.viewGesture,route=()=>cameraInputRoute(a),sync=(down,t)=>g.sync('pad',down,route(),t);
+ assert.equal(route(),'geo:foot');sync(true,0);w.skate.active=true;g.tick(route(),40);assert.equal(route(),'geo:skate');assert.equal(cameraRoute(a),'geo:foot');
+ sync(false,60);assert.equal(g.choice,null,'mount cancels in-progress R3');
+ sync(true,200);assert.equal(sync(false,240),true);assert.ok(cameraFirst(a));
+ sync(true,300);g.tick(route(),650);assert.equal(g.back,true);const yaw=a.cam.yaw;
+ w.skate.active=false;g.tick(route(),680);sync(false,700);assert.equal(g.back,false);assert.ok(cameraFirst(a));assert.equal(a.cam.yaw,yaw);
+ sync(true,800);assert.equal(sync(false,840),true);assert.equal(cameraFirst(a),false);
+});
