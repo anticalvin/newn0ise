@@ -451,7 +451,7 @@ export class GeoWorld {
     if (this.look) this.applyGrade();
     this.prevName = a.name; a.name = 'MZANZI'; a.ui.brand();
     if (a.mode !== 'explore') a.setMode('explore');
-    a.env.sky.material.uniforms.uCape.value=1;a.env.setRegionalSky(this.regionKey,a.renderProfile!=='legacy'); a.env.glow = 0.10; a.env.nightInterior = false;
+    a.env.sky.material.uniforms.uCape.value=1;a.env.setRegionalSky(this.regionKey,a.renderProfile!=='legacy'); a.env.glow = 0.10; a.env.nightInterior = false; a.env.suiteLocal=false;
     a.camera.far = 140000; a.camera.near = 0.4; a.camera.updateProjectionMatrix();
     const sc = a.env.sun.shadow.camera; sc.left = -76; sc.right = 76; sc.top = 76; sc.bottom = -76; sc.updateProjectionMatrix();
     a.env.fogHeld = true; a.env.set({ time: 16.25, cloud: 0.42, wind: 0.4 }); a.character.root.visible = true; a.cam.dist = 5.4; a.cam.pitch = 0.105;
@@ -460,7 +460,9 @@ export class GeoWorld {
   /* the region's film grade and air (identity.js), through the shared post pipeline */
   /* the air pass (src/core/airpass.js): thin haze by day, thick and low round sunrise and sunset, thicker still in rain. The floor follows the ground you are on. */
   breathe(dt) {
-    const interior = !!(this.home || this.indoors?.H || this.storeActive); const env = this.a.env;env.setRegionalSky(this.regionKey,this.a.renderProfile!=='legacy'); if (env.nightInterior !== interior) { env.nightInterior = interior; env.glow = interior ? .9 : .10; env.set({}); }
+    const suiteLocal=!!this.home?.isSuite,interior=suiteLocal?this.home.isInside(this.walker.x,this.walker.z,this.walker.y):!!(this.home || this.indoors?.H || this.storeActive);
+    const env = this.a.env;env.setRegionalSky(this.regionKey,this.a.renderProfile!=='legacy'); if (env.nightInterior !== interior||!!env.suiteLocal!==suiteLocal) { env.nightInterior = interior;env.suiteLocal=suiteLocal;env.glow=interior&&!suiteLocal ? .9 : .10;env.set({}); }
+    this.home?.updateLighting?.(env.day);
     (this.daylight ||= new Daylight(this)).update(dt); if (this.a.post) (this.skies ||= new Skies(this)).update(dt);
     this.town ??= 0; { const q = this.tileAt(this.x, this.z)?.data, k = 1 - Math.exp(-dt * .5), S = this.a.env.shared; this.town += ((q && (!q.country || q.town) ? 1 : 0) - this.town) * k; (S.uTown ||= { value: 0 }).value = this.town; if (this.look && this.film) gradeAt(this.look, this.a.env.day, this.film, k); GROUND.uFlood.value = this.regionKey === 'capetown' ? 1 : 0; if (this.dark > .1) { const f = this.focus(); (this.lampWin ||= new LampWindow()).update(this, f.x, f.z); } }
     { const P = this.a.post, E = this.a.env, up = E.lightDir.y; if (P) { const S = this.sunRay ||= { dir: E.lightDir, k: 0 }; S.k = this.home || this.indoors?.H ? 0 : .62 * E.day * smooth01((up - .02) / .1) * (1 - smooth01((E.p.cloud - .5) / .4)); P.sun = S;
@@ -557,7 +559,7 @@ export class GeoWorld {
     const a = this.a; this.eyes?.bare(false); a.viewGesture?.cancel(); a.shaderWarm?.stop(); if(!incomplete)this.save(); this.street(); this.homes.leave(); this.exitGod(true); this.climate?.leave(); this.climate = null; this.umbrellas?.leave(); this.umbrellas = null; this.unloadAll(); this.wilds.reset(); if (this.prompting) this.closePrompt(); if (this.prevName) a.name = this.prevName; this.group.visible = false; a.session && a.session.leave('geo'); this.ready = false;
     for (const [c, v] of this.hidden) c.visible = v; this.hidden = []; for (const [o, v] of this.entHidden || []) o.visible = v; this.entHidden = [];
     this.daylight?.leave(); this.skies?.leave(); if(a.bchars)a.bchars.soak=0; if (a.post) a.post.air = null;
-    a.env.fogHeld = false; if (this.saved) { a.env.sky.material.uniforms.uCape.value=0;a.env.setRegionalSky(null,false); a.env.glow = 0; a.env.nightInterior = false; a.renderer.toneMapping = this.saved.tone; if (this.saved.post) a.post.set(this.saved.post); if (this.saved.fogColor) a.scene.fog.color.copy(this.saved.fogColor); a.camera.far = this.saved.far; a.camera.near = this.saved.near; a.camera.updateProjectionMatrix(); const sc = a.env.sun.shadow.camera; sc.left = -80; sc.right = 80; sc.top = 80; sc.bottom = -80; sc.updateProjectionMatrix(); a.env.set({ time: this.saved.time }); }
+    a.env.fogHeld = false; if (this.saved) { a.env.sky.material.uniforms.uCape.value=0;a.env.setRegionalSky(null,false); a.env.glow = 0; a.env.nightInterior = false; a.env.suiteLocal=false; a.renderer.toneMapping = this.saved.tone; if (this.saved.post) a.post.set(this.saved.post); if (this.saved.fogColor) a.scene.fog.color.copy(this.saved.fogColor); a.camera.far = this.saved.far; a.camera.near = this.saved.near; a.camera.updateProjectionMatrix(); const sc = a.env.sun.shadow.camera; sc.left = -80; sc.right = 80; sc.top = 80; sc.bottom = -80; sc.updateProjectionMatrix(); a.env.set({ time: this.saved.time }); }
     if (this.storeActive) this.deactivateStore();
     a.character.root.rotation.x=a.character.root.rotation.z=0;
     a.character.root.position.copy(a.player.pos); if (this.hud) this.hud.hidden = true; this.summit.dispose(); this.ranger.dispose(); const ui = document.getElementById('ui'); if (ui) delete ui.dataset.geo;

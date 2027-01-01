@@ -272,8 +272,26 @@ export function farColours(b, area, region) {
 const OWN_SHAPE = new Set([28198399, 28198401]);
 /* Two walls in the same place flicker against each other: parts of one tower that share an outline, or one building mapped twice. Every piece that shares a stretch of wall with a taller one, facing the same way,
    steps back a few centimetres behind it. Returns Map(points -> how many steps back). Points are in decimetres. */
+// Identical whole-building volumes mapped twice have no visible second
+// structure. Retain all map records for identity/queries/collision; only emit
+// the most informative shell, ignoring ring start and winding. Do not collapse
+// real parts, stacked floors or merely near/overlapping footprints.
+export function coincidentShells(buildings) {
+  const groups=new Map(), hidden=new Set();
+  const score=b=>Number(!!b.n)*16+Number(!!b.am)*8+Number(!!b.st)*4+Number(!!b.col||!!b.rc)*2+Number(b.k!=='yes');
+  for(const b of buildings) {
+    if(b.parts?.length||!b.p||b.p.length<6)continue;
+    const points=[];for(let i=0;i<b.p.length;i+=2)points.push(b.p[i]+','+b.p[i+1]);
+    // Canonical cyclic edge set, not a sorted point cloud: distinct polygon order is meaningful.
+    const edges=points.map((p,i)=>[p,points[(i+1)%points.length]].sort().join(':')).sort().join(';');
+    const key=[edges,b.h,b.mh||0,b.gy??'',b.rs??'',b.rh??'',b.rd??'',b.rm??''].join('|'), prior=groups.get(key);
+    if(!prior){groups.set(key,b);continue;}
+    if(score(b)>score(prior)||(score(b)===score(prior)&&b.id<prior.id)){hidden.add(prior.p);groups.set(key,b);}else hidden.add(b.p);
+  }
+  return hidden;
+}
 export function stepsBack(buildings) {
-  const L = [], out = new Map(), lines = new Map(); for (const b of buildings) for (const q of b.parts?.length ? b.parts : [b]) { let A = 0; const p = q.p, n = p.length; for (let i = 0; i < n; i += 2) A += p[i] * p[(i + 3) % n] - p[(i + 2) % n] * p[i + 1]; L.push({ p, h: q.h || 0, mh: q.mh || 0, n: L.length, s: A > 0 ? 1 : -1 }); }
+  const L = [], out = new Map(), lines = new Map();out.hidden=coincidentShells(buildings); for (const b of buildings) for (const q of b.parts?.length ? b.parts : [b]) { if(out.hidden.has(q.p))continue; let A = 0; const p = q.p, n = p.length; for (let i = 0; i < n; i += 2) A += p[i] * p[(i + 3) % n] - p[(i + 2) % n] * p[i + 1]; L.push({ p, h: q.h || 0, mh: q.mh || 0, n: L.length, s: A > 0 ? 1 : -1 }); }
   for (const q of L) for (let i = 0; i < q.p.length; i += 2) { const j = (i + 2) % q.p.length, ax = q.p[i], az = q.p[i + 1], l = Math.hypot(q.p[j] - ax, q.p[j + 1] - az); if (l < 12) continue; const ux = (q.p[j] - ax) / l * q.s, uz = (q.p[j + 1] - az) / l * q.s, t = ax * ux + az * uz, w = { q, ux, uz, o: ax * uz - az * ux, a: Math.min(t, t + l * q.s), b: Math.max(t, t + l * q.s) }, a = Math.round(Math.atan2(uz, ux) / .05), o = Math.round(w.o / 6); w.k = a * 1e5 + o; const k = w.k; (lines.get(k) || lines.set(k, []).get(k)).push(w); }
   const behind = new Map(); for (const l of lines.values()) for (const w of l) for (let a = -1; a < 2; a++) for (let o = -1; o < 2; o++) for (const v of lines.get(w.k + a * 1e5 + o) || []) {
     if (v.q === w.q || v.q.h < w.q.h || v.q.h === w.q.h && v.q.n > w.q.n) continue; if (Math.min(v.q.h, w.q.h) - Math.max(v.q.mh, w.q.mh) < .3 || Math.abs(v.o - w.o) > 1.2 || Math.min(v.b, w.b) - Math.max(v.a, w.a) < 6 || v.ux * w.ux + v.uz * w.uz < .998) continue; (behind.get(w.q) || behind.set(w.q, new Set()).get(w.q)).add(v.q); }
@@ -329,7 +347,7 @@ export function buildGeometry(tile, height, filter, opt = {}) {
     if (isPart) parts++;
   };
   for (const b of tile.buildings) {
-    if (filter && !filter(b)) continue;
+    if (filter && !filter(b) || back.hidden?.has(b.p)) continue;
     if (b.parts && b.parts.length) { for (const q of b.parts) emit({ ...q, k: b.k, id: q.id }, q.p, { ...b, col: q.col || b.col, rc: q.rc || b.rc }, true); count++; }
     else { emit(b, b.p, b, false); count++; }
   }

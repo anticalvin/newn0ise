@@ -1,13 +1,16 @@
 // The Bree suite's mezzanine is one coherent playable two-height space.
 // Coordinates are local to the unchanged surveyed suite origin.
 import * as THREE from 'three';
+import {ROOF} from './homeplan.js';
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js';
 const clamp=THREE.MathUtils.clamp,R=.38;
 export const LOFT={height:2.94,underside:2.72,ceil:5.74,
   stair:{a:.15,b:1.78,north:-6.43,south:-2.53,n:15},
   landing:{a:.15,b:2.12,north:-7.78,south:-6.43},
-  deck:{a:2.12,b:6.54,north:-7.78,south:-1.65},
-  bag:{x:1.08,z:-6.91,pivot:2.66}};
+  deck:{a:2.12,b:6.54,north:-7.78,south:-1.65}};
+// Clear side of the upper outdoor terrace: between planters and loungers,
+// away from the banquette, glazing, central stair and pool coping.
+export const TERRACE_BAG=Object.freeze({x:-6.45,z:12.90,pivot:2.66,postZ:13.76,approachX:-5.35,approachZ:12.90,floor:ROOF.deck});
 const S=LOFT.stair,L=LOFT.landing,D=LOFT.deck,Y=LOFT.height,H=LOFT.underside;
 const rise=Y/S.n,run=(S.south-S.north)/S.n;
 const inside=(u,v,r,m=0)=>u>=r.a-m&&u<=r.b+m&&v>=r.north-m&&v<=r.south+m;
@@ -128,12 +131,30 @@ export function mezzanine(k){
   for(let i=0;i<13;i++)box(3.18+i*.19,Y+.015,-4.28,.008,.002,2.5,0xcbbba1);
 }
 export function trainingNook(group,k,world,pos){
-  const {box,add,solid}=k,B=LOFT.bag;
-  // Rubber training floor and landing bracket, real chain links and non-rigid bag.
-  box(.91,.004,-6.75,1.78,.018,1.67,0x303635);
-  for(let i=0;i<6;i++)box(.10+i*.31,.023,-6.75,.008,.002,1.64,0x56605a);
-  box(B.x,LOFT.underside-.09,B.z,.26,.09,.25,steel,false,3);
-  const pivot=new THREE.Group();pivot.name='Suite training bag';pivot.position.set(B.x,B.pivot,B.z);group.add(pivot);
+  const {solid}=k,B=TERRACE_BAG,Y=B.floor;
+  const box=(x,y,z,...args)=>k.box(x,y+Y,z,...args),add=(geo,col,x,y,z,batch)=>k.add(geo,col,x,y+Y,z,batch);
+  // A freestanding, braced powder-coated steel stand on its own grounded
+  // ballast feet. No ceiling attachment, no load on a glazing rail.
+  box(B.x,.004,B.z,1.78,.018,2.05,0x303635);
+  for(let i=0;i<6;i++)box(B.x-.81+i*.31,.023,B.z,.008,.002,2.02,0x56605a);
+  const frame=0x333b3f,plate=0x464b4e;
+  box(B.x,0,B.postZ,1.36,.09,.26,frame);
+  for(const sign of [-1,1]){
+    const X=B.x+sign*.55;
+    box(X,0,B.z+.50,.16,.075,1.15,frame);
+    box(X,.075,B.postZ,.32,.22,.33,plate);
+    // Feet and ballast are real obstacles, not invisible full-width walls.
+    solid.push([X,B.z+.50,.44,.93]);
+  }
+  box(B.x,.09,B.postZ,.15,2.60,.15,frame);
+  box(B.x,2.64,(B.postZ+B.z)/2,.15,.13,B.postZ-B.z+.15,frame);
+  box(B.x,2.57,B.z,.19,.09,.19,steel,false,3);
+  const a=new THREE.Vector3(B.x,2.12,B.postZ),b=new THREE.Vector3(B.x,2.65,B.z+.16),d=b.clone().sub(a);
+  const brace=new THREE.CylinderGeometry(.043,.043,d.length(),8);
+  brace.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0,1,0),d.normalize()));
+  add(brace,frame,(a.x+b.x)/2,(a.y+b.y)/2,(a.z+b.z)/2,3);
+  solid.push([B.x,B.postZ,.46,.46]);
+  const pivot=new THREE.Group();pivot.name='Suite training bag';pivot.position.set(B.x,Y+B.pivot,B.z);group.add(pivot);
   const leather=new THREE.MeshStandardMaterial({color:0x433e37,roughness:.66}),stitch=new THREE.MeshStandardMaterial({color:0xa88c66,roughness:.72}),metal=new THREE.MeshStandardMaterial({color:0x827e70,metalness:.82,roughness:.36});
   const put=(g,m,x,y,z)=>{const o=new THREE.Mesh(g,m);o.position.set(x,y,z);o.castShadow=o.receiveShadow=true;pivot.add(o);return o;};
   for(let j=0;j<4;j++){const o=put(new THREE.TorusGeometry(.041,.011,7,12),metal,0,-.06-j*.075,0);o.rotation.y=j%2?Math.PI/2:0;}
@@ -144,14 +165,14 @@ export function trainingNook(group,k,world,pos){
   solid.push([B.x,B.z,.62,.62]);
   let ax=0,az=0,vx=0,vz=0;
   const strike=(p,power=1)=>{
-    if(!p||!Number.isFinite(p.y)||Math.abs(p.y-pos.y)>.40)return false;
+    if(!p||!Number.isFinite(p.y)||Math.abs(p.y-pos.y-Y)>.40)return false;
     const c=Math.cos(pos.angle),s=Math.sin(pos.angle),u=(p.x-pos.x)*c-(p.z-pos.z)*s,v=(p.x-pos.x)*s+(p.z-pos.z)*c;
     const dx=B.x-u,dz=B.z-v,d=Math.hypot(dx,dz);
     if(d<.25||d>1.55)return false;
     const yaw=p.yaw-pos.angle,fx=Math.sin(yaw),fz=Math.cos(yaw);
     if((dx*fx+dz*fz)/d<.58)return false;
     const q=clamp(Number(power)||1,.2,1.7)*.65;vx=clamp(vx-fz*q,-1.6,1.6);vz=clamp(vz+fx*q,-1.6,1.6);
-    world.a?.fx?.play?.('punch',.75);world.a?.hap?.();return true;
+    return true;
   };
   const update=dt=>{dt=clamp(dt||0,0,.05);vx+=(-ax*16-vx*2.4)*dt;vz+=(-az*16-vz*2.4)*dt;ax=clamp(ax+vx*dt,-.22,.22);az=clamp(az+vz*dt,-.22,.22);pivot.rotation.set(ax,0,az);};
   return {strike,update,dispose(){pivot.removeFromParent();pivot.traverse(o=>o.geometry?.dispose());[leather,stitch,metal].forEach(m=>m.dispose());}};

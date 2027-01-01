@@ -1,3 +1,4 @@
+import {suiteLighting,suiteInside} from './suite-lighting.js';
 // Original rooftop suite aligned to the upper part of 16 on Bree.
 // Local +Z faces south-west. All furniture batches share one roof transform.
 import { garden, water, overflow } from './suite-garden.js';
@@ -423,8 +424,10 @@ export function suite(world) {
     light.position.set(X,Y,Z);light.name='Suite terrace local lighting';group.add(light);
   }
   const loftLamp=new THREE.PointLight(0xffd7a0,4.6,4.9,2);loftLamp.position.set(4.44,5.22,-3.9);loftLamp.name='Suite loft reading light';group.add(loftLamp);
-  const undress=dressSuite(group,world);
-  return { group,y,x,z,angle,name:'16 on Bree',tvScreen,tvMaterial,couchSeat:{x:-3.86,z:1.30,y:.47,yaw:Math.PI/2},loftHeight:LOFT.height,pantry:true,updatePantry:undress.updatePantry,trainingBagStrike:training.strike,updateTrainingBag:training.update,
+  const lighting=suiteLighting(group),undress=dressSuite(group,world,lighting.attach);lighting.attach(group);lighting.update(world.a?.env?.day??1);
+  return { group,y,x,z,angle,name:'16 on Bree',isSuite:true,
+    isInside(X,Z,Y){return suiteInside((X-x)*c-(Z-z)*s,(X-x)*s+(Z-z)*c,Number.isFinite(Y)?Y-y+1.5:1.6);},
+    updateLighting:day=>lighting.update(day),lighting,tvScreen,tvMaterial,couchSeat:{x:-3.86,z:1.30,y:.47,yaw:Math.PI/2},loftHeight:LOFT.height,pantry:true,updatePantry:items=>{undress.updatePantry(items);lighting.attach(group);},trainingBagStrike:training.strike,updateTrainingBag:training.update,
     groundAt:(X,Z,last)=>{const u=(X-x)*c-(Z-z)*s,v=(X-x)*s+(Z-z)*c,relative=Number.isFinite(last)?last-y:0;return y+(loftSupport(u,v,relative)??roofFloor(u,v));},
     waterAt:(X,Z)=>inPool((X-x)*c-(Z-z)*s,(X-x)*s+(Z-z)*c)?y+ROOF.water:null,
     resolve(X,Z){

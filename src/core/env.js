@@ -122,7 +122,7 @@ export class Environment {
       if (moon) { this.sun.color.setRGB(.60, .72, 1); this.sun.intensity = .46 * smooth(.06, -.25, e) * (1 - .75 * over)*(photo?smooth(0,.28,this.shared.uMoon.value.y)*this.shared.uMoonPhase.value:1); }
       else { this.sun.color.setRGB(1, lerp(.93, .58, golden), lerp(.80, .27, golden)); this.sun.intensity = lerp(5.6, 6.2, golden) * smooth(-.02, .16, e) * (1 - .82 * over); }
       // MZANZI exterior: genuine dark intervals between luminaires, with readable moon/sky.
-      if (!this.inner && !this.nightInterior) { const n = nightSky(day); this.hemi.intensity *= n.hemi; this.scene.environmentIntensity *= n.env; if (moon) this.sun.intensity *= n.moon; }
+      if (!this.inner && (!this.nightInterior||this.suiteLocal)) { const n = nightSky(day); this.hemi.intensity *= n.hemi; this.scene.environmentIntensity *= n.env; if (moon) this.sun.intensity *= n.moon; }
     }
     { const g = this.gloom || 0; this.shared.uGloom.value = g; if (g) { const k = 1 - .45 * g * this.day; this.hemi.intensity *= k; this.scene.environmentIntensity *= k; } }   // a thunderstorm overhead: the weather sets it (0..1), it is not part of a saved sky
     if (!this.fogHeld) this.scene.fog.density = (0.0009 + 0.0007 * p.cloud + 0.0009 * Math.max(0, p.sea - 0.9)) * p.fogAmount + hazeDensity(p.haze);   // the streamed world keeps its own, far thinner haze: this one, for a single frame twice a second, was the strobing over the city
