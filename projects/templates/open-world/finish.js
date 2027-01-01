@@ -83,7 +83,7 @@ export const groundFinish = `
         float polish=busy*(1.-smoothstep(.05,.15,abs(inLane-.27)))*(.55+.45*gn(rp*.21)),oil=busy*(1.-smoothstep(.0,.1,inLane))*smoothstep(.25,.75,gn(rp*.33)*.6+gn(rp*2.1)*.5);
         diffuseColor.rgb*=(1.-.34*oil)*(1.-.17*polish); tarGloss=.32*polish+.3*oil;
         if(dtl>.01){ float cw=gn(rp*.16+3.)+.16*gn(rp*1.3)+.07*gn(rp*5.)+.035*gn(rp*17.),cd=abs(cw-.6)*(length(rx)+length(ry))/max(fwidth(cw),1e-4),seal=(1.-smoothstep(.014,.03,cd))*smoothstep(.36,.5,gn(rp*.07+19.))*smoothstep(.3,.5,gn(rp*.8+31.))*dtl;
-          diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.022,.023,.026),seal*.6); tarGloss=max(tarGloss,seal*.75); bumpW*=1.-.8*seal; }
+          diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.022,.023,.026),seal*.16); tarGloss=max(tarGloss,seal*.75); bumpW*=1.-.8*seal; }
       }
       // Patches of resurfaced tar, aggregate and faded shoulders.
       vec2 patchUV=st*.058+wear*.04;

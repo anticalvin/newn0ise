@@ -15,9 +15,9 @@ const FN = `
 varying vec3 vCarW, vCarO; uniform vec3 uCarHi,uCarLo,uCarLand,uCarSun,uCarSunC; uniform float uCarTown,uCarNight,uCarWet;
 float carHash(float n){return fract(sin(n*91.345)*47453.5453);}
 vec3 carStreet(vec3 r,float blur){
-  float az=atan(r.z,r.x)*7.00282+(vCarW.x+vCarW.z*1.37)*.09, i=mod(floor(az),44.), j=mod(i+1.,44.), f=smoothstep(.5-.45*blur-.04,.5+.45*blur+.04,fract(az)), h=mix(carHash(i),carHash(j),f), top=mix(.02+.03*h,.1+.42*h,uCarTown);
+  float az=atan(r.z,r.x)*7.00282+(vCarW.x+vCarW.z*1.37)*.09, i=mod(floor(az),44.), j=mod(i+1.,44.), f=smoothstep(.5-.5*min(1.,blur*2.4)-.02,.5+.5*min(1.,blur*2.4)+.02,fract(az)), h=mix(carHash(i),carHash(j),f), top=mix(.02+.03*h,.1+.42*h,uCarTown);
   vec3 sky=mix(uCarLo,uCarHi,pow(clamp(r.y,0.,1.),.55)), land=uCarLand*mix(.55+.7*h,.8,1.-uCarTown); land+=uCarNight*uCarTown*vec3(.5,.34,.16)*step(.55,carHash(i+floor(r.y*18.)*7.))*.5*step(0.,r.y);
-  vec3 c=mix(land,sky,smoothstep(top-.02-.12*blur,top+.02+.12*blur,r.y)); return mix(uCarLand*.42,c,smoothstep(-.03-.1*blur,.02+.1*blur,r.y));
+  vec3 c=mix(land,sky,smoothstep(top-.02-.3*blur,top+.02+.3*blur,r.y)); return mix(uCarLand*.42,c,smoothstep(-.03-.1*blur,.02+.1*blur,r.y));
 }`;
 // What years on the road do to a body. carP is the spot on the car: x across, y above the ground, z forward. uCarBody: length, width, belt line, wheel radius. uCarCab: back and front of the cabin, wheelbase, height.
 const WEAR = `
