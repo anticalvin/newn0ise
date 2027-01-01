@@ -1,5 +1,6 @@
 // Presentation only: one visual driver for the existing active traffic actor.
 // No new pedestrians, collision bodies, inventory, vehicle records or input.
+import { joinStill } from '../../../src/core/carjoin.js';
 import * as THREE from 'three';
 import {carMesh,GROUND} from '../../../src/core/carmodel.js';
 import {VEHICLE_CLASSES} from '../../../src/core/vehclasses.js';
@@ -18,7 +19,8 @@ export function seatedDriver(model,id){frontSeats(model);const p=model.dims,seat
  g.position.copy(seat.position).add(new THREE.Vector3(0,.065,.06));g.scale.setScalar(s);
  put(new THREE.CapsuleGeometry(.145,.29,5,12).scale(1.15,1,.68),top,0,.28,-.015);put(new THREE.CapsuleGeometry(.055,.075,3,9),k,0,.49,.02);put(new THREE.SphereGeometry(.105,14,12).scale(.82,1.15,.93),k,0,.635,.025);put(new THREE.SphereGeometry(.108,14,9,0,Math.PI*2,0,Math.PI*.5).scale(.84,1.15,.94),hair,0,.645,.012);put(new THREE.SphereGeometry(.026,7,6).scale(.7,1,1),k,0,.623,.121);
  for(const d of [-1,1]){put(new THREE.SphereGeometry(.027,8,7).scale(.6,1.2,.8),k,d*.086,.635,.025);const wheelZ=(p.cabin[1]-.62-g.position.z)/s,wheelY=(p.belt+.02+GROUND-g.position.y)/s;const shoulder=[d*.17,.41,.01],elbow=[d*.21,.25,.17],hand=[d*.135,wheelY,wheelZ];segment(g,shoulder,elbow,.047,top);segment(g,elbow,hand,.036,k);put(new THREE.SphereGeometry(.042,8,7),k,...hand);segment(g,[d*.10,.02,.02],[d*.10,-.035,.32],.071,pants);segment(g,[d*.10,-.035,.32],[d*.10,-.33,.39],.055,pants);}
- model.body.add(g);return g;
+ model.body.add(g);joinStill(g);   /* twenty-one small shapes that sit still: one draw for each of the four materials */
+ return g;
 }
 function dispose(root){const geo=new Set(),mat=new Set(),tex=new Set();root.traverse(o=>{if(o.geometry&&!o.geometry.userData.shared)geo.add(o.geometry);for(const m of [].concat(o.material||[])){mat.add(m);if(m.map)tex.add(m.map);}});root.removeFromParent();for(const g of geo)g.dispose();for(const m of mat)m.dispose();for(const t of tex)t.dispose();}
 export class TrafficOccupants {
