@@ -161,31 +161,37 @@ export function* pressing(geo, hf, roads, gap = .02) {
 const RING = [[1, 0], [-1, 0], [0, 1], [0, -1], [2, 1], [-1, 2], [-2, -1], [1, -2]], clampi = (v, n) => v < 0 ? 0 : v >= n ? n - 1 : v;
 /* stride 1 = full grid, 2 and 4 = coarser. Skirts hang 40 m below the edge so tiles of different LOD never show a crack. */
 export function terrainGeometry(hf, mask, stride, paved = null, sub = 1) {
-  const f = sub | 0 || 1, g = (hf.n - 1) * f, m = g / stride | 0, pos = [], col = [], idx = [], step = hf.step / f, hstep = hf.step;
-  const grid = (m + 1) * (m + 1);
+  const f = sub | 0 || 1, g = (hf.n - 1) * f, m = g / stride | 0, step = hf.step / f, hstep = hf.step;
+  // Exactly one fixed allocation for each stream. Keep positions in double
+  // precision until diagonal selection, as before; colours already end as F32.
+  const grid=(m+1)*(m+1),edgeSize=4*(m+1),vertices=grid+edgeSize;
+  const pos=new Float64Array(vertices*3),col=new Float32Array(vertices*3);
+  const idx=new (vertices>=65536?Uint32Array:Uint16Array)(m*m*6+m*24);
+  const edge=new Int32Array(edgeSize);let p=0,ii=0,ei=0;
+  const put=(a,b,c,d,e,f)=>{idx[ii++]=a;idx[ii++]=b;idx[ii++]=c;idx[ii++]=d;idx[ii++]=e;idx[ii++]=f;};
   for (let j = 0; j <= m; j++) for (let i = 0; i <= m; i++) {
-    const x = i * stride * step, z = j * stride * step; let h = hf.at(x, z);
+    const x = i * stride * step, z = j * stride * step; const base=hf.at(x,z);let h=base;
     const border = i === 0 || j === 0 || i === m || j === m;
-    if (stride > 1) { const q = stride * step / 2, across = i > 0 && i < m, along = j > 0 && j < m; if (across) h = Math.min(h, hf.at(x - q, z), hf.at(x + q, z)); if (along) h = Math.min(h, hf.at(x, z - q), hf.at(x, z + q)); if (hf.det) h = Math.max(h, hf.at(x, z) - 1.5); }   // coarse ground sits low so roads and buildings are never buried. The edge of a square too, or a road that runs over it goes under there: asked only along the edge, so both squares give the same answer, and a corner, which four squares share, stays where it is
+    if (stride > 1) { const q = stride * step / 2, across = i > 0 && i < m, along = j > 0 && j < m; if (across) h = Math.min(h, hf.at(x - q, z), hf.at(x + q, z)); if (along) h = Math.min(h, hf.at(x, z - q), hf.at(x, z + q)); if (hf.det) h = Math.max(h, base - 1.5); }   // coarse ground sits low so roads and buildings are never buried. The edge of a square too, or a road that runs over it goes under there: asked only along the edge, so both squares give the same answer, and a corner, which four squares share, stays where it is
     const dx = hf.at(x + hstep, z) - hf.at(Math.max(0, x - hstep), z), dz = hf.at(x, z + hstep) - hf.at(x, Math.max(0, z - hstep));
     const slope = Math.hypot(dx, dz) / (2 * hstep);
     { const mi = Math.round(i * stride / f), mj = Math.round(j * stride / f), at = (a, b) => mask[clampi(mj + b, hf.n) * hf.n + clampi(mi + a, hf.n)], k0 = at(0, 0), hh = hf.metro ? Math.min(h, 95) : h, wx = hf.det ? hf.ox + x : NaN, wz = hf.det ? hf.oz + z : NaN;
       landColor(hh, slope, k0, tmp, wx, wz); if (stride === 1) { mix5.copy(tmp); let w = 1; for (const [a, b] of RING) { const k = at(a, b); if (k === k0) { w++; continue; } mix5.multiplyScalar(w); landColor(hh, slope, k, tmp, wx, wz); mix5.add(tmp).multiplyScalar(1 / ++w); } tmp.copy(mix5); } }
     if (paved) { const f = paved(x, z, stride * step * 0.5); if (f > 0) { tmp.lerp(ROAD_GROUND, Math.min(0.95, f * 1.8)); if(stride===1&&!border)h-=Math.min(.17,f*.42); } }   // ground under and beside roads, pavements and buildings is never green: if it shows through, it shows grey
-    pos.push(x, h, z); col.push(tmp.r, tmp.g, tmp.b);
+    pos[p]=x;pos[p+1]=h;pos[p+2]=z;col[p]=tmp.r;col[p+1]=tmp.g;col[p+2]=tmp.b;p+=3;
   }
   /* four corners are rarely flat, and a square can be cut in two ways: the cut that dips runs under the smooth surface the roads are laid on, the other one stands up through the tar */
-  const Y = k => pos[k * 3 + 1], flip = new Uint8Array(m * m); for (let j = 0; j < m; j++) for (let i = 0; i < m; i++) { const a = j * (m + 1) + i, b = a + 1, c = a + m + 1, d = c + 1; if (stride === 1 && Y(b) + Y(c) > Y(a) + Y(d)) { flip[j * m + i] = 1; idx.push(a, c, d, a, d, b); } else idx.push(a, c, b, b, c, d); }
-  const face = idx.length, edge = [];   // skirt: duplicate border vertices lower down
-  const add = (i, j) => { const k = j * (m + 1) + i; pos.push(pos[k * 3], pos[k * 3 + 1] - 40, pos[k * 3 + 2]); col.push(col[k * 3], col[k * 3 + 1], col[k * 3 + 2]); edge.push(k); return grid + edge.length - 1; };
+  const Y = k => pos[k * 3 + 1], flip = new Uint8Array(m * m); for (let j = 0; j < m; j++) for (let i = 0; i < m; i++) { const a = j * (m + 1) + i, b = a + 1, c = a + m + 1, d = c + 1; if (stride === 1 && Y(b) + Y(c) > Y(a) + Y(d)) { flip[j * m + i] = 1; put(a, c, d, a, d, b); } else put(a, c, b, b, c, d); }
+  const face=ii;   // skirt: duplicate border vertices lower down
+  const add=(i,j)=>{const k=j*(m+1)+i,q=k*3;pos[p]=pos[q];pos[p+1]=pos[q+1]-40;pos[p+2]=pos[q+2];col[p]=col[q];col[p+1]=col[q+1];col[p+2]=col[q+2];p+=3;edge[ei++]=k;return grid+ei-1;};
   if (stride === 1) { const l = new Float32Array(grid); for (let k = 0; k < grid; k++) l[k] = pos[k * 3 + 1]; hf.drawn = { h: l, m, step, flip }; }
   const top = [], bottom = [], left = [], right = [];
   for (let i = 0; i <= m; i++) { top.push(add(i, 0)); bottom.push(add(i, m)); }
   for (let j = 0; j <= m; j++) { left.push(add(0, j)); right.push(add(m, j)); }
-  for (let i = 0; i < m; i++) { idx.push(i, top[i], i + 1, i + 1, top[i], top[i + 1]); const o = m * (m + 1); idx.push(o + i + 1, bottom[i], o + i, o + i + 1, bottom[i + 1], bottom[i]); }
-  for (let j = 0; j < m; j++) { const a = j * (m + 1), b = (j + 1) * (m + 1); idx.push(a, left[j], b, b, left[j], left[j + 1]); idx.push(b + m, right[j], a + m, b + m, right[j + 1], right[j]); }
+  for (let i = 0; i < m; i++) { put(i, top[i], i + 1, i + 1, top[i], top[i + 1]); const o = m * (m + 1); put(o + i + 1, bottom[i], o + i, o + i + 1, bottom[i + 1], bottom[i]); }
+  for (let j = 0; j < m; j++) { const a = j * (m + 1), b = (j + 1) * (m + 1); put(a, left[j], b, b, left[j], left[j + 1]); put(b + m, right[j], a + m, b + m, right[j + 1], right[j]); }
   const geo = new THREE.BufferGeometry();
-  geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); geo.setIndex(idx.slice(0, face)); geo.computeVertexNormals();
-  const no = geo.attributes.normal.array; edge.forEach((k, i) => { for (let a = 0; a < 3; a++) no[(grid + i) * 3 + a] = no[k * 3 + a]; }); geo.setIndex(idx);   // the skirts take the shading of the ground above them, and lend it none of theirs
+  geo.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));geo.setAttribute('color',new THREE.BufferAttribute(col,3));geo.setIndex(new THREE.BufferAttribute(idx.subarray(0,face),1));geo.computeVertexNormals();
+  const no = geo.attributes.normal.array; edge.forEach((k, i) => { for (let a = 0; a < 3; a++) no[(grid + i) * 3 + a] = no[k * 3 + a]; }); geo.setIndex(new THREE.BufferAttribute(idx,1));   // the skirts take the shading of the ground above them, and lend it none of theirs
   return geo;
 }
