@@ -805,7 +805,7 @@ export class GeoWorld {
   }
   runJobs(ms = BUDGET.jobMs) {
     const t0 = performance.now(), left = () => performance.now() - t0 < ms;
-    const pending = [...this.tiles.values()].filter(t => t.prep || t.jobs || t.later).map(t => [this.nearing(t) + (t.later && !t.jobs && !t.prep ? 260 : 0), t]).sort((a, b) => a[0] - b[0]);   // walls and roads anywhere close come before the posters and plants of a street that already stands
+    const pending = [...this.tiles.values()].filter(t => t.prep || t.jobs || t.later).map(t => [this.nearing(t) + (t.later && !t.jobs && !t.prep ? 260 + (this.leadV || 0) * 25 : 0), t]).sort((a, b) => a[0] - b[0]);   // walls and roads anywhere close come before the posters and plants of a street that already stands, and the faster you go the further ahead that holds
     const go = (t, kind, g) => { const at = performance.now(), d = g.next().done, took = performance.now() - at; t.steps = (t.steps || 0) + 1; if (took > 8) { const L = this.longSteps ||= []; L.push([kind, t.steps, t.key, Math.round(took)]); if (L.length > 40) L.shift(); } return d; };
     for (const [, t] of pending) {
       while (t.prep && left()) try { if (go(t, 'prep', t.prep)) break; } catch (e) { this.tiles.delete(t.key); this.surface.removeTile(t.key); this.say('Tile ' + t.key + ' failed: ' + e.message, 4000); break; }
@@ -1303,7 +1303,7 @@ export class GeoWorld {
  <div class="gr gx"><button id="groad" title="Close or reopen the nearest road">Close road</button><button id="gslow" title="Lower the nearest road's speed limit">Slow road</button><button id="gcrowd">Add crowd</button></div>
  <div class="gr gx"><button id="gpanel">Door / boot</button><button id="gspawn">Car here</button><button id="gboost" aria-pressed="false">Boost ×1</button><button id="gundo">Undo</button></div>
 </div>
-<div class="gh2" id="ghint"></div><div class="ga">© OpenStreetMap contributors · terrain: AWS Terrain Tiles</div>`;
+<div class="gh2" id="ghint"></div><div class="ga">© OpenStreetMap contributors, Overture Maps Foundation · terrain: AWS Terrain Tiles</div>`;
     this.reticle = document.createElement('div');
     this.reticle.hidden = true;
     this.reticle.style.cssText = 'pointer-events:none;position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:140px;height:140px;z-index:3';

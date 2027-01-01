@@ -107,8 +107,11 @@
    "id": "overture-buildings",
    "name": "Overture Maps buildings",
    "url": "https://docs.overturemaps.org/guides/buildings/",
-   "status": "not used",
-   "reason": "Not compared with the OpenStreetMap footprints yet."
+   "status": "used",
+   "release": "2026-12-16.0",
+   "license": "ODbL 1.0",
+   "attribution": "Overture Maps Foundation; © OpenStreetMap contributors, Microsoft, Esri Community Maps contributors, Google Open Buildings",
+   "use": "Outlines of buildings that OpenStreetMap does not have, in and around Blouberg (tools/world/real_buildings.mjs, ov:1). Mapped buildings are never replaced."
   }
  ]
 }

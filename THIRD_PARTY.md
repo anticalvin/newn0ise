@@ -176,6 +176,8 @@ Vendored, loaded only when a PSD is opened or saved: **ag-psd 34.2.3** (MIT, Cop
 
 ### South Africa metro data
 
+Building outlines in and around Blouberg that OpenStreetMap does not have come from **Overture Maps** (release 2026-12-16.0), ODbL 1.0 (https://docs.overturemaps.org/attribution/): © OpenStreetMap contributors, Microsoft, Esri Community Maps contributors, Google Open Buildings. They are marked `ov:1` in `data/world/za/capetown/`.
+
 Cape rail and runway geometry and street-derived game sites in `cape-life.json`, Johannesburg and Durban street packs, N3 corridor roads and itineraries, place names, stations and landmark locations in `data/world/za` include [© OpenStreetMap contributors](https://www.openstreetmap.org/copyright) data from [Geofabrik South Africa](https://download.geofabrik.de/africa/south-africa/index.html), extract `south-africa-261219.osm.pbf`. The derived map database is distributed under [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/). See `docs/WORLD.md` for the import steps. Elevation uses AWS Terrain Tiles in Terrarium format with [source credits](https://github.com/tilezen/joerd/blob/master/docs/attribution.md).
 
 ### South Africa country data

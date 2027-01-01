@@ -1,6 +1,7 @@
 // Puts the scenes of a street (scenes.js) on the ground and draws them: stalls, workshops, yards, taxi stops, promenades and boundary walls, wherever the map leaves a street with nothing on it.
 // Placing is worked out from the road ids, so a street is the same every visit. Every spot is tested against the surface raster: never on a road, a path, water or a building, and a clear way past on the pavement.
 // Drawing: all the things of a 100 m square become one mesh, full models close by and simple ones further off, so hundreds of things cost a handful of draw calls.
+import { nearby } from './nearby.js';
 import { leafy, leafyFar } from './leafy.js';
 import { propLabelKind,isCanSideTriangle,isPacketTopTriangle,stageCanLabelMaterial } from './can-brand-material.js';
 import { settle } from './settle.js';
@@ -254,7 +255,10 @@ export class Stage {
   /* plan one tile; clutter.js asks taken() before it puts anything down */
   *plan(t, H) {
     const w = this.w, G = t.props; if (!w.surfaceOn) return; const ox = t.ox, oz = t.oz, doors = (t.doors || []).map(d => [d.x - ox, d.z - oz]), lamps = t.lampPoints || [], strip = w.venues.open(ox, oz, w.T);
-    w.life.stalls.of(t); w.hospitals?.of(t); const free = (x, z) => !strip?.(x + ox, z + oz) && !doorway(x + ox, z + oz, .5) && !w.life.stalls.near(x + ox, z + oz, 3) && !w.life.stalls.door(x + ox, z + oz, 1.2) && !lamps.some(l => Math.abs(l[0] - x) < .9 && Math.abs(l[2] - z) < .9) && !doors.some(d => Math.abs(d[0] - x) < 2 && Math.abs(d[1] - z) < 2);
+    w.life.stalls.of(t); w.hospitals?.of(t);
+    /* most of a suburb has no shop, lamp or door within reach: one look says so. A generated town can gain a shop while this runs, so there every spot is asked in full */
+    const lampAt = nearby(lamps, l => [l[0], l[2]], () => .9), doorAt = nearby(doors, d => d, () => 2), shops = nearby([...w.life.stalls.all()].map(s => [s.x - ox, s.z - oz, 18 + (s.r || 0)]).concat([...(w.hospitals?.all() || [])].map(s => [s.door.x - ox, s.door.z - oz, 18])).filter(s => s[0] > -60 && s[1] > -60 && s[0] < w.T + 60 && s[1] < w.T + 60), s => s, s => s[2], 32), shopNear = t.data.country ? () => true : (x, z) => shops.list(x, z).length > 0;
+    const free = (x, z) => !strip?.(x + ox, z + oz) && !doorway(x + ox, z + oz, .5) && !(shopNear(x, z) && (w.life.stalls.near(x + ox, z + oz, 3) || w.life.stalls.door(x + ox, z + oz, 1.2))) && !lampAt.any(x, z, l => Math.abs(l[0] - x) < .9 && Math.abs(l[2] - z) < .9) && !doorAt.any(x, z, d => Math.abs(d[0] - x) < 2 && Math.abs(d[1] - z) < 2);
     { const near = [...w.life.stalls.all()].filter(s => s.x > ox - 14 && s.z > oz - 14 && s.x < ox + w.T + 14 && s.z < oz + w.T + 14); free.shop = (x, z) => { for (const s of near) if (Math.abs(s.x - ox - x) < 14 && Math.abs(s.z - oz - z) < 14) return w.life.stalls.door(x + ox, z + oz, .3); return false; }; }   /* nor does a garden wall shut people out of a shop */
     this.kit.load().catch(() => 0); for (const t0 = performance.now(); !this.kit.ok && performance.now() - t0 < 9000;) yield; if (t.props !== G) return;
     const L = yield* layout({ ...t.data, prov: provinceOf(...Object.values(w.latLon(ox + w.T / 2, oz + w.T / 2)).slice(0, 2)), docks: w.venues.docks(ox, oz, w.T) }, w.regionKey, H, (x, z) => w.surface.classAt(x + ox, z + oz), free, t.decks?.columns || [], 3700, 7600, 1500, (w.venues.lots || []).filter(l => l.x > ox && l.z > oz && l.x < ox + w.T && l.z < oz + w.T).map(l => ({ ...l, x: l.x - ox, z: l.z - oz })), b => { const r = w.bi.byId.get(b.id), I = r && w.indoors?.info(r), on = d => d && { ...d, x: d.x - ox, z: d.z - oz }; return I ? { front: on(I.f), back: on(I.back) } : null; },m=>this.kit.get(m)?.b); if (!t.props) return; w.hospitals?.clear4(L, ox, oz);

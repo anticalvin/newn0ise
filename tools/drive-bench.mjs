@@ -1,5 +1,5 @@
 // What a fast drive through the mapped city really looks like: frame pacing, stalls while the road loads, and how close things are when they appear.
-//   node tools/drive-bench.mjs [--route=N2] [--speed=44] [--seconds=15] [--cpu=1] [--size=1280x720] [--dpr=1] [--free] [--hour=15] [--shots=DIR] [--out=file.json] [--set="js run before the drive"]
+//   node tools/drive-bench.mjs [--route=N2] [--speed=44] [--seconds=15] [--cpu=1] [--size=1280x720] [--dpr=1] [--near=x,z start at the point of the route nearest this] [--free] [--hour=15] [--shots=DIR] [--out=file.json] [--set="js run before the drive"]
 // It runs the source as it stands (bundled in memory, readable names), not assets/core.js. --profile lists where the processor time goes.
 // --cpu=4 slows the processor four times (a basic laptop); --free lifts the 60 Hz limit so the cost of a frame can be read. The car follows a mapped carriageway from the tile data through the
 // game's own update, so its "wait for the road" guard counts. One browser only; it is closed on every way out.
@@ -29,7 +29,8 @@ function report(p, frames, src) {
   const text = src.split('\n'), lines = {}, per = 0.5; for (const n of p.nodes) if (n.callFrame.url.includes('core.js')) for (const q of n.positionTicks || []) add(lines, file(n) + ' ' + n.callFrame.functionName + ' | ' + (text[q.line - 1] || '').trim().slice(0, 150), q.ticks * per);
   show('BY FILE, ms a frame', files, 40); show('UNDER THE WORLD UPDATE', world, 45); show('FUNCTIONS', fns, 25); show('LINES', lines, 34); show('BROWSER CALLS', natives, 22);
 }
-const R = routeOf(region, ref); if (R.metres < speed * seconds) console.warn('route is only ' + R.metres + ' m');
+const R = routeOf(region, ref); { const near = arg('near', '').split(',').map(Number); if (near.length === 2) { let k = 0, bd = 1e9; R.path.forEach((p, i) => { const d = Math.hypot(p[0] - near[0], p[1] - near[1]); if (d < bd) { bd = d; k = i; } }); R.path = R.path.slice(k); R.metres = Math.round(R.path.reduce((s, q, i) => i ? s + Math.hypot(q[0] - R.path[i - 1][0], q[1] - R.path[i - 1][1]) : 0, 0)); console.log('starts ' + Math.round(bd) + ' m from ' + near + ', ' + R.metres + ' m to go'); } }
+if (R.metres < speed * seconds) console.warn('route is only ' + R.metres + ' m');
 const proj = await (async () => { const m = JSON.parse(readFileSync(new URL('../data/world/za/manifest.json', import.meta.url), 'utf8')).regions[region]; return m; })();
 if (shots) mkdirSync(shots, { recursive: true });
 const built = has('shipped') ? null : (await build({ entryPoints: [fileURLToPath(new URL('../src/core/main.js', import.meta.url))], bundle: true, format: 'esm', target: 'es2022', write: false, logLevel: 'error', legalComments: 'none' })).outputFiles[0].contents;
