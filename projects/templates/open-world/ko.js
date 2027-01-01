@@ -10,6 +10,14 @@ export const clockAt = (from, u) => (from + HOURS * ease(Math.max(0, Math.min(1,
 export const wakeHp = (hp, max) => Math.max(hp > 0 ? hp : 0, Math.round(max * WAKE_HP));
 /* how long somebody lies there before the button shows, and whether a press counts yet */
 export const canWake = t => t >= SETTLE;
+// One current-state owner for the player body (rather than last frame's
+// camera/manager flag). The seated rescue figure is intentionally separate.
+export const physicalBodyOwns = (w, p = w.a.player) => !!(p && !w.driving && !w.god && !w.ko?.rescue?.flat && !w.ko?.rescue?.hidden && (p.fall || p.state === 'down' || p.state === 'getup' || p.state === 'dead'));
+export function releaseStandingPose(p) {
+  p.poseOverride = null; p.carryPose = null;
+  if (p.character) { p.character.poser = null; if (p.fall || p.state === 'dead' || p.state === 'down') p.character.gaitLegW = 0; }
+}
+
 
 export class Knockout {
   constructor(world) { this.w = world; this.down = false; this.t = 0; this.run = 0; this.rescue = new Rescue(world); addEventListener('keydown', e => this.key(e), true); }
@@ -26,7 +34,8 @@ export class Knockout {
   fell() {
     const w = this.w, P = w.a.player; if (this.down) return; this.down = true; this.t = this.run = 0; const hit = w.brawl.lastHit; w.life?.floored?.(); w.brawl.holster?.(); w.life?.daily?.law?.endGrip?.(); this.rescue.begin(endingOf(hit && { kind: hit.kind, ago: w.sim.time - hit.t }));
     w.say?.(this.scene ? 'DOWN BAD · Ambulance dispatched' : 'OUT COLD · Knocked unconscious', 3200);
-    if (P.state !== 'dead') { if (P.fall) { P.fall.dead = true; P.state = 'dead'; } else P.startDown({ x: Math.sin(P.yaw), z: Math.cos(P.yaw) }, 2, true); }
+    if (P.fall) { P.fall.dead = true; P.state = 'dead'; } else if (P.state !== 'dead') P.startDown({ x: Math.sin(P.yaw), z: Math.cos(P.yaw) }, 2, true);
+    releaseStandingPose(P);
     P.hp = 0;
   }
   wake() { if (!this.down || this.run || !canWake(this.t)) return false; if (this.scene) return this.rescue.skip(); this.run = 1e-4; this.from = this.w.a.env.p.time; this.tick = 0; this.w.a.hap?.(); return true; }

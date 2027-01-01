@@ -68,7 +68,7 @@ export class LampWindow {
   constructor(n = 320) { this.n = n; this.data = new Uint8Array(n * n * 4); this.row = new Uint32Array(this.data.buffer); this.tex = new THREE.DataTexture(this.data, n, n); this.tex.magFilter = this.tex.minFilter = THREE.LinearFilter; this.tex.needsUpdate = true; this.stamp = ''; }
   update(w, x, z) {
     const n = this.n, snap = 64, x0 = Math.round(x / snap) * snap - n, z0 = Math.round(z / snap) * snap - n; let stamp = x0 + ',' + z0; const near = [];   // 2 m to a texel, so the window is 2n metres wide
-    for (const t of w.tiles.values()) if (t.lampTex && t.ox < x0 + 2 * n && t.oz < z0 + 2 * n && t.ox + 1000 > x0 && t.oz + 1000 > z0) { near.push(t); stamp += '|' + t.key; }
+    for (const t of w.tiles.values()) if (t.lampTex && t.ox < x0 + 2 * n && t.oz < z0 + 2 * n && t.ox + 1000 > x0 && t.oz + 1000 > z0) { near.push(t); stamp += '|' + t.key + ':' + t.lampTex.id + ':' + t.lampTex.version; }
     if (stamp === this.stamp) return false; this.stamp = stamp; this.row.fill(0);
     for (const t of near) { const src = new Uint32Array(t.lampTex.image.data.buffer), i0 = Math.max(0, (t.ox - x0) / 2), i1 = Math.min(n, (t.ox + 1000 - x0) / 2), j0 = Math.max(0, (t.oz - z0) / 2), j1 = Math.min(n, (t.oz + 1000 - z0) / 2); for (let j = j0; j < j1; j++) { const a = (j - (t.oz - z0) / 2) * 500 + i0 - (t.ox - x0) / 2; this.row.set(src.subarray(a, a + i1 - i0), j * n + i0); } }
     this.tex.needsUpdate = true; GROUND.uLampNear.value = this.tex; GROUND.uLampBox.value.set(x0, z0, 1 / (2 * n), 1 / (2 * n)); return true;

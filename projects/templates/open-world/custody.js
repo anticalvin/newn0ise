@@ -17,6 +17,20 @@ export const record = l => ({ fines: 0, arrests: 0, owed: 0, yard: null, ...(l |
 export const REACH = 1.3, GRIP = .4, DOOR = 2.7, PULL = 1.3;   // how close a hand has to get, and for how long; the same for the door of a car that is standing still
 export const stance = (stars, d, refused) => stars > 1 ? 'fight' : refused ? 'grab' : d > 2.6 ? 'walk' : 'talk';
 
+// The shared car model is the source of the actual driver's door anchor.
+// No occupied-car lock/ownership contract exists yet: unknown means closed.
+export function occupiedDoor(w) {
+  const c=w.car, a=c?.mesh?.userData.model?.anchors?.doorD, scale=c?.mesh?.scale;
+  if(!w.driving || w.life?.rides?.on || w.boarding || !c?.root?.visible || !a || !scale || Math.abs(c.speed)>=1.5 || c.air) return null;
+  const x=a[0]*scale.x,z=a[2]*scale.z,h=Math.sin(c.yaw),k=Math.cos(c.yaw);
+  return {x:c.x+k*x+h*z,z:c.z-h*x+k*z,y:c.y};
+}
+export function atOccupiedDoor(w,o,target) {
+  const a=o.ac,x=a.pos.x+w.origin.x,z=a.pos.z+w.origin.z;
+  if(!a.alive || a.fall || a.hp<=0 || Math.abs(a.pos.y-target.y)>1.35 || Math.hypot(target.x-x,target.z-z)>.48) return false;
+  for(let i=1;i<=4;i++) if(w.solidAt?.(x+(target.x-x)*i/4,z+(target.z-z)*i/4)) return false;
+  return true;
+}
 export class Custody {
   constructor(daily) { this.d = daily; this.w = daily.w; this.refused = false; this.asked = false; this.busy = false; }
   get me() { const m = this.d.me; if (!m.law || m.law.owed === undefined) m.law = record(m.law); return m.law; }   // one object: callers hold on to it
@@ -34,13 +48,38 @@ export class Custody {
     this.grabber = null;
     showGrip(this);
   }
+  clearDoorApproach() {
+    const d=this.doorApproach;
+    if(d){if(d.ac.sentry===d.sentry){d.ac.sentry=d.was;d.ac.goal=d.goal;}d.ac.doorApproach=false;if(d.ac.about)d.ac.about.t=0;}
+    this.doorApproach=null;
+  }
+  approachDoor(o,target) {
+    const w=this.w,ac=o.ac;
+    const sentry=()=>{
+      const door=occupiedDoor(w),I=ac.intent;
+      if(!I)return;
+      if(!door){I.mx=I.mz=0;return;}
+      const dx=door.x-w.origin.x-ac.pos.x,dz=door.z-w.origin.z-ac.pos.z,d=Math.hypot(dx,dz);
+      const stop=d<.38 || w.solidAt?.(door.x,door.z);
+      I.mx=stop?0:dx/(d||1);I.mz=stop?0:dz/(d||1);I.run=false;I.walk=!stop;
+      ac.yaw=stop?Math.atan2(w.car.x-w.origin.x-ac.pos.x,w.car.z-w.origin.z-ac.pos.z):Math.atan2(dx,dz);
+      ac.wantBlock=false;ac.goal={x:door.x,z:door.z,t:w.sim.time};
+    };
+    this.doorApproach={ac,was:ac.sentry,goal:ac.goal,sentry};ac.sentry=sentry;ac.doorApproach=true;
+    if(atOccupiedDoor(w,o,target) && (this.lastDoorAttempt||-Infinity)<w.sim.time) {
+      this.lastDoorAttempt=w.sim.time+4;
+      w.say('Police try the door · it stays locked',2200);
+      w.a.fx?.play?.('block',.4,{x:target.x-w.origin.x,y:target.y+1,z:target.z-w.origin.z});
+    }
+  }
   update(dt = 1/60) {
+    this.clearDoorApproach();
     if (this.led) return this.led.step(dt);
     const W = this.w, g = this.struggle;
     this.cool = Math.max(0, (this.cool || 0) - dt);
     if (g) {
       const o = g.officer;
-      if (this.out || this.busy || !W.police?.stars || W.indoors.stations.on || W.driving !== g.door ||
+      if (g.door || this.out || this.busy || !W.police?.stars || W.indoors.stations.on || W.driving !== g.door ||
           !this.with(o) || !W.police.officers.includes(o) || !contact(W,o,g.door) ||
           Math.hypot(o.ac.pos.x + W.origin.x - W.walker.x, o.ac.pos.z + W.origin.z - W.walker.z) > (g.door ? DOOR : REACH) + .8) {
         this.endGrip(); this.cool = 3; return;
@@ -65,11 +104,23 @@ export class Custody {
       return;
     }
     const w = this.w, P = w.police; if (!P) return; if (!P.stars) { this.close = false; this.hailed = this.refused = this.asked = false; this.grip = 0; return; } let hand = null, door = false, closest = Infinity; if (this.out) { this.grip = 0; this.asked = false; if (this.open) { this.open = false; w.play.close(); } return; } if (w.play.panel || this.busy || w.indoors.stations.on) return; this.open = false;
-    for (const { o, d } of this.officers()) { const s = stance(P.stars, d, this.refused), ac = o.ac; if (!o.in && P.seen && ac.alive && !ac.fall) closest = Math.min(closest, d);
+    const officers=this.officers(), target=occupiedDoor(w);
+    let chosen=null;
+    if(w.driving && P.seen && Math.abs(w.car.speed)>2.2)this.fledAt=w.sim.time;
+    if(target && !this.cool && !w.god && !w.home && !w.shell.paused && !w.prompting && !w.a.phone?.open && !w.ui_blocked &&
+        (P.stars===1 && this.refused || P.stars>=2 && P.seen && w.sim.time-this.fledAt<4 && w.sim.time-(w.brawl.shotT??-99)>5)) {
+      let best=9;
+      for(const {o} of officers){
+        const ac=o.ac,d=Math.hypot(ac.pos.x+w.origin.x-target.x,ac.pos.z+w.origin.z-target.z);
+        if(!o.in && !o.back && ac.alive && !ac.fall && ac.hp>0 && Math.abs(ac.pos.y-target.y)<1.35 && d<best) {chosen=o;best=d;}
+      }
+    }
+    for (const { o, d } of officers) { const s = stance(P.stars, d, this.refused), ac = o.ac; if (!o.in && P.seen && ac.alive && !ac.fall) closest = Math.min(closest, d);
       if (P.seen && (w.driving ? Math.abs(w.car.speed) : w.walker.speed) > 2.2) this.fledAt = w.sim.time;
       const running = P.stars >= 2 && P.seen && !o.in && w.sim.time - this.fledAt < 4 &&
         w.sim.time - (w.brawl.shotT ?? -99) > 5;
-      if (!hand && !this.cool && (s === 'grab' || running) && !w.walker.c && !w.walker.m && !w.walker.swimming &&
+      if(o===chosen){this.approachDoor(o,target);continue;}
+      if (!w.driving && !hand && !this.cool && (s === 'grab' || running) && !w.walker.c && !w.walker.m && !w.walker.swimming &&
           !w.tour?.mode && !w.home && !w.god && !w.shell.paused && !w.prompting && !w.a.phone?.open && !w.ui_blocked && !w.sitting?.on &&
           (w.driving ? d < DOOR && Math.abs(w.car.speed) < 1.5 : d < REACH && w.walker.onGround) &&
           contact(w, o, w.driving)) { hand = o; door = !!w.driving; }
@@ -84,7 +135,7 @@ export class Custody {
     if (closest > 14) this.close = false;
     this.grip = hand ? (this.grabber === hand ? this.grip : 0) + dt : 0;
     this.grabber = hand;
-     if (door && this.grip && !this.warned) { this.warned = true; w.say('They have your door open. Drive!', 1800); } if (!hand) this.warned = false; if (this.grip > (door ? PULL : GRIP)) { this.struggle = new Struggle(hand, door);
+     if (!hand) this.warned = false; if (this.grip > (door ? PULL : GRIP)) { this.struggle = new Struggle(hand, door);
       w.life.holding = w.brawl.held = w.brawl.aiming = w.brawl.guard = false;
       w.a.hap?.(); showGrip(this); }
   }

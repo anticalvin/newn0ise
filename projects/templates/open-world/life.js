@@ -285,7 +285,7 @@ export class Life {
   travel(key) { const h = HUBS[key], w = this.w; if (!h) return; w.play.close(); const p = this.bossAt?.key === key && this.bossAt.snapped ? w.frame.toLatLon(this.bossAt.x + 4, this.bossAt.z + 4) : h; w.travel.go(p.lat, p.lon, () => w.exec({ cmd: 'world.goto', lat: p.lat, lon: p.lon }, w.a.core), h.name); }
   /* a title card the first time you reach a city or one of the small towns */
   arrive() {
-    const w = this.w, ll = w.latLon(), h = this.hub(); if (h) { if (this.lastHub !== w.regionKey) { this.lastHub = w.regionKey; w.shell.card(h.name, h.line, true); this.data.cities[w.regionKey] = 1; } return; } this.lastHub = null;
+    const w = this.w, ll = w.latLon(), h = this.hub(); if (h) { if (this.lastHub !== w.regionKey) { this.lastHub = w.regionKey; w.shell.cityArrival(w.regionKey, h.name, h.line); this.data.cities[w.regionKey] = 1; } return; } this.lastHub = null;
     if (!this.towns) this.towns = [...(w.provider.national?.places || []), ...(w.provider.localities || [])].filter(p => TOWNS[p.n]); for (const p of this.towns) if (!this.data.towns[p.n] && Math.hypot(p.lat - ll.lat, (p.lon - ll.lon) * 0.86) < 0.016) { this.data.towns[p.n] = 1; this.save(); w.shell.card(p.n, TOWNS[p.n]); this.pay(100); break; }
   }
   update(dt) {

@@ -3,8 +3,8 @@ import { move, DPAD } from './spatial.mjs';
 export const sonyPad = id => /054c|dualsense|dualshock|wireless controller/i.test(id || '');
 export function padLabels(pad) {
   const sony = pad?.family === 'sony', active = !!pad?.active;
-  const p = sony ? { use:'□', secondary:'△', timing:'×', jump:'×', cancel:'○', handbrake:'×', mode:pad.touchpad?'Touchpad':'Create', move:'L stick', run:'L3', behind:'R3', wheel:'L1', reload:'R1', guard:'L2', fire:'R2', left:'D-pad ←', right:'D-pad →', pause:'Options', map:'D-pad ↓', phone:'D-pad ↑', radio:'D-pad →' } : {use:'X',secondary:'Y',timing:'A',jump:'A',cancel:'B',handbrake:'A',mode:'View',move:'L stick',run:'LS',behind:'RS',wheel:'LB',reload:'RB',guard:'LT',fire:'RT',left:'D-pad ←',right:'D-pad →',pause:'Menu',map:'D-pad ↓',phone:'D-pad ↑',radio:'D-pad →'};
-  const k={use:'E',secondary:'F',timing:'J',jump:'Space',cancel:'Esc',handbrake:'Space',mode:'Tab',move:'WASD',run:'Shift',behind:'`',wheel:'Q',reload:'R',guard:'Right click',fire:'Click',left:'A',right:'D',pause:'Esc',map:'M',phone:'O',radio:';'};
+  const p = sony ? { use:'□', secondary:'△', timing:'×', jump:'×', cancel:'○', handbrake:'×', mode:pad.touchpad?'Touchpad':'Create', move:'L stick', run:'L3', behind:'R3', wheel:'L1', reload:'R1', guard:'L2', fire:'R2', left:'D-pad ←', right:'D-pad →', pause:'Options', map:'D-pad ↓', phone:'D-pad ↑', phoneConfirm:'×',phoneCancel:'○', radio:'D-pad →' } : {use:'X',secondary:'Y',timing:'A',jump:'A',cancel:'B',handbrake:'A',mode:'View',move:'L stick',run:'LS',behind:'RS',wheel:'LB',reload:'RB',guard:'LT',fire:'RT',left:'D-pad ←',right:'D-pad →',pause:'Menu',map:'D-pad ↓',phone:'D-pad ↑',phoneConfirm:'X',phoneCancel:'B',radio:'D-pad →'};
+  const k={use:'E',secondary:'F',timing:'J',jump:'Space',cancel:'Esc',handbrake:'Space',mode:'Tab',move:'WASD',run:'Shift',behind:'`',wheel:'Q',reload:'R',guard:'Right click',fire:'Click',left:'A',right:'D',pause:'Esc',map:'M',phone:'O',phoneConfirm:'Enter',phoneCancel:'Esc',radio:';'};
   return active ? p : k;
 }
 /* the Controls page, for the controller in your hands */
@@ -56,6 +56,10 @@ export function geoPad(w,pad,cur,edge,exported=false) {
   // A check-in claims this physical press until release; it cannot turn into
   // a held local pickup, robbery or punch on the next controller frame.
   if(!cur[2])pad.missionHeld=false;
+  // A hot-call decision is one physical press, not an interaction or jump
+  // once the call closes. Preserve the claim until that button is released.
+  const hc=pad.hotHeld||={}; for(const k in hc)if(!cur[k])delete hc[k];
+  if(Object.keys(hc).length){cur={...cur};for(const k in hc)cur[k]=false;const was=edge;edge=i=>!hc[i]&&was(i);}
   if(pad.missionHeld){cur={...cur,2:false};const before=edge;edge=i=>i!==2&&before(i);}
   const who=owner(w), stale=pad.stale||={}; for(const k in stale)if(!cur[k])delete stale[k];
   if(pad.owner!==undefined&&pad.owner!==who){
@@ -104,7 +108,12 @@ function route(w,pad,cur,edge,exported) {
     else {const z=Number(!!cur[7])-Number(!!cur[6]);a.map.steer?.(dt,dead(pad.lx)||dead(pad.rx),dead(pad.ly)||dead(pad.ry),z);
       if(use)a.map.card?.querySelector('[data-z=route],[data-z=clear]')?.click(); else if(confirm&&!a.map.el.contains(document.activeElement?.closest?.('button')||null))(a.map.pickCenter?a.map.pickCenter():a.map.pick?.({clientX:innerWidth/2,clientY:innerHeight/2})); else if(!edge(13))focusMenu(a.map.el,edge);}
     return {blocked:true};}
-  if(a.phone?.open){if(back)a.phone.toggle?.(); else focusMenu(a.phone.el,menu);return {blocked:true};}
+  if(a.phone?.open){
+    const os=a.phone.os;
+    if(!a.phone.full&&os){if(back)os.action('back');else if(confirm||use)os.action('confirm');else if(edge(12)||stick===12)os.action('up');else if(edge(13)||stick===13)os.action('down');else if(edge(14)||stick===14)os.action('left');else if(edge(15)||stick===15)os.action('right');}
+    else if(back)a.phone.toggle?.();
+    return {blocked:true};
+  }
   if(w.ko?.down){if(use||confirm||secondary)w.ko.wake();return {blocked:true};}
   if(theft?.job){
     pad.turn=theft.job.kind==='dial'?side(pad.lx):0;
@@ -128,6 +137,12 @@ function route(w,pad,cur,edge,exported) {
   if(mode && geoModeAllowed(w,exported)){a.toggleMode();return {blocked:true};}
   if(w.mode==='edit') return {editor:true};
   if(edge(9)){sh?.pause(true);return {blocked:true};}
+  // In the ordinary street route only, a visible call claims its own answer /
+  // decline buttons. The phone's in-hand UI has its separate owner above.
+  if(l?.hot?.on&&l.hot.canRespond?.()&&!w.skate?.active&&!w.indoors?.deeds?.arrange?.on){
+    const yes=pad.family==='sony'?0:2, no=1;
+    if(edge(yes)||edge(no)){pad.hotHeld[edge(yes)?yes:no]=true;if(edge(yes))l.hot.take();else l.hot.pass(false,true);return {blocked:true};}
+  }
   // Only an explicit Online mission edge can take the ordinary use button.
   if(use&&a.online?.missionShortcut?.(!!cur[10])){pad.missionHeld=true;if(l)l.holding=false;if(w.play?.contracts)w.play.contracts.held=false;return {blocked:true};}
   if(w.folk?.on&&!w.folk.on.over){const i=[14,12,15].findIndex(k=>edge(k));if(i>=0){w.folk.act(i);return {blocked:true};}}   /* talking to somebody: the d-pad chooses what you say */
