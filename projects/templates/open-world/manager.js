@@ -803,7 +803,7 @@ export class GeoWorld {
     const fill = () => { this.horizon?.update(this); this.wilds.update(f.x, f.z, first ? 60 : 3); if (this.farHole) { const r = this.region?.horizon && !this.horizon ? covered(this.tiles, f.x, f.z, this.T) : 4400; this.farHole.set(f.x - r - this.origin.x, f.z - r - this.origin.z, f.x + r - this.origin.x, f.z + r - this.origin.z); } };
     if (!this.region) { fill(); return; }
         if (this.land.on && Math.hypot(f.x - (this.landAt?.x ?? 1e9), f.z - (this.landAt?.z ?? 1e9)) > 900) { this.landAt = { x: f.x, z: f.z }; this.land.load(f.x, f.z); const q = this.frame.toLatLon(f.x, f.z); this.provider.relief.load(q.lat, q.lon).then(n => { if (n) { this.coarse.clear(); this.heightGen++; if (this.far) this.buildFar(); } }); }
-    const want = (this.land.on ? this.tileList.concat(this.land.near(f.x, f.z, BUDGET.loadRadius)) : this.tileList).map(t => ({ ...t, d: this.nearing(t) })).filter(t => t.d < BUDGET.loadRadius).sort((a, b) => a.d - b.d);
+    const want = (this.land.on ? this.tileList.concat(this.land.near(f.x, f.z, BUDGET.loadRadius)) : this.tileList).map(t => ({ ...t, d: this.nearing(t), here:this.rectDist(t,f.x,f.z) })).filter(t => t.d < BUDGET.loadRadius).sort((a,b)=>a.d-b.d || a.here-b.here); // equal prediction: start the nearer tile first, not manifest insertion order
     want.length=Math.min(want.length,BUDGET.maxTiles); const wantKeys = new Set(want.map(t => t.key)); let fetching = 0; for (const t of this.tiles.values()) if (t.state === 'loading') fetching++;
     for (const t of want) { if (this.tiles.has(t.key)) continue; if (fetching >= BUDGET.maxFetch + (Math.abs(this.leadV) > 15 ? 2 : 0)) break; this.startLoad(t); fetching++; }
     for (const [k, t] of [...this.tiles]) {
@@ -907,7 +907,11 @@ export class GeoWorld {
   }
   runJobs(ms = BUDGET.jobMs) {
     const t0 = performance.now(), left = () => performance.now() - t0 < ms;
-    const pending = [...this.tiles.values()].filter(t => t.prep || t.jobs || t.later).map(t => [(t.later && !t.jobs && !t.prep ? dressingPriority(this.nearing(t),this.leadV||0) : this.nearing(t)), t]).sort((a, b) => a[0] - b[0]);   // walls and roads anywhere close come before the posters and plants of a street that already stands, and the faster you go the further ahead that holds
+    const f=this.focus();
+    const pending = [...this.tiles.values()].filter(t => t.prep || t.jobs || t.later).map(t => {
+      const d=this.nearing(t),late=t.later&&!t.jobs&&!t.prep;
+      return [late?dressingPriority(d,this.leadV||0):d,t,late||roadTileReady(t)?1:0,f?this.rectDist(t,f.x,f.z):d];
+    }).sort((a,b)=>a[0]-b[0] || a[2]-b[2] || a[3]-b[3]);   // walls and roads anywhere close come before the posters and plants of a street that already stands, and the faster you go the further ahead that holds
     const go = (t, kind, g) => { const at = performance.now(), d = g.next().done, took = performance.now() - at; t.steps = (t.steps || 0) + 1; if (took > 8) { const L = this.longSteps ||= []; L.push([kind, t.steps, t.key, Math.round(took)]); if (L.length > 40) L.shift(); } return d; };
     for (const [, t] of pending) {
       while (t.prep && left()) try { if (go(t, 'prep', t.prep)) break; } catch (e) { this.tiles.delete(t.key); this.surface.removeTile(t.key); this.say('Tile ' + t.key + ' failed: ' + e.message, 4000); break; }
