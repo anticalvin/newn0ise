@@ -47,7 +47,7 @@ export const coarseFrom=(off,cell)=>Math.max(cell*40,off*1700);
 
 export class Horizon {
   constructor({relief,skyline,land,metro=false},peaks=null,blocks=null){
-    if(blocks){this.blocks=new Blocks(blocks);skyline=[];}   // every building with real volume, instead of a few hundred towers
+    if(blocks){skyline=[];}   // every building with real volume, instead of a few hundred towers
     this.fine=new Map();
     const pos=[],rgb=[],idx=[],urban=[],kind=[],tower=[],color=new THREE.Color(),towers=new Map(),detail=mountainDetail();
     this.fields=new Map();this.ranges=[];this.stats={vertices:0,refined:0};
@@ -67,7 +67,7 @@ export class Horizon {
       // heights first (so slopes can look at neighbours), then colour and detail
       const ys=new Float32Array(n*n);
       for(let j=0;j<n;j++)for(let i=0;i<n;i++)ys[j*n+i]=sample(h,i/S,j/S)/10+(pk?pk[j*n+i]*peaks.unit:0);   // the survey's own shape, where cape cliffs need it (tools/world/peaks.mjs)
-      this.fine.set(key,{n,ys});
+      this.fine.set(key,{n,ys,base});
       for(let j=0;j<n;j++)for(let i=0;i<n;i++){
         const k=j*n+i,x=tx*1000+i*step,z=tz*1000+j*step;let y=ys[k];
         const gx=(ys[j*n+Math.min(n-1,i+1)]-ys[j*n+Math.max(0,i-1)])/(step*(Math.min(n-1,i+1)-Math.max(0,i-1))),gz=(ys[Math.min(n-1,j+1)*n+i]-ys[Math.max(0,j-1)*n+i])/(step*(Math.min(n-1,j+1)-Math.max(0,j-1)));
@@ -126,6 +126,25 @@ export class Horizon {
       own.setIndex(new THREE.BufferAttribute(src,1));own.boundingBox=box;own.boundingSphere=box.getBoundingSphere(new THREE.Sphere());
       this.mesh.add(new THREE.Mesh(own,mat));return {geometry:own,src,ranges,stamp:''};
     });
+    if(blocks)this.blocks=new Blocks(blocks,(x,z,rx,rz)=>this.floorUnder(x,z,rx,rz));
+  }
+  /** Conservative lower bound of the actual rendered far terrain under a
+   * footprint's AABB, including its coarse draw alternative. Triangle
+   * interpolation cannot go lower than the vertices inside these ranges.
+   * No terrain is moved; only an existing building foundation is extended. */
+  floorUnder(x,z,rx,rz){
+    const P=this.shared.attributes.position.array;
+    let floor=Infinity;
+    for(let tz=Math.floor((z-rz)/1000);tz<=Math.floor((z+rz)/1000);tz++)for(let tx=Math.floor((x-rx)/1000);tx<=Math.floor((x+rx)/1000);tx++){
+      const t=this.fine.get(tx+'_'+tz);if(!t)continue;
+      const m=t.n-1,a=Math.max(0,Math.floor((x-rx-tx*1000)*m/1000)),b=Math.min(m,Math.ceil((x+rx-tx*1000)*m/1000)),c=Math.max(0,Math.floor((z-rz-tz*1000)*m/1000)),d=Math.min(m,Math.ceil((z+rz-tz*1000)*m/1000));
+      // Both fine and coarse alternatives share these exact position samples.
+      // Coarse cells keep perimeter samples and their middle points too.
+      for(let j=Math.floor(c/BLOCK)*BLOCK;j<=Math.min(m,Math.ceil(d/BLOCK)*BLOCK);j++)
+        for(let i=Math.floor(a/BLOCK)*BLOCK;i<=Math.min(m,Math.ceil(b/BLOCK)*BLOCK);i++)
+          floor=Math.min(floor,P[(t.base+j*t.n+i)*3+1]);
+    }
+    return floor;
   }
   update(w){
     this.mesh.position.set(-w.origin.x,0,-w.origin.z);this.blocks?.update(w);

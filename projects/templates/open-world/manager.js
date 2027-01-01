@@ -1,5 +1,7 @@
 import { Squares } from './nearby.js';
+import { MOTION } from '../../../src/core/charmotion.js';
 import { cutAll } from '../../../src/core/pieces.js';
+import { detailedBuildingsVisible } from './skyline.js';
 import {validCargoId} from './cargo-key.js';
 import { scaleFog } from '../../../src/core/atmosphere-profile.js';
 import { FILM } from '../../../src/core/filmtone.js';
@@ -10,7 +12,7 @@ import { CAST as EVERYBODY } from './looks.js';
 const CAST = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches ? EVERYBODY.filter(p => !p.styled || ['corner', 'market', 'southside', 'protea'].includes(p.styled)) : EVERYBODY;
 import { provinceOf } from './daily-rules.js';
 import { plates } from '../../../src/core/plates.js';
-import { topAt } from './parkour.js';
+import { topAt, ahead } from './parkour.js';
 import { Eyes } from './eyes.js';
 import {cameraRoute,cameraFirst,cockpitView,cameraNear,faceEye,rearBoom} from '../../../src/core/perspective.js';
 import { flight, upstairs } from './flight.js';
@@ -39,7 +41,7 @@ import { shopHours, isShopOpen } from './shop-hours.js';
 import { Lives } from './lives.js';
 import { Icons, TRUE_HEIGHT, hidden, solids, taken } from './icons.js';
 import { Touring } from './touring.js';
-import { Decks, level, StreetFloor, nearbyDeckTiles, roadTileReady } from './decks.js';
+import { Decks, level, StreetFloor, nearbyDeckTiles, roadTileReady, barrierSupport, barrierLanding, barrierMantle } from './decks.js';
 import {CurbIndex} from './curbs.js';
 import { quays } from './quays.js';
 import { Ramps } from './ramps.js';
@@ -332,6 +334,36 @@ export class GeoWorld {
   /* how far over the floor you are */
   high(w) { return w.y - this.groundAt(w.x, w.z, w.y); }
   topAt(x, z, y) { return topAt(this.near(x, z), x, z, y); }
+  roofSupport(x,z,y){return this.home||this.storeActive?-Infinity:(this.roofs?.support?.(x,z,y)??-Infinity);}
+  roofLanding(x,y,z){
+    return !this.home&&!this.storeActive&&this.roofs?.landing?.(x,y,z)&&this.traversalHeadroom(x,y,z);
+  }
+  roofMantle(x,y,z,dx,dz,reach){
+    const m=this.roofs?.mantle?.(x,y,z,dx,dz,reach);
+    return m&&!ahead(this.near(x,z),x,z,y,dx,dz,m.d)&&this.roofLanding(m.to.x,m.to.y,m.to.z)?m:null;
+  }
+  barrierSupport(x,z,y){return this.home||this.storeActive?-Infinity:barrierSupport(this.tiles,this.T||1000,x,z,y);}
+  barrierLanding(x,y,z){
+    return !this.home&&!this.storeActive&&!this.bi.inside(x,z)&&this.traversalHeadroom(x,y,z)&&barrierLanding(this.tiles,this.T||1000,x,y,z,MOTION.mantle.headroom);
+  }
+  traversalHeadroom(x,y,z){
+    // Ground-level resolve() sees the barrier/roof itself as a wall. Test
+    // only the actual destination head-space and a loaded neighboring deck.
+    if(this.near(x,z).some(b=>{
+      const dx=x-b.c[0],dz=z-b.c[2],q=b.q,a=Math.atan2(2*(q[3]*q[1]+q[0]*q[2]),1-2*(q[1]*q[1]+q[0]*q[0])),c=Math.cos(a),s=Math.sin(a);
+      return Math.abs(dx*c-dz*s)<b.h[0]+.24&&Math.abs(dx*s+dz*c)<b.h[2]+.24&&b.c[1]+b.h[1]>y+.02&&b.c[1]-b.h[1]<y+MOTION.mantle.headroom;
+    }))return false;
+    for(const t of nearbyDeckTiles(this.tiles,this.T||1000,x,z))if(roadTileReady(t))
+      for(const [dx,dz] of [[0,0],[.24,0],[-.24,0],[0,.24],[0,-.24]])
+        if(!t.decks.headroom(x-t.ox+dx,z-t.oz+dz,y+.025,y+MOTION.mantle.headroom))return false;
+    return true;
+  }
+  barrierMantle(x,y,z,dx,dz,reach){
+    if(this.home||this.storeActive||Math.abs(this.walkGroundAt(x,z,y)-y)>.28)return null;
+    const m=barrierMantle(this.tiles,this.T||1000,x,y,z,dx,dz,reach,MOTION.mantle.minLow,MOTION.mantle.vault,MOTION.mantle.headroom);
+    if(!m||ahead(this.near(x,z),x,z,y,dx,dz,m.d)||!this.barrierLanding(m.to.x,m.to.y,m.to.z))return null;
+    return m;
+  }
   clear(x, z) { return !this.resolve(x, z, .34, null).moved; }
   resolve(x, z, rad, skip) {
     const tr = this.trains?.push(x, z, rad, this.driving ? this.car.y : this.walker.y); if (tr) { const q = this.walls(tr.x, tr.z, rad, skip); q.moved = true; return q; } return this.walls(x, z, rad, skip);
@@ -585,7 +617,7 @@ export class GeoWorld {
     const o = e.a === n ? e.b : e.a, L = Math.hypot(o.x - n.x, o.z - n.z), ux = (o.x - n.x) / L, uz = (o.z - n.z) / L;
     const d = Math.min(28, L * 0.85); return { edge: e, x: n.x + ux * d, z: n.z + uz * d, hx: -ux, hz: -uz };
   }
-  unloadAll() { this.ball?.clear(); this.crash?.clear(); this.trains?.clear(); this.graffiti?.clear(); this.papers?.clear(); this.art?.clear(); this.stage?.clear(); this.trespass.clear(); this.smash?.d.clear(); this.cover?.clear(); this.lives?.clear(); this.clutter?.clear(); this.cape.clear();this.precincts?.clear();this.horizon?.dispose(); this.horizon=null; this.sunField?.dispose(); this.sunField=null; for (const k of [...this.tiles.keys()]) this.unloadTile(k); this.group.remove(this.sim.group); this.sim.dispose(); }
+  unloadAll() { this.minds?.clearLabels(); this.ball?.clear(); this.crash?.clear(); this.trains?.clear(); this.graffiti?.clear(); this.papers?.clear(); this.art?.clear(); this.stage?.clear(); this.trespass.clear(); this.smash?.d.clear(); this.cover?.clear(); this.lives?.clear(); this.clutter?.clear(); this.cape.clear();this.precincts?.clear();this.horizon?.dispose(); this.horizon=null; this.sunField?.dispose(); this.sunField=null; for (const k of [...this.tiles.keys()]) this.unloadTile(k); this.group.remove(this.sim.group); this.sim.dispose(); }
 
   // ---------- the nearest store becomes the one accessible interior (LOD 3) ----------
   // Cache eligible footprints with their tile. Only one fitted interior is live.
@@ -784,7 +816,8 @@ export class GeoWorld {
     // The stadium's arch spans the field. Its polygon must not block the street.
     this.bi.addTile(t.key, solids(this.regionKey, icons.length ? {...data,buildings:data.buildings.filter(b=>b.id!==172893308)} : data, t.ox, t.oz, this.T), t.ox, t.oz); for (const q of this.bi.byTile.get(t.key) || []) q.ghost = true;   /* nothing stops you before you can see it */
     t.mTerrain = tileMaterial({ side: THREE.DoubleSide, rough: 1, pit: this.pitU, org: this.grainU }); t.mRoad = tileMaterial({ polygonOffset: 4, pit: this.pitU }); t.mBld = tileMaterial({ windows: true, side: THREE.DoubleSide, rough: 0.85, hole: this.homes.hole }); t.mats = [t.mTerrain, t.mRoad, t.mBld]; for (const m of t.mats) m.userData.u.uNight.value = this.dark;
-    for (const m of t.mats) m.userData.u.uFade.value = this.rectDist(t, this.walker.x, this.walker.z) < 420 ? 1 : 0;   /* close by it is simply there: a wall you can see through still stops you */
+    for (const m of t.mats) m.userData.u.uFade.value = this.rectDist(t, this.walker.x, this.walker.z) < 420 ? 1 : 0;   /* terrain and roads may fade; occupied building shells remain opaque */
+    t.mBld.userData.u.uFade.value = 1;
     t.jobs = this.tileJobs(t);
   }
   *tileJobs(t) {
@@ -801,23 +834,24 @@ export class GeoWorld {
     t.lots=frontages(d,this.regionKey==="capetown");
     t.glow=(t.stations || []).flatMap(s => Array(5).fill([[-.5, 0], [0, 0], [.5, 0]].map(([a, b]) => spot(s, a * s.hx, b * s.hz)))).flat(); const shops=t.shops=this.shops(d,t.hf,t), all=d.buildings, chunk = 9; t.bld = []; t.bldDetails=[]; yield; d.stepsBack ||= stepsBack(all); yield;
     for (let i = 0; i < all.length; i += chunk) {
-      const part = { land:d.land ||= working(d.areas),fronts:t.lots.fronts,ways:t.lots.ways,region:this.regionKey, tx:d.tx, tz:d.tz, size:d.size, stepsBack: d.stepsBack, buildings: all.slice(i, i + chunk) }, r = buildGeometry(part, H, b => !shops.has(b.id) && !this.landmarks.has(b.id), { architecture:{maxTriangles:4200}, pave: this.surfaceOn ? (x, z) => this.surface.classAt(x + t.ox, z + t.oz) !== SURF.ROAD && ![SURF.BUILDING, SURF.WATER, SURF.GREEN].includes(this.surface.classAt(x + t.ox, z + t.oz)) : null, street: this.surfaceOn ? (x, z) => [SURF.ROAD, SURF.PAVEMENT, SURF.PLAZA, SURF.APRON, SURF.PATH].includes(this.surface.classAt(x + t.ox, z + t.oz)) : null });
-      if (r) { t.glow.push(...r.shops); const m = new THREE.Mesh(r.geometry, t.mBld); m.castShadow = true; m.receiveShadow = true; m.userData.kind = 'bld'; t.group.add(m); t.meshes.push(m); t.bld.push(m); if(r.detailGeometry){const q=new THREE.Mesh(r.detailGeometry,t.mBld);q.name="Near architecture fittings";q.userData.kind="bld-detail";q.receiveShadow=true;q.castShadow=!!this.a.graphicsFine?.()&&!!this.a.fine;q.visible=t.lod==='near';t.group.add(q);t.meshes.push(q);t.bldDetails.push(q);} }
+      const part = { land:d.land ||= working(d.areas),fronts:t.lots.fronts,ways:t.lots.ways,region:this.regionKey, tx:d.tx, tz:d.tz, size:d.size, stepsBack: d.stepsBack, buildings: all.slice(i, i + chunk) }, r = buildGeometry(part, H, b => !shops.has(b.id) && !this.landmarks.has(b.id), { architecture:{maxTriangles:4200}, foundationUnder:(xs,zs)=>t.hf.foundationUnder(xs,zs), pave: this.surfaceOn ? (x, z) => this.surface.classAt(x + t.ox, z + t.oz) !== SURF.ROAD && ![SURF.BUILDING, SURF.WATER, SURF.GREEN].includes(this.surface.classAt(x + t.ox, z + t.oz)) : null, street: this.surfaceOn ? (x, z) => [SURF.ROAD, SURF.PAVEMENT, SURF.PLAZA, SURF.APRON, SURF.PATH].includes(this.surface.classAt(x + t.ox, z + t.oz)) : null });
+      if (r) { t.glow.push(...r.shops); const m = new THREE.Mesh(r.geometry, t.mBld); m.castShadow = true; m.receiveShadow = true; m.userData.kind = 'bld'; m.visible = detailedBuildingsVisible(t, this.horizon?.blocks); t.group.add(m); t.meshes.push(m); t.bld.push(m); if(r.detailGeometry){const q=new THREE.Mesh(r.detailGeometry,t.mBld);q.name="Near architecture fittings";q.userData.kind="bld-detail";q.receiveShadow=true;q.castShadow=!!this.a.graphicsFine?.()&&!!this.a.fine;q.visible=t.lod==='near'&&detailedBuildingsVisible(t,this.horizon?.blocks);t.group.add(q);t.meshes.push(q);t.bldDetails.push(q);} }
       yield;
     }
-    mergeParts(t); this.drawShops(t); for (const q of this.bi.byTile.get(t.key) || []) q.ghost = false;   // one mesh for the shops of a tile, not one each: seventy of them down a street were seventy draws
+    mergeParts(t); this.drawShops(t);   // one mesh for the shops of a tile, not one each: seventy of them down a street were seventy draws
     yield; t.street = this.streetOf(t); yield; this.lightTile(t, t.street.lamps); yield;
     if(!this.store)this.store=this.nearestStore(this.walker.x,this.walker.z);
     t.state = 'ready'; t.jobs = null; this.applyLod(t, this.nearing(t), true);
+    for (const q of this.bi.byTile.get(t.key) || []) q.ghost = false;
     /* what is behind you, and what no shadow map reaches, is left out square by square. The ground itself changes its mesh with distance and stays whole */
     if (this.pieces !== false) (t.later ||= []).unshift(cutAll(t.group, { skip: m => m === t.terrain || m === t.sky || m === t.shopMesh, live: () => this.tiles.get(t.key) === t }));
   }
   /* the shops of a tile without the one that is open: that one is really there, to walk into. Building them again takes a few milliseconds, on the way through a door. */
   drawShops(t, open = this.storeActive ? this.store.id : null) {
-    const d = t.data, shut = d.buildings.filter(b => t.shops.has(b.id) && b.id !== open), r = shut.length ? buildGeometry({ land: d.land, region: this.regionKey, tx: d.tx, tz: d.tz, size: d.size, stepsBack: d.stepsBack, buildings: shut }, (x, z) => t.hf.at(clamp(x, 0, this.T), clamp(z, 0, this.T))) : null; let m = t.shopMesh;
+    const d = t.data, shut = d.buildings.filter(b => t.shops.has(b.id) && b.id !== open), r = shut.length ? buildGeometry({ land: d.land, region: this.regionKey, tx: d.tx, tz: d.tz, size: d.size, stepsBack: d.stepsBack, buildings: shut }, (x, z) => t.hf.at(clamp(x, 0, this.T), clamp(z, 0, this.T)), null, {foundationUnder:(xs,zs)=>t.hf.foundationUnder(xs,zs)}) : null; let m = t.shopMesh;
     if (!r) { if (m) { m.removeFromParent(); m.geometry.dispose(); t.bld.splice(t.bld.indexOf(m), 1); t.meshes.splice(t.meshes.indexOf(m), 1); t.shopMesh = null; } return; }
     if (m) { m.geometry.dispose(); m.geometry = r.geometry; return; }
-    m = t.shopMesh = new THREE.Mesh(r.geometry, t.mBld); m.castShadow = m.receiveShadow = true; m.userData.kind = 'bld'; m.visible = t.lod !== 'far'; t.group.add(m); t.meshes.push(m); t.bld.push(m);
+    m = t.shopMesh = new THREE.Mesh(r.geometry, t.mBld); m.castShadow = m.receiveShadow = true; m.userData.kind = 'bld'; m.visible = detailedBuildingsVisible(t, this.horizon?.blocks); t.group.add(m); t.meshes.push(m); t.bld.push(m);
   }
   runJobs(ms = BUDGET.jobMs) {
     const t0 = performance.now(), left = () => performance.now() - t0 < ms;
@@ -846,10 +880,13 @@ export class GeoWorld {
     for (const m of t.meshes) if (m.userData.kind === 'road-minor') m.visible = next !== 'far';
     // far tiles show only the skyline: tall or large buildings (built once, on demand)
     if (next === 'far' && !t.sky && t.data && !this.horizon?.blocks) { const T = this.T, H = (x, z) => t.hf.at(clamp(x, 0, T), clamp(z, 0, T)), id = this.store && this.store.id;
-      const r = buildGeometry(t.data, H, b => b.id !== id && !this.landmarks.has(b.id) && (b.h >= 16 || b.p.length > 16), { mid: true }); if (r) { t.sky = new THREE.Mesh(r.geometry, t.mBld); t.group.add(t.sky); t.meshes.push(t.sky); } else t.sky = null; t.skyTried = true; }
-    for (const m of t.bld || []) m.visible = next !== 'far';
-    for (const m of t.bldDetails || []) {m.visible=next==='near';m.castShadow=!!this.a.graphicsFine?.()&&!!this.a.fine;}
+      const r = buildGeometry(t.data, H, b => b.id !== id && !this.landmarks.has(b.id) && (b.h >= 16 || b.p.length > 16), { mid: true, foundationUnder:(xs,zs)=>t.hf.foundationUnder(xs,zs,[8]) }); if (r) { t.sky = new THREE.Mesh(r.geometry, t.mBld); t.sky.receiveShadow = true; t.group.add(t.sky); t.meshes.push(t.sky); } else t.sky = null; t.skyTried = true; }
+    for (const m of t.bld || []) m.visible = detailedBuildingsVisible(t, this.horizon?.blocks);
+    for (const m of t.bldDetails || []) {m.visible=next==='near'&&detailedBuildingsVisible(t,this.horizon?.blocks);m.castShadow=!!this.a.graphicsFine?.()&&!!this.a.fine;}
     if (t.sky) t.sky.visible = next === 'far';
+    // Finish/hide the old representation in the same tick, rather than waiting
+    // for the next quarter-second streaming pass with both shells on screen.
+    this.horizon?.blocks?.update(this);
     if (next === 'near' && !t.props) { if (t.street) this.addProps(t); }   // before that the bridges are not built, and lamps would be placed through them; the finished tile comes back here
     else if (next !== 'near' && t.props) this.dropProps(t);
     if (next === 'far') this.art.drop(t); else if (t.street && this.surfaceOn && this.clutterOn !== false && !this.art.sets.has(t.key)) { const T = this.T, H = (x, z) => t.hf.at(clamp(x, 0, T), clamp(z, 0, T)); (t.later ||= []).push(this.art.hang(t, H, (x, z) => this.pavement(clamp(x, 0, T) + t.ox, clamp(z, 0, T) + t.oz, H(x, z)))); }
@@ -935,8 +972,18 @@ export class GeoWorld {
   /* backed into a narrow yard or an alley: the camera climbs over your head and looks along the ground in front of you, instead of ending up in your head */
   craneAt(eye, yaw, pitch, up, dist, e, pos) { const k = Math.min(1, up) * .4, d = raised(dist, up), h = Math.cos(pitch + up) * d; e.set(eye.x - Math.sin(yaw) * k, eye.y, eye.z - Math.cos(yaw) * k); pos.set(e.x + Math.sin(yaw) * h, e.y + Math.sin(pitch + up) * d, e.z + Math.cos(yaw) * h); return pos; }
   rise(eye, c, dist, dt) {
+    if(!this.skate?.active&&!this.driving&&!this.god&&!this.home&&!this.walker.swimming&&(this.walker.m||this.walker.c||!this.walker.onGround))return this.up||0;
     const on = !this.driving && !this.god && !this.home && !this.inShop && !this.tour.mode && !this.launch.root.visible && !this.knocked && !this.walker.c && !this.walker.swimming && !this.aim.armed; if (!on) this.upW = 0; else if (!(this.upN = ((this.upN || 0) + 1) % 5)) { const v = this.upV ||= new THREE.Vector3(), e = this.upE ||= new THREE.Vector3(); this.upW = overhead(p => { this.craneAt(eye, c.yaw, c.pitch, p - c.pitch, dist, e, v); this.boom(e, v); return v.distanceTo(e); }, c.pitch, dist, this.upW); }
     this.up = (this.up || 0) + ((this.upW || 0) - (this.up || 0)) * (1 - Math.exp(-(this.upW ? 5 : 3) * dt)); return this.up < .004 ? 0 : this.up;
+  }
+  traversalArm(eye,pos,dt){
+    const live=!this.skate?.active&&!this.driving&&!this.god&&!this.home&&!this.inShop&&!this.knocked&&!this.tour.mode&&!this.walker.swimming;
+    if(!live){this.traverseCamDistance=null;return;}
+    const arm=eye.distanceTo(pos),moving=this.walker.m||this.walker.c||!this.walker.onGround,prev=this.traverseCamDistance??arm;
+    // Never expand past the collision-resolved location. Inward changes
+    // remain immediate; clearance returning during a climb eases outward.
+    if(moving&&arm>prev+3*dt&&arm>.001)pos.lerpVectors(eye,pos,(prev+3*dt)/arm);
+    this.traverseCamDistance=eye.distanceTo(pos);
   }
   /* somebody between you and the camera: it eases in past them, and out again when they have gone */
   bystand(eye, pos, dt) {
@@ -979,9 +1026,9 @@ export class GeoWorld {
     if (!this.frame) return; // The coastal spawn tile can still be loading.
     const a = this.a, c = a.cam, w = this.walker; this.sim.time += 0;
     if (!this.ready && !this.active) return;
-    if (this.ready && this.shell.computer.opened) { this.skate.clearInput(); if (!this.home) this.shell.computer.close(false); this.audio?.pause(); this.radio.update(dt); return; }
-    if (this.ready && this.shell.radioPicker) { this.skate.clearInput(); this.audio?.pause(); this.radio.update(dt); this.shell.liveRadio(); return; }
-    if (this.ready && (this.play.panel || this.shell.paused || a.map?.el?.classList.contains('on'))) { this.skate.clearInput(); this.audio?.pause(); this.radio.update(dt); if (this.talkcam.place(a.camera, dt)) this.eyes.bare(false); return; }
+    if (this.ready && this.shell.computer.opened) { this.skate.clearInput(); this.minds?.clearLabels(); if (!this.home) this.shell.computer.close(false); this.audio?.pause(); this.radio.update(dt); return; }
+    if (this.ready && this.shell.radioPicker) { this.skate.clearInput(); this.minds?.clearLabels(); this.audio?.pause(); this.radio.update(dt); this.shell.liveRadio(); return; }
+    if (this.ready && (this.play.panel || this.shell.paused || a.map?.el?.classList.contains('on'))) { this.skate.clearInput(); this.minds?.clearLabels(); this.audio?.pause(); this.radio.update(dt); if (!this.life.daily.own.placeFitting(a.camera) && this.talkcam.place(a.camera, dt)) this.eyes.bare(false); return; }
     // sky time and night windows
     this.t.env += dt; if (this.t.env > 2) { this.t.env = 0; const tm = (a.env.p.time + 2 * this.dayRate * 24) % 24; a.env.set({ time: tm }); this.nightfall(); }
     (this.climate ||= new Climate(this)).update(dt);
@@ -1040,7 +1087,7 @@ export class GeoWorld {
       this.placeFar(); this.ramps.update(this.origin); this.doorTick(dt);
       { const tk = a.input.keys.has('t'); if (!this.skate.active && !this.driving && tk && !this.tDown && !this.ui_blocked) this.spawnItem('ramp', 8); if (!this.driving) this.tDown = tk; }
       this.flair?.update(dt); (this.onlookers ||= new Onlookers(this)).update(dt); (this.wits ||= new Wits(this)).update(Math.min(dt, .1)); (this.lives ||= new Lives(this)).update(Math.min(dt, .1)); this.folk.update(dt); (this.minds ||= new Minds(this)).update(dt); (this.precincts ||= new Precincts(this)).update(dt); this.summit.update(dt, inp); this.ranger.update(dt, inp);
-      this.sim.carsNear??=(x,z)=>this.clutter?.carsNear(x,z)||[];this.sim.mine??=u=>this.underMine(u);this.sim.origin=this.origin;this.sim.hour=a.env.p.time;this.sim.kit.night=this.dark;this.sim.others??=()=>[...(this.life?.foes||[]).map(f=>f.who),...(this.police?.officers||[]).map(o=>o.who)];this.sim.rain=a.weather?.rain||0;this.sim.doors??=(x,z)=>{const t=this.tileAt(x,z),l=t?.doors;if(!l?.length)return null;if(!t.doorCells){t.doorCells=new Map();for(const d of l){const k=Math.floor(d.x/20)+','+Math.floor(d.z/20);(t.doorCells.get(k)||t.doorCells.set(k,[]).get(k)).push(d);}}const o=[],i=Math.floor(x/20),j=Math.floor(z/20);for(let u=-1;u<2;u++)for(let v=-1;v<2;v++)o.push(...(t.doorCells.get((i+u)+','+(j+v))||[]));return o;};this.sim.actorFloor=(a)=>this.actorFloor(a.x,a.z,a); this.sim.obs = this.driving ? this.car : this.tour.mode === 'bike' ? this.tour.physics : null; this.sim.foot = this.driving || this.tour.mode ? null : this.walker; this.sim.parked = !this.driving && this.car?.root.visible ? this.car : null; this.sim.update(dt, w.x, w.z); (this.umbrellas ||= new Umbrellas(this)).prepare(Math.min(dt, .1)); (this.sim.crash = this.crash ||= new Crashes(this)).update(Math.min(dt, .05)); this.rig.update(dt); this.trafficHits(); if (this.driving && !this.life.rides.on) { const h = this.sim.hitByVehicle(this.car, this.brawl); h.cars += this.crash.told || 0; this.crash.told = 0; if (h.cars + h.peds) this.say(h.peds ? 'You hit someone.' : 'You hit a car.', 2500); } this.sim.render(this.origin.x, this.origin.z, (x,z,actor)=>this.actorFloor(x,z,actor),a.camera); this.umbrellas.render();
+      this.sim.carsNear??=(x,z)=>this.clutter?.carsNear(x,z)||[];this.sim.mine??=u=>this.underMine(u);this.sim.origin=this.origin;this.sim.hour=a.env.p.time;this.sim.kit.night=this.dark;this.sim.others??=()=>[...(this.life?.foes||[]).map(f=>f.who),...(this.police?.officers||[]).map(o=>o.who)];this.sim.rain=a.weather?.rain||0;this.sim.doors??=(x,z)=>{const t=this.tileAt(x,z),l=t?.doors;if(!l?.length)return null;if(!t.doorCells){t.doorCells=new Map();for(const d of l){const k=Math.floor(d.x/20)+','+Math.floor(d.z/20);(t.doorCells.get(k)||t.doorCells.set(k,[]).get(k)).push(d);}}const o=[],i=Math.floor(x/20),j=Math.floor(z/20);for(let u=-1;u<2;u++)for(let v=-1;v<2;v++)o.push(...(t.doorCells.get((i+u)+','+(j+v))||[]));return o;};this.sim.actorFloor=(a)=>this.actorFloor(a.x,a.z,a); this.sim.obs = this.driving ? this.car : this.tour.mode === 'bike' ? this.tour.physics : null; this.sim.foot = this.driving || this.tour.mode ? null : this.walker; this.sim.parked = !this.driving && this.car?.root.visible ? this.car : null; this.sim.update(dt, w.x, w.z); (this.umbrellas ||= new Umbrellas(this)).prepare(Math.min(dt, .1)); (this.sim.crash = this.crash ||= new Crashes(this)).update(Math.min(dt, .05)); this.rig.update(dt); this.trafficHits(); if (this.driving && !this.life.rides.on) { const h = this.sim.hitByVehicle(this.car, this.brawl); h.cars += this.crash.told || 0; this.crash.told = 0; if (h.cars + h.peds) this.say(h.peds ? 'You hit someone.' : 'You hit a car.', 2500); } this.sim.render(this.origin.x, this.origin.z, (x,z,actor)=>this.actorFloor(x,z,actor),a.camera); this.umbrellas.render(); this.minds.render();
       (this.audio || (this.audio = new CityAudio(this.a, this))).update(dt);
       (this.law || (this.law = new Law(this))).update(dt); (this.police || (this.police = new Police(this))).update(dt); this.life.update(dt); { const f = this.focus(); (this.hospitals ||= new Hospitals(this)).update(dt, f.x, f.z); }
       if (this.profile) (this.lev || (this.lev = new LeviathanUI(this))).update(dt);
@@ -1117,6 +1164,7 @@ export class GeoWorld {
     const cp = Math.cos(c.pitch), cam = a.camera; const V = this.driving || this.god ? { side: 0, up: 0, zoom: 0 } : this.view, eye = (this.eye ||= new THREE.Vector3()).set(c.target.x + V.side * Math.cos(c.yaw), c.target.y + V.up, c.target.z - V.side * Math.sin(c.yaw)); cam.position.set(eye.x + Math.sin(c.yaw) * cp * dist, eye.y + Math.sin(c.pitch) * dist, eye.z + Math.cos(c.yaw) * cp * dist); { const up = this.rise(eye, c, dist, dt); if (up) { this.craneAt(eye, c.yaw, c.pitch, up, dist, this.upE, cam.position); eye.copy(this.upE); } }
     const shop = !this.home && !this.driving && !this.god && !this.tour.mode && (!!this.life.stalls.inside(w.x, w.z, true) || !!this.stage?.room(w.x, w.z)); if (shop !== !!this.inShop) { this.inShop = shop; cam.near = shop ? .06 : .4; cam.updateProjectionMatrix(); if (!shop) a.character.root.visible = true; }   // a room this small is seen through your own eyes
     if (!this.god && !this.inStore(1)) { if (V.side > .05) this.boom(c.target, eye); this.boom(eye, cam.position); this.bystand(eye, cam.position, dt); }
+    this.traversalArm(eye,cam.position,dt);
     if(w.swimming || this.launch.root.visible){const sea=this.waterTop(cam.position.x+this.origin.x,cam.position.z+this.origin.z);cam.position.y=w.swimming&&w.dive>.6?Math.min(cam.position.y,sea-.25):Math.max(cam.position.y,sea+.45);}
     const fl = this.heightAt(cam.position.x + this.origin.x, cam.position.z + this.origin.z) + (w.dive > .6 ? .35 : 0.9); { const low = this.driving || this.god || this.tour.mode || w.swimming ? fl : fl - .6; if (cam.position.y < low) { if (eye.y > low + .1 && c.pitch < .1) cam.position.lerp(eye, clamp((low - cam.position.y) / (eye.y - cam.position.y), 0, .92)); else cam.position.y = Math.max(cam.position.y, low); } }   /* looking up from low down: come closer, never into the ground */
     if (this.up > .004) { const k = Math.min(1, this.up); eye.x -= Math.sin(c.yaw) * 1.05 * k; eye.z -= Math.cos(c.yaw) * 1.05 * k; eye.y -= .5 * k; } cam.lookAt(eye); if (!this.god) { const f = (this.fov0 ||= cam.fov) - V.zoom + (this.flair?.zoom || 0) * 9 - (this.brawl?.down.zoom || 0) * 7 + DC.zoom(wheelsCam ? Math.abs(this.car.speed) : 0, this.car.push || 0, dt, this.calmView ??= matchMedia('(prefers-reduced-motion:reduce)').matches); if (Math.abs(cam.fov - f) > .02) { cam.fov = f; cam.updateProjectionMatrix(); } } this.aim.draw(this.reticle, this.brawl.def(this.brawl.weapon), cam.fov); if (this.god) this.godCam(); else if (cam.far !== 140000) { cam.far = 140000; cam.near = 0.4; cam.updateProjectionMatrix(); }

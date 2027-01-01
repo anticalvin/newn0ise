@@ -1,17 +1,66 @@
 import {tangent} from './roads.js';
+// Top triangles store [x,z,y], matching wall stations (rather than mesh XYZ).
+function perchHeight(p,x,z,y){
+  let best=-Infinity;for(const [i,j,k] of [[0,1,2],[1,3,2]]){const h=topTriangle(p[i],p[j],p[k],x,z);if(h!==null&&h<=y+.12&&h>best)best=h;}return best;
+}
+function topTriangle(a,b,c,x,z){
+  const dx=b[0]-a[0],dz=b[1]-a[1],ex=c[0]-a[0],ez=c[1]-a[1],det=dx*ez-dz*ex;
+  if(Math.abs(det)<1e-8)return null;
+  const u=((x-a[0])*ez-(z-a[1])*ex)/det,v=(dx*(z-a[1])-dz*(x-a[0]))/det;
+  if(u<-.0001||v<-.0001||u+v>1.0001)return null;
+  return a[2]+u*(b[2]-a[2])+v*(c[2]-a[2]);
+}
 // Bin the rendered road triangles. Last contact selects the correct level
 // at a stacked crossing. Traffic can use its actual OSM way instead.
 export class Decks {
   cells=new Map();
   walls=new Map();
   /* Barriers, parapets and gates as plan segments with a height, in 16 m cells: what a car cannot drive through. */
-  wall(pts,ys,off){
-    let last=null;
+  wall(pts,ys,off,concrete=null){
+    let last=null, lastTop=null;
     for(let i=0;i<pts.length;i++){
       const [dx,dz]=tangent(pts,i),cur=[pts[i][0]-dz*off,pts[i][1]+dx*off,ys[i]];
-      if(last){const s=[...last,...cur];for(let x=Math.floor((Math.min(s[0],s[3])-2)/16);x<=Math.floor((Math.max(s[0],s[3])+2)/16);x++)for(let z=Math.floor((Math.min(s[1],s[4])-2)/16);z<=Math.floor((Math.max(s[1],s[4])+2)/16);z++){const k=x*128+z;(this.walls.get(k)||this.walls.set(k,[]).get(k)).push(s);}}
-      last=cur;
+      const top=concrete&&[-concrete[0],concrete[0]].map(o=>[cur[0]-dz*o,cur[1]+dx*o,cur[2]+concrete[1]]);
+      if(last){const s=[...last,...cur];if(top&&lastTop)s.perch=[lastTop[0],lastTop[1],top[0],top[1]];for(let x=Math.floor((Math.min(s[0],s[3])-2)/16);x<=Math.floor((Math.max(s[0],s[3])+2)/16);x++)for(let z=Math.floor((Math.min(s[1],s[4])-2)/16);z<=Math.floor((Math.max(s[1],s[4])+2)/16);z++){const k=x*128+z;(this.walls.get(k)||this.walls.set(k,[]).get(k)).push(s);}}
+      last=cur;lastTop=top;
     }
+  }
+  // Only concrete profiles register a perch. Match the two actual top
+  // triangles (same tangents, width, and footing as the rendered mesh).
+  barrierTop(x,z,y){
+    let best=-Infinity;
+    for(const s of this.walls.get(Math.floor(x/16)*128+Math.floor(z/16))||[]){
+      if(!s.perch)continue;
+      best=Math.max(best,perchHeight(s.perch,x,z,y));
+    }
+    return best;
+  }
+  // Find the centre of a real concrete cap in the requested direction.
+  // Crossing a guardrail, parallel running or approaching an elevated deck
+  // from below never fabricate a top. Only an explicit mantle asks this.
+  barrierReach(x,z,y,ux,uz,reach,min,max){
+    let best=null;
+    for(const s of this.walls.get(Math.floor(x/16)*128+Math.floor(z/16))||[]){
+      if(!s.perch)continue;
+      const [ax,az,,bx,bz]=s, dx=bx-ax,dz=bz-az,L=Math.hypot(dx,dz);
+      const det=ux*dz-uz*dx;if(L<.1||Math.abs(det)<L*.5)continue;
+      const X=ax-x,Z=az-z,d=(X*dz-Z*dx)/det,t=(X*uz-Z*ux)/det;
+      if(d<.16||d>reach||t<0||t>1||(best&&d>=best.d))continue;
+      const tx=x+ux*d,tz=z+uz*d,h=perchHeight(s.perch,tx,tz,y+max);
+      if(!Number.isFinite(h)||h-y<min||h-y>max)continue;
+      // Both the centre and hands refer to the same drawn barrier cap.
+      // Keep the target on its centreline, never on the far side of a deck.
+      best={d,x:tx,y:h,z:tz,perch:s.perch};
+    }
+    return best;
+  }
+  // No landing on a barrier under another road or a low flyover.
+  headroom(x,z,lo,hi){
+    for(const {A,B,C} of this.cells.get(Math.floor(x/16)*128+Math.floor(z/16))||[]){
+      const h=topTriangle([A[0],A[2],A[1]],[B[0],B[2],B[1]],[C[0],C[2],C[1]],x,z);
+      if(h!==null&&h>lo&&h<hi)return false;
+    }
+    return true;
   }
   /* Push a circle at height y out of any barrier it touches. Tile-local; returns [x,z] or null. */
   push(x,z,y,r){
@@ -71,6 +120,33 @@ export function nearbyDeckTiles(tiles,T,x,z,reach=16){
 }
 export function roadTileReady(t){
   return !!(t?.hf&&t.terrain&&t.decks&&Array.isArray(t.roadMeshes)&&t.mRoad?.userData?.u?.uFade?.value>=.96);
+}
+const tileKey=(T,x,z)=>Math.floor(x/T)+'_'+Math.floor(z/T);
+export function barrierSupport(tiles,T,x,z,y){
+  if(!roadTileReady(tiles.get(tileKey(T,x,z))))return -Infinity;
+  let high=-Infinity;
+  for(const t of nearbyDeckTiles(tiles,T,x,z))if(roadTileReady(t))
+    high=Math.max(high,t.decks.barrierTop(x-t.ox,z-t.oz,y));
+  return high;
+}
+export function barrierLanding(tiles,T,x,y,z,headroom=1.9){
+  if(Math.abs(barrierSupport(tiles,T,x,z,y)-y)>.045)return false;
+  for(const t of nearbyDeckTiles(tiles,T,x,z))if(roadTileReady(t))
+    for(const [dx,dz] of [[0,0],[.24,0],[-.24,0],[0,.24],[0,-.24]])
+      if(!t.decks.headroom(x-t.ox+dx,z-t.oz+dz,y+.025,y+headroom))return false;
+  return true;
+}
+export function barrierMantle(tiles,T,x,y,z,ux,uz,reach,min,max,headroom){
+  if(!roadTileReady(tiles.get(tileKey(T,x,z))))return null;
+  let best=null;
+  for(const t of nearbyDeckTiles(tiles,T,x,z))if(roadTileReady(t)){
+    const q=t.decks.barrierReach(x-t.ox,z-t.oz,y,ux,uz,reach,min,max);
+    if(!q||(best&&q.d>=best.d))continue;
+    const X=q.x+t.ox,Z=q.z+t.oz;
+    if(!barrierLanding(tiles,T,X,q.y,Z,headroom))continue;
+    best={type:'vault',height:q.y-y,edge:{x:X-ux*.06,y:q.y,z:Z-uz*.06},to:{x:X,y:q.y,z:Z},barrier:true,d:q.d};
+  }
+  return best;
 }
 const REACH=[.7,1.6];
 export function level(all,ground,last,way,prefer=null,contact=null){

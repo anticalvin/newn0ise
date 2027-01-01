@@ -94,11 +94,12 @@ export class BuilderChars {
     return root;
   }
   /* one builder, one body at a time: two looks built at once overwrite each other, and you come out wearing a stranger */
-  makeTemplate(look, name) {
+  makeTemplate(look, name, valid) {
     const original=look, carry=(name==='you'||name==='reference')&&this.a.myCarryBag;
     if(carry)look=carry(look);
     const injected=!!carry&&!(Array.isArray(original.extras)?original.extras:[]).some(e=>['crossbody','sling','backpack','duffel'].includes(e?.id))&&(Array.isArray(look.extras)?look.extras:[]).some(e=>['crossbody','duffel'].includes(e?.id));
-    const job=(this.queue||Promise.resolve()).then(()=>this.makeNow(look,name)).then(T=>{
+    const job=(this.queue||Promise.resolve()).then(()=>!valid||valid()?this.makeNow(look,name,valid):null).then(T=>{
+      if(!T)return null;
       if(injected){
         // The in-game bag is not a change to the saved Character Builder look.
         T.look=original;T.mzCarryInjected=true;
@@ -108,9 +109,9 @@ export class BuilderChars {
     });
     this.queue=job.catch(()=>{});return job;
   }
-  async makeNow(look, name) {
-    const h = this.h, t0 = performance.now(), mine = !name.startsWith('npc'); if (h.portrait) { h.portrait.inkRes = mine ? 2048 : 1024; h.portrait.fuzz = mine ? lowTier() ? .45 : 1 : lowTier() ? 0 : .22; } h.load(look); await h.apply(); await h.outfit(); for (let i = 0; missing(h.root, look).length; i++) { if (i > 2) { if (!name.startsWith('npc')) break; throw new Error('these clothes did not load: ' + missing(h.root, look).join(', ')); } await new Promise(r => setTimeout(r, 700 * (i + 1))); await h.outfit(); } await h.groom?.()?.settled(true);   /* hair that is grown, not loaded, comes last: without waiting, a body was copied bald, or in the hair of whoever was made before */ const v = h.validate(); if (!v.ok) throw new Error('look failed the rig check: ' + v.errs[0]);
-    if (!name.startsWith('npc')) await h.skinLayers?.bake().catch(() => {});   /* your own skin is finished before it is copied: tone, tattoos and scars are in the map, the rest is drawn by the shader */
+  async makeNow(look, name, valid) {
+    const h = this.h, t0 = performance.now(), mine = !name.startsWith('npc'); if (h.portrait) { h.portrait.inkRes = mine ? 2048 : 1024; h.portrait.fuzz = mine ? lowTier() ? .45 : 1 : lowTier() ? 0 : .22; } h.load(look); await h.apply(); if(valid&&!valid())return null; await h.outfit(); if(valid&&!valid())return null; for (let i = 0; missing(h.root, look).length; i++) { if (i > 2) { if (!name.startsWith('npc')) break; throw new Error('these clothes did not load: ' + missing(h.root, look).join(', ')); } await new Promise(r => setTimeout(r, 700 * (i + 1))); await h.outfit(); if(valid&&!valid())return null; } await h.groom?.()?.settled(true); if(valid&&!valid())return null;   /* hair that is grown, not loaded, comes last: without waiting, a body was copied bald, or in the hair of whoever was made before */ const v = h.validate(); if (!v.ok) throw new Error('look failed the rig check: ' + v.errs[0]);
+    if (!name.startsWith('npc')) await h.skinLayers?.bake().catch(() => {}); if(valid&&!valid())return null;   /* your own skin is finished before it is copied: tone, tattoos and scars are in the map, the rest is drawn by the shader */
     h.pose('Relaxed'); h.root.updateMatrixWorld(true); const root = this.bake(look, name); await dressed(root); const T = await prepareTemplate({ root, gltf: null, warnings: [], name }, { height: (look.stature || 171) / 100, solve: false });
     if (!T.rigged) throw new Error('builder skeleton did not map to the humanoid roles (' + (T.warnings[0] || T.how) + ')'); T.look = look; if (!name.startsWith('npc') && !lowTier()) T.groom = Strands.keep(h); this.stats.buildMs.push(Math.round(performance.now() - t0)); return T;
   }
@@ -146,19 +147,19 @@ export class BuilderChars {
     }catch(e){if(revision===(this.userRevision||0)){this.failed=String(e.message||e);if(choice?.mode==='human')this.a.ui?.toast('Chosen human could not load: '+this.failed+'. Project retains the look.');}}
   }
   /* a new body is made ready out of sight and put on in one go; until then the person keeps the figure they had */
-  attach(actor, T, user = false, over = false) {
+  attach(actor, T, user = false, over = false, immediate = false) {
     if (!actor || !actor.character || actor.modelAsset === 'builder' && !over || actor.trying) return false;
     const drv = instantiate(T, actor.character); drv.group.name = 'builderChar'; drv.group.userData.whole = true; const flash = [];
     drv.group.traverse(n => { if (n.isMesh) { n.material = Array.isArray(n.material) ? n.material.map(x => cloneMaterial(THREE, x)) : cloneMaterial(THREE, n.material); alive(n); n.castShadow = casts(n); if (/cornea/i.test(n.name)) (drv.shine ||= []).push(n); for (const mt of [].concat(n.material)) if (mt.emissive) flash.push({ m: mt, e: mt.emissive.clone() }); } });
     drv.flash = flash; actor.builderT = T; if (actor.character?.root) { const bag = T.mzCarryInjected || !!T.look?.extras?.some(e => ['sling','crossbody','backpack','duffel'].includes(e.id)); actor.character.root.traverse(n => { if (n.name === 'worn sling' || n.name === 'worn pack' || n.name === 'worn duffel') n.visible = !bag; }); }   // one bag is enough
     if (!user) { this.dye(actor, drv.group, T); this.lift(drv.group); } else drv.group.traverse(n => { if (n.isMesh && n.userData.kind === 'clothes') for (const m of [].concat(n.material)) if (m.color && m.map && !(m.cloth?.clLift?.value > 1.01)) { const v = Math.max(m.color.r, m.color.g, m.color.b, .001); if (v < .3) m.color.multiplyScalar(Math.min(4, Math.sqrt(.3 / v))); } });   /* the cloth has a colour of its own under the dye: twice dark is black */ actor.trying = { drv, user, t: this.t };
-    if (this.a.shaderWarm?.on) drv.group.userData.ready = () => this.wear(actor, drv); else this.wear(actor, drv); return true;
+    if (this.a.shaderWarm?.on && !immediate) drv.group.userData.ready = () => this.wear(actor, drv); else this.wear(actor, drv); return true;
   }
   wear(actor, drv) { if (actor.trying?.drv !== drv) return; const user = actor.trying.user; this.veil(actor, false); actor.trying = null; drv.group.userData.ready = null; const old = actor.modelAsset === 'builder' ? actor.character.model : null; actor.character.useModel(drv); this.shed(old); actor.modelAsset = 'builder'; actor.builderUser = user; this.stats.worn++; if (user) { this.strands?.dispose(); this.strands = actor.builderT.groom ? new Strands(this.a, drv, actor.builderT.groom) : null; if(this.a.creatorBody?.mode==='human')this.a.ui?.toast('Your human is ready to play-test.',4000); } }
   lift(group) { readable(group); }
   shed(m) { m && m.group && m.group.traverse(n => { if (n.isMesh) for (const mt of [].concat(n.material)) mt.dispose(); }); }
   /* another body or other clothes on somebody who has one: the old one stays on until the new one is ready, so nobody turns into the plain figure in between */
-  swap(actor, T, user = false) { if (actor.trying) { const d = actor.trying.drv; actor.trying = null; d.group.userData.ready = null; d.dispose(); this.shed(d); } return this.attach(actor, T, user, true); }
+  swap(actor, T, user = false, immediate = false) { if (actor.trying) { const d = actor.trying.drv; actor.trying = null; d.group.userData.ready = null; d.dispose(); this.shed(d); } return this.attach(actor, T, user, true, immediate); }
   detach(actor) { if (actor.builderUser && actor.modelAsset === 'builder') { this.strands?.dispose(); this.strands = null; } if (actor.trying) { const d = actor.trying.drv; actor.trying = null; d.group.userData.ready = null; d.dispose(); d.group.traverse(n => { if (n.isMesh) for (const mt of [].concat(n.material)) mt.dispose(); }); } if (actor.modelAsset !== 'builder') return; const m = actor.character.model; actor.character.clearModel(); m && m.group && m.group.traverse(n => { if (n.isMesh) { for (const mt of [].concat(n.material)) mt.dispose(); } }); actor.modelAsset = null; this.stats.swapped++; }
   templateFor(actor) { const k = [...String(actor.id || actor.name || '')].reduce((a, c) => (a * 31 + c.charCodeAt(0)) | 0, 7) >>> 0, any = this.templates.some(Boolean); if (!any) return null;
     const tag = actor.lookTag || null, all = this.templates.filter(Boolean), some = this.cast ? all.filter(q => (q.tag || null) === tag || (tag && q.also === tag)) : all, ready = some.length ? some : all; if (actor.face !== undefined && this.cast?.[actor.face]) { const own = this.templates[actor.face]; if (own) return own; const like = ready.filter(q => q.female === undefined || q.female === (this.cast[actor.face].sex === 'female')), some2 = like.length ? like : ready; if (!this.tried.has(actor.face) && actor.plain) return null; return some2[k % some2.length]; }   /* somebody whose body was decided waits for that one while the street still draws them in their own clothes. Whoever has to be shown now is dressed from what is ready */
@@ -179,7 +180,7 @@ export class BuilderChars {
     if (!this.started) { if (this.t > 1.5) { this.started = true; this.init(); } return; }
     if (!this.h || this.busy) return;
     this.pause = Math.max(0, (this.pause || 0) - dt); const built = this.templates.filter(Boolean).length;   /* making a body is heavy work: never at speed, where nobody can see a face, and with a breath between two */
-    if (this.tries < this.want && !this.building && this.t > 3 && !this.hurry && (!this.pause || built < 2)) { this.building = true; const n = this.nextLook() + 1; this.tries++; const part = this.cast?.[n - 1] || null; this.makeTemplate(makeLook(n, 11, this.skins, part), 'npc' + n).then(T => { T.tag = part?.tag || null; T.female = part ? part.sex === 'female' : undefined; T.also = part?.also || null; T.dyes = part?.dyes || null; return T; }).then(T => (this.a.shaderWarm?.prepare(T.root) || Promise.resolve()).then(() => T)).then(T => { this.templates[n - 1] = T; this.stats.built++; }).catch(e => { this.failed = String(e.message || e); }).finally(() => { this.tried.add(n - 1); this.building = false; this.pause = 1.5; }); }
+    if (this.tries < this.want && !this.building && !this.fittingRoom && this.t > 3 && !this.hurry && (!this.pause || built < 2)) { this.building = true; const n = this.nextLook() + 1; this.tries++; const part = this.cast?.[n - 1] || null; this.makeTemplate(makeLook(n, 11, this.skins, part), 'npc' + n).then(T => { T.tag = part?.tag || null; T.female = part ? part.sex === 'female' : undefined; T.also = part?.also || null; T.dyes = part?.dyes || null; return T; }).then(T => (this.a.shaderWarm?.prepare(T.root) || Promise.resolve()).then(() => T)).then(T => { this.templates[n - 1] = T; this.stats.built++; }).catch(e => { this.failed = String(e.message || e); }).finally(() => { this.tried.add(n - 1); this.building = false; this.pause = 1.5; }); }
     if (this.userT && this.a.creatorBody?.mode!=='basic' && !this.a.models?.playerModel && !P.modelAsset && !P.trying) this.attach(P, this.userT, true);
     this.tick = (this.tick || 0) - dt; if (this.tick > 0) return; this.tick = 0.4; let fresh = this.hurry ? 1 : 4;   /* so many newly dressed at a time, and nobody from a fast car */
     const near = []; for (const ac of A.combat.actors) { if (ac.isPlayer || !ac.character) continue; if (ac.modelAsset && ac.modelAsset !== 'builder') continue; const d = Math.hypot(ac.pos.x - P.pos.x, ac.pos.z - P.pos.z); if (d < this.range + 4) near.push([d, ac]); }

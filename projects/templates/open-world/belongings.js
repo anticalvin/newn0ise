@@ -70,29 +70,95 @@ export class Belongings {
   }
 
   // ---------- shops with real names ----------
-  shop(s, got) { const w = this.w, seed = Math.floor(w.a.env.p.time / 24 + this.g.d.clock / 24), list = stock(s.k).map(d => [d, Math.round(GOODS[d][2] * (.92 + .2 * h1(s.n.length, d.length, seed)))]); this.counter = { s, list }; const c = this.d.cash; w.shell.open(`<header><b>${esc(s.n)}</b><span>${rand(c)}</span></header><p>${got ? esc(got) + '. It is in your bag.' : 'Look around. Everything is what it says it is.'}</p><div class="z-menu">${list.map(([d, p], i) => `<button class="z-row" data-z="own:buy:${i}"${p > c || this.g.room < 1 ? ' disabled' : ''}><span>${esc(GOODS[d][0])}<small>${esc(GOODS[d][5])}</small></span><span>${rand(p)}</span></button>`).join('')}</div><footer style="margin-top:18px">${list.map(([d], i) => GOODS[d][6] ? `<button class="z-btn" data-z="own:try:${i}"${this.trying === d ? ' aria-pressed="true"' : ''}>${this.trying === d ? 'Wearing' : 'Try'} ${esc(GOODS[d][0].toLowerCase())}</button>` : '').join('')}<button class="z-btn" data-z="close">Leave</button></footer>`, s.n, list.some(([d]) => GOODS[d][6])); }
-  /* see it on yourself before you pay; leaving without buying puts your own clothes back */
-  tryOn(i) { const [def] = this.counter?.list[i] || []; if (!def || !GOODS[def][6]) return; const at = this.counter.s; this.see(def, () => this.dress({ def }, true), () => this.counter?.s === at); this.shop(at); }
-  /* put something on your own body to look at. A body takes a moment to make, so while one is on its way only the last thing you chose is remembered. */
-  see(key, put, still) {
-    const w = this.w, bc = w.a.bchars; clearTimeout(this.wait); if (!this.before) { this.before = { T: bc?.userT, c: w.a.player.character.mats[0].color.getHex() }; this.turn = 0; w.a.cam.pitch = .06; w.a.cam.dist = 2.9; w.a.cam.yaw = w.walker.yaw; } this.trying = key;
-    const go = () => { if (w.play.panel !== 'talk' || this.trying !== key || !still()) return; if (bc?.building || bc?.busy) this.wait = setTimeout(go, 120); else put(); }; go();
+  shop(s, got) {
+    const w=this.w,seed=Math.floor(w.a.env.p.time/24+this.g.d.clock/24),list=stock(s.k).map(d=>[d,Math.round(GOODS[d][2]*(.92+.2*h1(s.n.length,d.length,seed)))]),clothes=list.some(([d])=>GOODS[d][6]);
+    const refresh=this.fitting?.owner===s;
+    this.counter={s,list};
+    const c=this.d.cash;
+    if(!clothes){w.shell.open(`<header><b>${esc(s.n)}</b><span>${rand(c)}</span></header><p>${got?esc(got):'Look around. Everything is what it says it is.'}</p><div class="z-menu">${list.map(([d,p],i)=>`<button class="z-row" data-z="own:buy:${i}"${p>c||this.g.room<1?' disabled':''}><span>${esc(GOODS[d][0])}<small>${esc(GOODS[d][5])}</small></span><span>${rand(p)}</span></button>`).join('')}</div><footer><button class="z-btn" data-z="close">Leave</button></footer>`,s.n);this.counter={s,list};return;}
+    w.shell.open(`<header><b>${esc(s.n)}</b><span>${rand(c)}</span></header><p>${got?esc(got):'Look around. Everything is what it says it is.'}</p>${clothes?'<p data-fitting-status role="status">Choose Try to preview. You only pay when you buy.</p>':''}<div class="z-menu">${list.map(([d,p],i)=>`<div class="z-row"><span>${esc(GOODS[d][0])}<small>${esc(GOODS[d][5])}</small></span><span>${GOODS[d][6]?`<button class="z-btn" data-z="own:try:${i}" aria-pressed="false">Try ${esc(GOODS[d][0].toLowerCase())}</button>`:''}<button class="z-btn" data-z="own:buy:${i}"${p>c||this.g.room<1?' disabled':''}>Buy · ${rand(p)}</button></span></div>`).join('')}</div><footer style="margin-top:18px"><button class="z-btn" data-z="close">Leave</button></footer>`,s.n,clothes,refresh);
+    this.counter={s,list};if(clothes){this.beginFitting(s);this.paintFitting();}
   }
-  /* the mirror at home: every outfit you have, in any colour you like, on you before you decide */
+  beginFitting(owner) {
+    if(this.fitting?.owner===owner)return this.fitting;
+    if(this.fitting)this.closeFitting();
+    const w=this.w,a=w.a,bc=a.bchars,cam=a.camera,root=a.character.root;
+    const F=this.fitting={owner,color:a.player.character.mats[0].color.getHex(),committed:null,selected:null,status:'',revision:0,rootYaw:root.rotation.y,rootVisible:root.visible,camera:{pos:cam.position.clone(),quat:cam.quaternion.clone(),near:cam.near,fov:cam.fov}};
+    if(bc)bc.fittingRoom=true;
+    this.placeFitting(cam);
+    return F;
+  }
+  // The simulation is paused while a talk panel is open. Frame this view
+  // explicitly, not by waiting for the normal locomotion/camera update.
+  placeFitting(cam) {
+    const F=this.fitting,w=this.w;
+    if(!F||w.play.panel!=='talk')return false;
+    const a=w.a,root=a.character.root,walk=w.walker;
+    const target=new THREE.Vector3(walk.x-w.origin.x,walk.y+.92,walk.z-w.origin.z);
+    let best=null,bestDist=0;
+    for(const angle of [walk.yaw,walk.yaw+.72,walk.yaw-.72,walk.yaw+Math.PI/2,walk.yaw-Math.PI/2,walk.yaw+Math.PI]){
+      const pos=target.clone().add(new THREE.Vector3(Math.sin(angle)*3.35,.37,Math.cos(angle)*3.35));
+      if(w.home?.visit&&w.indoors?.H){const ox=w.origin.x,oz=w.origin.z,k=w.indoors.reach(target.x+ox,target.z+oz,pos.x+ox,pos.z+oz);pos.lerp(target,1-k);}
+      else if(w.inShop){
+        const inside=(x,z)=>!!w.life?.stalls?.inside(x+w.origin.x,z+w.origin.z,true)||!!w.stage?.room(x+w.origin.x,z+w.origin.z);
+        if(inside(target.x,target.z))for(let k=1;k<=16;k++){const f=k/16;if(!inside(target.x+(pos.x-target.x)*f,target.z+(pos.z-target.z)*f)){pos.lerp(target,1-Math.max(.1,(k-1.5)/16));break;}}
+      }else if(!w.home)w.boom?.(target,pos);
+      const distance=Math.hypot(pos.x-target.x,pos.z-target.z);
+      if(distance>bestDist){best=pos;bestDist=distance;}if(distance>3.1)break;
+    }
+    if(!best)return false;
+    cam.position.copy(best);cam.lookAt(target);cam.near=.045;cam.fov=44;cam.updateProjectionMatrix();
+    w.eyes?.bare(false);root.visible=true;root.rotation.y=Math.atan2(best.x-target.x,best.z-target.z);root.updateMatrixWorld(true);
+    return true;
+  }
+  paintFitting() {
+    const F=this.fitting,t=this.w.shell.$?.talk;if(!F||!t)return;
+    const label=t.querySelector('[data-fitting-status]');if(label)label.textContent=F.status||'Choose an outfit to preview. Your own clothes are kept.';
+    for(const button of t.querySelectorAll('[data-z^="own:try:"]')){const d=this.counter?.list[+button.dataset.z.split(':').at(-1)]?.[0];button.setAttribute('aria-pressed',String(d===F.selected));}
+  }
+  preview(key,name,pair,color) {
+    const F=this.fitting;if(!F)return;
+    if(F.selected===key&&/^(?:Preparing|Previewing) /.test(F.status))return;
+    const rev=++F.revision;F.selected=key;F.status='Preparing '+name+'…';this.paintFitting();
+    const valid=()=>this.fitting===F&&F.revision===rev&&this.w.play.panel==='talk';
+    void this.d.style(name,pair,color,true,{preview:true,valid}).then(ok=>{
+      if(!valid())return;
+      F.status=ok?(F.committed?.[0]===name?'Purchased '+name+' · equipped':'Previewing '+name+' · not purchased'):'Could not load this outfit. Try again.';this.paintFitting();
+    });
+  }
+  tryOn(i) { const [def]=this.counter?.list[i]||[],G=GOODS[def];if(!G?.[6])return;this.preview(def,G[0],G[6],'#'+G[4].toString(16).padStart(6,'0')); }
   outfits() { const m = this.d.me, on = this.g.in('worn')[0]; return [...OUTFITS.map((o, i) => ({ key: 'o' + i, i, name: o[0], pair: this.d.cut(i), color: m.tint?.[i] || o[2], on: !on && Math.max(0, m.outfit) === i })), ...this.g.items.filter(it => GOODS[it.def]?.[6] && it.at !== 'market').map(it => ({ key: 'g' + it.id, id: it.id, name: title(it), pair: GOODS[it.def][6], color: '#' + GOODS[it.def][4].toString(16).padStart(6, '0'), on: on === it }))]; }
   mirror(key, color) {
-    const L = this.outfits(), w = this.w, q = L.find(x => x.key === key) || L.find(x => x.on) || L[0], own = q.id != null, c = !own && color || q.color; if (key) { this.fit = { q, c }; this.see(q.key + c, () => this.d.style(q.name, q.pair, c, true), () => !!this.fit); } else this.fit = { q, c };
-    w.shell.open(`<header><b>Wardrobe</b><span>${esc(q.name)}</span></header><p>Pick something and it is on you. Drag to turn round.</p><div class="z-menu">${L.map(x => `<button class="z-row" data-z="own:fit:${x.key}" aria-pressed="${x === q}"><span><i class="z-dot" style="background:${x === q ? c : x.color}"></i>${esc(x.name)}${x.id != null ? '<small>Bought</small>' : ''}</span><span>${x.on ? 'Wearing' : ''}</span></button>`).join('')}</div>${own ? '' : `<h4>Colour</h4><div class="z-paint">${CLOTH.map(([n, h]) => `<button data-z="own:tint:${h}" class="${h === c ? 'on' : ''}" aria-pressed="${h === c}" aria-label="${n}" title="${n}" style="background:${h}"></button>`).join('')}</div>`}<footer style="margin-top:18px;display:flex;gap:10px"><button class="z-btn" data-z="own:keep"${q.on && c === q.color ? ' disabled' : ''}>Wear this</button><button class="z-btn" data-z="close">Stay as I am</button></footer>`, 'Wardrobe', true);
-    w.shell.$.talk.querySelector(`[data-z="${color ? 'own:tint:' + c : 'own:fit:' + q.key}"]`)?.focus({ preventScroll: true });
+    const L=this.outfits(),w=this.w,q=L.find(x=>x.key===key)||L.find(x=>x.on)||L[0],own=q.id!=null,c=!own&&color||q.color,refresh=this.fitting?.owner==='wardrobe';
+    w.shell.open(`<header><b>Wardrobe</b><span>${esc(q.name)}</span></header><p data-fitting-status role="status">Pick something to see it on you.</p><div class="z-menu">${L.map(x=>`<button class="z-row" data-z="own:fit:${x.key}" aria-pressed="${x===q}"><span><i class="z-dot" style="background:${x===q?c:x.color}"></i>${esc(x.name)}${x.id!=null?'<small>Bought</small>':''}</span><span>${x.on?'Wearing':''}</span></button>`).join('')}</div>${own?'':`<h4>Colour</h4><div class="z-paint">${CLOTH.map(([n,h])=>`<button data-z="own:tint:${h}" aria-pressed="${h===c}" aria-label="${n}" title="${n}" style="background:${h}"></button>`).join('')}</div>`}<footer style="margin-top:18px;display:flex;gap:10px"><button class="z-btn" data-z="own:keep"${q.on&&c===q.color?' disabled':''}>Wear this</button><button class="z-btn" data-z="close">Stay as I am</button></footer>`,'Wardrobe',true,refresh);
+    this.beginFitting('wardrobe');this.fit={q,c};
+    if(key)this.preview(q.key+c,q.name,q.pair,c);else this.paintFitting();
+    w.shell.$.talk.querySelector(`[data-z="${color?'own:tint:'+c:'own:fit:'+q.key}"]`)?.focus({preventScroll:true});
   }
-  keep() { const f = this.fit, m = this.d.me, w = this.w; if (!f) return; const seen = this.trying; clearTimeout(this.wait); if (f.q.id != null) { this.g.move(f.q.id, 'worn'); } else { this.g.takeOff(); m.outfit = f.q.i; (m.tint ||= {})[f.q.i] = f.c; } this.trying = this.before = this.fit = null; this.save(); w.play.close(); if (!seen || w.a.bchars?.building) this.d.style(f.q.name, f.q.pair, f.c, true); w.a.fx?.play?.('click', .6); w.say(f.q.name, 1800); }
-  tried() {
-    if (this.fit && !this.w.play.panel) { this.fit = null; clearTimeout(this.wait); } if (this.before && this.w.play.panel === 'talk') { this.turn += .016; const w = this.w; w.walker.yaw = w.a.cam.yaw + Math.sin(this.turn * .55) * .75; }   /* a slow turn in front of the glass */
-    if (!this.trying || this.w.play.panel || this.w.a.bchars?.building) return; const def = this.trying, b = this.before, bc = this.w.a.bchars, P = this.w.a.player; this.trying = this.before = null;
-    const it = this.boughtTry === def && this.g.d.items.find(q => q.def === def && q.at === 'bag'); this.boughtTry = null; if (it && this.g.move(it.id, 'worn')) return this.save();
-    P.character.mats[0].color.setHex(b.c); if (b.T && bc.userT !== b.T) { bc.userT = b.T; bc.swap(P, b.T, true); }
+  keep() {
+    const f=this.fit,m=this.d.me,w=this.w;if(!f||!this.fitting)return;
+    if(f.q.id!=null){if(!this.g.move(f.q.id,'worn'))return;}else{this.g.takeOff();m.outfit=f.q.i;(m.tint||={})[f.q.i]=f.c;}
+    this.fitting.committed=[f.q.name,f.q.pair,f.c];this.save();w.play.close();w.a.fx?.play?.('click',.6);w.say(f.q.name,1800);
   }
-  buy(i) { const [def, p] = this.counter?.list[i] || []; if (!def) return; if (this.g.room < 1) return this.w.shell.note('Your bag is full'); if (!this.d.spend(p)) return; const it = this.g.add(def, { cond: 3, by: 'bought', place: this.counter.s.n }); if (it && this.trying === def) this.boughtTry = def; this.save(); this.l.event = 'buy'; this.shop(this.counter.s, title(it)); }
+  closeFitting() {
+    const F=this.fitting;if(!F)return;this.fitting=this.fit=null;this.counter=null;this.d.cancelStyle();
+    const w=this.w,a=w.a,bc=a.bchars,P=a.player,cam=a.camera,root=a.character.root;if(bc)bc.fittingRoom=false;
+    P.character.mats[0].color.setHex(F.color);
+    // Replace even an in-flight shader warm swap. A preview must never
+    // become the character's committed template after the panel closes.
+    if(bc?.userT&&P.builderT!==bc.userT)bc.swap(P,bc.userT,true,true);
+    if(this.d.previewTemplate){bc?.releaseUser(this.d.previewTemplate);this.d.previewTemplate=null;}
+    root.rotation.y=F.rootYaw;root.visible=F.rootVisible;cam.position.copy(F.camera.pos);cam.quaternion.copy(F.camera.quat);cam.near=F.camera.near;cam.fov=F.camera.fov;cam.updateProjectionMatrix();
+    if(F.committed)void this.d.style(...F.committed,true);else if(this.d.committedStyle)void this.d.style(...this.d.committedStyle);
+  }
+  tried() { if(this.fitting&&this.w.play.panel!=='talk')this.closeFitting(); }
+  buy(i) {
+    const [def,p]=this.counter?.list[i]||[];if(!def)return;const s=this.counter.s;
+    if(this.g.room<1)return this.w.shell.note('Your bag is full');if(!this.d.spend(p))return;
+    const it=this.g.add(def,{cond:3,by:'bought',place:s.n}),G=GOODS[def];
+    if(it&&this.fitting?.selected===def&&G[6]&&this.g.move(it.id,'worn')){this.fitting.committed=[G[0],G[6],'#'+G[4].toString(16).padStart(6,'0')];this.fitting.status='Purchased '+G[0]+' · equipped';}
+    this.save();this.l.event='buy';this.shop(s,it?title(it)+(it.at==='worn'?' · Purchased and equipped.':' · Purchased. It is in your bag.'):'Purchase failed');
+  }
 
   another() { const b = BAGS[this.g.bags]; if (!b || !this.d.spend(b[1])) return; this.g.d.bags = this.g.bags + 1; this.save(); this.w.a.fx?.play?.('pickup', .8); this.w.say(b[0] + '. Room for ' + this.g.size + ' things', 2600); }
 
@@ -128,5 +194,5 @@ export class Belongings {
     return { listings: () => g.active().map(l => ({ id: l.id, name: title(l), price: rand(l.price), left: 'sells in about ' + hours(g.left(l)) })), sold: () => g.d.list.filter(l => l.state === 'sold').slice(-8).reverse().map(l => ({ name: title(l), buyer: l.buyer, price: rand(l.price) })), sellable: () => g.items.filter(i => GOODS[i.def] && i.at !== 'market' && i.at !== 'worn').sort((a, b) => b.id - a.id).map(i => ({ id: i.id, name: title(i), worth: rand(worth(i)) })),
       item: id => { const it = find(id); return it && { name: title(it), cond: COND[it.cond], worth: rand(worth(it)), why: g.why(it, 'sell'), start: (worth(it) - limits(it)[0]) / (limits(it)[1] - limits(it)[0]) }; }, quote: (id, v) => { const it = find(id), p = at(it, v); return { price: rand(p), time: hours(wait(it, p)) }; }, list: (id, v) => { const it = find(id), l = it && g.list(id, at(it, v)); this.save(); return l && 'Listed for ' + rand(l.price); }, cancel: id => { const it = g.cancel(id); this.save(); return it && title(it) + ' is back'; } };
   }
-  dispose() { this.carry.dispose(); for (const o of this.lying.values()) wipe(o.mesh); this.lying.clear(); }
+  dispose() { this.closeFitting(); this.carry.dispose(); for (const o of this.lying.values()) wipe(o.mesh); this.lying.clear(); }
 }

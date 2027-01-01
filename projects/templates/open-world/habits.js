@@ -1,5 +1,6 @@
 // Small things people do on foot: stop for a friend coming the other way, take a call, into a shop and out again, a look in the window, onto a minibus taxi that stopped for them, a jog before work, a quick step in the rain.
 // Pure enough for node to test: it only moves the plain record of a person in the simulation. The body (rig.js) follows the record.
+import { conversation } from './conversation-label.js';
 export const WALK = 1.35;
 /* does this person run for exercise at this hour? One in fifteen, early or late in the day */
 export const jogs = (hue, hour) => (hue * 977) % 1 < .066 && (hour >= 5.2 && hour < 9 || hour >= 16.8 && hour < 19.6);
@@ -10,8 +11,8 @@ export function set(a, kind, x, z, T, stay, yaw = null) { const X = a.x - (a.ox 
 const free = (a, T) => !(a.still || a.trip || a.buddy || a.leg || a.rig?.foe || a.dead || a.panic > T || a.down > T || a.stopT > T || a.gawk > T || a.busyTill > T);
 /* two people who know each other: they walk up to one another, talk for as long, and each goes on the way they were going */
 export function meet(a, b, T, stay) {
-  const dx = b.x - a.x, dz = b.z - a.z, d = Math.hypot(dx, dz) || 1, ux = dx / d, uz = dz / d, mx = a.x + dx / 2, mz = a.z + dz / 2, way = Math.atan2(dx, dz), end = T + d / 2 / WALK + stay;
-  set(a, 'talk', mx - ux * .48, mz - uz * .48, T, stay, way); set(b, 'talk', mx + ux * .48, mz + uz * .48, T, stay, way + Math.PI); for (const [p, q] of [[a, b], [b, a]]) { p.trip.end = end; p.trip.pose = 'talk'; p.trip.with = q; p.busyTill = end + 80; }
+  const talk = conversation(a, b, T), dx = b.x - a.x, dz = b.z - a.z, d = Math.hypot(dx, dz) || 1, ux = dx / d, uz = dz / d, mx = a.x + dx / 2, mz = a.z + dz / 2, way = Math.atan2(dx, dz), end = T + d / 2 / WALK + stay;
+  set(a, 'talk', mx - ux * .48, mz - uz * .48, T, stay, way); set(b, 'talk', mx + ux * .48, mz + uz * .48, T, stay, way + Math.PI); for (const [p, q] of [[a, b], [b, a]]) { p.trip.end = end; p.trip.pose = 'talk'; p.trip.with = q; p.trip.conversation = talk; p.busyTill = end + 80; }
 }
 /* how somebody holds themselves while they stand somewhere on purpose */
 export const poseOf = a => a.still?.pose ?? (a.trip?.go === 0 ? a.trip.pose : undefined);

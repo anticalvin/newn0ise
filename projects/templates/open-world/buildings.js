@@ -97,7 +97,10 @@ function pushWalls(S, xs, zs, bottom, top, wc, gmin, sign, height = null, front,
     S.facade.push(0,bottom-gb,h,flag, bays,bottom-gb,h,flag, bays,h,h,flag, 0,h,h,flag);
     S.pos.push(xs[i], bottom, zs[i], xs[j], bottom, zs[j], xs[j], top, zs[j], xs[i], top, zs[i]);
     for (let k = 0; k < 4; k++) { S.nor.push(nx, 0, nz); S.col.push(wc.r, wc.g, wc.b); S.base.push(gb); }
-    S.idx.push(q0, q0 + 1, q0 + 2, q0, q0 + 2, q0 + 3);
+    // Outward normals and triangle fronts must agree. DoubleSide flips the
+    // lighting normal on a back face; a positive XZ ring needs reverse winding.
+    if (sign > 0) S.idx.push(q0, q0 + 2, q0 + 1, q0, q0 + 3, q0 + 2);
+    else S.idx.push(q0, q0 + 1, q0 + 2, q0, q0 + 2, q0 + 3);
     if(detail){const street=!!detail.street?.(xs[i]+dx*.5+nx*1.4,zs[i]+dz*.5+nz*1.4);detail.builder.queue({id:detail.id,style:detail.style,sd:detail.sd,wc,ax:xs[i],az:zs[i],tx:dx/L,tz:dz/L,nx,nz,L,bays,gb,gmin,h,bottom,door:i===entrance,quiet,street:Number(street)});}
   }
 }
@@ -290,7 +293,7 @@ export function buildGeometry(tile, height, filter, opt = {}) {
     let xs = [], zs = []; for (let i = 0; i < n; i++) { xs.push(p[i * 2] / 10); zs.push(p[i * 2 + 1] / 10); }
     const A = ringArea(xs, zs); if (back.has(p)) [xs, zs] = inset(xs, zs, back.get(p) * .07, A > 0 ? 1 : -1); if (Math.abs(A) < (b.post ? .05 : isPart ? 1.5 : 4)) return;
     let cx = 0, cz = 0, gmin = 1e9; for (let i = 0; i < n; i++) { cx += xs[i]; cz += zs[i]; gmin = Math.min(gmin, height(xs[i], zs[i])); } cx /= n; cz /= n;
-    const gdense = footprintGroundMin(xs, zs, height, gmin);   // the foundation reaches the lowest ground under the whole footprint, so a building on a slope never hovers over its downhill side
+    const gdense = Math.min(footprintGroundMin(xs, zs, height, gmin), opt.foundationUnder ? opt.foundationUnder(xs,zs) : Infinity);   // the foundation reaches the lowest ground under the whole footprint, so a building on a slope never hovers over its downhill side
     // Occupied floors sit uphill. Retaining walls reach the downhill edge.
     for(let i=0;i<n;i++) {
       const j=(i+1)%n, steps=Math.ceil(Math.hypot(xs[j]-xs[i],zs[j]-zs[i])/4);

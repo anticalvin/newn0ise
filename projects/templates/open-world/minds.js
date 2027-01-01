@@ -1,8 +1,9 @@
 // Everybody has somebody at home, a job, a way of being and things they need. The people of the simulation already walk, work, cross and run; this gives each of them a life you can see and take part in:
-// who they are, how hungry, tired, bored or lonely they are right now, what they think about it (over their heads), who they stop to talk to, and what they make of you, remembered between visits.
+// who they are, how hungry, tired, bored or lonely they are right now, what they think about it, who they stop to talk to (an active topic over their heads), and what they make of you, remembered between visits.
 // who(), needs(), wants() and lands() are pure (tools/minds-test.mjs). Nobody's nature, job or luck is taken from how they look or where they stand: it comes from their own number.
 import * as THREE from 'three';
 import { meet } from './habits.js';
+import { activeConversation, calmTalk, chooseLabels, KEEP_DISTANCE, LABEL_LIMIT } from './conversation-label.js';
 const frac = v => v - Math.floor(v), r = (a, k) => frac(Math.sin((a.seed % 99991) * .0137 + k * 78.233) * 43758.5453), pick = (l, v) => l[Math.floor(v * l.length) % l.length], cap = v => Math.max(0, Math.min(100, v));
 const JOBS = ['nurse', 'welder', 'barista', 'teacher', 'taxi driver', 'sound engineer', 'bookkeeper', 'hairdresser', 'security guard', 'chef', 'law student', 'plumber', 'call centre agent', 'florist', 'web developer', 'electrician', 'librarian', 'house painter', 'physio', 'baker', 'mechanic', 'tour guide', 'paramedic', 'tailor'];
 const TRAITS = ['foodie', 'night owl', 'early bird', 'joker', 'worrier', 'romantic', 'neat', 'loud', 'dreamer', 'bookworm', 'soccer mad', 'braai master', 'gossip', 'gym regular', 'plant person', 'music head'];
@@ -21,19 +22,41 @@ export const feels = n => { const s = (n.food + n.energy + n.fun + n.social) / 4
 export function lands(what, a, n, rel) { const w = who(a), t = w.traits, tired = n.energy < 30; if (what === 'joke') { const ok = r(a, 40 + Math.floor(n.fun)) > (t.includes('worrier') ? .6 : t.includes('joker') ? .12 : .34) - rel / 400; return ok ? { rel: 9, fun: 22, say: 'laugh' } : { rel: tired ? -7 : -3, fun: -3, say: 'groan' }; } if (what === 'about') return { rel: rel < -20 ? -2 : 6, social: 26, say: rel < -20 ? 'cold' : 'story' }; if (what === 'gift') return { rel: 14, food: 30, say: 'gift' }; return { rel: 0 }; }
 const JOKES = ['“Why did the pothole apply for a job? It wanted to be filled.”', '“My electricity and my ex have a schedule. Neither keeps to it.”', '“I told my GPS ‘just now’. It has been recalculating since Tuesday.”', '“A guinea fowl walks into a braai. That is it. That is the whole mistake.”', '“My car has two speeds: robot and prayer.”'];
 const SAID = { laugh: ['Ha! No. Stop. Tell it again.', 'Yoh! I am stealing that one.', 'That is terrible. I love it.'], groan: ['…I will pretend you did not say that.', 'My father tells that one. Better.', 'Mm. Okay.'], cold: ['Why do you want to know?', 'I do not tell my life to people like you.'], gift: ['For me? You are a good person, hey.', 'I was so hungry I was reading menus. Thank you.', 'No, man. Really? Thank you.'], friend: ['Take my number. I mean it. Call me.', 'You are my people now. You know that?'] };
-const ICON = ['food', 'energy', 'fun', 'social', 'heart', 'music', 'ball', 'rain', 'home', 'money', 'laugh', 'car', 'book', 'angry'], TOPIC = ['music', 'ball', 'rain', 'home', 'money', 'laugh', 'car', 'book', 'food', 'heart'];
-let _icons = null;
-function icons() {
-  if (_icons) return _icons; _icons = {}; for (const k of ICON) {
-    const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d'), E = (x, y, a, b = a) => { g.beginPath(); g.ellipse(x, y, a, b, 0, 0, 7); g.fill(); }, L = (...p) => { g.beginPath(); p.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); g.stroke(); }; g.fillStyle = 'rgba(255,255,255,.96)'; g.shadowColor = 'rgba(0,0,0,.35)'; g.shadowBlur = 8; g.beginPath(); g.roundRect(14, 10, 100, 84, 34); g.fill(); E(52, 104, 9); E(42, 119, 5); g.shadowBlur = 0; const ink = { food: '#d9622b', energy: '#5b6bd8', fun: '#e8a317', social: '#2f9e6e', heart: '#e0457b', music: '#7d4fa8', ball: '#1f2428', rain: '#2a86c9', home: '#8a5a34', money: '#2f8a45', laugh: '#e8a317', car: '#c4331d', book: '#35506b', angry: '#d62828' }[k]; g.fillStyle = g.strokeStyle = ink; g.lineWidth = 7; g.lineCap = g.lineJoin = 'round';
-    if (k === 'food') { L([50, 28], [50, 78]); L([42, 28], [42, 42]); L([58, 28], [58, 42]); L([42, 44], [58, 44]); E(80, 40, 8, 13); L([80, 48], [80, 78]); } else if (k === 'energy') { g.font = '900 40px Arial'; g.fillText('Z', 34, 76); g.font = '900 28px Arial'; g.fillText('z', 62, 56); g.fillText('z', 80, 42); } else if (k === 'fun') { g.beginPath(); for (let i = 0; i < 10; i++) { const R = i % 2 ? 13 : 30, a = i * Math.PI / 5 - Math.PI / 2; g.lineTo(64 + Math.cos(a) * R, 53 + Math.sin(a) * R); } g.fill(); } else if (k === 'social') { for (const x of [48, 80]) { E(x, 40, 10); g.beginPath(); g.arc(x, 74, 16, Math.PI, 0); g.fill(); } } else if (k === 'heart') { g.beginPath(); g.moveTo(64, 80); g.bezierCurveTo(24, 52, 40, 22, 64, 42); g.bezierCurveTo(88, 22, 104, 52, 64, 80); g.fill(); } else if (k === 'music') { E(48, 74, 10, 8); E(80, 68, 10, 8); L([57, 74], [57, 34], [89, 28], [89, 68]); } else if (k === 'ball') { g.beginPath(); g.arc(64, 52, 27, 0, 7); g.stroke(); E(64, 52, 9); for (let i = 0; i < 5; i++) L([64 + Math.cos(i * 1.257 - 1.57) * 9, 52 + Math.sin(i * 1.257 - 1.57) * 9], [64 + Math.cos(i * 1.257 - 1.57) * 26, 52 + Math.sin(i * 1.257 - 1.57) * 26]); } else if (k === 'rain') { E(50, 46, 15); E(72, 42, 18); g.fillRect(40, 46, 44, 14); for (const x of [48, 62, 76]) L([x, 70], [x - 5, 82]); } else if (k === 'home') { L([36, 54], [64, 28], [92, 54]); g.fillRect(45, 54, 38, 26); } else if (k === 'money') { g.font = '900 46px Arial'; g.fillText('R', 47, 70); } else if (k === 'laugh' || k === 'angry') { g.beginPath(); g.arc(64, 52, 28, 0, 7); g.fill(); g.fillStyle = '#fff'; g.strokeStyle = '#fff'; E(54, 46, 4); E(74, 46, 4); g.lineWidth = 5; g.beginPath(); k === 'laugh' ? g.arc(64, 54, 14, .1, 3.04) : g.arc(64, 74, 12, 3.5, 5.9); g.stroke(); } else if (k === 'car') { g.fillRect(34, 50, 60, 18); g.fillRect(46, 36, 34, 16); E(48, 70, 8); E(80, 70, 8); } else { g.fillRect(38, 32, 24, 42); g.fillRect(66, 32, 24, 42); }
-    const map = new THREE.CanvasTexture(c); map.colorSpace = THREE.SRGBColorSpace; _icons[k] = new THREE.SpriteMaterial({ map, transparent: true, depthWrite: false, toneMapped: false, fog: false });
-  } return _icons;
+// A static, opaque, high-contrast pill. No emoji colors, alpha animation,
+// speaker swapping, random time buckets or decorative bouncing.
+const REACTIONS = { laugh: 'Amused', heart: 'Appreciative', angry: 'Upset' };
+const materials = new Map();
+export function labelMaterial(topic) {
+  if (materials.has(topic)) return materials.get(topic);
+  const c = document.createElement('canvas'); c.width = 512; c.height = 144;
+  const g = c.getContext('2d'), font = '600 54px system-ui, -apple-system, sans-serif'; g.font = font;
+  const text = g.measureText(topic).width; c.width = Math.ceil(Math.max(150, text + 104)); c.height = 112;
+  g.font = font; g.fillStyle = '#171719'; g.strokeStyle = '#48484a'; g.lineWidth = 3;
+  g.beginPath(); g.roundRect(3, 3, c.width-6, c.height-6, 49); g.fill(); g.stroke();
+  g.fillStyle = '#fff'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(topic, c.width/2, c.height/2+1);
+  const map = new THREE.CanvasTexture(c); map.colorSpace = THREE.SRGBColorSpace;
+  const mat = new THREE.SpriteMaterial({ map, transparent: true, alphaTest: .025, depthWrite: false, depthTest: true, toneMapped: false, fog: false });
+  mat.userData.aspect = c.width / c.height; mat.userData.topic = topic; materials.set(topic, mat);
+  return mat;
+}
+const labelHidden = w => w.home || w.god || w.tour?.mode || w.driving && Math.abs(w.car.speed) > 9 || w.launch?.root.visible || w.play?.panel || w.shell?.paused;
+const HEAD = new THREE.Vector3();
+function visibleHead(a, w) {
+  const rig = a.rig;
+  if (rig && !rig.plain && rig.root?.visible && rig.character?.limb) {
+    const bone = rig.character.model?.boneOf?.('head');
+    if (bone) bone.getWorldPosition(HEAD); else rig.character.limb('head', HEAD);
+    return [HEAD.x + w.origin.x, HEAD.y + .42 * (rig.scale || 1) + .36 * (a.brolly || 0), HEAD.z + w.origin.z];
+  }
+  // Instanced actors expose this frame's actual display coordinate, including
+  // interpolation, road/deck height and origin rebase, not a stale sim pose.
+  if (a.drawn === w.sim.frame && Number.isFinite(a.dx) && Number.isFinite(a.dy) && Number.isFinite(a.dz)) return [a.dx, a.dy + 2.08 + .36 * (a.brolly || 0), a.dz];
+  return null;
 }
 const CSS = `#za-shell .z-folk .z-who{display:grid;gap:7px;justify-items:center}#za-shell .z-folk .z-who span{font:500 12.5px/1.3 var(--f-ui,system-ui);opacity:.8}#za-shell .z-folk .z-needs{display:grid!important;grid-template-columns:repeat(5,1fr);gap:9px!important;width:100%}#za-shell .z-folk .z-needs i{display:grid;gap:4px;font:600 10.5px/1 var(--f-ui,system-ui);font-style:normal;opacity:.92}#za-shell .z-folk .z-needs u{display:block;height:5px;border-radius:9px;background:#ffffff26;overflow:hidden}#za-shell .z-folk .z-needs u::before{content:"";display:block;height:100%;width:var(--v);border-radius:9px;background:var(--c)}`;
 const tone = v => v > 60 ? '#7ddb9a' : v > 35 ? '#ffc861' : '#ff7f6e';
 export class Minds {
-  constructor(w) { this.w = w; this.mem = new Map(); this.pool = []; this.t = 0; this.talks = 0; this.stats = { met: 0, friends: 0, jokes: 0 }; this.g = new THREE.Group(); this.g.name = 'thoughts'; w.group.add(this.g); }
+  constructor(w) { this.w = w; this.mem = new Map(); this.pool = []; this.visible = new Map(); this.t = 0; this.talks = 0; this.stats = { met: 0, friends: 0, jokes: 0 }; this.g = new THREE.Group(); this.g.name = 'thoughts'; w.group.add(this.g); }
   /* what you are to each other is kept with the save */
   get book() { return this.w.life.data.me.people ||= {}; }
   rel(a) { return this.book[a.id]?.[0] || 0; }
@@ -48,13 +71,61 @@ export class Minds {
   }
   think(a, k, s = 4) { this.of(a).show = [k, this.w.sim.time + s]; }
   update(dt) {
-    const w = this.w, me = w.walker, T = w.sim.time, hide = w.home || w.god || w.tour?.mode || w.driving && Math.abs(w.car.speed) > 9; this.g.position.set(-w.origin.x, 0, -w.origin.z); this.g.visible = !hide; if (hide) return;
+    const w = this.w, me = w.walker, T = w.sim.time; if (labelHidden(w)) return;
     if ((this.t -= dt) < 0) { this.t = .5; const l = []; for (const a of w.sim.actors.values()) { if (a.kind !== 'ped' || a.tier !== 'near' || a.dead || a.gone || a.inside > T) continue; const d = Math.hypot(a.x - me.x, a.z - me.z); if (d < 24) l.push([d, a]); } l.sort((p, q) => p[0] - q[0]); this.near = l.slice(0, 14).map(q => q[1]);
       /* the lonely one looks for company, the same way two friends meet (habits.js) */
       if (T > (this.next || 0)) { const free = this.near.filter(a => !(a.still || a.trip || a.buddy || a.leg || a.rig?.foe || a.panic > T || a.down > T || a.gawk > T || a.busyTill > T) && Math.hypot(a.x - me.x, a.z - me.z) > 3); for (const a of free) { if (this.needs(a).social > 55) continue; const b = free.find(q => q !== a && Math.hypot(q.x - a.x, q.z - a.z) < 9 && Math.hypot(q.x - a.x, q.z - a.z) > 1.4); if (!b || !w.graph.clearOfRoads((a.x + b.x) / 2, (a.z + b.z) / 2, .5)) continue; meet(a, b, T, 9 + r(a, 12) * 9); this.change(a, { social: 30 }); this.change(b, { social: 24 }); this.talks++; this.next = T + 7; break; } } }
-    let i = 0; for (const a of this.near || []) {
-      if (i >= 7) break; if (a.gone || a.dead) continue; const m = this.of(a), d = Math.hypot(a.x - me.x, a.z - me.z); let k = m.show && m.show[1] > T ? m.show[0] : null, calm = !(a.panic > T) && !(a.down > T); if (!k && calm && a.trip?.kind === 'talk' && !a.trip.folk) { const s = Math.floor(T / 2.4), mine = (s + (a.seed & 1)) % 2 === 0; if (mine) k = pick(TOPIC, frac(Math.sin(s * 12.9 + a.seed % 997) * 4375.5)); } if (!k && calm && a.panic !== undefined && frac(T / 13 + r(a, 14)) < .34) k = wants(this.needs(a)); if (!k) continue;
-      const s = this.pool[i] ||= this.g.add(new THREE.Sprite()).children.at(-1); s.material = icons()[k]; const y = w.actorFloor(a.x, a.z, a) + 2.24 + Math.sin(T * 2.2 + a.seed % 7) * .025, z = Math.max(.34, Math.min(.62, .3 + d * .02)); s.position.set(a.x, y, a.z); s.scale.set(z, z, 1); s.visible = true; i++;
-    } for (; i < this.pool.length; i++) this.pool[i].visible = false;
   }
+  /* Called after this frame's sim and rig rendering, so the actual two bodies
+     determine the anchor. A conversation receives one shared label. */
+  render() {
+    const w = this.w, { actors, time: T } = w.sim, me = w.walker, hide = labelHidden(w);
+    this.g.position.set(-w.origin.x, 0, -w.origin.z); this.g.visible = !hide;
+    if (hide) { this.clearLabels(); return; }
+    const candidates = new Map(), list = new Set(this.near || []);
+    // Retain any displayed pair while still nearby, even if the capped near
+    // scan has a new entrant, and validate the same live actor objects.
+    for (const item of this.visible.values()) { list.add(item.a); if (item.b) list.add(item.b); }
+    const add = (item, a, b = null) => {
+      if (candidates.has(item.key)) return;
+      const A = visibleHead(a, w), B = b ? visibleHead(b, w) : A;
+      if (!A || !B) return;
+      const x = (A[0]+B[0])*.5, z = (A[2]+B[2])*.5, y = Math.max(A[1], B[1])+.1;
+      const distance = Math.hypot(x-me.x, z-me.z); if (distance > KEEP_DISTANCE) return;
+      candidates.set(item.key, { ...item, a, b, x,y,z,distance });
+    };
+    for (const a of list) {
+      const talk = activeConversation(a,T,actors);
+      if (talk) add(talk, talk.a, talk.b);
+      // A timed explicit reaction belongs only to the live player dialogue;
+      // idle hunger/thought icons are not invented conversation.
+      const reaction = this.mem.get(a.id)?.show, O = w.folk?.on;
+      if (O?.a === a && O.until > T && actors.get(a.id) === a && calmTalk(a,T) && reaction?.[1] > T && REACTIONS[reaction[0]]) {
+        add({ key: 'reaction:'+a.id, topic: REACTIONS[reaction[0]] }, a);
+      }
+    }
+    // Replace by key only when the actual live topic/participants changed.
+    const selected = chooseLabels(this.visible.keys(), [...candidates.values()]), keep = new Set(selected.map(p=>p.key));
+    for (const [key, item] of this.visible) if (!keep.has(key)) { item.sprite.visible = false; this.visible.delete(key); }
+    const used = new Set([...this.visible.values()].map(p=>p.sprite));
+    const cam = w.a.camera, height = Math.max(240, w.a.renderer?.domElement.clientHeight || 720), fov = (cam?.fov || 60) * Math.PI / 180;
+    for (const item of selected) {
+      let sprite = this.visible.get(item.key)?.sprite;
+      if (!sprite) {
+        sprite = this.pool.find(s=>!used.has(s));
+        if (!sprite && this.pool.length < LABEL_LIMIT) { sprite = new THREE.Sprite(labelMaterial(item.topic)); sprite.center.set(.5,0); this.pool.push(sprite); this.g.add(sprite); }
+      }
+      if (!sprite) continue;
+      used.add(sprite); const topic = item.topic;
+      if (sprite.material?.userData.topic !== topic) sprite.material = labelMaterial(topic);
+      sprite.position.set(item.x,item.y,item.z);
+      const distance = cam?.position ? Math.hypot(item.x-w.origin.x-cam.position.x,item.y-cam.position.y,item.z-w.origin.z-cam.position.z) : item.distance+2;
+      // Approximately 27 CSS pixels at the anchor, with a bounded world
+      // height so a near label never covers someone's face.
+      const h = Math.max(.15, Math.min(.85, 2*Math.tan(fov/2)*distance*27/height));
+      sprite.scale.set(h * sprite.material.userData.aspect, h, 1);
+      sprite.visible = true; this.visible.set(item.key,{...item,sprite});
+    }
+  }
+  clearLabels() { for (const s of this.pool) s.visible = false; this.visible.clear(); }
 }
