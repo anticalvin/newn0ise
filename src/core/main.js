@@ -1,3 +1,4 @@
+import { LifeWorld } from './life.js';
 import {authoredMovement} from './movement-profile.js';
 import {unarmedBlankRoute} from './locomotion.js';
 import {applyInteriorSpotBudget} from './interior-spots.js';
@@ -371,7 +372,7 @@ phys.impacts.on(({ a, b, impulse, direction }) => {
   }
 });
 app.session = new Session(app); app.session.input.base(app.mode === 'explore' ? 'play' : 'edit');   // one object owns the running game: input stack, ordered systems, state
-app.envChildren = envChildren; app.shared = shared; app.assets = new Assets(shared); app.entities = new Entities(app); app.dyn = new DynEnts(app); const entities = app.entities; app.entities.register('retail.convenience', retailPrefab);
+app.envChildren = envChildren; app.shared = shared; app.assets = new Assets(shared); app.entities = new Entities(app); app.life = new LifeWorld(app); app.dyn = new DynEnts(app); const entities = app.entities; app.entities.register('retail.convenience', retailPrefab);
 app.online = onlineSession; const core = new Core(app); app.core = core; if(onlineSession)core.noSave=true; const ui = new UI(app); app.ui = ui; const input = new Input(app, canvas); app.input = input;
 // modal sheets (start, guide, report, confirm) own input while open: the session watches the DOM instead of every caller pushing and popping
 { const sync = () => app.session.modal(ui.modalOpen()); new MutationObserver(sync).observe(ui.root, { attributes: true, attributeFilter: ['class'], subtree: true }); sync(); app.session.debugOverlay(); }
@@ -679,7 +680,7 @@ function frame(now) {
   app._birds?.tick(dt);
   app.shooter.update(dt); app.engine.tick(dt); app.guns.render(dt);
   app.grab.setHover(input.cursorNdc(v3), (explore || app.tool === 'grab') && !input.pointers.size && !startOpen && !app.shooter.active && !app.driving && !app.guns.cur); app.grab.render(now);
-  app.hud.update(dt); app.gamemode.tick(); fx.update(dt, renderer); app.lab.update(alpha);
+  app.hud.update(dt); app.gamemode.tick(); fx.update(dt, renderer); app.life.frame(dt); app.lab.update(alpha);
   entities.tick(dt); app.streaming.tick(dt); app.weather.update(dt, camera); water.rain = app.weather.rain; if (!app.geo?.active) for (const p of new Set([player, ...(app.combat?.actors || [])])) if (p?.alive && p.depth > .08 && p.pos) water.wake.body(p, p.pos.x, p.pos.z, p.yaw || 0, .3 * (p.scale || 1), .34 * (p.scale || 1), Math.min(.14, p.depth * .18), .2); app.lightpool.update(dt, camera); app.drivefx.update(dt, camera); app.nightlook.update(dt); app.save.update(dt); app.phone.update(dt); app.sandw.update(dt); terrain.flush(); water.update(dt, camera, env.p, env); env.update(dt, camera, explore ? player.pos : c.target);
   if (sand.mesh.visible) sand.update(dt, camera, explore ? player.pos : c.target, env, water.level);
   if (app.geo?.switching && app.geo.driving) { app.phone.render(); tele.tick(now); return; }   // the ground is being swapped under a moving car: keep the last picture up instead of an empty world

@@ -278,7 +278,7 @@ Status today, honestly. Not built: rebindable controls, pause menu, settings scr
 | npc.insult | {} → the player insults the nearest NPC in front. They turn hostile at once. Key V. |
 | npc.state | {} → every NPC: mood, current goal, needs, what it is carrying or sitting on (Play only). |
 
-### Prefabs (64)
+### Prefabs (65)
 | prefab | palette category |
 |---|---|
 | actor.brawler | - |
@@ -323,6 +323,7 @@ Status today, honestly. Not built: rebindable controls, pause menu, settings scr
 | light.point | Gameplay |
 | logic.cutscene | Gameplay |
 | logic.mission | Gameplay |
+| logic.point | Gameplay |
 | logic.race | Racing |
 | logic.talk | Gameplay |
 | logic.zone | Gameplay |

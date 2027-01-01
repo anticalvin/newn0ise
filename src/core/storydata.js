@@ -49,6 +49,7 @@ export const MORE_ACT = {
   fade: a => ['out', 'in'].includes(a.fade) ? over(a) : 'fade must be "out" or "in"',
   talk: a => ref(a, 'talk'), bubble: a => str(a.bubble) ? ref(a, 'by') : 'bubble needs some text',
   cutscene: a => ref(a, 'cutscene'),
+  power: a => ref(a, 'power') || (typeof a.on === 'boolean' ? null : 'power needs "on", true or false'),
   start: a => ref(a, 'start'),
   respawn: a => ref(a, 'respawn'),
 };

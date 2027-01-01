@@ -24,6 +24,9 @@ export function registerLogic(E, { bad }) {
     validate: p => { const o = validateParams(missionSchema, p, bad); let rules; try { rules = parseRules(o.rules); } catch (e) { bad('entity.invalid', e.message + '. Fix the JSON, or reset it to [].', 'parameters.rules'); } const pr = checkRules(rules); if (pr.length) bad('entity.invalid', pr[0] + (pr.length > 1 ? ` (+${pr.length - 1} more)` : ''), 'parameters.rules'); return o; },
     build() { const g = new THREE.Group(), m = new THREE.MeshBasicMaterial({ color: 0xf4efe6, transparent: true, opacity: 0.7 }), s = new THREE.Mesh(new THREE.OctahedronGeometry(0.3), m); s.position.y = 1.4; g.add(s); return { object: g, colliders: () => [], dispose: () => { s.geometry.dispose(); m.dispose(); } }; },
   });
+  // somewhere for particles or a sound when there is no object to put them on
+  E.register('logic.point', { label: 'Effect point', category: 'Gameplay', components: ['script'], schema: [], validate: p => validateParams([], p, bad),
+    build() { const g = new THREE.Group(), m = new THREE.MeshBasicMaterial({ color: 0xffd479, transparent: true, opacity: 0.5, wireframe: true }), s = new THREE.Mesh(new THREE.OctahedronGeometry(0.2), m); s.position.y = 0.2; g.add(s); return { object: g, colliders: () => [], dispose: () => { s.geometry.dispose(); m.dispose(); } }; } });
   // a cutscene: shots and what happens in them (cutdata.js), played by the sequence player
   const cutSchema = [field('title', 'string', { default: 'Cutscene', label: 'Name' }), field('skip', 'bool', { default: true, label: 'Can be skipped' }), field('bars', 'bool', { default: true, label: 'Wide-screen bars' }), field('data', 'string', { default: '{"shots":[],"cues":[]}', label: 'Shots (JSON)' })];
   E.register('logic.cutscene', {

@@ -78,7 +78,7 @@ export class Runtime {
         if (r.tags.includes('soma-deck')) this.deck = platform;
       }
       else if (r.prefab === 'build.breakable') { o.visible = false; this.hidden.push(o); (this.brk ||= new Breakables(app)).add(r); }
-      else if (['logic.talk', 'logic.mission', 'logic.cutscene'].includes(r.prefab)) { o.visible = false; this.hidden.push(o); }
+      else if (['logic.talk', 'logic.mission', 'logic.cutscene', 'logic.point'].includes(r.prefab)) { o.visible = false; this.hidden.push(o); }
       else if (r.prefab === 'spawn.player') { spawn = r; o.visible = false; this.hidden.push(o); }
     }
     app.refreshColliders && app.refreshColliders();   // Play must see every entity's solids even if they were created before physics finished loading
@@ -94,7 +94,7 @@ export class Runtime {
       if (role && patrol.length) e.cityLod = { actor: e, phase: this.actors.indexOf(e) };
       e.social = role && patrol.length ? new Civilian(app, e, patrol, { role, kind: rec.state.kind, place: rec.state.place }) : new Social(app, e, this.interact, this.barks);
     }   // fighters get needs, manners and moods (npc.js)
-    this.rules = new RuleWorld(app, this.interact, this); this.race = new RaceWorld(app); this.comp = new ComponentWorld(app); this.gadgets = new GadgetWorld(app, this); this.interact.story = this.rules.story;
+    this.rules = new RuleWorld(app, this.interact, this); this.race = new RaceWorld(app); this.comp = new ComponentWorld(app); this.gadgets = new GadgetWorld(app, this); this.interact.story = this.rules.story; app.life?.begin();
     this.fps = null; { const plan = app.lv && app.lv.plan; if (plan && plan.mode === 'fps') { app.shooter.loadout = (plan.loadout || []).slice(); app.shooter.enter({ loadout: app.shooter.loadout }).catch(e => console.warn('fps', e)); this.fps = createFpsBridge(app, this, plan); } }   // zones + missions: an event-condition-action interpreter over the same events; runtime state only
     const P = app.player; this.before = { spawn: app.spawn.slice() };
     if (spawn) { const [sx, sy, sz] = spawn.transform.position, sw = spawn.transform.rotation[1]; app.spawn = [sx, sz, sw, sy]; }
@@ -141,7 +141,7 @@ export class Runtime {
     this.job?.dispose();
     this.soma?.dispose();
     if (this.responders) for (const actor of this.responders) delete actor.soma;
-    const A = this.a; A.player.clearFall(); this.brk && this.brk.dispose(); this.fps && this.fps.dispose(); this.barks.dispose(); this.gadgets.dispose(); this.rules.dispose(); this.comp.dispose(); this.race.dispose(); this.interact.dispose(); if (this.time0 !== undefined && A.env) A.env.set({ time: this.time0 }); this.traffic && this.traffic.dispose(); this.traffic = null; this.cull && this.cull.dispose(); this.cull = null; A.grab.release(); A.seats.dispose(); A.driving = null; for (const p of this.platforms) p.dispose(); for (const c of this.cars) c.dispose(); for (const b of this.props) A.boulders.remove(b);
+    const A = this.a; A.player.clearFall(); this.brk && this.brk.dispose(); this.fps && this.fps.dispose(); this.barks.dispose(); this.gadgets.dispose(); A.life?.end(); this.rules.dispose(); this.comp.dispose(); this.race.dispose(); this.interact.dispose(); if (this.time0 !== undefined && A.env) A.env.set({ time: this.time0 }); this.traffic && this.traffic.dispose(); this.traffic = null; this.cull && this.cull.dispose(); this.cull = null; A.grab.release(); A.seats.dispose(); A.driving = null; for (const p of this.platforms) p.dispose(); for (const c of this.cars) c.dispose(); for (const b of this.props) A.boulders.remove(b);
     for (const e of this.actors) { e.social && e.social.dispose && e.social.dispose(); A.combat.remove(e); } for (const o of this.hidden) { o.visible = true; skipSubtree(o, false); }
     for (const k of this.pick) { k.o.visible = true; if (k.o.userData.spin) { k.o.userData.spin.rotation.y = 0; k.o.userData.spin.position.y = 0.7; } } A.guns.reset(); A.spawn = this.before.spawn;
   }

@@ -12,6 +12,7 @@ Historical: before the level creator, the blank scene was a round island (about 
 - Build pieces: walls (none, door, window, gate), floors, gable and flat roofs, stairs. Materials: plaster, brick, concrete, wood, tile, metal, roof tile, plain, glass, drawn procedurally with real-world scale UVs; any tint.
 - Scene group: outliner, position, rotation and scale fields, material, tint, dimensions, Solid toggle, duplicate, focus, delete.
 
+- Scene > Bring it to life: movement, particles and sound on any object with one tap, see [CORE_LIFE](CORE_LIFE.md).
 - Story: rules, conversations and cutscenes without code, see [CORE_STORY](CORE_STORY.md). Objects can be given names in the Scene inspector.
 
 ## Weapons and shooting

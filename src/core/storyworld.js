@@ -143,6 +143,7 @@ export class StoryWorld {
   do(m, a, ev) {
     const A = this.a, each = (ref, fn) => this.ids(ref, ev).forEach(fn);
     if (a.show !== undefined) each(a.show, id => this.visible(id, true));
+    else if (a.power !== undefined) each(a.power, id => this.a.life?.power(id, a.on));
     else if (a.hide !== undefined) each(a.hide, id => this.visible(id, false));
     else if (a.move !== undefined) each(a.move, id => { const act = this.actorOf(id); if (act) { const to = a.to ? this.where(this.ids(a.to, ev)[0]) : act.pos.clone().add(P.set(...a.by)); if (to) this.place(id, to); return; } const h = this.hold(id), p = h && this.moveTo(h, a, ev); if (p) this.tween(h, { p }, a.over ?? 1, a.ease); });
     else if (a.turn !== undefined) each(a.turn, id => { const act = this.actorOf(id); if (act) { act.yaw = act.prevYaw = act.yaw + a.by[1] * D2R; return; } const h = this.hold(id); if (!h) return; E3.set(a.by[0] * D2R, a.by[1] * D2R, a.by[2] * D2R, 'YXZ'); this.tween(h, { q: h.o.quaternion.clone().multiply(new THREE.Quaternion().setFromEuler(E3)), spin: a.by }, a.over ?? 1, a.ease); });
