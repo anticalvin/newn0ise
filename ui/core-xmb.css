@@ -1274,3 +1274,16 @@ body.n0-film :is(#hud,#ammo,#cross,#dh-speed,#dh-clock,#dh-wallet,#phone-btn,.ws
 .lk h4{margin:4px 0 8px;font-size:13px;font-weight:600}.lk h4:not(:first-child){margin-top:16px}.lk-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
 #ui[data-workspace] .lk-t{display:block;min-height:76px;padding:4px 4px 7px;border-radius:13px;background:var(--ws-fill);color:var(--ws-text);font-size:11.5px;line-height:1.2;text-align:center}.lk-t svg{display:block;width:100%;height:46px;border-radius:10px;margin-bottom:5px}#ui[data-workspace] .lk-t:hover{background:var(--ws-fill2)}#ui[data-workspace] .lk-t[aria-pressed=true]{background:var(--ws-accent);color:#fff}
 #ui[data-workspace] .lk-sw{display:flex;align-items:center;justify-content:space-between;width:100%;min-height:44px;margin:8px 0 16px;padding:0 12px;border-radius:12px;background:var(--ws-fill);color:var(--ws-text);font-size:13px;text-align:left}.lk-sw::after{content:"";width:38px;height:23px;border-radius:12px;background:radial-gradient(circle at 11.5px 50%,#fff 9px,transparent 9.5px) var(--ws-fill2)}.lk-sw[aria-checked=true]::after{background:radial-gradient(circle at 26.5px 50%,#fff 9px,transparent 9.5px) var(--ws-accent)}
+
+/* Content pipeline: graph is a view of the real resource registry. */
+.ws-pipeline{margin:12px 0;min-width:0}
+.ws-pipeline-summary{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:12px}
+.ws-pipeline-scroll{max-width:100%;max-height:40vh;overflow:auto;background:radial-gradient(#63726055 1px,transparent 1px) 0 0/14px 14px,rgba(0,0,0,.24);border:1px solid var(--x-edge,#465340);border-radius:10px}
+.ws-pipeline-canvas{position:relative}
+.ws-pipeline-canvas svg{position:absolute;inset:0;pointer-events:none}
+.ws-pipeline-canvas path{stroke:#829681;stroke-width:1.5;fill:none}
+.ws-pipeline-node{position:absolute;width:155px;height:60px;display:flex;flex-direction:column;justify-content:center;align-items:flex-start;gap:3px;padding:6px 9px;background:#202820;color:var(--x-ink,#e8eddf);border:1px solid var(--x-edge,#465340);border-radius:8px;text-align:left}
+.ws-pipeline-node.selected{border:2px solid #bacbb6;background:#334536}
+.ws-pipeline-node.missing{border-color:#e0b36a}
+.ws-pipeline-node b,.ws-pipeline-node small{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ws-pipeline-node small{font-size:10px;color:var(--x-dim,#a8b0a2)}

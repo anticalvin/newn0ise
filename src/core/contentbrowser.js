@@ -2,6 +2,7 @@
 // so rename, move, replace and delete are validated, undoable and the same for a person, an agent and a test. The panel owns no data; it renders what resource.list returns.
 import { esc } from './inspector.js';
 import { entropy } from './rng.js';
+import { pipelineView } from './resourcegraph-ui.js';
 
 const KIND = { scene: 'Scene', model: 'Model', file: 'File', catalog: 'Built-in', prefab: 'Prefab', geo: 'Geo set' };
 const size = b => b == null ? '' : b < 1024 ? b + ' B' : b < 1048576 ? (b / 1024).toFixed(1) + ' KB' : (b / 1048576).toFixed(1) + ' MB';
@@ -17,7 +18,7 @@ export function createContentBrowser(app, { toast, confirmDialog, onPlace } = {}
     const r = await x({ cmd: 'resource.list', kind: S.kind || undefined, query: S.q || undefined });
     if (!host.isConnected) return; if (!r.ok) { host.innerHTML = `<p class="ws-err">${esc(r.msg)}</p>`; return; }
     S.data = r; let sel = null, ins = null;
-    if (S.sel) { ins = await x({ cmd: 'resource.inspect', id: S.sel }); if (ins.ok) sel = ins; else S.sel = null; }
+    if (S.sel) { ins = await x({ cmd: 'resource.inspect', id: S.sel }); if (ins.ok) { sel = ins; if (S.mode === 'pipeline') sel.pipeline = await x({ cmd: 'resource.pipeline', id: S.sel }); } else S.sel = null; }
     if (!host.isConnected) return; draw(host, sel);
   }
   const refresh = () => S.host && S.host.isConnected && mount(S.host);
@@ -45,6 +46,8 @@ export function createContentBrowser(app, { toast, confirmDialog, onPlace } = {}
         + (r.missing ? '<p class="warn">The file for this resource is not in this browser. Import it again to restore it; scenes that use it keep their reference.</p>' : '')
         + `<h4>USED BY</h4>${sel.usedBy.length ? sel.usedBy.map(u => `<button type="button" class="ws-link" data-res="${esc(u.guid)}">${esc(u.path)}</button>`).join('') : '<p>Nothing uses this yet.</p>'}`
         + (sel.dependencies.length ? `<h4>USES</h4>${sel.dependencies.map(u => `<button type="button" class="ws-link" data-res="${esc(u.guid)}">${esc(u.path)}</button>`).join('')}` : '');
+      h += '<div class="ws-spawn-grid"><button type="button" data-act="pipeline">'+(S.mode === 'pipeline' ? 'Close pipeline' : 'View pipeline')+'</button></div>';
+      if (S.mode === 'pipeline') h += pipelineView(sel.pipeline);
       if (S.mode === 'rename') h += `<form class="ws-inline" data-form="rename"><label>Name<input name="v" value="${esc(r.name)}" maxlength="64" aria-label="New name"></label><button type="submit">Rename</button><button type="button" data-act="cancel">Cancel</button></form>`;
       else if (S.mode === 'move') h += `<form class="ws-inline" data-form="move"><label>Folder<input name="v" list="ws-folders" value="${esc(dirOf(r.path))}" maxlength="200" aria-label="Folder"></label><datalist id="ws-folders">${d.folders.map(f => `<option value="${esc(f.path)}">`).join('')}</datalist><button type="submit">Move</button><button type="button" data-act="cancel">Cancel</button></form>`;
       else if (S.mode === 'replace') { const opts = d.resources.filter(o => ['model', 'catalog'].includes(o.kind) && o.guid !== r.guid); h += `<form class="ws-inline" data-form="replace"><label>Use this instead<select name="v" aria-label="Replacement">${opts.map(o => `<option value="${esc(o.guid)}">${esc(o.path)}</option>`).join('')}</select></label><button type="submit" ${opts.length ? '' : 'disabled'}>Replace</button><button type="button" data-act="cancel">Cancel</button></form>`; }
@@ -65,8 +68,9 @@ export function createContentBrowser(app, { toast, confirmDialog, onPlace } = {}
       const b = e.target.closest('button'); if (!b) return;
       if (b.dataset.kind !== undefined) { S.kind = b.dataset.kind; return refresh(); }
       if (b.dataset.folder) { const k = '!' + b.dataset.folder; S.open.has(k) ? S.open.delete(k) : S.open.add(k); return draw(host, sel); }
-      if (b.dataset.res) { S.sel = b.dataset.res; S.mode = ''; return refresh(); }
+      if (b.dataset.res) { S.sel = b.dataset.res; if (!b.classList.contains('ws-pipeline-node')) S.mode = ''; return refresh(); }
       const a = b.dataset.act; if (!a) return;
+      if (a === 'pipeline') { S.mode = S.mode === 'pipeline' ? '' : 'pipeline'; return refresh(); }
       if (a === 'cancel') { S.mode = ''; return draw(host, sel); }
       if (a === 'rename' || a === 'move' || a === 'replace') { S.mode = a; return draw(host, sel); }
       if (a === 'import') return host.querySelector('[data-import]').click();

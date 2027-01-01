@@ -120,3 +120,15 @@ test('.n0project round trip keeps the registry (guids, custom paths, dependencie
   const R2 = new Registry(back.manifest.resources); assert.deepEqual(R2.toJSON(), R.toJSON());
   assert.equal(R2.get('chair').path, 'Assets/Models/Seat.glb'); assert.equal(R2.get('main').path, 'Levels/Act 1/main.json');
 });
+
+test('unplaced variant models are tracked, packaged and reported when missing', () => {
+  const base = { ref: 'lamp', name: 'Lamp', entities: [{ local:'a', prefab:'asset', parameters:{assetId:'base-model'} }] };
+  const variant = { ref:'lamp2', name:'Lamp 2', base:'lamp', entities:[], overrides:{a:{parameters:{assetId:'variant-model'}}} };
+  const R = new Registry(), scene = { entities: [], prefabs:[base,variant] };
+  R.sync(snap({main:scene}, [{id:'base-model'},{id:'variant-model'}], {prefabs:[base,variant]}));
+  assert.deepEqual(R.dependencies('lamp2').map(r=>r.ref).sort(), ['lamp','variant-model']);
+  assert.deepEqual(R.usedBy('variant-model').map(r=>r.ref), ['lamp2']);
+  assert.equal(R.canDelete('variant-model').ok, false);
+  const missing = new Registry(); missing.sync(snap({main:scene}, [{id:'base-model'}], {prefabs:[base,variant]}));
+  assert.deepEqual(missing.unresolved, [{prefab:'lamp2',ref:'variant-model',kind:'model'}]);
+});

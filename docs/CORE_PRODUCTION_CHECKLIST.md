@@ -75,6 +75,7 @@
 - [x] **PER-02 — Blender evaluated output:** #733 native Blender add-on produces verified GLB, 3D import/save/reopen preserves evaluated source. It is not arbitrary Python plug-ins running in a browser and does not preserve the original Blender modifier graph. See `BLENDER_BRIDGE.md`.
 - [x] **PER-03 — Editable asset families:** #733 twelve independent model variants (tables, crates, windows), actual 3D picker/edit/reopen/export tests. Scope initial families, not all archived models.
 - [ ] **PER-04 — Atomic versions and recovery:** full project/asset dependency transaction, save error and rollback, schema migration, revision history, autosave recovery, cross-device private projects. Test two independent accounts/devices, conflicts and quotas; explicitly distinguish local-only.
+- [x] **PER-05A — Local resource pipeline inspection:** Content graph derives actual inputs/consumers from the resource registry; model→prefab→scene navigation and rename preserve GUID links in native Chromium. Unit proof for unplaced variant model dependencies, missing links and cyclic graph diagnostics. See [integration architecture](CORE_INTEGRATION_ARCHITECTURE.md). Read-only graph, not asset cooking or full multi-scene dependency closure.
 - [ ] **PER-05 — Resource graph:** content-addressed imports, dependency tracking, variants, missing/corrupt file failure and portable closure for approved components; ensure external/unsafe content never executes silently, no orphaned author data.
 
 ## 12 Packaging, multiplayer, release
