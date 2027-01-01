@@ -805,7 +805,7 @@ export class GeoWorld {
   }
   runJobs(ms = BUDGET.jobMs) {
     const t0 = performance.now(), left = () => performance.now() - t0 < ms;
-    const pending = [...this.tiles.values()].filter(t => t.prep || t.jobs || t.later).map(t => [this.nearing(t) + (t.later && !t.jobs && !t.prep ? 260 : 0), t]).sort((a, b) => a[0] - b[0]);   // walls and roads anywhere close come before the posters and plants of a street that already stands
+    const pending = [...this.tiles.values()].filter(t => t.prep || t.jobs || t.later).map(t => [this.nearing(t) + (t.later && !t.jobs && !t.prep ? 260 + (this.leadV || 0) * 25 : 0), t]).sort((a, b) => a[0] - b[0]);   // walls and roads anywhere close come before the posters and plants of a street that already stands, and the faster you go the further ahead that holds
     const go = (t, kind, g) => { const at = performance.now(), d = g.next().done, took = performance.now() - at; t.steps = (t.steps || 0) + 1; if (took > 8) { const L = this.longSteps ||= []; L.push([kind, t.steps, t.key, Math.round(took)]); if (L.length > 40) L.shift(); } return d; };
     for (const [, t] of pending) {
       while (t.prep && left()) try { if (go(t, 'prep', t.prep)) break; } catch (e) { this.tiles.delete(t.key); this.surface.removeTile(t.key); this.say('Tile ' + t.key + ' failed: ' + e.message, 4000); break; }
