@@ -1,3 +1,4 @@
+import {cameraFirst} from './perspective.js';
 import {playerMovement} from './movement-profile.js';
 // Camera rig: critically damped follow with look-ahead, smoothed look input, soft lock-on framing, terrain-aware boom, speed FOV, and trauma shake.
 import * as THREE from 'three';
@@ -18,7 +19,7 @@ export class CamRig {
   get yaw() { return this.c.yaw; } set yaw(v) { this.c.yaw = v; } get pitch() { return this.c.pitch; } set pitch(v) { this.c.pitch = v; } get dist() { return this.c.dist; } set dist(v) { this.c.dist = v; } get target() { return this.c.target; }
   adopt() { const c = this.c, w = this.w; if (c.yaw !== w.yaw) { this.tYaw = c.yaw; } if (c.pitch !== w.pitch) { this.tPitch = c.pitch; } if (c.dist !== w.dist) { this.tDist = c.dist; this.eff = Math.min(this.eff, c.dist); } }
   commit() { const c = this.c; this.w.yaw = c.yaw; this.w.pitch = c.pitch; this.w.dist = c.dist; }
-  pLo() { const v = this.a.aimv; return v && v.armed() && v.owner() && v.view === 'tp' ? -0.55 : 0.03; }   // armed third person may look above the horizon (the boom sits below the focus)
+  pLo() { if(cameraFirst(this.a))return -1.45;const v = this.a.aimv; return v && v.armed() && v.owner() && v.view === 'tp' ? -0.55 : 0.03; }   // armed third person may look above the horizon (the boom sits below the focus)
   orbit(dx, dy) { this.tYaw -= dx * 0.005; this.tPitch = clamp(this.tPitch + dy * 0.005, this.pLo(), 1.45); this.lookIdle = 0; }
   look(dyaw, dpitch) { this.tYaw -= dyaw; this.tPitch = clamp(this.tPitch + dpitch, this.pLo(), 1.45); this.lookIdle = 0; }
   zoom(f, lo, hi) { this.tDist = clamp(this.tDist * f, lo, hi); }

@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { bodies } from './traffic-models.js';
 import { respond } from './contacts.js';
 import { Particles } from '../../../src/core/vdamage.js';
+import { viewTest } from './lod.js';
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), MAX = 24;
 /* two boxes {x, z, yaw, W, L}: the way out from a to b, how deep, and where they touch. null when apart */
@@ -57,26 +58,35 @@ export function exits(b, x, z, r = .3) { const s = Math.sin(b.yaw), k = Math.cos
 export const fault = (me, b, h) => { const mine = me.vx * h.nx + me.vz * h.nz, theirs = -(b.vx * h.nx + b.vz * h.nz); return mine > 2 && mine >= theirs; };
 export class Crashes {
   constructor(world) { this.w = world; this.loose = []; this.n = 0; this.group = new THREE.Group(); this.group.name = 'wrecks'; world.group.add(this.group); this.M = new THREE.Matrix4(); this.stats = { hits: 0, rolled: 0, parked: 0 }; this.soft = new Map(); }
-  get puff() { const w = this.w; return this.pts ||= new Particles({ scene: w.a.scene, renderer: w.a.renderer, terrain: { hAt: (x, z) => w.groundAt(x + w.origin.x, z + w.origin.z) } }, 420); }
+  get puff() { const w = this.w; if(!this.pts){ this.puffOrigin={...w.origin}; this.pts=new Particles({ scene: w.a.scene, renderer: w.a.renderer, terrain: { hAt: (x, z) => w.groundAt(x + w.origin.x, z + w.origin.z) } }, 420,{readableSmoke:true}); } this.alignPuffs(); return this.pts; }
+  alignPuffs(){ const p=this.puffOrigin,o=this.w.origin;if(!this.pts||!p)return;const x=p.x-o.x,z=p.z-o.z;if(x||z){this.pts.translate(x,z);this.puffOrigin={...o};} }
   mine() { const c = this.w.car, d = c.mesh?.userData.model?.dims, sx = c.mesh?.scale.x || 1, sz = c.mesh?.scale.z || 1, s = Math.sin(c.yaw), k = Math.cos(c.yaw); return { car: c, x: c.x, z: c.z, yaw: c.yaw, W: d ? d.W * sx : 1.8, L: d ? d.L * sz : 4.2, m: c.cls?.mass || 1400, vx: s * c.speed + k * c.lat, vz: k * c.speed - s * c.lat, w: c.spin || 0 }; }
   give(b) { const c = b.car, s = Math.sin(c.yaw), k = Math.cos(c.yaw); c.speed = b.vx * s + b.vz * k; c.lat = b.vx * k - b.vz * s; c.spin = clamp(b.w, -4, 4); c.x = b.x; c.z = b.z; }
   sizeOf(vc) { return size(vc); }
-  body(a) { if (a.loose) return a.loose; const S = size(a.vc), v = a.v || 0; return { a, x: a.x, z: a.z, yaw: a.yaw, ...S, vx: Math.sin(a.yaw) * v, vz: Math.cos(a.yaw) * v, w: 0 }; }
+  body(a) { if (a.loose) return a.loose; this.w.sim.look(a); const S = size(a.vc), v = a.v || 0; return { a, x: a.x, z: a.z, yaw: a.yaw, ...S, vx: Math.sin(a.yaw) * v, vz: Math.cos(a.yaw) * v, w: 0 }; }
   /* a car becomes a free body with its own bent shape; the oldest one that nobody looks at goes back first */
   free(b, colour) {
     if (b.free) return b; const w = this.w; if (this.loose.length >= MAX) { const old = this.spare(); if (old) this.settle(old); }
     const F = w.sim.fleet[b.a?.vc || b.vc] || w.sim.fleet.sedan, mesh = new THREE.InstancedMesh(finer(F.geometry), F.material, 1); mesh.frustumCulled = false; mesh.castShadow = mesh.receiveShadow = true; const c = new THREE.Color(); if (colour != null) c.setHex(colour); else { const a = b.a, K = w.sim.look(a); a.vc === 'taxi' ? c.setHex(0xf3eee1) : K.color ? c.setHSL(...K.color) : c.setHSL(a.hue, a.hue > .6 ? .05 : .45, a.hue > .6 ? .55 : .4); } mesh.setColorAt(0, c); this.group.add(mesh);
-    if (colour != null) b.colour = colour; Object.assign(b, { free: true, mesh, y: this.floor(b, b.x, b.z), vy: 0, roll: 0, rollV: 0, hp: 100, still: 0, t: 0 }); if (b.a) { b.a.loose = b; b.a.v = 0; b.a.stopT = 0; b.a.vx = b.a.vz = 0; b.lane = [b.x, b.z, b.yaw]; } this.loose.push(b); return b;
+    if (colour != null) b.colour = colour; Object.assign(b, { free: true, mesh, y: this.floor(b, b.x, b.z), vy: 0, roll: 0, rollV: 0, hp: 100, still: 0, t: 0 }); if (b.a) { b.a.loose = b; b.a.v = 0; b.a.stopT = 0; b.a.vx = b.a.vz = 0; b.lane = [b.x, b.z, b.yaw]; } mesh.userData.trafficActor = b.a?.id;
+    this.loose.push(b); this.pose(b); return b; // before hiding the traffic instance, install its physical pose immediately
   }
   /* could you be looking at it: ahead of the camera, or close enough to hear it go */
-  seen(b) { const w = this.w, f = w.driving ? w.car : w.walker, dx = b.x - f.x, dz = b.z - f.z, d = Math.hypot(dx, dz), c = w.a.cam.yaw; return d < 25 || d < 240 && -Math.sin(c) * dx - Math.cos(c) * dz > d * .2; }
+  seen(b) { const w = this.w, f = w.driving ? w.car : w.walker, dx = b.x - f.x, dz = b.z - f.z, d = Math.hypot(dx, dz); if(d<25)return true;if(d>=240)return false;const camera=w.a.camera;if(camera?.isCamera)return viewTest(camera)(b.x-w.origin.x,b.y||0,b.z-w.origin.z,d);const c=w.a.cam?.yaw||0;return -Math.sin(c)*dx-Math.cos(c)*dz>d*.2; }
   /* which one can go when there are too many: never one in view, the furthest first */
-  spare() { let o = null, bd = 0; const f = this.w.walker; for (const b of this.loose) { if (this.seen(b)) continue; const d = Math.hypot(b.x - f.x, b.z - f.z) + (b.still > 6 ? 60 : 0); if (d > bd) { bd = d; o = b; } } return o; }
+  spare() { let o = null, bd = 0; const f = this.w.driving ? this.w.car : this.w.walker; for (const b of this.loose) { if (this.seen(b)) continue; const d = Math.hypot(b.x - f.x, b.z - f.z) + (b.still > 6 ? 60 : 0); if (d > bd) { bd = d; o = b; } } return o; }
   /* back into the traffic, but only from where it stands: if its lane is somewhere else, or gone, it stays a car at the side of the road */
-  rejoin(b) { const a = b.a, S = this.w.sim, was = [a.x, a.z, a.yaw, a.ox, a.oz, a.twist, a.t]; a.ox = a.oz = 0; a.twist = 0; const ok = S.place(a) && Math.hypot(b.x - a.x, b.z - a.z) < 7; [a.x, a.z, a.yaw, a.ox, a.oz, a.twist, a.t] = was; if (ok) return this.settle(b); if (!this.seen(b)) return this.settle(b); b.still = 1; b.stay = (b.stay || 0) + 1; }
+  rejoin(b) {
+    const a=b.a;
+    // place() normally returns the loose body's position, not its lane. Never
+    // retire a visible wreck on that false match (it snapped back metres away).
+    // Keep a dented car at the collision site until it is no longer visible.
+    if(!this.seen(b)) return this.settle(b);
+    b.still=1; b.stay=(b.stay||0)+1;
+  }
   floor(b, x, z) { return b.a ? this.w.actorFloor(x, z, b.a) : this.w.groundAt(x, z, b.y); }
   /* done with: a parked car or a wreck is cleared away, a car that can still drive finds its lane again */
-  settle(b) { const i = this.loose.indexOf(b); if (i >= 0) this.loose.splice(i, 1); b.mesh.removeFromParent(); b.mesh.geometry.dispose(); b.mesh.dispose(); const a = b.a; if (!a) return; a.loose = null; a.wreck = 0; a.ox = a.oz = 0; a.twist = 0; if (this.w.sim.place(a)) { a.ox = b.x - a.x; a.oz = b.z - a.z; if (Math.hypot(a.ox, a.oz) > 7) a.ox = a.oz = 0; else { a.twist = Math.atan2(Math.sin(b.yaw - a.yaw), Math.cos(b.yaw - a.yaw)); this.w.sim.place(a); } a.px = a.x; a.pz = a.z; } }
+  settle(b) { const i = this.loose.indexOf(b); if (i >= 0) this.loose.splice(i, 1); b.mesh.removeFromParent(); b.mesh.geometry.dispose(); b.mesh.dispose(); const a = b.a; if (!a || a.loose !== b) return; a.loose = null; a.wreck = 0; a.ox = a.oz = 0; a.twist = 0; if (this.w.sim.place(a)) { a.ox = b.x - a.x; a.oz = b.z - a.z; if (Math.hypot(a.ox, a.oz) > 7) a.ox = a.oz = 0; else { a.twist = Math.atan2(Math.sin(b.yaw - a.yaw), Math.cos(b.yaw - a.yaw)); this.w.sim.place(a); } a.px = a.x; a.pz = a.z; } }
   /* where a hit lands, seen from the car: bend the panels, throw sparks and glass, wear the engine down */
   mark(b, h, dv, sign) {
     const H = harm(dv); if (dv < 1.3) return; const s = Math.sin(b.yaw), k = Math.cos(b.yaw), X = h.px - b.x, Z = h.pz - b.z, p = new THREE.Vector3(clamp(X * k - Z * s, -b.W / 2, b.W / 2), .62, clamp(X * s + Z * k, -b.L / 2, b.L / 2)), nx = h.nx * sign, nz = h.nz * sign, d = new THREE.Vector3(nx * k - nz * s, -.06, nx * s + nz * k).normalize();
@@ -103,7 +113,15 @@ export class Crashes {
     };
     for (const a of w.sim.actors.values()) if (a.kind === 'car' && !a.gone && a.tier !== 'far' && Math.abs(a.x - c.x) < 9 && Math.abs(a.z - c.z) < 9 && (a.x || a.z) && !c.air && this.level(a, c.y)) hit(this.body(a));
     for (const b of this.loose) if (!b.a && Math.abs(b.x - c.x) < 9 && Math.abs(b.z - c.z) < 9 && !c.air) hit(b);
-    if (sp > 3.2) { const probe = { ...ahead, x: ahead.x + me.vx / sp * .55, z: ahead.z + me.vz / sp * .55 }, t = w.tileAt(c.x, c.z), S = t && w.clutter?.sets.get(t.key); if (S) for (const q of S.cars) { const x = q[0] + t.ox, z = q[2] + t.oz; if (Math.abs(x - c.x) > 8 || Math.abs(z - c.z) > 8 || Math.abs(q[1] - c.y) > 1.7) continue; const b = { vc: q[4], x, z, yaw: q[3], ...size(q[4]), vx: 0, vz: 0, w: 0 }; if (!meet(probe, b, .05)) continue; w.clutter.clearAt(x, z, .3); const L = this.free(b, q[5]); L.vx = L.vz = L.w = 0; this.stats.parked++; hit(L); } }
+    if (sp > 3.2) { const probe = { ...ahead, x: ahead.x + me.vx / sp * .55, z: ahead.z + me.vz / sp * .55 };
+      for(const {S,q,x,z} of w.clutter?.collisionCars(c.x,c.z)||[]){
+        if(Math.abs(q[1]-c.y)>1.7)continue;
+        const b={vc:q[4],x,z,yaw:q[3],...size(q[4]),vx:0,vz:0,w:0};
+        if(!meet(probe,b,.05))continue;
+        // Install the loose visual/physical owner before removing the precise parked record.
+        const L=this.free(b,q[5]);w.clutter.removeCars(S,[q]);L.vx=L.vz=L.w=0;this.stats.parked++;hit(L);
+      }
+    }
     if (any) { ahead.x -= ahead.vx * dt; ahead.z -= ahead.vz * dt; this.give(ahead); } return any;
   }
   tip(L, h, dv) { const s = Math.sin(L.yaw), k = Math.cos(L.yaw), side = h.nx * k - h.nz * s; if (dv * Math.abs(side) > 7.5) { L.rollV = -Math.sign(side) * Math.min(7.5, (dv * Math.abs(side) - 6) * .95); L.vy = Math.min(3.4, dv * .2); this.stats.rolled++; } else if (dv > 9) L.vy = Math.min(1.8, dv * .1); }
@@ -114,7 +132,13 @@ export class Crashes {
   foot(dt) { const w = this.w, m = w.walker; if (w.driving || w.god || w.tour.mode || w.launch.root.visible) return; const near = [...w.sim.actors.values()].filter(a => a.kind === 'car' && !a.gone && a.tier === 'near' && Math.abs(a.x - m.x) < 9 && Math.abs(a.z - m.z) < 9 && this.level(a, m.y)).map(a => this.body(a)); for (const b of this.loose) if (!b.a && Math.abs(b.x - m.x) < 9 && Math.abs(b.z - m.z) < 9 && Math.abs(b.y - m.y) < 1.7) near.push(b);
     for (const b of near) { const o = exits(b, m.x, m.z); if (!o) continue; const free = ([i, j, d]) => { const X = m.x + i * (d + .02), Z = m.z + j * (d + .02); return !w.walls(X, Z, .3, null).moved && !near.some(c => c !== b && exits(c, X, Z)); }, [i, j, d] = o[0][2] < .12 ? o[0] : o.find(free) || o[0], step = Math.min(d, 7 * dt + .02), q = w.resolve(m.x + i * step, m.z + j * step, .3, null);   // out by the nearest side that is open
       m.x = q.x; m.z = q.z; const v = m.vx * i + m.vz * j; if (v < 0) { m.vx -= i * v; m.vz -= j * v; } } }
+  pose(b) {
+    const w=this.w,o=b.roll,cy=b.H/2,M=this.M.makeTranslation(b.x-w.origin.x,b.y+.02+cy*Math.abs(Math.cos(o))+b.W/2*Math.abs(Math.sin(o)),b.z-w.origin.z);
+    M.multiply(new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(b.pitch||0,b.yaw,-o,'YXZ'))).multiply(new THREE.Matrix4().makeTranslation(0,-cy,0));
+    b.mesh.setMatrixAt(0,M);b.mesh.instanceMatrix.needsUpdate=true;
+  }
   update(dt) {
+    this.alignPuffs();
     const w = this.w, T = w.sim.time; this.foot(dt); for (let i = this.loose.length - 1; i >= 0; i--) {
       const b = this.loose[i], a = b.a, far = Math.hypot(b.x - w.walker.x, b.z - w.walker.z); b.t += dt; const mineNow = a?.gone && w.driving && Math.hypot(w.car.x - b.x, w.car.z - b.z) < 5; if (a && a.gone && !mineNow && a.loose === b && far < 240 && this.seen(b)) { a.loose = null; b.vc = a.vc; b.a = null; }   /* the traffic let go of it, but it still stands there */ else if (far > 260 || a && (a.gone || a.loose !== b) || !a && b.still > 90 && far > 60 && !this.seen(b)) { this.settle(b); continue; }
       const moving = b.still === 0 || b.vx || b.vz || b.w; if (moving) {
@@ -126,10 +150,11 @@ export class Crashes {
       } else b.still += dt;
       if (a) { a.wreck = T + 1; const fine = b.hp > 45 && Math.abs(b.roll) < .3; if (fine && b.still > 5 + (a.id?.length || 0) % 4) { this.rejoin(b); if (!this.loose.includes(b)) continue; } }
       if (b.hp < 55 && far < 90 && (b.puffT = (b.puffT || 0) - dt) < 0) { b.puffT = b.hp < 20 ? .09 : .2; const S = Math.sin(b.yaw), K = Math.cos(b.yaw), g = b.hp < 20 ? .16 : .55; this.puff.emit(1, b.x + S * b.L * .36 - w.origin.x, b.y + .95, b.z + K * b.L * .36 - w.origin.z, .2, .9, .1, 2 + Math.random(), .5, g, g, g, .4); }
-      const o = b.roll, cy = b.H / 2, M = this.M.makeTranslation(b.x - w.origin.x, b.y + .02 + cy * Math.abs(Math.cos(o)) + b.W / 2 * Math.abs(Math.sin(o)), b.z - w.origin.z); M.multiply(new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(b.pitch || 0, b.yaw, -o, 'YXZ'))).multiply(new THREE.Matrix4().makeTranslation(0, -cy, 0)); b.mesh.setMatrixAt(0, M); b.mesh.instanceMatrix.needsUpdate = true; b.mesh.visible = far < 240;
+      this.pose(b); b.mesh.visible=far<240;
+      if(b.a && b.a.loose===b){b.a.x=b.a.px=b.x;b.a.z=b.a.pz=b.z;b.a.yaw=b.yaw;}
     }
     if (w.driving && w.car?.mesh && this.group.parent) { const l = this.skin(w.car), t = performance.now(); w.car.harm.done ||= 0; while (w.car.harm.done < l.length && performance.now() - t < 1) this.cut(l[w.car.harm.done++]); }   // got ready a little at a time while you drive, so the first crash costs no frame
     const c = w.car, D = c?.harm; if (D && D.hp < 45 && c.root.visible && (this.my = (this.my || 0) - dt) < 0) { this.my = D.hp < 15 ? .07 : .16; const S = Math.sin(c.yaw), K = Math.cos(c.yaw), g = D.hp < 15 ? .16 : .6; this.puff.emit(1, c.x + S * 1.6 - w.origin.x, c.y + 1, c.z + K * 1.6 - w.origin.z, S * c.speed * .5, .9, K * c.speed * .5, 1.8, .5, g, g, g, .4); } if (this.pts) this.pts.update(dt);
   }
-  clear() { while (this.loose.length) this.settle(this.loose[0]); }
+  clear() { while (this.loose.length) this.settle(this.loose[0]); this.pts?.dispose(); this.pts=null; this.puffOrigin=null; }
 }

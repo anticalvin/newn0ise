@@ -2,10 +2,19 @@
 import * as THREE from 'three';
 export const INK = [0x1b1d20, 0x1b1d20, 0x23324a, 0x7e2320, 0x2f5a44, 0xd9b23c, 0x6b6e72], SEES = 95, MOST = 160;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
-/* about six people in ten own one, always the same ones */
-export const owns = a => a.kind === 'ped' && ((a.seed ?? 0) % 997) / 997 < .6;
+/* The simulation's seed is a moving RNG state, not an appearance identity.
+   Hash the persisted pedestrian ID instead, so a route decision cannot change
+   ownership or the canopy dye. Seed-only synthetic fixtures keep their old distribution. */
+export const identity = a => {
+  if (a.id == null) return (a.seed ?? 0) >>> 0;
+  let h = 2166136261;
+  for (const c of String(a.id) + ':umbrella') h = Math.imul(h ^ c.charCodeAt(0), 16777619);
+  return h >>> 0;
+};
+export const owns = a => a.kind === 'ped' && identity(a) % 997 / 997 < .6;
+export const colorOf = a => INK[identity(a) % INK.length];
 /* does this person want it open now? T: the clock of the simulation */
-export const wants = (a, rain, T) => rain > .12 && owns(a) && !a.dead && !a.gone && !(a.panic > T) && !(a.down > T) && !(a.inside > T) && !a.injured && !a.still?.beach && (!a.still || /^(stand|phone|talk|wait)$/.test(a.still.pose || 'stand')) && !(a.rig && (a.rig.fall || a.rig.state !== 'free' || a.rig.poseOverride));
+export const wants = (a, rain, T) => rain > .12 && owns(a) && !a.dead && !a.gone && !(a.panic > T) && !(a.down > T) && !(a.inside > T) && !a.injured && !a.still?.beach && /^(stand|talk|wait)$/.test(a.still?.pose ?? (a.trip?.go === 0 ? a.trip.pose : null) ?? 'stand') && !(a.rig && (a.rig.fall || a.rig.state !== 'free' || a.rig.poseOverride || a.rig.carryPose && a.rig.carryPose !== 'brolly'));
 /* open 0 to 1: a moment to put up, quicker to take down */
 export const ease = (v, on, dt) => clamp(v + (on ? dt / .55 : -dt / .3), 0, 1);
 /* the canopy hangs in shallow scallops between eight ribs; the shaft goes down to a small crook. The hand is at the origin */
@@ -17,24 +26,66 @@ function shape() {
   rod(0, -.1, top + .27, .008); rod(0, -.13, .05, .015); for (let i = 0; i < p.length / 3; i++) { const v = i < cloth ? 1 : .22; c.push(v, v, v); }
   const g0 = new THREE.BufferGeometry(); g0.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g0.setAttribute('color', new THREE.Float32BufferAttribute(c, 3)); g0.setIndex(ix); const g = g0.toNonIndexed(); g.computeVertexNormals(); return g;
 }
-const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), P = new THREE.Vector3(), S = new THREE.Vector3(), E = new THREE.Euler(0, 0, 0, 'YXZ'), C = new THREE.Color();
+const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), P = new THREE.Vector3(), S = new THREE.Vector3(), E = new THREE.Euler(0, 0, 0, 'YXZ'), C = new THREE.Color(), finger = new THREE.Vector3();
 export class Umbrellas {
   constructor(w) { this.w = w; this.up = new Set(); }
-  make() { const m = this.mesh = new THREE.InstancedMesh(shape(), new THREE.MeshStandardMaterial({ side: THREE.DoubleSide, roughness: .55, vertexColors: true }), MOST); m.name = 'umbrellas'; m.frustumCulled = false; m.castShadow = true; m.count = 0; this.w.a.scene.add(m); }
-  /* after the people have been placed for this frame, so that it is never a frame behind the hand */
-  update(dt) {
-    const w = this.w, T = w.sim.time, rain = w.a.weather?.rain || 0; if (rain <= .12 && !this.up.size) { if (this.mesh) this.mesh.visible = false; return; } if (!this.mesh) this.make();
-    const f = w.focus(); if (rain > .12 && this.up.size < MOST) for (const a of w.sim.actors.values()) if (a.kind === 'ped' && !this.up.has(a) && a.tier !== 'far' && owns(a) && Math.hypot(a.x - f.x, a.z - f.z) < SEES && wants(a, rain, T) && this.up.size < MOST) { a.brolly = a.tier === 'near' && a.met ? .01 : 1; this.up.add(a); }
-    let n = 0; const ox = w.origin.x, oz = w.origin.z;
-    for (const a of this.up) {
-      const live = w.sim.actors.get(a.id) === a, d = Math.hypot(a.x - f.x, a.z - f.z); if (!live || a.tier === 'far' || d > SEES + 12) { this.drop(a); continue; }
-      a.brolly = ease(a.brolly || 0, wants(a, rain, T), dt); const o = a.brolly, ac = a.rig; if (!o) { this.drop(a); continue; }
-      if (ac) { const held = o > .02 ? 'brolly' : null; if (ac.carryPose !== held && (!ac.carryPose || ac.carryPose === 'brolly')) ac.carryPose = held; }
-      if (ac?.character && !ac.fall) { ac.character.limb('handR', P); if (Math.hypot(P.x - ac.pos.x, P.z - ac.pos.z) > 1.2) continue; }
-      else if (a.drawn === w.sim.frame) P.set(a.dx - ox + Math.cos(a.yaw) * -.2 + Math.sin(a.yaw) * .3, a.dy + 1.2, a.dz - oz + Math.sin(a.yaw) * .2 + Math.cos(a.yaw) * .3); else continue;
-      const yaw = ac ? ac.yaw : a.yaw, k = o * o * (3 - 2 * o); E.set(-.06 - (1 - k) * .5, yaw, .1); Q.setFromEuler(E); const wide = .09 + .91 * k; S.set(wide, 1.16 - .16 * k, wide); M.compose(P, Q, S); this.mesh.setMatrixAt(n, M); this.mesh.setColorAt(n++, C.setHex(INK[(a.seed ?? 0) % 7]));
+  make() {
+    const m = this.mesh = new THREE.InstancedMesh(shape(), new THREE.MeshStandardMaterial({ side: THREE.DoubleSide, roughness: .55, vertexColors: true }), MOST);
+    m.name = 'umbrellas'; m.frustumCulled = false; m.castShadow = true; m.count = 0;
+    // Allocate both streams before the mesh can be warmed or drawn. In-place
+    // updates have a consistent shader layout, even when the first count is zero.
+    m.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+    m.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(MOST * 3).fill(1), 3).setUsage(THREE.DynamicDrawUsage);
+    this.w.a.scene.add(m);
+  }
+  /* Publish carry intent before both the full SOMA rig and the proxy draw poses. */
+  prepare(dt) {
+    const w = this.w, T = w.sim.time, rain = w.a.weather?.rain || 0;
+    if (rain <= .12 && !this.up.size) return;
+    const f = w.focus();
+    if (rain > .12 && this.up.size < MOST) for (const a of w.sim.actors.values()) {
+      if (!this.up.has(a) && a.tier !== 'far' && Math.hypot(a.x - f.x, a.z - f.z) < SEES && wants(a, rain, T) && this.up.size < MOST) { a.brolly = 0; this.up.add(a); }
     }
-    const m = this.mesh; m.count = n; m.visible = n > 0; m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true;
+    for (const a of this.up) {
+      const ac = a.rig, d = Math.hypot(a.x - f.x, a.z - f.z);
+      if (w.sim.actors.get(a.id) !== a || a.tier === 'far' || d > SEES + 12 || a.dead || a.gone || ac?.fall || ac?.poseOverride || ac?.carryPose && ac.carryPose !== 'brolly') { this.drop(a); continue; }
+      a.brolly = ease(a.brolly || 0, wants(a, rain, T), dt);
+      if (!a.brolly) { this.drop(a); continue; }
+      if (ac) ac.carryPose = 'brolly';
+    }
+  }
+  /* Draw from the representation actually visible this frame, after both poses.
+     Hidden/culled characters never leave a floating canopy behind. */
+  render() {
+    const w = this.w;
+    if (!this.up.size) { if (this.mesh) { this.mesh.count = 0; this.mesh.visible = false; } return; }
+    if (!this.mesh) this.make();
+    let n = 0;
+    for (const a of this.up) {
+      const ac = a.rig, o = a.brolly;
+      let yaw = a.yaw;
+      if (ac?.character && !ac.plain && ac.root.visible && !ac.fall && ac.carryPose === 'brolly' && !ac.poseOverride) {
+        // Real Human uses the rendered skin bone, not the hidden procedural sphere.
+        const hand = ac.character.model?.boneOf?.('hand.R');
+        if (hand) {
+          hand.getWorldPosition(P);
+          const mid = hand.children.find(b => /^finger3-1/i.test(b.name));
+          if (mid) P.lerp(mid.getWorldPosition(finger), .75);
+        } else ac.character.limb('handR', P);
+        yaw = ac.ryaw ?? ac.yaw;
+      } else if ((!ac || ac.plain) && a.brollyFrame === w.sim.frame && a.brollyHand) {
+        P.copy(a.brollyHand);
+      } else continue;
+      if (!Number.isFinite(P.x + P.y + P.z) || !(o > .02)) continue;
+      const k = o * o * (3 - 2 * o);
+      E.set(-.06 - (1 - k) * .5, yaw, .1); Q.setFromEuler(E);
+      const wide = .09 + .91 * k; S.set(wide, 1.16 - .16 * k, wide); M.compose(P, Q, S);
+      this.mesh.setMatrixAt(n, M); this.mesh.setColorAt(n++, C.setHex(colorOf(a)));
+    }
+    const m = this.mesh; m.count = n; m.visible = n > 0;
+    if (n) for (const [at, size] of [[m.instanceMatrix,16],[m.instanceColor,3]]) {
+      at.clearUpdateRanges(); at.addUpdateRange(0, n * size); at.needsUpdate = true;
+    }
   }
   drop(a) { this.up.delete(a); a.brolly = 0; if (a.rig?.carryPose === 'brolly') a.rig.carryPose = null; }
   leave() { for (const a of [...this.up]) this.drop(a); if (this.mesh) { this.mesh.removeFromParent(); this.mesh.geometry.dispose(); this.mesh.material.dispose(); this.mesh = null; } }

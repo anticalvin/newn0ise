@@ -1,5 +1,6 @@
 // Through your own eyes. Indoors you have a body: look down and there are your chest, your legs and the hands that hold what you carry. And with a gun out, the right stick pressed in (or the middle mouse button, or T)
 // puts your eye behind the sights, wherever you are: the real gun in your real hands, brought up in front of you. Press again, run, or put it away, and you are back over the shoulder.
+import {cameraFirst} from '../../../src/core/perspective.js';
 import * as THREE from 'three';
 const S = new THREE.Vector3(), D = new THREE.Vector3(), Q = new THREE.Vector3();
 const LONG = new Set(['rifle', 'shotgun', 'smg', 'repeater']);
@@ -11,7 +12,7 @@ export class Eyes {
   /* seen from inside: your own head is out of the way, the rest of you is there */
   bare(hide) { const ch = this.w.a.character, b = ch.model?.boneOf?.('head') || null; if (b !== this.head) { this.head?.scale.setScalar(1); this.head = b; this.hid = false; } if (hide === this.hid) return; this.hid = hide; if (b) b.scale.setScalar(hide ? .001 : 1); else ch.headG.visible = !hide; ch.root.updateMatrixWorld(true); }
   /* the body faces where you look, or you would see your own shoulder come round */
-  turn(yaw) { const w = this.w; if (!(this.k > .5 || (w.home || w.inShop) && !w.shell?.tv?.seated && !w.sitting?.on && !w.knocked && !w.aim.armed)) return yaw; return w.a.cam.yaw + Math.PI; }
+  turn(yaw) { const w = this.w; if (!(this.k > .5 || cameraFirst(w.a) && !w.driving || (w.home || w.inShop) && w.a.viewGesture?.choice!=='third' && !w.shell?.tv?.seated && !w.sitting?.on && !w.knocked && !w.aim.armed)) return yaw; return w.a.cam.yaw + Math.PI; }
   /* the camera behind the sights. After every other view has been worked out */
   place(cam) {
     const w = this.w, ch = w.a.character, rig = ch.gunRig; if (this.k < .01 || !rig) { if (this.near) { this.near = false; cam.near = w.home || w.inShop ? .06 : .4; cam.updateProjectionMatrix(); } return false; }

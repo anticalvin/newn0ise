@@ -4,6 +4,8 @@
 import { highwayReserve } from './reserve.js';
 import { h1 } from './stalls.js';
 import { SURF } from './surface.js';
+import { roadIndex } from './roads.js';
+import { driveStart } from './driveway.js';
 import { boundaryIndex, regularizeFenceRun } from './boundary-fit.js';
 
 const PAD = 5, RIM = 1, PUBLIC = /school|church|cathedral|chapel|mosque|temple|synagogue|hospital|clinic|stadium|university|college|civic|government|train_station|transportation|grandstand|museum/, TRADE = /retail|commercial|industrial|warehouse|office|garage|supermarket|hotel|service|kiosk/, LIVED = /^(house|detached|bungalow|terrace|semidetached_house|villa|residential|cabin|farm)$/;
@@ -79,11 +81,21 @@ export function* survey(tile, cls, at, front = () => null, spots = [], boundaryS
   const mine = (x, z, o) => { const i = Math.floor(x), j = Math.floor(z); return i >= RIM && j >= RIM && i < N - RIM && j < N - RIM && own[j * N + i] === o && hard[j * N + i] !== 3; };
   /* a way in for a car: an opening in the street wall, straight in beside the house as far as it goes, and straight out over the verge to the road. Nearly every house has one, so a car that lives here can always get to the street */
   const spot = (x, z) => { const i = Math.floor(x), j = Math.floor(z); return i < 1 || j < 1 || i >= N - 1 || j >= N - 1 ? null : j * N + i; };
+  let streetIndex;
+  const blockedDrive = (x,z) => {
+    const c = cls(x,z);
+    // Exact carriageway and sidewalk widths are preferred over the 2m
+    // surface raster, which can put a diagonal kerb a metre out of place.
+    const roads = streetIndex ||= roadIndex({...tile, roads:tile.roads || []});
+    return roads.cover(x,z,.12) || roads.kerbside(x,z,1.72) ||
+      c === SURF.ROAD || c === SURF.WATER || c === SURF.BUILDING || c === SURF.PATH ||
+      c === SURF.PAVEMENT && !roads.cover(x,z,3);
+  };
   const driveway = (l, g, street, o) => {
     const home = l.kind === 'home'; if (home && h1(l.seed, 839) > (l.zone === 'kasi' ? .62 : .93)) return; let best = null, bs = 0;
     for (const w of [g.w, ...street.filter(w => w !== g.w && w.L > 4)]) { const ux = (w.x1 - w.x0) / w.L, uz = (w.z1 - w.z0) / w.L, at = w === g.w ? [g.u - 3, g.u + 3, g.u - 5.5, g.u + 5.5] : [w.L / 2, 2.2, w.L - 2.2]; for (const u of at) { if (u < 1.75 || u > w.L - 1.75) continue; const x = w.x0 + ux * u, z = w.z0 + uz * u; for (const e of [[-uz, ux], [uz, -ux]]) {
       const land = d => [-1.15, 0, 1.15].every(s => { const k = spot(x + e[0] * d + ux * s, z + e[1] * d + uz * s); return k !== null && own[k] === o && hard[k] !== 3; }); let r = 0; while (r < 13 && land(r + 1)) r++; if (r < 4) continue; let out = 0; for (let d = 1; d < 9; d++) { const k = spot(x - e[0] * d, z - e[1] * d); if (k === null || own[k] && own[k] !== o || hard[k] === 3 || hard[k] === 2) break; if (cls(x - e[0] * d, z - e[1] * d) === SURF.ROAD) { out = d; break; } } if (!out) continue;
-      const score = Math.min(r, 7) - out * .3 + (w === g.w ? 2 : 0) + h1(l.seed, Math.round(u * 9), 845); if (score > bs) { bs = score; best = { w, u, x, z, e, r, out }; } } } }
+      const score = Math.min(r, 7) - out * .3 + (w === g.w ? 2 : 0) + h1(l.seed, Math.round(u * 9), 845); if (score > bs) { const q = { w, u, x, z, e, r, out }, start = driveStart(q, blockedDrive); if (start !== null && start < Math.min(r,9)-.5) { bs = score; best = { ...q, start }; } } } } }
     if (!best) return; (best.w.gaps ||= []).push([best.u, 1.6]); l.drive = { x: best.x, z: best.z, yaw: Math.atan2(best.e[0], best.e[1]) }; l.way = best;
   };
   const byLot = new Map(); for (const w of walls) if (w.street) (byLot.get(w.a) || byLot.set(w.a, []).get(w.a)).push(w);

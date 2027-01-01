@@ -5,6 +5,7 @@ import {unarmedBlankRoute} from './locomotion.js';
 import {applyInteriorSpotBudget} from './interior-spots.js';
 import {openCreatorWorkspace} from './creator-workspace.js';
 import {BLANK_HANDOFF,readBlankHandoff} from './creator-body.js';
+import {cameraFirst,cameraRoute,cockpitView,cameraNear,rearBoom} from './perspective.js';
 import {WalkView,walkViewActive} from './walk-view.js';
 import { PHOTO_SURFACE } from './photographic.js';
 import { FOG_DEFAULTS } from './atmosphere-profile.js';
@@ -316,7 +317,7 @@ const app = {
   zoom(f, at) { const c = this.cam; if (this.geo && this.geo.god) { c.dist = Math.max(40, Math.min(4.2e6, c.dist * f)); return; } const edit = this.mode !== 'explore', lo = edit ? 0.8 : 2.2, hi = edit ? (this.level ? 420 : 220) : 14; if (this.geo && this.geo.active) { c.dist = clamp(c.dist * f, lo, hi); return; }
     if (edit && at) { const rc = new THREE.Raycaster(); rc.setFromCamera(at, camera); const d = rc.ray.direction, o = rc.ray.origin; if (Math.abs(d.y) > 1e-3) { const t = (c.target.y - o.y) / d.y; if (t > 0 && t < 2000) { const px = o.x + d.x * t, pz = o.z + d.z * t, nd = clamp(this.rig.tDist * f, lo, hi), k = 1 - nd / this.rig.tDist, L = this.panLim(); c.target.x = clamp(c.target.x + (px - c.target.x) * k, -L, L); c.target.z = clamp(c.target.z + (pz - c.target.z) * k, -L, L); } } }
     this.rig.zoom(f, lo, hi); },
-  orbit(dx, dy) { const c = this.cam; if (this.geo && this.geo.active) { c.yaw -= dx * 0.005; c.pitch = clamp(c.pitch + dy * 0.005, this.geo.aim?.low() ?? 0.03, 1.45); } else if(walkViewActive(this)){this.rig.orbit(dx,0);this.shooter.lp=clamp(this.shooter.lp-dy*.005,-1.45,1.45);}else this.rig.orbit(dx, dy); },
+  orbit(dx, dy) { const c = this.cam; if (this.geo && this.geo.active) { c.yaw -= dx * 0.005; c.pitch = clamp(c.pitch + dy * 0.005, this.geo.aim?.low() ?? 0.03, 1.45); } else if(walkViewActive(this)&&this.shooter.active){this.rig.orbit(dx,0);this.shooter.lp=clamp(this.shooter.lp-dy*.005,-1.45,1.45);}else this.rig.orbit(dx, dy); },
   pan(dx, dy) { if (this.mode !== 'edit') return; const c = this.cam, k = c.dist * 0.0016, fx = -Math.sin(c.yaw), fz = -Math.cos(c.yaw), rx = Math.cos(c.yaw), rz = -Math.sin(c.yaw);
     const L = this.panLim(); c.target.x = clamp(c.target.x + (-rx * dx + fx * dy / Math.max(0.35, Math.sin(c.pitch))) * k, -L, L); c.target.z = clamp(c.target.z + (-rz * dx + fz * dy / Math.max(0.35, Math.sin(c.pitch))) * k, -L, L); },
   resetCam() { const yaw = Math.atan2(-Math.sin(player.yaw), -Math.cos(player.yaw)) + Math.PI, pitch = this.mode === 'edit' ? 0.78 : 0.28; if (this.geo && this.geo.active) { this.cam.yaw = yaw; this.cam.pitch = pitch; } else { this.rig.tYaw = yaw; this.rig.tPitch = pitch; } },
@@ -680,7 +681,25 @@ function drawFrame(now) {
   app.rig.update(dt, { explore, viewLock:walkViewActive(app), player: player.pos, vel: player.vel, speed: player.speed, lock: player.lock && player.lock.alive ? player.lock.rpos : null, combat: player.combatT > 0, dodge: player.state === 'dodge' }); }
   app.lv.rt?.soma?.present(camera, dt);
   if (app.shooter.active) app.shooter.cameraUpdate();
+  const vp=cameraRoute(app), back=!!app.viewGesture?.back&&!!vp, cabinWanted=vp==='blank:car'&&cameraFirst(app);
+  if(!cabinWanted&&app.cabNear!==undefined){cameraNear(camera,app.cabNear);app.cabNear=undefined;player.root.visible=true;}
   if(walkViewActive(app))(app.walkView ||= new WalkView(app)).update(dt);else app.walkView?.leave();
+  // Local vehicle uses the same model/seat anchors as boarding. The driver
+  // stays in the same physics seat; only the view and avatar visibility change.
+  let cab=false;
+  if(cabinWanted){
+    const near=camera.near;
+    cab=cockpitView(camera,drv.mesh,drv.model,c.yaw,c.pitch,back);
+    if(cab){app.cabNear??=near;player.root.visible=false;}
+  }
+  if(cabinWanted&&!cab&&app.cabNear!==undefined){cameraNear(camera,app.cabNear);app.cabNear=undefined;player.root.visible=true;}
+  if(back&&!cab&&!walkViewActive(app)){
+    rearBoom(camera,c.target,(target,position)=>{
+      const off=new THREE.Vector3().subVectors(position,target);
+      if(phys.ready)position.copy(target).addScaledVector(off,clamp(phys.cameraClearance(target,off),0,1));
+      position.y=Math.max(position.y,terrain.hAt(position.x,position.z)+.45);
+    });
+  }
   if (app.intro.active) app.intro.apply(camera, dt);
   if (app.sequence.active || app.sequence.preview) app.sequence.apply(camera, dt); else if (app.fly?.on) app.fly.update(camera, dt);   // a playing sequence owns the camera for its length; Direction decides what is on screen
   app.film.camera(camera, dt, inp);

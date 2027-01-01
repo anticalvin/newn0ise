@@ -79,30 +79,31 @@ class Deformer {
 
 // ---------- particles: sparks, smoke and glass shards in one pooled points object ----------
 export class Particles {
-  constructor(app, N) {
-    this.a = app; this.N = N; this.i = 0; const g = this.geo = new THREE.BufferGeometry();
-    this.pos = new Float32Array(N * 3).fill(-999); this.col = new Float32Array(N * 3); this.size = new Float32Array(N); this.alpha = new Float32Array(N); this.vel = new Float32Array(N * 3); this.life = new Float32Array(N); this.max = new Float32Array(N); this.kind = new Uint8Array(N); this.s0 = new Float32Array(N);
-    g.setAttribute('position', new THREE.BufferAttribute(this.pos, 3)); g.setAttribute('pcolor', new THREE.BufferAttribute(this.col, 3)); g.setAttribute('size', new THREE.BufferAttribute(this.size, 1)); g.setAttribute('alpha', new THREE.BufferAttribute(this.alpha, 1));
-    this.mat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { uScale: { value: 400 } },
-      vertexShader: 'attribute vec3 pcolor; attribute float size; attribute float alpha; uniform float uScale; varying vec3 vC; varying float vA; void main(){ vC=pcolor; vA=alpha; vec4 mv=modelViewMatrix*vec4(position,1.); gl_PointSize=max(1.5,size*uScale/-mv.z); gl_Position=projectionMatrix*mv; }',
+  constructor(app, N, { readableSmoke = false } = {}) {
+    this.a = app; this.N = N; this.i = 0; this.readableSmoke = readableSmoke; const g = this.geo = new THREE.BufferGeometry();
+    this.pos = new Float32Array(N * 3).fill(-999); this.col = new Float32Array(N * 3); this.size = new Float32Array(N); this.alpha = new Float32Array(N); this.vel = new Float32Array(N * 3); this.life = new Float32Array(N); this.max = new Float32Array(N); this.kind = new Uint8Array(N); this.s0 = new Float32Array(N); this.smoke = new Float32Array(N); this.a0 = new Float32Array(N);
+    g.setAttribute('position', new THREE.BufferAttribute(this.pos, 3)); g.setAttribute('pcolor', new THREE.BufferAttribute(this.col, 3)); g.setAttribute('size', new THREE.BufferAttribute(this.size, 1)); g.setAttribute('alpha', new THREE.BufferAttribute(this.alpha, 1)); g.setAttribute('smoke',new THREE.BufferAttribute(this.smoke,1));
+    this.mat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { uScale: { value: 400 }, uReadableSmoke: { value: readableSmoke ? 1 : 0 } },
+      vertexShader: 'attribute vec3 pcolor; attribute float size; attribute float alpha; attribute float smoke; uniform float uScale; uniform float uReadableSmoke; varying vec3 vC; varying float vA; void main(){ vC=pcolor; vA=alpha; vec4 mv=modelViewMatrix*vec4(position,1.); float depth=max(.001,-mv.z); gl_PointSize=max(1.5,size*uScale/depth); if(smoke>.5 && uReadableSmoke>.5){ vA*=smoothstep(1.4,max(3.6,size*3.2),depth); gl_PointSize=min(gl_PointSize,uScale*.15); } gl_Position=projectionMatrix*mv; }',
       fragmentShader: 'varying vec3 vC; varying float vA; void main(){ float d=length(gl_PointCoord-.5)*2.; float a=vA*smoothstep(1.,.35,d); if(a<.01) discard; gl_FragColor=vec4(vC,a); }' });
     this.pts = new THREE.Points(g, this.mat); this.pts.frustumCulled = false; this.pts.renderOrder = 5; app.scene.add(this.pts);
   }
   emit(kind, x, y, z, vx, vy, vz, life, size, r, gg, b, a = 1) {
-    const i = this.i++ % this.N, o = i * 3; this.pos[o] = x; this.pos[o + 1] = y; this.pos[o + 2] = z; this.vel[o] = vx; this.vel[o + 1] = vy; this.vel[o + 2] = vz; this.life[i] = this.max[i] = life; this.kind[i] = kind; this.size[i] = this.s0[i] = size; this.col[o] = r; this.col[o + 1] = gg; this.col[o + 2] = b; this.alpha[i] = a;
+    const i = this.i++ % this.N, o = i * 3; this.pos[o] = x; this.pos[o + 1] = y; this.pos[o + 2] = z; this.vel[o] = vx; this.vel[o + 1] = vy; this.vel[o + 2] = vz; this.life[i] = this.max[i] = life; this.kind[i] = kind; this.size[i] = this.s0[i] = size; this.col[o] = r; this.col[o + 1] = gg; this.col[o + 2] = b; this.alpha[i] = this.a0[i] = a; this.smoke[i] = kind === 1 ? 1 : 0; this.geo.attributes.smoke.needsUpdate = true;
   }
   update(dt) {
     const A = this.a; let live = false; this.mat.uniforms.uScale.value = (A.renderer ? A.renderer.domElement.height : 600) * 0.6;
     for (let i = 0; i < this.N; i++) {
       if (this.life[i] <= 0) continue; this.life[i] -= dt; const o = i * 3, k = this.kind[i], f = Math.max(0, this.life[i] / this.max[i]); live = true;
       if (this.life[i] <= 0) { this.pos[o + 1] = -999; this.alpha[i] = 0; continue; }
-      if (k === 1) { this.vel[o + 1] += 0.9 * dt; this.vel[o] *= 1 - 1.2 * dt; this.vel[o + 2] *= 1 - 1.2 * dt; this.size[i] = this.s0[i] * (1 + (1 - f) * 2.6); this.alpha[i] = Math.min(1, f * 1.6) * 0.5; }
+      if (k === 1) { this.vel[o + 1] += 0.9 * dt; this.vel[o] *= 1 - 1.2 * dt; this.vel[o + 2] *= 1 - 1.2 * dt; this.size[i] = this.s0[i] * (1 + (1 - f) * 2.6); this.alpha[i] = Math.min(1, f * 1.6) * 0.5 * (this.readableSmoke ? Math.min(1,Math.max(0,this.a0[i])) : 1); }
       else { this.vel[o + 1] -= 9.81 * dt; this.alpha[i] = k === 0 ? Math.min(1, f * 2.2) : Math.min(1, f * 3); }
       this.pos[o] += this.vel[o] * dt; this.pos[o + 1] += this.vel[o + 1] * dt; this.pos[o + 2] += this.vel[o + 2] * dt;
       if (k !== 1) { const gy = A.terrain ? A.terrain.hAt(this.pos[o], this.pos[o + 2]) : 0; if (this.pos[o + 1] < gy + 0.02) { this.pos[o + 1] = gy + 0.02; this.vel[o + 1] *= -0.35; this.vel[o] *= 0.6; this.vel[o + 2] *= 0.6; } }
     }
     if (live || this.was) { const at = this.geo.attributes; at.position.needsUpdate = at.size.needsUpdate = at.alpha.needsUpdate = at.pcolor.needsUpdate = true; } this.was = live;
   }
+  translate(dx,dz) { for(let i=0;i<this.N;i++) if(this.life[i]>0){this.pos[i*3]+=dx;this.pos[i*3+2]+=dz;} this.geo.attributes.position.needsUpdate=true; }
   dispose() { this.a.scene.remove(this.pts); this.geo.dispose(); this.mat.dispose(); }
 }
 

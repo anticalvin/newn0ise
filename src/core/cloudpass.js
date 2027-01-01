@@ -31,9 +31,21 @@ const LIGHT = `uniform vec3 sun, lit, shade; uniform float storm, flash;
   vec3 lightIn(float sunward, float m, float h, float d){ float a = 0., k = 1., s = 1.; for (int i = 0; i < 3; i++) { a += k * exp(-sunward * s) * mix(hg(m, -.18 * s), hg(m, .78 * s), .62); k *= .52; s *= .42; } float powder = mix(1. - exp(-d * 2.6 - .25), 1., smoothstep(-.2, .8, m));
     return lit * a * powder * 9.4 + shade * (.26 + .74 * h) * (1. - .45 * storm) + vec3(.75, .82, 1.) * flash * (1.4 - h); }
 `;
+// World resolution and cloud quality both vary independently. Prevent double
+// downsampling from dropping the volume below a quarter of the display, and
+// keep the reconstruction footprint constant in display pixels rather than
+// stretching the same nine taps across ever larger screen-space patches.
+// Legacy uses its exact original resolution and filter.
+export function cloudSampling(requested = 2, worldScale = 1, photographic = false) {
+  const k = Math.max(1, Number.isFinite(requested) ? requested : 2);
+  const q = Math.max(.3, Math.min(1, Number.isFinite(worldScale) ? worldScale : 1));
+  if (!photographic) return { scale: k, filter: .9 };
+  const scale = Math.min(k, Math.max(1, 4 * q));
+  return { scale, filter: Math.min(.9, 1.8 * q / scale) };
+}
 export class CloudPass extends Pass {
   constructor() {
-    super(); this.sky = null; this.camera = null; this.depth = null; this.scale = 2; this.tick = 0; const T = () => new THREE.WebGLRenderTarget(4, 4, { depthBuffer: false, type: THREE.HalfFloatType }); this.rt = T(); this.rtCloth = T();
+    super(); this.sky = null; this.camera = null; this.depth = null; this.scale = 2; this.filter = .9; this.tick = 0; const T = () => new THREE.WebGLRenderTarget(4, 4, { depthBuffer: false, type: THREE.HalfFloatType }); this.rt = T(); this.rtCloth = T();
     const one = () => ({ value: 0 }), three = () => ({ value: new THREE.Vector3() }), two = () => ({ value: new THREE.Vector2() });
     this.U = { tDepth: { value: null }, tNoise: { value: null }, near: one(), far: one(), base: one(), top: one(), view: two(), px: two(), eye: three(), turn: { value: new THREE.Matrix3() }, sun: three(), lit: three(), shade: three(), storm: one(), flash: one(), cover: one(), shift: two(), place: two(), hole: three(), tCloth: { value: null }, box: { value: new THREE.Vector4() }, tall: two(), pour: one(), clock: one(), jit: one() };
     const mat = fragmentShader => new THREE.ShaderMaterial({ depthTest: false, depthWrite: false, blending: THREE.NoBlending, uniforms: this.U, vertexShader: VERT, fragmentShader });
@@ -77,7 +89,7 @@ export class CloudPass extends Pass {
     this.lay.uniforms = { ...this.U, tDiffuse: { value: null }, tSky: { value: this.rt.texture }, tDrape: { value: this.rtCloth.texture }, hasCloth: { value: 0 }, dot2: { value: new THREE.Vector2() } };
     this.quad = new FullScreenQuad(this.march);
   }
-  setSize(w, h) { this.w = w; this.h = h; const k = this.scale, a = Math.max(1, Math.round(w / k)), b = Math.max(1, Math.round(h / k)); this.rt.setSize(a, b); this.rtCloth.setSize(a, b); this.U.px.value.set(1 / a, 1 / b); this.lay.uniforms.dot2.value.set(.9 / a, .9 / b); }
+  setSize(w, h) { this.w = w; this.h = h; const k = this.scale, a = Math.max(1, Math.round(w / k)), b = Math.max(1, Math.round(h / k)); this.rt.setSize(a, b); this.rtCloth.setSize(a, b); this.U.px.value.set(1 / a, 1 / b); this.lay.uniforms.dot2.value.set(this.filter / a, this.filter / b); }
   noise(renderer) {
     const t = this.vol = new THREE.WebGL3DRenderTarget(SIZE, SIZE, SIZE, { depthBuffer: false, type: THREE.UnsignedByteType }); t.texture.wrapS = t.texture.wrapT = t.texture.wrapR = THREE.RepeatWrapping; t.texture.minFilter = t.texture.magFilter = THREE.LinearFilter; t.texture.generateMipmaps = false;
     const m = new THREE.ShaderMaterial({ depthTest: false, depthWrite: false, blending: THREE.NoBlending, uniforms: { uZ: { value: 0 } }, vertexShader: VERT, fragmentShader: NOISE }), q = new FullScreenQuad(m); for (let i = 0; i < SIZE; i++) { m.uniforms.uZ.value = (i + .5) / SIZE; renderer.setRenderTarget(t, i); q.render(renderer); } m.dispose(); q.dispose(); this.U.tNoise.value = t.texture;

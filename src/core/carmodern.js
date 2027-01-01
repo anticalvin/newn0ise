@@ -58,13 +58,13 @@ function ringOf(p, shape) {
     return [[w - .055, yb], [w - .012, s1], [w, s2], [w - .006, s3], A, G5, G6, E, [xe * .56, yc - .012], [0, yc]].map(([x, y]) => [x, y, z + bowed(z) * (x / W2) ** 2]);
   };
 }
-function skin(p, shape, fn) {
+function skin(p, shape, fn, distant = false) {
   const M = styleFor(p,shape), hl = p.L / 2, R = p.wr + .05, door = modernDoor(p, shape), ring = ringOf(p, shape);
-  const zs = new Set([hl, hl - .03, hl - .08, hl - .16, hl - .3, -hl, -hl + .03, -hl + .08, -hl + .18]), gz = []; for (const f of [...M.screen, ...M.rear, ...M.side, ...M.top.map(q => q[0])]) zs.add(f * hl); zs.add(door.z1); for (const f of M.posts) { zs.add(f * hl + .045); zs.add(f * hl - .045); gz.push(f * hl); }
-  for (const c of [p.wb / 2, -p.wb / 2]) for (let i = 0; i <= 9; i++) zs.add(c - Math.cos(Math.PI * i / 9) * R); const Z = [...zs].filter(z => Math.abs(z) <= hl).sort((a, b) => b - a).filter((z, i, a) => !i || a[i - 1] - z > .012);
+  const zs = new Set(distant ? [hl,-hl] : [hl, hl - .03, hl - .08, hl - .16, hl - .3, -hl, -hl + .03, -hl + .08, -hl + .18]), gz = []; for (const f of [...M.screen, ...M.rear, ...M.side, ...M.top.map(q => q[0])]) zs.add(f * hl); if(!distant){zs.add(door.z1);for (const f of M.posts) { zs.add(f * hl + .045); zs.add(f * hl - .045); gz.push(f * hl); }}
+  const archSteps = distant ? 2 : 9; for (const c of [p.wb / 2, -p.wb / 2]) for (let i = 0; i <= archSteps; i++) zs.add(c - Math.cos(Math.PI * i / archSteps) * R); const Z = [...zs].filter(z => Math.abs(z) <= hl).sort((a, b) => b - a).filter((z, i, a) => !i || a[i - 1] - z > .012);
   const face = (a, b, c, d, k, s) => { fn(a, b, c, k, s); fn(a, c, d, k, s); }, flip = v => [-v[0], v[1], v[2]]; let prev = null, pz = 0;
   for (const z of Z) { const cur = ring(z); if (prev) { const m = (z + pz) / 2, f = m / hl, side = f < M.side[0] && f > M.side[1], post = gz.some(q => Math.abs(m - q) < .046), pane = f < M.screen[0] && f > M.screen[1] || f < M.rear[0] && f > M.rear[1];
-      for (let k = 0; k < 9; k++) { if (k > 6 && M.tub && f < M.tub && f > -.965) continue; const c = M.bed && f < M.bed && (k < 7 || f > M.rear[0]) || k === 0 && M.trim ? BLACK : k === 4 && side ? BLACK : k === 5 && side ? (post ? BLACK : GLASS) : k >= 7 && pane ? GLASS : null, a = prev[k], b = prev[k + 1], d = cur[k + 1], e = cur[k], s = k > 0 && k < 6 && m < door.z1 && m > door.z0 ? 1 : 0, t = M.tub && f < M.rear[0] ? 0 : k > 6 && (M.gate ? f < M.rear[0] : f < M.rear[1] && f > -.96) ? 2 : k > 6 && f > M.screen[0] && f < .94 ? 3 : 0; face(a, e, d, b, c, t || s); face(flip(a), flip(b), flip(d), flip(e), c, t || -s); } } prev = cur; pz = z; }
+      for (const [k,j] of (distant?[[0,2],[2,4],[4,5],[5,6],[6,7],[7,9]]:[[0,1],[1,2],[2,3],[3,4],[4,5],[5,6],[6,7],[7,8],[8,9]])) { if (k > 6 && M.tub && f < M.tub && f > -.965) continue; const c = M.bed && f < M.bed && (k < 7 || f > M.rear[0]) || k === 0 && M.trim ? BLACK : k === 4 && side ? BLACK : k === 5 && side ? (post ? BLACK : GLASS) : k >= 7 && pane ? GLASS : null, a = prev[k], b = prev[j], d = cur[j], e = cur[k], s = k > 0 && k < 6 && m < door.z1 && m > door.z0 ? 1 : 0, t = M.tub && f < M.rear[0] ? 0 : k > 6 && (M.gate ? f < M.rear[0] : f < M.rear[1] && f > -.96) ? 2 : k > 6 && f > M.screen[0] && f < .94 ? 3 : 0; face(a, e, d, b, c, t || s); face(flip(a), flip(b), flip(d), flip(e), c, t || -s); } } prev = cur; pz = z; }
   for (const [z, s] of [[Z[0], 1], [Z.at(-1), -1]]) { const r = ring(z), pts = [...r, ...r.slice(0, 9).reverse().map(flip)], c = [0, (r[0][1] + r[9][1]) / 2, z]; pts.forEach((a, i) => { const b = pts[(i + 1) % pts.length]; s > 0 ? fn(c, a, b, null, 0) : fn(c, b, a, null, M.tub ? 2 : 0); }); }
 }
 const widthOf = p => z => { const hl = p.L / 2, e = sat((hl - Math.abs(z)) / (z > 0 ? .62 : .46)), t = z / hl; return p.W / 2 * (1 - (z > 0 ? .2 : .13) * (1 - Math.sqrt(1 - (1 - e) ** 2)) - .02 * t * t); };
@@ -133,12 +133,33 @@ export function trafficWheels(p, put, spokes) {
     for (let i = 0; i < spokes; i++) put(new THREE.BoxGeometry(.016, r * .7, .26 / spokes).translate(0, r * .36, 0).rotateX(i / spokes * Math.PI * 2).translate(x + s * .116, r, z), ALLOY); put(new THREE.TorusGeometry(r * .71, .013, 4, 18).rotateY(Math.PI / 2).translate(x + s * .112, r, z), ALLOY); }
 }
 /* the light one-piece car for traffic */
-export function modernGeometry(p, shape) {
+export function modernGeometry(p, shape, distant = false) {
   const M = styleFor(p,shape), W2 = p.W / 2, low = lowOf(M), parts = [], tri = [], ink = [];
   const put = (g, hex) => { g = g.index ? g.toNonIndexed() : g; g.deleteAttribute('uv'); if (!g.attributes.normal) g.computeVertexNormals(); const n = g.attributes.position.count, c = new THREE.Color(hex ?? 0xffffff), a = new Float32Array(n * 3); for (let i = 0; i < n; i++) c.toArray(a, i * 3); g.setAttribute('color', new THREE.BufferAttribute(a, 3)); g.setAttribute('paintMask', new THREE.BufferAttribute(new Float32Array(n).fill(hex == null ? 1 : 0), 1)); parts.push(g); };
-  const box = (w, h, d, x, y, z, c, ry = 0, role = '') => put((role === 'round' ? new THREE.CylinderGeometry(w / 2, w / 2, d, periodSaloon(p)?10:14).rotateX(Math.PI / 2) : new THREE.BoxGeometry(w, h, d)).rotateY(ry).translate(x, y, z), c); skin(p, shape, (a, b, c, k) => { tri.push(...a, ...b, ...c); ink.push(k); });
+  const box = (w, h, d, x, y, z, c, ry = 0, role = '') => put((role === 'round' ? new THREE.CylinderGeometry(w / 2, w / 2, d, periodSaloon(p)?10:14).rotateX(Math.PI / 2) : new THREE.BoxGeometry(w, h, d)).rotateY(ry).translate(x, y, z), c); skin(p, shape, (a, b, c, k) => { tri.push(...a, ...b, ...c); ink.push(k); }, distant);
   { let g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(tri, 3)); g = toCreasedNormals(g, .62); const n = ink.length * 3, col = new Float32Array(n * 3), mask = new Float32Array(n), c = new THREE.Color(); ink.forEach((k, i) => { c.set(k ?? 0xffffff); for (let j = 0; j < 3; j++) { c.toArray(col, (i * 3 + j) * 3); mask[i * 3 + j] = k == null ? 1 : 0; } }); g.setAttribute('color', new THREE.BufferAttribute(col, 3)); g.setAttribute('paintMask', new THREE.BufferAttribute(mask, 1)); parts.push(g); }
-  trafficWheels(p, put, 5);
-  fittings(p, shape, box, (t, hex) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(t, 3)); put(g, hex); });
+  // Same wheel centres, radii and material colours at every distance; only
+  // remove the spokes/details that are sub-pixel at the distant tier.
+  if (distant) for (const s of [-1, 1]) for (const z of [p.wb / 2, -p.wb / 2]) {
+    const x = s * (periodSaloon(p) ? p.track / 2 : p.W / 2 - .125), r = p.wr;
+    put(new THREE.CylinderGeometry(r, r, .22, 8).rotateZ(Math.PI / 2).translate(x, r, z), 0x121314);
+    put(new THREE.CircleGeometry(r * .71,8).rotateY(s*Math.PI/2).translate(x+s*.125,r,z), ALLOY);
+  } else trafficWheels(p, put, 5);
+  if(distant){
+    // At long range, retain the signature roof, lamps, cargo and major livery
+    // blocks, not every screw, spoke and grille slat. Near geometry is unchanged.
+    const hl=p.L/2,L=curve(M.top,.955)-.075,T=M.tail??curve(M.top,-.985)-.1;
+    for(const d of [-1,1]){
+      const x=p.W*.34;
+      box(.25,.1,.04,d*x,L,hl-.065,LAMP);
+      box(M.taxi?.12:.25,M.taxi?.35:.1,.04,d*x,T,-hl+.065,RED);
+      if(M.taxi||M.canopy)box(.025,.09,p.L*.78,d*(W2-.025),.9,0,M.taxi?0xe7b62a:0x17407f);
+      if(M.taxi)box(.025,.06,p.L*.39,d*(W2-.025),.79,0,0x2a6b45);
+      if(p.livery)box(.025,.18,p.L*.7,d*(W2-.025),.72,0,0x17407f);
+    }
+    if(M.bed){const a=M.bed*hl-.12,b=-hl+.04,h=M.cargo-1.06;box(p.W+.04,h,a-b,0,1.06+h/2,(a+b)/2,0xe9e7df);}
+    if(M.canopy||p.livery)box(1.05,.1,.24,0,curve(M.top,.02)+.07,0,0x2a57c4);
+    if(M.rack)for(const d of [-1,1])box(.035,.035,hl*.95,d*W2*.62,curve(M.top,-.35)-.015,-.36*hl,BLACK);
+  }else fittings(p, shape, box, (t, hex) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(t, 3)); put(g, hex); });
   box(p.W - .36, .42, p.L - .5, 0, low + .27, 0, 0x101112); const g = mergeGeometries(parts); g.computeBoundingSphere(); return g;
 }
