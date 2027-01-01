@@ -74,3 +74,9 @@ test('real player collision promotes exactly one parked car on the other side of
  assert.ok(crash.loose[0].mesh.visible);assert.ok(crash.loose[0].vx>0);
  crash.clear();sim.dispose();
 });
+test('swept high-speed angled contact reaches a narrow NPC outside both endpoint OBBs',async()=>{
+ const {meet,sweptMeet}=await import('../projects/templates/open-world/crash.js');const sim=simFixture(),scene=new T.Scene(),camera=new T.PerspectiveCamera(60,1,.1,500);camera.position.set(100,2,100);camera.lookAt(100,1,120);
+ const a=car('swept','sedan',103,101.3);a.yaw=-Math.PI/4;sim.actors.set(a.id,a);const w={sim,group:scene,origin:{x:0,z:0},walker:{x:100,z:100},car:{x:100,z:100,y:0,yaw:0,speed:90,lat:0,spin:0,air:false},driving:true,actorFloor:()=>0,groundAt:()=>0,a:{scene,camera,cam:{yaw:0}},smash:{burst(){}},walls:(x,z)=>({x,z,moved:false})};
+ const crash=new Crashes(w),me=crash.mine(),npc=crash.body(a),end={...me,z:me.z+me.vz*.05};assert.equal(meet(me,npc),null);assert.equal(meet(end,npc),null);assert.ok(sweptMeet(me,end,npc),'swept box crosses only between endpoints');assert.ok(crash.before(.05)>1.1);assert.equal(a.loose,crash.loose[0]);assert.equal(a.loose.mesh.userData.trafficActor,a.id);assert.ok(a.loose.mesh.visible);assert.ok(w.car.speed<90);sim.render(0,0,()=>0);assert.equal(sim.fleet.sedan.count,0);assert.equal(sim.fleet['far:sedan'].count,0);
+ const owned=a.loose;w.walker.x=900;w.walker.z=900;for(let i=0;i<8;i++){sim.time+=.05;crash.update(.05);}assert.equal(a.loose,owned);assert.equal(crash.loose.length,1);assert.ok(owned.mesh.visible);crash.clear();sim.dispose();
+});

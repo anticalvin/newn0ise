@@ -116,13 +116,41 @@ export class WorldRig {
     ac.streetFloor=(x,z)=>w.actorFloor(x+w.origin.x,z+w.origin.z,s);
     ac.brain = null; ac.noRespawn = true; ac.civilian = true; ac.simId = s.id; ac.lookTag = tagOf(s.still); ac.hp = ac.maxHp = 70; this.map.set(s.id, ac); s.rig = ac; if (s.brolly > .02) ac.carryPose = 'brolly'; this.stats.promoted++; return ac;
   }
-  drop(id) { const ac = this.map.get(id), s = this.w.sim.actors.get(id); if (s) s.rig = null; if (ac) this.w.a.combat.remove(ac); this.map.delete(id); this.stats.demoted++; }
+  // An actual high-speed contact can happen between crowd promotion frames.
+  // Reuse the bounded rig pool and never discard a busy body to make space.
+  impact(s) {
+    if(this.w.sim.actors.get(s.id)!==s || this.w.tilePending(s.x,s.z) || !this.w.a.phys?.ready) return s.rig;
+    let ac=s.rig;
+    if(!ac){
+      if(Math.hypot(s.x-this.w.walker.x,s.z-this.w.walker.z)>this.near)return null;
+      if(this.map.size>=this.max){let far=null,dist=-1;for(const [id,q] of this.map){const p=this.w.sim.actors.get(id);if(!p||busy(q)||p.dead)continue;const d=Math.hypot(p.x-this.w.walker.x,p.z-this.w.walker.z);if(d>dist){far=id;dist=d;}}if(far==null)return null;this.drop(far);}
+      ac=this.spawn(s);
+    }
+    if(ac.plain||!ac.root.visible){ac.plain=false;ac.root.visible=true;}
+    // A newly created actor has not rendered yet: initialize its actual
+    // location before SOMA takes the current world-space bone poses.
+    ac.root.position.copy(ac.pos);ac.root.rotation.y=ac.yaw;ac.root.updateMatrixWorld(true);
+    return ac;
+  }
+  drop(id) {
+    const ac=this.map.get(id),s=this.w.sim.actors.get(id);
+    if(s){
+      // Demotion is a presentation handoff, never a respawn on the old path.
+      if(ac&&(ac.fall||ac.state==='down'||ac.state==='dead'||ac.state==='getup')){
+        const T=this.w.sim.time,gx=ac.pos.x+this.w.origin.x,gz=ac.pos.z+this.w.origin.z;
+        s.ox=(s.ox||0)+gx-s.x;s.oz=(s.oz||0)+gz-s.z;s.x=s.px=gx;s.z=s.pz=gz;s.vx=s.vz=0;
+        s.dead ||= ac.state==='dead';s.downAt=Math.min(s.downAt??T,T-.35);s.down=s.dead?Infinity:Math.max(s.down||0,T+(ac.state==='getup'?.6:1.6));s.fallDir ||= 1;
+      }
+      s.rig=null;
+    }
+    if(ac)this.w.a.combat.remove(ac);this.map.delete(id);this.stats.demoted++;
+  }
   /* how many people have a whole body with joints. Past the window of a fast car fewer do, and only close by; a processor that cannot keep up carries fewer too */
   spare(fast, perf = 0) { const B = this.base; this.max = Math.max(4, Math.round(B.max * (fast ? .4 : 1) * (1 - .2 * perf))); this.near = fast ? Math.min(B.near, 26) : B.near; this.far = fast ? Math.min(B.far, 42) : B.far; }
   update(dt) {
     const w = this.w, a = w.a, sim = w.sim, T = sim.time, ox = w.origin.x, oz = w.origin.z, P = w.walker; this.keepFloor();
     // promote the nearest people (never more than `max`), demote the ones that fell out of range
-    const want = []; for (const s of sim.actors.values()) { if (s.kind !== 'ped' || s.tier !== 'near' || s.rig || s.still?.beach || w.tilePending(s.x,s.z)) continue; const d = Math.hypot(s.x - P.x, s.z - P.z); if (d < this.near) want.push([d, s]); }
+    const want = []; for (const s of sim.actors.values()) { if (s.kind !== 'ped' || s.tier !== 'near' || s.rig || s.dead || s.down>T || s.still?.beach || w.tilePending(s.x,s.z)) continue; const d = Math.hypot(s.x - P.x, s.z - P.z); if (d < this.near) want.push([d, s]); }
     want.sort((p, q) => p[0] - q[0]);
     // The bodies go to whoever is nearest. They used to stay with the first who came along, so on a busy street the person right beside you was still the simple figure.
     let far = null; const furthest = () => { if (!far) { far = []; for (const [id, ac] of this.map) { const s = sim.actors.get(id); if (s && !busy(ac) && !s.dead) far.push([Math.hypot(s.x - P.x, s.z - P.z), id]); } far.sort((p, q) => p[0] - q[0]); } return far.at(-1); };

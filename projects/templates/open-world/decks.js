@@ -16,12 +16,12 @@ export class Decks {
   cells=new Map();
   walls=new Map();
   /* Barriers, parapets and gates as plan segments with a height, in 16 m cells: what a car cannot drive through. */
-  wall(pts,ys,off,concrete=null){
+  wall(pts,ys,off,concrete=null,topHeight=.62){
     let last=null, lastTop=null;
     for(let i=0;i<pts.length;i++){
       const [dx,dz]=tangent(pts,i),cur=[pts[i][0]-dz*off,pts[i][1]+dx*off,ys[i]];
       const top=concrete&&[-concrete[0],concrete[0]].map(o=>[cur[0]-dz*o,cur[1]+dx*o,cur[2]+concrete[1]]);
-      if(last){const s=[...last,...cur];if(top&&lastTop)s.perch=[lastTop[0],lastTop[1],top[0],top[1]];for(let x=Math.floor((Math.min(s[0],s[3])-2)/16);x<=Math.floor((Math.max(s[0],s[3])+2)/16);x++)for(let z=Math.floor((Math.min(s[1],s[4])-2)/16);z<=Math.floor((Math.max(s[1],s[4])+2)/16);z++){const k=x*128+z;(this.walls.get(k)||this.walls.set(k,[]).get(k)).push(s);}}
+      if(last){const s=[...last,...cur];if(topHeight!==.62)s.topHeight=topHeight;if(top&&lastTop)s.perch=[lastTop[0],lastTop[1],top[0],top[1]];for(let x=Math.floor((Math.min(s[0],s[3])-2)/16);x<=Math.floor((Math.max(s[0],s[3])+2)/16);x++)for(let z=Math.floor((Math.min(s[1],s[4])-2)/16);z<=Math.floor((Math.max(s[1],s[4])+2)/16);z++){const k=x*128+z;(this.walls.get(k)||this.walls.set(k,[]).get(k)).push(s);}}
       last=cur;lastTop=top;
     }
   }
@@ -65,9 +65,10 @@ export class Decks {
   /* Push a circle at height y out of any barrier it touches. Tile-local; returns [x,z] or null. */
   push(x,z,y,r){
     const l=this.walls.get(Math.floor(x/16)*128+Math.floor(z/16));if(!l)return null;let hit=false;
-    for(const [ax,az,ay,bx,bz,by] of l){
+    for(const s of l){
+      const [ax,az,ay,bx,bz,by]=s;
       const dx=bx-ax,dz=bz-az,t=Math.max(0,Math.min(1,((x-ax)*dx+(z-az)*dz)/(dx*dx+dz*dz||1)));
-      const over=y-ay-(by-ay)*t;if(over<-1.7||over>.62)continue;   // under the deck, or jumping over the rail
+      const over=y-ay-(by-ay)*t;if(over<-1.7||over>(s.topHeight??.62))continue;   // under the deck, or jumping over the rail
       const px=x-ax-dx*t,pz=z-az-dz*t,d=Math.hypot(px,pz);if(d>=r)continue;
       if(d<1e-5){const L=Math.hypot(dx,dz);if(L<1e-5)continue;x-=dz/L*r;z+=dx/L*r;}
       else{x+=px/d*(r-d);z+=pz/d*(r-d);}hit=true;

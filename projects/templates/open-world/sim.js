@@ -365,6 +365,7 @@ export class Sim {
         a.vx=hx*push;a.vz=hz*push;out.cars++;
         this.events.emit('hazard',a.x,a.z,{strength:1,radius:40,ttl:12});
       }else{
+        if(force>=6.5)this.promoteImpact?.(a);
         respond(a,force,car.yaw+((sweep?.speed??car.speed)<0?Math.PI:0),T,brawl);
         if(force<6.5)continue;
         out.peds++;
@@ -509,7 +510,8 @@ export class Sim {
     const occupancy=this.occupancy ||= new TrafficOccupants(this.group,media(COARSE).matches?2:4);
     const ring = { car: new Uint16Array(48), ped: new Uint16Array(48) }, drawn = a => !(a.gone || a.loose || a.tier === 'far' || a.tier === 'unknown' || (a.x === 0 && a.z === 0)), far = a => a.away;   /* how far off, worked out once a frame for those who are drawn at all */ const cast = this.cast ||= []; cast.length = 0; const eye = camera ? camera.position.y - 1 : 0; for (const a of this.actors.values()) if (drawn(a)) { a.away = Math.hypot(a.x - this.fx, a.z - this.fz); a.insight = seen(a.x - ox, eye, a.z - oz, a.away); cast.push(a); } /* only what the camera can see counts against the budget: somebody behind you takes nobody's place */
     for (const a of cast) if (a.insight && (!a.rig || a.rig.plain)) ring[a.kind === 'car' ? 'car' : 'ped'][Math.min(47, Math.floor(far(a) / 20))]++; const cut = { car: reach(ring.car, 320), ped: reach(ring.ped, 640) };
-    occupancy.begin(cast.filter(a=>a.kind==='car'&&!a.loose&&far(a)<(occupancy.live.has(a.id)?36:32)&&a.insight).sort((a,b)=>(far(a)-(occupancy.live.has(a.id)?6:0))-(far(b)-(occupancy.live.has(b.id)?6:0))||String(a.id).localeCompare(String(b.id))).map(a=>a.id));
+    // A still-visible detailed car keeps its actual body through a fast pass. Do not swap it for a different exterior merely because another actor became closer.
+    occupancy.begin(cast.filter(a=>a.kind==='car'&&!a.loose&&far(a)<(occupancy.live.has(a.id)?64:32)&&a.insight).sort((a,b)=>Number(occupancy.live.has(b.id))-Number(occupancy.live.has(a.id))||far(a)-far(b)||String(a.id).localeCompare(String(b.id))).map(a=>a.id));
     const under = this.under ||= new UnderCars(this.group); under.begin(); this.mine?.(under);   /* yours first: there are only so many */
     /* nearest first: the last band only gets the places that are left, always for the same people */
     for (const last of cut.car < Infinity || cut.ped < Infinity ? [false, true] : [false]) for (const a of cast) {

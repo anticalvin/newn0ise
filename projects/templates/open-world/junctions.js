@@ -16,13 +16,17 @@ export function crossings(tile, size = tile.size || 1000) {
     if (!drives(r)) continue; const dv = deckVerts(r), w = carriageWidth(r), n = r.p.length;
     for (let i = 0; i < n; i += 2) {
       const k = r.p[i] + ',' + r.p[i + 1]; let q = m.get(k); if (!q) m.set(k, q = { x: r.p[i] / 10, z: r.p[i + 1] / 10, deg: 0, w: 0, small: 99, street: false, dirt: true, walk: false, dirs: new Set(), own: false });
-      q.own ||= !near; q.bridge ||= !!bare(r);
+      q.own ||= !near; q.bridge ||= !!bare(r); q.roundabout ||= r.junction==='roundabout'||r.junction==='circular';
       for (const j of [i - 2, i + 2]) if (j >= 0 && j < n) { const a = Math.round(Math.atan2(r.p[j + 1] - r.p[i + 1], r.p[j] - r.p[i]) * 20); if (!q.dirs.has(a)) { q.dirs.add(a); q.deg++; } }
       if (/^(trunk|primary|secondary|tertiary)$/.test(r.c)) { q.big = (q.big || 0) + 1; if (r.c !== 'tertiary') q.lead = true; }
       q.dirt &&= !!r.dirt; q.street ||= !/^(motorway|trunk)(_link)?$/.test(r.c); q.w = Math.max(q.w, w); q.small = Math.min(q.small, w); if (laneInfo(r).sidewalk !== 'none') q.walk = true; if (dv) q.y = Math.max(q.y ?? -1e9, dv[i / 2]);
     }
   }
-  const out = []; for (const q of m.values()) { if (q.deg < 3 || !q.own || q.x < 0 || q.z < 0 || q.x > size || q.z > size) continue; q.R = q.street ? q.small < 5 ? 2.2 : Math.min(5, 2.2 + q.w * .16) : 9; q.rho = q.w * .5 + q.R + 1.6; q.lit = q.big >= 2 && !!q.lead; out.push(q); }
+  // Motorway/trunk forks already have the exact cross-section merge fans
+  // in roads.js. Rounded local-street aprons at these nodes fill mapped
+  // gores/medians and can invent phantom deck triangles. Real mapped circular
+  // roads and mixed local-street junctions retain their own geometry.
+  const out = []; for (const q of m.values()) { if (q.deg < 3 || !q.own || (!q.street&&!q.roundabout) || q.x < 0 || q.z < 0 || q.x > size || q.z > size) continue; q.R = q.small < 5 ? 2.2 : Math.min(5, 2.2 + q.w * .16); q.rho = q.w * .5 + q.R + 1.6; q.lit = q.big >= 2 && !!q.lead; out.push(q); }
   return out;
 }
 /* which part of a tile belongs to crossings: outside(x, z) is how far a spot is from the nearest one, below zero inside. */

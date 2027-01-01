@@ -237,7 +237,15 @@ export class Brawl {
     const ac = a.rig, W = this.w, T = W.sim.time; if (!ac || a.dead) return null; W.a.bchars?.now(ac); this.report(o.kind === 'prop' ? 'hazard' : 'fight', a.x, a.z, 0.6, 35, 12, o.by); const nx = Math.sin(o.yaw), nz = Math.cos(o.yaw);
     ac.hp -= o.dmg; const dead = ac.hp <= 0; if (dead) { ac.hp = 0; a.dead = true; if (!o.by) this.stats.kills = (this.stats.kills || 0) + 1; this.report('kill', a.x, a.z, 1, 30, 20, o.by); }
     a.panic = Math.max(a.panic || 0, T + 12 + Math.random() * 6); a.hitAt = T; this.stats.knockdowns += o.fell >= 1 || dead ? 1 : 0; if (o.fell >= 1 || dead) W.life?.daily?.errands?.dropped(a);
-    W.a.hitphys.hit(ac, { from: { x: ac.pos.x - nx * 2, z: ac.pos.z - nz * 2 }, dir: { x: nx, z: nz }, impulse: o.bullet ? 88 + o.push * 24 : o.push * 45 + o.dmg * 6, soft:!!o.soft, kind: o.kind || 'fist', knock: dead || Math.random() < o.fell, lethal: dead, zone: o.zone, point: o.at && this.v3(o.at) }); if (o.down && !dead) ac.downFor = o.down;
+    const result=W.a.hitphys.hit(ac, { from: { x: ac.pos.x - nx * 2, z: ac.pos.z - nz * 2 }, dir: { x: nx, z: nz }, impulse: o.bullet ? 88 + o.push * 24 : o.push * 45 + o.dmg * 6, soft:!!o.soft, kind: o.kind || 'fist', knock: dead || Math.random() < o.fell, lethal: dead, zone: o.zone, point: o.at && this.v3(o.at) }); if (o.down && !dead) ac.downFor = o.down;
+    if(o.kind==='prop'&&result==='knock-scripted')ac.startDown({x:nx,z:nz},o.push,dead);
+    // The collision arrives after the rig render pass. Transfer ownership now
+    // and mark the sim proxy as down, so the same-frame clearance pass cannot
+    // push it away from its articulated falling body.
+    if(o.kind==='prop'&&(ac.fall||ac.state==='down'||ac.state==='dead')){
+      a.downAt=T;a.down=dead?Infinity:T+(o.down||1.6);a.fallDir=Math.cos(o.yaw-a.yaw)>0?-1:1;
+      ac.plain=false;ac.root.visible=true;if(ac.fall)ac.render(1,0);
+    }
   }
   hurt(a, o) {
     if (a.rig) { this.rigHit(a, { ...o, kind: o.bullet ? 'bullet' : 'fist' }); return; }

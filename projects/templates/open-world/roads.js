@@ -302,6 +302,7 @@ export function* layRoads(tile, height, closed, decks, paved = null) {
   const cross = crossings(tile), zone = zones(cross); yield; const mitre = endMitres(tile), joins = new Map(); yield;
   /* never more than a few milliseconds at a time: this runs between two frames while you drive */
   let mark = performance.now(); const due = () => performance.now() - mark > STEP_MS;
+  let pathEnds=null;
   for (const r of tile.roads) {
     if (due()) { yield; mark = performance.now(); }
     const cls = CLASSES[r.c]; if (!cls || r.tunnel === 'yes' || r.tunnel === 'building_passage') continue;
@@ -351,6 +352,16 @@ export function* layRoads(tile, height, closed, decks, paved = null) {
     const cobble = ['sett','cobblestone','paving_stones'].includes(r.surface);
     (a.bands ||= []).push([start,a.p.length,Math.max(1,info.lanes),r.dirt?FINISH.gravel:Number(cobble),strips]);
     if(bridge&&!deck)decks?.add(a,firstIndex,r);
+    if(bridge&&!deck&&cls.car) {
+      // Legacy/unbaked bridge fallback already carries load on its rendered
+      // deck. Supply matching visual soffit and fascia, not invented piers.
+      for(let i=1;i<sub.length;i++){
+        const A=start+(i-1)*6,B=start+i*6,E=v=>a.p.slice(v,v+3),D=v=>[a.p[v],a.p[v+1]-SLAB,a.p[v+2]];
+        quad(a,[E(A),E(B),D(B),D(A)],[.40,.39,.37]);
+        quad(a,[E(A+3),D(A+3),D(B+3),E(B+3)],[.40,.39,.37]);
+        quad(a,[D(A),D(B),D(B+3),D(A+3)],[.34,.33,.31]);
+      }
+    }
     if(deck) {
       decks?.add(a,firstIndex,r);
       if(bridge) {
@@ -366,6 +377,59 @@ export function* layRoads(tile, height, closed, decks, paved = null) {
         if (cls.car && cls.w >= 4) girders(a, sub, ys, width);
         if (cls.car) piers(a, sub, ys, width, height, ix, decks);
       } else if (cls.car) retaining(a, sub, ys, width / 2 + (info.sidewalk !== 'none' ? 1.72 : 0.12), height, decks, (x, z, y) => ix.between(x, z, -.25, y - 4.6, y + 1.2, r.id));
+    }
+    // A mapped pedestrian bridge is an elevated walkway, not a bare road ribbon.
+    // It always has side rails but an open approach; the rails follow the actual
+    // deck edges and never add supports into the road below.
+    if (bridge && !cls.car) {
+      const edges = [-1, 1].map(side => sub.map((q, i) => {
+        const v = start + i * 6 + (side > 0 ? 3 : 0), [dx,dz] = tangent(sub,i);
+        return [a.p[v] + dz * side * .075, a.p[v+2] - dx * side * .075, a.p[v+1]];
+      }));
+      // Unbaked fallback kept its historical walkable top; add only a shallow
+      // edge/underside ribbon. Baked decks already have the full soffit above.
+      if (!deck) for (let i=1;i<sub.length;i++) {
+        const A=start+(i-1)*6, B=start+i*6;
+        const E=v=>a.p.slice(v,v+3), D=v=>[a.p[v],a.p[v+1]-.32,a.p[v+2]];
+        quad(a,[E(A),E(B),D(B),D(A)],[.40,.39,.37]);
+        quad(a,[E(A+3),D(A+3),D(B+3),E(B+3)],[.40,.39,.37]);
+        quad(a,[D(A),D(B),D(B+3),D(A+3)],[.31,.30,.29]);
+      }
+      for (const P of edges) {
+        // Side paths joined to an interior mapped node need a real opening.
+        const gates = new Set();
+        if(!pathEnds){pathEnds=new Map();for(const q of tile.roads){
+          if(CLASSES[q.c]?.car||q.tunnel==='yes'||q.p.length<4)continue;
+          for(const e of [0,q.p.length-2]){const key=q.p[e]+','+q.p[e+1];(pathEnds.get(key)||pathEnds.set(key,[]).get(key)).push([q,e]);}
+        }}
+        for(let j=1;j<sub.length-1;j++)for(const [q,e] of pathEnds.get(Math.round(sub[j][0]*10)+','+Math.round(sub[j][1]*10))||[]){
+          if(q===r)continue;const x=q.p[e]/10,z=q.p[e+1]/10;
+          if(Math.hypot(sub[j][0]-x,sub[j][1]-z)>=.015)continue;
+          const k=e?e-2:2, nx=q.p[k]/10-x,nz=q.p[k+1]/10-z, px=P[j][0]-x,pz=P[j][1]-z;
+          const len=Math.hypot(nx,nz), reach=Math.hypot(px,pz);
+          if(len<.1||reach<.1||(nx*px+nz*pz)/(len*reach)<.6)continue;
+          const y=q.deck?(e?q.deck.at(-1):q.deck[0])/100:height(x,z);
+          if(Math.abs(P[j][2]-y)>.65)continue;
+          for(let k=0;k<P.length;k++)if(Math.hypot(P[k][0]-P[j][0],P[k][1]-P[j][1])<Math.max(1,carriageWidth(q)/2))gates.add(k);
+        }
+        // Inferred/unbaked approaches are sometimes effectively at grade.
+        // Never add a solid rail through a vehicle envelope just because the
+        // map says bridge. Existing verified separation remains authoritative.
+        const safe=i=>{
+          if(gates.has(i)||gates.has(i+1))return false;
+          const A=P[i],B=P[i+1],n=Math.max(1,Math.ceil(Math.hypot(B[0]-A[0],B[1]-A[1])/.8));
+          for(let k=0;k<=n;k++){const t=k/n,x=A[0]+(B[0]-A[0])*t,z=A[1]+(B[1]-A[1])*t,y=A[2]+(B[2]-A[2])*t;
+            if(ix.coverSame(x,z,.3,r.id,Number(r.layer)||1,y))return false;}
+          return true;
+        };
+        for(let i=0;i<P.length-1;){
+          if(!safe(i)){i++;continue;}
+          let j=i+1;while(j+1<P.length&&safe(j))j++;
+          const run=P.slice(i,j+1), points=run.map(p=>p.slice(0,2)), levels=run.map(p=>p[2]);
+          finish(a,FINISH.guardrail,()=>pedestrianRail(a,run));
+          decks?.wall(points,levels,0,null,1.05); i=j;
+        }
+      }
     }
     if (due()) { yield; mark = performance.now(); }
     if (cls.car && cls.w >= 4) {
@@ -410,7 +474,7 @@ export function* layRoads(tile, height, closed, decks, paved = null) {
         for (const side of [-1, 1]) { if (due()) { yield; mark = performance.now(); } const off = side * edge, open = sub.map((q, i) => { if (fast) return false; if (!deck && !passes) return true; const p0 = sub[Math.max(0, i - 1)], p1 = sub[Math.min(sub.length - 1, i + 1)], L = Math.hypot(p1[0] - p0[0], p1[1] - p0[1]) || 1, nx = -(p1[1] - p0[1]) / L, nz = (p1[0] - p0[0]) / L; if (deck) return ys[i] - height(q[0] + nx * (off + side), q[1] + nz * (off + side)) < 1.1; return !fallsAway(d => height(q[0] + nx * (off + side * d), q[1] + nz * (off + side * d)), ys[i]); });
           if (!deck && passes) steady(open);
           clipped(off, (sb, yb, i0) => { for (let i = 0; i < sb.length - 1;) { if (open[i0 + i] || open[i0 + i + 1]) { i++; continue; } let j = i + 1; while (j + 1 < sb.length && !open[i0 + j + 1]) j++; const s2 = cut(sb, i, j), y2 = yb.slice(i, j + 1);
-            if (i === 0) { const p = reach(i0, i0 - 1, off); if (p) { s2.unshift([p[0], p[1]]); y2.unshift(p[2]); } } if (j === sb.length - 1) { const p = reach(i0 + j, i0 + j + 1, off); if (p) { s2.push([p[0], p[1]]); y2.push(p[2]); } } { let L = 0; for (let m = 1; m < s2.length; m++) L += Math.hypot(s2[m][0] - s2[m - 1][0], s2[m][1] - s2[m - 1][1]); if (L < 4) { i = j; continue; } }   // a stump of barrier on its own guards nothing
+            if (i === 0) { const p = reach(i0, i0 - 1, off); if (p) { s2.unshift([p[0], p[1]]); y2.unshift(p[2]); } } if (j === sb.length - 1) { const p = reach(i0 + j, i0 + j + 1, off); if (p) { s2.push([p[0], p[1]]); y2.push(p[2]); } } { let L = 0; for (let m = 1; m < s2.length; m++) L += Math.hypot(s2[m][0] - s2[m - 1][0], s2[m][1] - s2[m - 1][1]); if (L < 4 && !(fast && L > .08 && [s2[0], s2.at(-1)].some(([x,z])=>x===0||z===0||x===(tile.size||1000)||z===(tile.size||1000)))) { i = j; continue; } }   // a stump of barrier on its own guards nothing
             if (r.c === 'motorway' || bridge || r.c === 'motorway_link') { finish(a,FINISH.barrier,()=>barrier(a, s2, y2, off, H, floor)); if (decks) { const F = footing(s2, y2, off, H, floor); (decks.paint ||= []).push(s2.map((q, m) => { const [tx, tz] = tangent(s2, m); return [q[0] - tz * off, q[1] + tx * off, F[m]]; })); } } else finish(a,FINISH.guardrail,()=>guardrail(a, s2, y2, off, H, floor)); decks?.wall(s2, footing(s2,y2,off,H,floor), off, r.c === 'motorway' || bridge || r.c === 'motorway_link' ? [JERSEY[4][0], JERSEY[4][1]] : null); i = j; } }, SOLID); } }
       if (/^(motorway|trunk)(_link)?$/.test(r.c)) { /* painted above */ } else if(cls.w>=6 && !cobble && !r.dirt){
         const arterial=MAJOR.has(r.c)||r.c==='tertiary',lanesW=laneWidth(r),bay=bayWidth(r)>0;
@@ -436,7 +500,16 @@ export function* layRoads(tile, height, closed, decks, paved = null) {
     const { a, x, z, y, col, r } = top, ring = g.flatMap(o => o.c.map(c => [c[0], c[2], c[1]])).sort((p, q) => Math.atan2(p[1] - z, p[0] - x) - Math.atan2(q[1] - z, q[0] - x)), at = a.p.length / 3, first = a.i.length, start = a.p.length;
     a.p.push(x, y - .012, z); a.c.push(col.r, col.g, col.b); for (const c of ring) { a.p.push(c[0], c[2] - .012, c[1]); a.c.push(col.r, col.g, col.b); }
     for (let i = 0; i < ring.length; i++) { const p = ring[i], q = ring[(i + 1) % ring.length], turn = (p[0] - x) * (q[1] - z) - (p[1] - z) * (q[0] - x); if (turn > .02) a.i.push(at, at + 1 + (i + 1) % ring.length, at + 1 + i); }
-    if (a.i.length > first) { (a.bands ||= []).push([start, a.p.length, 1, 0, 0]); decks?.add(a, first, {id:r.id,ids:g.map(o=>o.r.id)}); } }
+    if (a.i.length > first) { (a.bands ||= []).push([start, a.p.length, 1, 0, 0]); decks?.add(a, first, {id:r.id,ids:g.map(o=>o.r.id)});
+      // A high join fan is part of the same concrete flyover slab. A
+      // front-sided triangle rendered from below otherwise vanishes. The
+      // inverted underside is VISUAL only; do not register it as road floor.
+      if(y-height(x,z)>2.3&&g.some(o=>o.r.deck||o.r.bridge&&o.r.bridge!=='no')){
+        const triangles=a.i.slice(first),bottom=a.p.length/3;
+        for(let k=start;k<start+(ring.length+1)*3;k+=3){a.p.push(a.p[k],a.p[k+1]-SLAB,a.p[k+2]);a.c.push(.34,.33,.31);}
+        for(let k=0;k<triangles.length;k+=3){const [A,B,C]=triangles.slice(k,k+3).map(v=>v-at+bottom);a.i.push(A,C,B);}
+      }
+    } }
   return out;
 }
 /* A junction is a vertex shared by three or more drivable road segments (counting both sides of a through road). What is laid there is in junctions.js. */
@@ -653,6 +726,24 @@ function guardrail(a,pts,ys,offset,H,floor){
   }
 }
 
+// Three rectangular steel rails and regularly spaced upright posts, all
+// dimensioned in metres on the exact rendered deck edge. No end crossbars.
+function pedestrianRail(a,P) {
+  for(let i=1;i<P.length;i++){
+    const A=P[i-1],B=P[i], dx=B[0]-A[0],dz=B[1]-A[1], L=Math.hypot(dx,dz);
+    if(L<.01)continue;const tx=dx/L,tz=dz/L,nx=-tz,nz=tx;
+    for(const [h,w] of [[.22,.065],[.65,.06],[1.07,.085]]){
+      const ring=p=>[[-1,-1],[-1,1],[1,1],[1,-1]].map(([s,t])=>[p[0]+nx*s*w/2,p[2]+h+t*w/2,p[1]+nz*s*w/2]);
+      const C=ring(A),D=ring(B);for(let k=0;k<4;k++)quad(a,[C[k],C[(k+1)%4],D[(k+1)%4],D[k]],[.40,.42,.43]); if(i===1)quad(a,C,[.38,.39,.40]);if(i===P.length-1)quad(a,D.slice().reverse(),[.38,.39,.40]);
+    }
+    // Opaque, dimensional posts rather than an alpha-tested fence texture.
+    const n=Math.max(1,Math.ceil(L/1.8));for(let k=0;k<n;k++){
+      const t=k/n,thick=k===0;
+      post(a,A[0]+dx*t,A[2]+(B[2]-A[2])*t,A[1]+dz*t,tx,tz,thick?.09:.07,thick?.09:.07,1.1,[.35,.38,.39]);
+    }
+    if(i===P.length-1)post(a,B[0],B[2],B[1],tx,tz,.09,.09,1.1,[.35,.38,.39]);
+  }
+}
 // Split on metric dash boundaries instead of rounding to the next vertex.
 function dashed(a,pts,ys,w,col,lift,H,offset,floor) {
   let distance=0;
