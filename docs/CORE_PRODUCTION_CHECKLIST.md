@@ -58,7 +58,7 @@
 
 ## 09 Audio and soundscape
 - [ ] **AUD-01 — Authorable audio:** spatial source, zones, volume/falloff, mixer groups, ambience/footsteps, cues/loops; test preview, play, pause, clear and no audio leak. Existing spatial sound and game-specific radio are foundation.
-- [x] **AUD-01A — Looping object sound:** the `sound` component gives any object one of six made loops with volume and reach, a preview in the editor, fading with distance, silence on pause, Stop and off by rule. Evidence: `tools/life-test.mjs` (loops join cleanly, never clip). Gaps left on AUD-01: no zones, mixer groups or own files; the sound itself has only been checked as numbers, not by ear.
+- [x] **AUD-01A — Looping object sound:** the `sound` component gives any object one of six made loops with volume and reach, a preview in the editor, fading with distance, silence on pause, Stop and off by rule. Evidence: `tools/behaviour-test.mjs` (loops join cleanly, never clip). Gaps left on AUD-01: no zones, mixer groups or own files; the sound itself has only been checked as numbers, not by ear.
 - [ ] **AUD-02 — Audio asset pipeline:** original or licensed assets with provenance, user-volume/mute/accessibility, codec/budget and portable exports; test offline and suspend/resume.
 - [ ] **AUD-03 — Directed audio:** dialogue/captions, music cue, scene crossfade and runtime events integrated with timeline, not an isolated audio player. Verify skip/restoration and playback.
 
