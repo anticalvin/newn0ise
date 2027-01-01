@@ -16,7 +16,7 @@ export function struck(items, x, z, yaw, r, l) { const s = Math.sin(yaw), c = Ma
 
 export class Smash {
   constructor(world) {
-    this.w = world; this.d = new Debris(world); this.n = 0; this.live = new Float32Array(N); this.p = new Float32Array(N * 3); this.v = new Float32Array(N * 3); this.r = new Float32Array(N * 4); this.s = new Float32Array(N * 3); this.stats = { broken: 0, shrubs: 0, trunks: 0 };
+    this.w = world; this.d = new Debris(world); this.n = 0; this.live = new Float32Array(N); this.p = new Float32Array(N * 3); this.v = new Float32Array(N * 3); this.r = new Float32Array(N * 4); this.s = new Float32Array(N * 3); this.stats = { broken: 0, shrubs: 0, trunks: 0 }; this.signTilts = [];
     const m = this.mesh = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshStandardMaterial({ roughness: .8 }), N); m.frustumCulled = false; m.castShadow = true; m.name = 'pieces'; const z = new THREE.Matrix4().makeScale(0, 0, 0); for (let i = 0; i < N; i++) { m.setMatrixAt(i, z); m.setColorAt(i, new THREE.Color(0xffffff)); } m.visible = false;
     this.M = new THREE.Matrix4(); this.q = new THREE.Quaternion(); this.e = new THREE.Euler(); this.a = new THREE.Vector3(); this.b = new THREE.Vector3(); this.c = new THREE.Color();
   }
@@ -25,8 +25,27 @@ export class Smash {
   }
   /* one item of a tile's street plan gives way. S is the clutter set it belongs to. */
   break(S, q, vx = 0, vz = 0, force = 1) {
-    if (q.gone) return; q.gone = true; const w = this.w, B = BREAKS[q[4]], x = q[0] + S.t.ox, z = q[2] + S.t.oz, C = w.clutter; const whole = this.d.shatter(q[4], q[6]?.geometry, x, q[1], z, q[3], vx, vz, force); C.hide(S, q); this.burst(x, q[1], z, whole ? Math.min(4, B[0]) : B[0], whole ? B[1] * .45 : B[1], B[2], vx, vz); this.stats.broken++; w.a.fx?.play?.(B[3], Math.min(1, .35 + force * .5), { x: x - w.origin.x, y: q[1] + .5, z: z - w.origin.z }); w.a.hap?.();
+    if (q.gone) return; const w = this.w, B = BREAKS[q[4]], x = q[0] + S.t.ox, z = q[2] + S.t.oz, C = w.clutter;
+    // Kerb signs use the same intact, base-pivot fall as mapped road signs.
+    // Do not hide or shatter their original coloured instance at higher speed.
+    if (q[4] === 'sign' && q[6] && Math.hypot(vx,vz)>0) { q.gone=true; const v=Math.hypot(vx,vz); this.signTilts.push({S,q,dx:vx/v,dz:vz/v,t:0}); this.stats.broken++; w.a.fx?.play?.(B[3], Math.min(1,.35+force*.5), {x:x-w.origin.x,y:q[1]+.5,z:z-w.origin.z}); w.a.hap?.(); return; }
+    q.gone = true; const whole = this.d.shatter(q[4], q[6]?.geometry, x, q[1], z, q[3], vx, vz, force); C.hide(S, q); this.burst(x, q[1], z, whole ? Math.min(4, B[0]) : B[0], whole ? B[1] * .45 : B[1], B[2], vx, vz); this.stats.broken++; w.a.fx?.play?.(B[3], Math.min(1, .35 + force * .5), { x: x - w.origin.x, y: q[1] + .5, z: z - w.origin.z }); w.a.hap?.();
     if (q[4] === 'fruit' || q[4] === 'clothes') w.sim.events.emit('crash', x, z, { strength: .7, radius: 30, ttl: 12, by: 'car' });
+  }
+  // The original instance is always present, including the impact frame. Once
+  // settled its matrix stays in the streamed tile until normal unload/reset.
+  tiltSigns(dt) {
+    const w=this.w;
+    this.signTilts=this.signTilts.filter(f=>{
+      const {S,q,dx,dz}=f;if(w.clutter?.sets.get(S.t.key)!==S)return false;
+      f.t=Math.min(.5,f.t+dt);
+      const rise=w.groundAt(q[0]+S.t.ox+dx*2.5,q[2]+S.t.oz+dz*2.5)-q[1];
+      const max=Number.isFinite(rise)?Math.min(1.48,Math.acos(Math.max(0,Math.min(.95,(rise+.16)/2.5)))):1.48;
+      const a=max*(1-(1-f.t/.5)**3);
+      this.q.setFromAxisAngle(this.a.set(dz,0,-dx),a).multiply(new THREE.Quaternion().setFromAxisAngle(this.b.set(0,1,0),q[3]));
+      q[6].setMatrixAt(q[7],this.M.makeRotationFromQuaternion(this.q).setPosition(q[0],q[1],q[2]));q[6].instanceMatrix.needsUpdate=true;
+      return f.t<.5;
+    });
   }
   /* a thing of a street scene (stage.js). Heavy ones stand; they are solid. */
   scene(S, q, vx, vz, force) {
@@ -50,7 +69,7 @@ export class Smash {
   /* a kick or a punch at whatever stands in front of you */
   hit(power = 1) { const w = this.w, p = w.walker; if (w.life?.gyms?.strike(p, power)) return true; if (w.stage) for (const o of w.stage.touch(p.x, p.z, p.yaw, .7, 1.5)) if (o.weight < .8) { this.scene(o.S, o.q, Math.sin(p.yaw) * 2.4, Math.cos(p.yaw) * 2.4, .3); return true; } const t = w.tileAt(p.x, p.z), S = t && w.clutter?.sets.get(t.key); if (S) for (const c of S.cells.values()) if (Math.abs(c.x - p.x) < 112 && Math.abs(c.z - p.z) < 112) for (const q of struck(c.small, p.x - t.ox, p.z - t.oz, p.yaw, .8, 1.7)) if (Math.hypot(q[0] + t.ox - p.x, q[2] + t.oz - p.z) < 1.9 && !/bench|box|hydrant|sign|rail|picnic/.test(q[4])) { this.break(S, q, Math.sin(p.yaw) * 3, Math.cos(p.yaw) * 3, .3); return true; } return !!w.panes?.strike(); }
   update(dt) {
-    this.d.update(dt); const w = this.w; if (!this.mesh.parent) w.group.add(this.mesh); if (w.driving && w.car) this.drive(w.car, dt); let any = false; const ox = w.origin.x, oz = w.origin.z;
+    this.d.update(dt); const w = this.w; if (!this.mesh.parent) w.group.add(this.mesh); if (w.driving && w.car) this.drive(w.car, dt); this.tiltSigns(dt); let any = false; const ox = w.origin.x, oz = w.origin.z;
     for (let i = 0; i < N; i++) { if (this.live[i] <= 0) continue; any = true; const j = i * 3, k = i * 4; this.live[i] -= dt; this.v[j + 1] -= 9.8 * dt; for (let e = 0; e < 3; e++) this.p[j + e] += this.v[j + e] * dt; const g = w.groundAt(this.p[j], this.p[j + 2]) + this.s[j + 1] * .5; if (this.p[j + 1] < g) { this.p[j + 1] = g; this.v[j + 1] = Math.abs(this.v[j + 1]) > 1 ? -this.v[j + 1] * .32 : 0; for (const e of [0, 2]) this.v[j + e] *= .62; this.r[k + 2] *= .5; this.r[k + 3] *= .5; } this.r[k] += this.r[k + 2] * dt; this.r[k + 1] += this.r[k + 3] * dt;
       const f = this.live[i] <= 0 ? 0 : Math.min(1, this.live[i] / .6); this.mesh.setMatrixAt(i, this.M.compose(this.a.set(this.p[j] - ox, this.p[j + 1], this.p[j + 2] - oz), this.q.setFromEuler(this.e.set(this.r[k], this.r[k + 1], 0)), this.b.set(this.s[j] * f, this.s[j + 1] * f, this.s[j + 2] * f))); }
     this.mesh.visible = any; if (any) this.mesh.instanceMatrix.needsUpdate = true;
