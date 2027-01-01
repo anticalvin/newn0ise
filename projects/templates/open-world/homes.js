@@ -100,6 +100,14 @@ export class Homes {
     const w = this.w, L = this.L; w.shell.fade(() => { if (w.home !== L) return; const h = this.ride?.next || this.room(L); this.ride = null; if (!h) { this.open = 0; w.say('The lift is out of breath. Try again in a moment', 3000); return; }
       h.returnTo = L.returnTo; w.home = h; w.group.add(h.group); if (h.enter) this.stand(h, ...h.enter, h.face); else this.stand(h, 0, -6.2, 0); w.hud.querySelector('#ghome').textContent = 'Street'; w.say(h.name + ' · floor ' + L.h.floor, 2600); this.welcome.upstairs(h); });
   }
+  // Resume is not a lift cutscene, and must not advance or replay the
+  // optional arrival quest. Use the same authored flat and return point.
+  wakeFlat(){
+    const w=this.w,L=this.L;if(!L||w.home&&w.home!==L||L.key!==w.regionKey||!this.kit.ok||!w.tiles.get(L.h.tile)?.data?.buildings?.some(b=>b.id===L.h.id))return false;
+    if(L.h.flat==='suite'){w.home=null;w.upstairs();if(w.home){w.home.returnTo=L.returnTo;return true;}return false;}
+    const h=this.room(L);if(!h)return false;
+    h.returnTo=L.returnTo;w.home=h;w.group.add(h.group);w.a.camera.near=.06;w.a.camera.updateProjectionMatrix();this.stand(h,...h.enter,h.face);w.hud.querySelector('#ghome').textContent='Street';return true;
+  }
   /* the stairs down the back to where your cars are, and the ramp out of it */
   park() { const w = this.w, L = this.L; w.shell.fade(() => { if (w.home !== L) return; const h = parking(this); h.returnTo = L.returnTo; w.home = h; w.group.add(h.group); this.stand(h, ...h.enter, h.face); w.life.event = 'home:parking'; w.say(w.life.garages.kept.length ? 'Your cars' : 'Six bays, all yours', 2600); }); }
   drive(said) { const w = this.w, L = this.L, h = w.home; if (!L || !h?.dispose) return; w.shell.fade(() => { if (w.home !== h) return; h.dispose(); w.home = L; this.out(true); this.wall(); w.life.valet(0); w.life.save(); w.life.event = 'home:drive'; if (said) w.say(said + '. It is at the kerb', 3400); }); }

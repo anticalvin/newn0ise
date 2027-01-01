@@ -14,6 +14,7 @@ import { clone as skClone } from 'three/addons/utils/SkeletonUtils.js';
 import { VIS } from './character.js';
 import { twoBone, footAnkle } from './soma/gait.js';
 import { fingerStep } from './soma/fingers.js';
+import { measureWalkTorso, importedWalkArms } from './soma/walk-arms.js';
 
 const V = THREE.Vector3, Q = THREE.Quaternion, M = THREE.Matrix4;
 export const ROLES = ['hips', 'spine', 'chest', 'upperChest', 'neck', 'head', 'upArm.L', 'lowArm.L', 'hand.L', 'upArm.R', 'lowArm.R', 'hand.R', 'upLeg.L', 'lowLeg.L', 'foot.L', 'upLeg.R', 'lowLeg.R', 'foot.R'];
@@ -242,6 +243,12 @@ export function instantiate(T, ch) {
   const gW = new V(), gQ = new Q(), gF = new V(), gN = new V(), gX = new V(), gM = new M(), gI = new Q(); let gK = 0;
   const hold = sd => { const P = ch.carryGrips?.[sd] || ch.grips?.[sd], A = handAx[sd]; if (!P || !A || !(P.w > .01)) return false; gK = Math.min(1, P.w); gI.copy(rootQ).invert(); gF.copy(P.f).applyQuaternion(gI).normalize(); gN.copy(P.n).applyQuaternion(gI); gN.addScaledVector(gF, -gN.dot(gF)).normalize();
     gQ.setFromRotationMatrix(gM.makeBasis(gF, gN, gX.crossVectors(gF, gN))); gM.makeBasis(A.f, A.n, gX.crossVectors(A.f, A.n)); gQ.multiply(gI.setFromRotationMatrix(gM).invert()); gW.copy(P.p).applyMatrix4(rinv).addScaledVector(gF, -A.palm).addScaledVector(gN, -.028); return true; };
+  // The native torso profile is derived from this fitted body's weighted
+  // vertices and garments once; each instance has its own animated volumes.
+  T.walkTorso ||= measureWalkTorso(scene,roles,rinv);
+  drv.walkArmClearance=importedWalkArms(T.walkTorso,roles,rinv);
+  for(const sd of ['L','R'])if(handAx[sd]&&rest.has('hand.'+sd))drv.walkArmClearance[sd].tipLocal=handAx[sd].f.clone().applyQuaternion(rest.get('hand.'+sd).q.clone().invert());
+  drv.walkTorso=T.walkTorso;
   drv.sync = () => {
     ch.root.updateMatrixWorld(); rinv.copy(ch.root.matrixWorld).invert(); ch.root.matrixWorld.decompose(tmp, rootQ, d1);
     // hips height: follow the procedural pelvis (crouch, bob, knockdown) in proportion
@@ -306,6 +313,7 @@ export function instantiate(T, ch) {
       bone.parent.updateWorldMatrix(true, false); bone.parent.matrixWorld.decompose(tmp, pq, d1);
       const worldWant = new Q().multiplyQuaternions(rootQ, want); bone.quaternion.copy(pq.invert().multiply(worldWant));
     }
+    if(ch.freeArmSwing){const {guard,R,L}=drv.walkArmClearance;guard.prepare();guard.apply(R,ch.root,-1);guard.apply(L,ch.root,1);}
     // fingers: each finger has its own curl and spread (soma/fingers.js): relaxed, fist in a guard, wrapped round a grip with the index on the trigger
     for (const sd of ['R', 'L']) { const F = fing[sd]; if (!F.length) continue; const st = fingerStep(ch, sd, Math.min(0.1, ch.dtLast || 0.016));
       for (const z of F) { z.b.parent.updateWorldMatrix(true, false); const f = z.f - 1, j = z.j - 1; qc.setFromAxisAngle(z.ax, st.curl[f * 3 + j] * (z.f === 1 ? 0.8 : 1)); z.b.quaternion.copy(z.q).multiply(qc); if (j === 0 && z.sx) { qc.setFromAxisAngle(z.sx, st.spread[f] * (sd === 'R' ? -1 : 1)); z.b.quaternion.multiply(qc); } } }

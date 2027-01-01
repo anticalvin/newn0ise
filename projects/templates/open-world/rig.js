@@ -49,7 +49,16 @@ export class WorldRig {
     /* through a wall, or a whole hut, between one step and the next: back to the side they came from */
     if (from < 4) { let cut = !!at && y < at.top; for (let i = 1, n = Math.ceil(from / .25); i < n && !cut; i++) { const q = w.bi.inside(D.x + (x - D.x) * i / n, D.z + (z - D.z) * i / n); cut = !!q && y < q.top; } if (cut) { X = D.x; Z = D.z; for (const [a, b] of [[x, D.z], [D.x, z]]) if (!w.bi.inside(a, b) && Math.hypot(a - D.x, b - D.z) < .3) { X = a; Z = b; break; } } }
     const k = ac.wallK ||= { x: 1e9, z: 0, t: 0, l: [] }; if (Math.abs(k.x - X) + Math.abs(k.z - Z) > 1.5 || w.frameN - k.t > 40) { k.x = X; k.z = Z; k.t = w.frameN; k.l = w.life.boxes(X, Z); }
-    const r = w.bi.resolve(X, Z, rad, null, y); X = r.x; Z = r.z; if (!ac.fall) for (const b of [...w.life.cars(X, Z), ...k.l]) { const o = boxPush(X, Z, rad, b, y); if (o && Math.hypot(o.x - X, o.z - Z) < .75) { X = o.x; Z = o.z; } }
+    const r = w.bi.resolve(X, Z, rad, null, y); X = r.x; Z = r.z; if (!ac.fall) for (const b of [...w.life.cars(X, Z, true), ...k.l]) {
+      const o = boxPush(X, Z, rad, b, y); if(!o) continue;
+      const depth=Math.hypot(o.x-X,o.z-Z);
+      if(depth<.75 || b.playerVehicle) {
+        // Occupied player cars are not in the normal parked-traffic query.
+        // Restore the last valid side if a deep overlap was already entered.
+        if(b.playerVehicle && depth>=.75 && D && from<4 && !boxPush(D.x,D.z,rad,b,y)){X=D.x;Z=D.z;}
+        else {X=o.x;Z=o.z;}
+      }
+    }
     if (X !== r.x || Z !== r.z) { const q = w.bi.resolve(X, Z, rad * .8, null, y); X = q.x; Z = q.z; }
     const deep = w.bi.inside(X, Z); if (deep && y < deep.top) { if (D && from < 4) { X = D.x; Z = D.z; } } else { const d = ac.dry ||= { x: 0, z: 0 }; d.x = X; d.z = Z; }   /* squeezed between a car and a wall: back to where there was room */
     const dx = X - x, dz = Z - z; if (Math.abs(dx) + Math.abs(dz) < 1e-5) return; this.stats.held = (this.stats.held || 0) + 1;

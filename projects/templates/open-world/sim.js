@@ -13,7 +13,7 @@ import { fold } from './seats.js';
 import {updateShift,towardHub} from './shifts.js';
 import { away } from './wits.js';
 import { decide, jogs, poseOf, step as errand } from './habits.js';
-import { aside,impact,respond} from './contacts.js';
+import { aside,impact,respond,sweptPedImpact} from './contacts.js';
 import { bodies,fleetModel } from './traffic-models.js';
 import * as THREE from 'three';
 import { inShadow } from './ground.js';
@@ -343,11 +343,11 @@ export class Sim {
   }
   /* The player's vehicle hits traffic and pedestrians. Returns what it hit so the caller can add noise or damage. Wreck duration and pedestrian response depend on closing speed. */
   hitByVehicle(car, brawl) {
-    const T = this.time, sp = Math.abs(car.speed), out = { cars: 0, peds: 0 }; if (sp < 2.5) { this.part(car); return out; }
+    const T = this.time, sweep=car.pedSweep;car.pedSweep=null; const sp = Math.max(Math.abs(car.speed),Math.abs(sweep?.speed||0)), out = { cars: 0, peds: 0 }; if (sp < 2.5) { this.part(car); return out; }
     const hx = Math.sin(car.yaw), hz = Math.cos(car.yaw);
     for (const a of [...this.actors.values(), ...(this.others?.() || [])]) {   /* guards, crews and officers can be run down like anybody */
       if (a.gone || a.tier !== 'near' || a.dead || (a.hitT || 0) > T || a.kind === 'car' && this.crash) continue;
-      const force=impact(car,a,this.origin);
+      const force=a.kind==='car'?impact(car,a,this.origin):sweptPedImpact(car,a,this.origin,sweep);
       if(force<2.5 || a.down>T)continue;
       if(this.actorFloor && Math.abs(this.actorFloor(a)-car.y)>1.65)continue;
       a.hitT=T+1.5;
@@ -359,7 +359,7 @@ export class Sim {
         a.vx=hx*push;a.vz=hz*push;out.cars++;
         this.events.emit('hazard',a.x,a.z,{strength:1,radius:40,ttl:12});
       }else{
-        respond(a,force,car.yaw+(car.speed<0?Math.PI:0),T,brawl);
+        respond(a,force,car.yaw+((sweep?.speed??car.speed)<0?Math.PI:0),T,brawl);
         if(force<6.5)continue;
         out.peds++;
       }
@@ -481,6 +481,7 @@ export class Sim {
   lies(a, q) { const g = a.hill, s = Math.sin(a.yaw), c = Math.cos(a.yaw); return q.fromArray(turn(a.yaw, g ? g.gx * s + g.gz * c : 0, g ? g.gx * c - g.gz * s : 0)); }
   /* the ground under somebody in the crowd: asked again when they have moved as far as you could notice from here, or after a second, not for everybody in every frame */
   floorFor(a, x, z, away, height) { const k = a.under ||= { x: NaN, z: NaN, y: 0, t: -1 }, near = a.kind === 'car' ? away < 110 ? 0 : .8 : away < 22 ? .03 : away < 60 ? .2 : .7; if (!(Math.abs(k.x - x) <= near && Math.abs(k.z - z) <= near && this.time < k.t)) { k.y = height(x, z, a); k.x = x; k.z = z; k.t = this.time + .7 + a.hue * .5; } return k.y; }
+  hitRoadSigns(sweep) { return this.stopSigns.falls.hit(sweep,this.time)+this.kit.falls.hit(sweep,this.time); }
   render(ox, oz, height, camera = null) {
     const M = new THREE.Matrix4(), q = new THREE.Quaternion(), p = new THREE.Vector3(), s = new THREE.Vector3(1, 1, 1), up = new THREE.Vector3(0, 1, 0), c = new THREE.Color();
     let nc=0,np=0,ns=0;this.frame=(this.frame||0)+1;const seen=viewTest(camera);this.sight=(x,z,d)=>seen(x-ox,camera?camera.position.y-1:0,z-oz,d);

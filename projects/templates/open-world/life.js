@@ -97,10 +97,15 @@ export class Life {
   hub() { return HUBS[this.w.regionKey] || null; }
   boxes(x, z) { const l = this.stalls.boxes(x, z), t = this.w.tileAt(x, z); l.push(...this.bank.boxes(x, z), ...(this.w.flora?.rockBoxes?.(this.w, x, z) || []), ...(this.w.clutter?.boxes(x, z) || []), ...(this.w.stage?.boxes(x, z) || []), ...(this.turf?.haunts.boxes(x, z) || []), ...(this.w.police?.boxes(x, z) || []), ...(this.w.ko?.rescue.boxes(x, z) || []), ...(this.w.hospitals?.boxes(x, z) || []), ...(this.finds?.boxes(x, z) || []), ...(this.w.streetlife?.boxes(x, z) || []), ...(this.w.homes?.boxes(x, z) || []), ...(this.w.venues?.moor.boxes(x, z) || [])); if (t?.pumps) for (const p of t.pumps) if (Math.abs(p.x - x) < 14 && Math.abs(p.z - z) < 14) l.push(...p.solids); return l; }
   /* cars that stand still or crawl: traffic at a robot, a taxi with its doors open, the one you left. What comes at speed is no wall, it knocks you over (sim.trafficHits) */
-  cars(x, z) {
+  cars(x, z, includeOccupied = false) {
     const w = this.w, out = [], C = w.sim.cells, i0 = Math.floor(x / 14), j0 = Math.floor(z / 14), put = (o, long, y) => { const hy = .72, b = o.solid ||= { c: [0, 0, 0], h: [.88, hy, 2.1], q: [0, 0, 0, 1], of: ['car'], car: true }; b.c[0] = o.x; b.c[1] = y + hy; b.c[2] = o.z; b.h[2] = long / 2 - .08; b.q[1] = Math.sin(o.yaw / 2); b.q[3] = Math.cos(o.yaw / 2); out.push(b); };
     if (C) for (let i = -1; i < 2; i++) for (let j = -1; j < 2; j++) for (const a of C.get(cellOf(i0 + i, j0 + j)) || []) if (!a.gone && !((a.v || 0) > 2.4 && !(a.wreck > w.sim.time)) && Math.abs(a.x - x) < 7 && Math.abs(a.z - z) < 7) put(a, w.sim.long(a), w.actorFloor(a.x, a.z, a));
-    const c = w.car; if (!w.driving && c?.root?.visible && Math.abs(c.x - x) < 7 && Math.abs(c.z - z) < 7) put(c, (c.mesh?.userData.model?.dims?.L || 4.3), c.y);
+    const c = w.car; if ((!w.driving || includeOccupied) && c?.root?.visible && Math.abs(c.x - x) < 7 && Math.abs(c.z - z) < 7) {
+      const d=c.mesh?.userData.model?.dims,s=c.mesh?.scale;
+      put(c,(d?.L||4.3)*(s?.z||1),c.y);
+      c.solid.h[0]=(d?.W||1.8)*(s?.x||1)/2;
+      c.solid.playerVehicle=true;
+    }
     return out;
   }
   push(r, rad) {

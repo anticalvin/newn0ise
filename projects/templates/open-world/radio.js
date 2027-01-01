@@ -43,6 +43,12 @@ export const LIVE_STATIONS = Object.freeze([
   { id: 'vukani', name: 'Vukani Community Radio', url: 'https://iframe.iono.fm/s/108', near: '' },
   { id: 'rosestad', name: 'Radio Rosestad', url: 'https://iframe.iono.fm/s/122', near: '' }
 ].map(Object.freeze));
+/* Original n0ise dial tiles, not publisher artwork or claims of official branding.
+   Distinct abbreviations remain legible without colour or remote logos. */
+const STATION_BADGES = {
+  uct:['UCT','#247291'],kaya:['959','#7c427f'],ecr:['ECR','#267050'],jacaranda:['JAC','#976139'],hot:['HOT','#a63d44'],power:['98.7','#53438e'],jozi:['JOZI','#26658e'],vow:['VOW','#327f7d'],ujfm:['UJ','#a85f2e'],tuks:['TUKS','#3b6199'],tshwane:['93.6','#655ba4'],fmr:['FMR','#9a615a'],ccfm:['107.5','#8b552d'],zibonele:['ZIB','#306547'],mfm:['92.6','#4c7998'],atlantis:['ATL','#476f93'],paarl:['PFL','#86548b'],vuma:['VUMA','#7e5b28'],hindvani:['HIN','#8b4558'],ecgold:['GOLD','#8d721f'],algoa:['ALGO','#367075'],ofm:['OFM','#426d48'],capricorn:['CAP','#883e78'],rise:['RISE','#ae5735'],kovsie:['KX','#6c4a92'],rmr:['RMR','#33706c'],vukani:['VUK','#92704a'],rosestad:['ROSE','#94486b']
+};
+export function stationBadge(id) { const [mark, color] = STATION_BADGES[id] || ['FM','#52606e']; return {mark,color}; }
 /* the stations you would pick up from here first, then the rest of the country */
 export const liveFor = region => [...LIVE_STATIONS].sort((a, b) => (b.near === region) - (a.near === region));
 /* the invented stations on the dial: real ones matter more, so only three */
@@ -99,12 +105,20 @@ export class Radio {
   now() { return this.t0 + performance.now() / 1000; }
   activeStation() { const w = this.w; return GAME_RADIO_ENABLED && this.liveMode === 'game' && this.has() && !w.a.ui.modalOpen?.() ? this.station : null; }
   quiet() { const w = this.w; return !!(w.play.panel || w.shell.paused || w.a.map?.el?.classList.contains('on')); }
-  liveEligible() {
-    const w = this.w, fx = w.a.fx;
-    return !!(w.active && w.ready && w.mode === 'play' && !w.god && !w.profile && this.has() && !w.a.ui.modalOpen?.() && !this.quiet() && fx?.sound && fx.audio?.state === 'running' && globalThis.navigator?.onLine !== false);
+  /* The official iframe owns its playback and browser permissions. It does not
+     use the game's WebAudio context, which can be absent, suspended or interrupted. */
+  liveBlock(staying = false) {
+    const w = this.w;
+    if (!this.has()) return 'Radio is available during play.';
+    if (w.a.fx?.sound === false || w.shell?.score?.vol?.master === 0) return 'Sound is muted. Raise Everything in Settings → Sound.';
+    if (globalThis.navigator?.onLine === false) return 'You are offline. Reconnect to choose a live station.';
+    if (!staying && (w.a.ui.modalOpen?.() || this.quiet())) return 'Close the current menu to choose a station.';
+    return '';
   }
-  /* what an online station needs to stay on: opening the phone, the map or the menu does not cut it off, since only you can press Play again */
-  canStay() { const w = this.w, fx = w.a.fx; return !!(w.active && w.ready && w.mode === 'play' && !w.god && !w.profile && this.has() && fx?.sound && fx.audio?.state === 'running' && globalThis.navigator?.onLine !== false); }
+  liveEligible() { return !this.liveBlock(); }
+  /* Opening a phone, map or menu and suspending local effects do not cut off the
+     provider. Explicit master mute or going offline still disconnects. */
+  canStay() { return !this.liveBlock(true); }
   /* Interaction with the official frame changes the UI hint, not proof of actual playback. Keep silent until the user starts the provider. */
   listenIn() { if (this.liveFrame && !this.heard && document.activeElement === this.liveFrame) { this.heard = true; this.phone = true; this.hush(); return true; }   /* it goes with you when you get out */ return false; }
   // No automatic load or fallback on vehicle/region transitions, mute or disconnect.

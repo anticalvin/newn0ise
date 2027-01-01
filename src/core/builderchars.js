@@ -117,14 +117,14 @@ export class BuilderChars {
   }
   async init() {
     if (this.h || this.busy) return; this.busy = true;
-    try { this.h = await createHuman({ THREE, base: 'assets/human/', onTex: () => {} }); this.h.setTier && this.h.setTier('low'); } catch (e) { this.failed = String(e.message || e); this.busy = false;if(this.a.creatorBody?.mode==='human')this.a.ui?.toast('Chosen human could not load: '+this.failed+'. Project retains the look.'); return; }
+    try { this.h = await createHuman({ THREE, base: 'assets/human/', onTex: () => {} }); this.h.setTier && this.h.setTier('low'); } catch (e) { this.failed = this.userFailed = String(e.message || e); this.busy = false;if(this.a.creatorBody?.mode==='human')this.a.ui?.toast('Chosen human could not load: '+this.failed+'. Project retains the look.'); return; }
     this.busy = false; await this.buildUser();
   }
   userLook() { if(this.a.creatorBody?.mode==='human')return structuredClone(this.a.creatorBody.character.look); try { const launch = gameProfile(); if (launch) { if (launch.kind !== 'custom') return {...structuredClone(DEFAULT),...structuredClone(MZANZI_PRESETS[launch.kind === 'sienna' ? 'Sienna' : 'Jules'])}; const own=read(sessionStorage,CUSTOM); if (own && !this.h.validateCharacter(own).length) return own.look; if(launch.mode==='online')return {...structuredClone(DEFAULT),...structuredClone(MZANZI_PRESETS.Sienna)}; } const o = JSON.parse(localStorage.getItem('n0.core.character') || 'null'); if (o && !this.h.validateCharacter(o).length) return o.look; } catch (e) { /* none */ } return null; }
   chooseCreator(value,{fresh=false}={}) {
     const body=checkCreatorBody(value), A=this.a, P=A.player;
     if(!body&&!A.creatorBody)return;
-    this.userRevision=(this.userRevision||0)+1;A.creatorBody=body;const previous=this.userT;this.userT=null;this.userSent=false;this.failed=null;
+    this.userRevision=(this.userRevision||0)+1;A.creatorBody=body;const previous=this.userT;this.userT=null;this.userSent=false;this.failed=this.userFailed=null;this.startupFallback=false;
     if(P?.modelAsset==='builder'||P?.trying){this.detach(P);P.builderT=null;P.builderUser=false;}
     if(fresh&&A.models?.playerModel){A.models.clearActor(P);A.models.playerModel=null;}
     this.releaseUser(previous);
@@ -143,12 +143,21 @@ export class BuilderChars {
       if(choice?.mode==='human'){const issues=this.h.validateCharacter(choice.character);if(issues.length)throw Error(issues[0]);}
       const T=await this.makeTemplate(l,look?'you':'reference');
       if(revision!==(this.userRevision||0)||this.a.creatorBody?.mode==='basic'||this.a.models?.playerModel){this.releaseUser(T);return;}
-      this.userT=T;this.stats.built++;this.attach(this.a.player,T,true);
-    }catch(e){if(revision===(this.userRevision||0)){this.failed=String(e.message||e);if(choice?.mode==='human')this.a.ui?.toast('Chosen human could not load: '+this.failed+'. Project retains the look.');}}
+      this.userT=T;this.userFailed=null;this.stats.built++;this.attach(this.a.player,T,true);
+    }catch(e){if(revision===(this.userRevision||0)){this.failed=this.userFailed=String(e.message||e);if(choice?.mode==='human')this.a.ui?.toast('Chosen human could not load: '+this.failed+'. Project retains the look.');}}
+  }
+  /* Begin with the user, not every possible cast member. If the bounded
+   * entry gate has to use a basic body, keep it consistent while visible
+   * instead of visibly replacing it several seconds after the cover lifts. */
+  beginStartup(){this.startupFallback=false;this.startupBasic=new WeakSet();if(this.on&&!this.started&&!this.busy){this.started=true;void this.init();}}
+  finishStartup(state){
+    const P=this.a.player;
+    if(!state.human&&P&&!P.modelAsset){this.startupFallback=true;this.detach(P);this.veil(P,false);}
+    for(const ac of state.fallbackWaiting||state.waiting||[]){if(!ac.modelAsset){this.startupBasic ||= new WeakSet();this.startupBasic.add(ac);this.detach(ac);this.veil(ac,false);}}
   }
   /* a new body is made ready out of sight and put on in one go; until then the person keeps the figure they had */
   attach(actor, T, user = false, over = false, immediate = false) {
-    if (!actor || !actor.character || actor.modelAsset === 'builder' && !over || actor.trying) return false;
+    if (user&&this.startupFallback || !user&&this.startupBasic?.has(actor) || !actor || !actor.character || actor.modelAsset === 'builder' && !over || actor.trying) return false;
     const drv = instantiate(T, actor.character); drv.group.name = 'builderChar'; drv.group.userData.whole = true; const flash = [];
     drv.group.traverse(n => { if (n.isMesh) { n.material = Array.isArray(n.material) ? n.material.map(x => cloneMaterial(THREE, x)) : cloneMaterial(THREE, n.material); alive(n); n.castShadow = casts(n); if (/cornea/i.test(n.name)) (drv.shine ||= []).push(n); for (const mt of [].concat(n.material)) if (mt.emissive) flash.push({ m: mt, e: mt.emissive.clone() }); } });
     drv.flash = flash; actor.builderT = T; if (actor.character?.root) { const bag = T.mzCarryInjected || !!T.look?.extras?.some(e => ['sling','crossbody','backpack','duffel'].includes(e.id)); actor.character.root.traverse(n => { if (n.name === 'worn sling' || n.name === 'worn pack' || n.name === 'worn duffel') n.visible = !bag; }); }   // one bag is enough
@@ -181,9 +190,9 @@ export class BuilderChars {
     if (!this.h || this.busy) return;
     this.pause = Math.max(0, (this.pause || 0) - dt); const built = this.templates.filter(Boolean).length;   /* making a body is heavy work: never at speed, where nobody can see a face, and with a breath between two */
     if (this.tries < this.want && !this.building && !this.fittingRoom && this.t > 3 && !this.hurry && (!this.pause || built < 2)) { this.building = true; const n = this.nextLook() + 1; this.tries++; const part = this.cast?.[n - 1] || null; this.makeTemplate(makeLook(n, 11, this.skins, part), 'npc' + n).then(T => { T.tag = part?.tag || null; T.female = part ? part.sex === 'female' : undefined; T.also = part?.also || null; T.dyes = part?.dyes || null; return T; }).then(T => (this.a.shaderWarm?.prepare(T.root) || Promise.resolve()).then(() => T)).then(T => { this.templates[n - 1] = T; this.stats.built++; }).catch(e => { this.failed = String(e.message || e); }).finally(() => { this.tried.add(n - 1); this.building = false; this.pause = 1.5; }); }
-    if (this.userT && this.a.creatorBody?.mode!=='basic' && !this.a.models?.playerModel && !P.modelAsset && !P.trying) this.attach(P, this.userT, true);
+    if (this.userT && !this.startupFallback && this.a.creatorBody?.mode!=='basic' && !this.a.models?.playerModel && !P.modelAsset && !P.trying) this.attach(P, this.userT, true);
     this.tick = (this.tick || 0) - dt; if (this.tick > 0) return; this.tick = 0.4; let fresh = this.hurry ? 1 : 4;   /* so many newly dressed at a time, and nobody from a fast car */
-    const near = []; for (const ac of A.combat.actors) { if (ac.isPlayer || !ac.character) continue; if (ac.modelAsset && ac.modelAsset !== 'builder') continue; const d = Math.hypot(ac.pos.x - P.pos.x, ac.pos.z - P.pos.z); if (d < this.range + 4) near.push([d, ac]); }
+    const near = []; for (const ac of A.combat.actors) { if (ac.isPlayer || !ac.character) continue; if(this.startupBasic?.has(ac)&&Math.hypot(ac.pos.x-P.pos.x,ac.pos.z-P.pos.z)>this.range+16&&!this.inView(ac))this.startupBasic.delete(ac); if (ac.modelAsset && ac.modelAsset !== 'builder') continue; const d = Math.hypot(ac.pos.x - P.pos.x, ac.pos.z - P.pos.z); if (d < this.range + 4) near.push([d, ac]); }
     for (const q of near) { const ac = q[1]; if (ac.modelAsset === 'builder') q[0] -= 7; if (ac.officer || ac.hp <= 0 || ac.brain?.aggro || ac.state && ac.state !== 'free') q[0] -= 14; }   /* whoever you are fighting, or have just dropped, is who you are looking at */ near.sort((a, b) => a[0] - b[0]);   /* whoever has a body keeps it until somebody is clearly nearer: two people at the same distance do not take turns */
     if (inWorld) this.cover(near);
     const keep = new Set(near.slice(0, this.max).filter(x => x[0] < this.range).map(x => x[1]));
@@ -192,8 +201,8 @@ export class BuilderChars {
     for (const ac of keep) if (ac.modelAsset !== 'builder' && !ac.trying && (ac.root.visible !== false || ac.plain) && fresh > 0) { const T = this.templateFor(ac); if (T && this.attach(ac, T)) fresh--; }
   }
   /* somebody has to be seen now (hit, falling, fighting): their body goes on this instant, whatever it was waiting for. Nobody who is there is ever hidden */
-  now(ac) { if (!this.on || this.failed || !ac?.character || ac.modelAsset || ac.isPlayer) return !!ac?.modelAsset; if (!ac.trying) { const was = ac.plain; ac.plain = false; const T = this.templateFor(ac) || this.templates.find(Boolean); ac.plain = was; if (!T || !this.attach(ac, T)) return false; } if (ac.trying) this.wear(ac, ac.trying.drv); return !!ac.modelAsset; }
-  cover(near) { const P = this.a.player; this.veil(P, this.on && !this.failed && !P.modelAsset && !this.a.models?.playerModel && this.a.creatorBody?.mode !== 'basic' && this.t < 45); let n = 0; for (const [, ac] of near) if (!ac.plain && !ac.modelAsset && ac.root.visible !== false && n < 2 && this.now(ac)) n++; }
+  now(ac) { if (!this.on || this.failed || this.startupBasic?.has(ac) || !ac?.character || ac.modelAsset || ac.isPlayer) return !!ac?.modelAsset; if (!ac.trying) { const was = ac.plain; ac.plain = false; const T = this.templateFor(ac) || this.templates.find(Boolean); ac.plain = was; if (!T || !this.attach(ac, T)) return false; } if (ac.trying) this.wear(ac, ac.trying.drv); return !!ac.modelAsset; }
+  cover(near) { const P = this.a.player; this.veil(P, this.on && !this.startupFallback && !this.failed && !P.modelAsset && !this.a.models?.playerModel && this.a.creatorBody?.mode !== 'basic' && this.t < 45); let n = 0; for (const [, ac] of near) if (!ac.plain && !ac.modelAsset && ac.root.visible !== false && n < 2 && this.now(ac)) n++; }
   veil(ac, on) { if (!!ac?.veiled === !!on || !ac?.character) return; ac.veiled = on; ac.character.root.traverse(o => { if (o.isMesh) on ? o.layers.disable(0) : o.layers.enable(0); }); }
   inView(ac) { const c = this.a.camera; if (!c) return true; const e = c.matrixWorld.elements, dx = ac.pos.x - e[12], dy = ac.pos.y + 1 - e[13], dz = ac.pos.z - e[14], d = Math.hypot(dx, dy, dz) || 1; return -(dx * e[8] + dy * e[9] + dz * e[10]) / d > .3; }
   worn() { return this.a.combat.actors.filter(a => a.modelAsset === 'builder').length; }

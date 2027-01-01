@@ -106,7 +106,7 @@ export class StreetPlay {
   leave(){this.route=null;this.save();this.close();this.cancel();this.el.hidden=true;}
   key(e){
     const w=this.w,k=e.key.toLowerCase();
-    if(!w.active||!w.ready||e.ctrlKey||e.altKey||e.metaKey||w.prompting||w.mode!=='play'||w.profile||w.a.ui.modalOpen()||/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName))return;
+    if(!w.active||!w.ready||w.startupPending||e.ctrlKey||e.altKey||e.metaKey||w.prompting||w.mode!=='play'||w.profile||w.a.ui.modalOpen()||/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName))return;
     if(this.scenic){this.scenic=null;this.view.hidden=true;}
     if(!this.panel&&k==='e'&&!this.job&&!w.driving&&!w.tour.mode&&!w.god&&!w.home&&w.regionKey==='capetown'){
       const stops=w.provider.cape?.places.slice(0,2)||[];

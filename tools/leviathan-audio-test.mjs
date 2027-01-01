@@ -124,7 +124,7 @@ test('real stations work on foot and stay selected across vehicles; disconnect n
   listener();assert.equal(removed,1);assert.equal(r.liveFrame,null);assert.equal(r.liveFallback,true);assert.match(r.label(),/disconnected/);
   assert.equal(r.activeStation(),null);assert.equal(r.maybeAutoLive(host),false);assert.equal(opened,1);
   assert.equal(r.connectLive('kaya',host),true);assert.equal(r.liveFrame.src,LIVE_STATIONS[1].url+'?layout=mini');
-  w.a.fx.audio.state='suspended';r.checkLive();assert.equal(r.liveFrame,null);w.a.fx.audio.state='running';
+  w.a.fx.audio.state='suspended';r.checkLive();assert.ok(r.liveFrame,'provider independent of local FX context');w.a.fx.sound=false;r.checkLive();assert.equal(r.liveFrame,null);w.a.fx.sound=true;w.a.fx.audio.state='running';
   assert.equal(r.activeStation(),null);assert.equal(r.maybeAutoLive(host),false);
   r.offlineRadio();assert.equal(r.activeStation(),null);assert.equal(r.liveMode,'off');
   assert.equal(r.connectLive('https://untrusted.invalid',host),false);
@@ -144,8 +144,9 @@ test('radio picker owns arrow, activation and Escape keys, clears driving input,
     const shell = new Shell(w); shell.$ = { radioPicker: { hidden: true, querySelectorAll: () => cards }, liveRadio: { hidden: false } };
     shell.q = sel => sel === '[data-z-live=toggle]' ? toggle : close; shell.liveRadio = () => {};
     const event = (key, extra = {}) => ({ key, target: doc.activeElement, prevented: false, stopped: false, preventDefault() { this.prevented = true; }, stopImmediatePropagation() { this.stopped = true; }, ...extra });
-    let e = event(';'); shell.el = { hidden: false }; shell.key(e); assert.equal(shell.radioPicker,true); assert.equal(cleared,1); assert.equal(doc.activeElement,cards[2]); assert.ok(e.prevented&&e.stopped);
-    e = event('ArrowRight'); shell.key(e); assert.equal(doc.activeElement,cards[0]); assert.ok(e.prevented&&e.stopped);
+    let e = event(';'); shell.el = { hidden: false }; shell.key(e); assert.equal(shell.radioPicker,true); assert.equal(cleared,1); assert.equal(doc.activeElement,cards[0]); assert.ok(e.prevented&&e.stopped);
+    e = event('ArrowLeft'); shell.key(e); assert.equal(doc.activeElement,cards[2]); assert.ok(e.prevented&&e.stopped);
+    e = event('ArrowRight'); shell.key(e); assert.equal(doc.activeElement,cards[0]);
     e = event('ArrowRight'); shell.key(e); assert.equal(doc.activeElement,cards[1]);
     e = event('Enter'); shell.key(e); assert.equal(selected,'kaya'); assert.equal(shell.radioPicker,false); assert.equal(cleared,2); assert.equal(focusedScene,1); assert.ok(e.prevented&&e.stopped);
     shell.setRadioPicker(true); e = event('Escape'); shell.key(e); assert.equal(shell.radioPicker,false); assert.ok(e.prevented&&e.stopped);
@@ -221,4 +222,17 @@ test('four packaged recordings have exact verified bytes, documented provenance 
   assert(cabinRecording(0).level > cabinRecording(1).level);
   assert(cabinRecording(0).rate < cabinRecording(1).rate); assert.equal(cabinRecording(.3, 0).level, 0);
   assert.equal(cabinWeather(false), 1); assert(cabinWeather(true) < 1);
+});
+
+test('official live station availability is independent of the local FX audio context, but respects explicit master mute and offline', async () => {
+  const {Radio}=await import('../projects/templates/open-world/radio.js');
+  const fx={sound:true,audio:null}, w={active:true,ready:true,mode:'play',play:{},shell:{score:{vol:{master:.9}}},a:{fx,ui:{modalOpen:()=>false}}};
+  const r=new Radio(w);
+  for(const context of [null,{state:'suspended'},{state:'interrupted'},{state:'closed'},{state:'running'}]){
+    fx.audio=context;assert.equal(r.liveEligible(),true);assert.equal(r.canStay(),true);
+  }
+  fx.sound=false;assert.equal(r.liveEligible(),false);assert.match(r.liveBlock(),/muted/);fx.sound=true;
+  w.shell.score.vol.master=0;assert.equal(r.canStay(),false);w.shell.score.vol.master=.9;
+  w.shell.paused=true;assert.equal(r.liveEligible(),false);assert.equal(r.canStay(),true);w.shell.paused=false;
+  w.ready=false;assert.equal(r.canStay(),false);
 });
