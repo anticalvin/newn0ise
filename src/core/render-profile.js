@@ -11,7 +11,7 @@ export function displayRenderMode(search=globalThis.location?.search||''){const 
 export function renderPolicy({route='blank',mode='cinematic',quality='high',fine=true,mobile=false,reduced=false,perf=0,shed=0}={}){
  const legacy=mode==='legacy',desktop=!mobile,high=desktop&&(quality==='high'||quality==='ultra'),full=high&&fine;
  const shadowLevel=Math.max(n(perf,0,0,3)|0,legacy?0:quality==='low'?3:mobile||!high?2:!fine?1:0);
- return Object.freeze({route,shadowLevel,mode:legacy?'legacy':'cinematic',tier:full?'full':high?'adaptive':'lean',compose:high,full,legacy,reduced:!!reduced,
+ return Object.freeze({route,shadowLevel,smallShadows:!legacy&&(quality==='low'||mobile),lampShadows:high?2:0,mode:legacy?'legacy':'cinematic',tier:full?'full':high?'adaptive':'lean',compose:high,full,legacy,reduced:!!reduced,
    // Mobile retains native tone/material lighting; no additional full-screen HDR target allocation.
    wideBloom:legacy||(!mobile&&fine),paintLighting:fine,aa:full&&!(shed>1)?4:2,shed:full?n(shed,0,0,3)|0:3});
 }

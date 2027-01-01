@@ -2,8 +2,11 @@
 import * as THREE from 'three';
 import {createPost} from '../core/post.js';
 import {installFilm,FILM} from '../core/filmtone.js';
-import {roomRenderBudget,roomScale} from './lighting-profile.js';
-import {createGlow,receive,receiveAll,LIVE} from './glow.js';
+import {roomRenderBudget,roomPicture} from './lighting-profile.js';
+import {Governor,firstRung} from '../core/governor.js';
+import {patchDarkLights} from '../core/steadylights.js';
+import {createGlow,receive,receiveAll,onlyLit,LIVE} from './glow.js';
+import {StillRoom,ASIDE} from './still.js';
 import {levels,gate,exposure,ARRIVE_END} from './levels.js';
 import {createExtras,SECRETS} from './extras.js';
 import {createAudio,STATIONS} from './audio.js';
@@ -34,15 +37,19 @@ const qs=new URLSearchParams(location.search);
 const canvas=$('gl'),steady=qs.has('steady');   // ?steady keeps full resolution whatever the frame rate, for stills
 let renderer;
 try{renderer=new THREE.WebGLRenderer({canvas,antialias:!mobile,powerPreference:'high-performance'})}catch(e){$('load').textContent='WebGL is not available here, so the room cannot render. Open the hub instead.';$('load').innerHTML+=' <a href="hub.html" style="color:#c6ff00">open hub</a>';throw e}
-renderer.setPixelRatio(budget().max);renderer.setSize(innerWidth,innerHeight);
-renderer.outputColorSpace=THREE.SRGBColorSpace;installFilm();renderer.toneMapping=FILM;
+const gpuName=(()=>{try{const c=renderer.getContext(),x=c.getExtension('WEBGL_debug_renderer_info');return String(c.getParameter(x?x.UNMASKED_RENDERER_WEBGL:c.RENDERER))}catch(e){return ''}})();
+const savedRung=q=>{try{const s=JSON.parse(localStorage.getItem('n0.room.rung')||'null');return s&&s.q===q&&s.gpu===gpuName?s.r:null}catch(e){return null}};
+const gov=new Governor({perfMax:0,rung:steady?0:firstRung({quality,gpu:gpuName,saved:savedRung(quality),cores:navigator.hardwareConcurrency||8})});
+let pic=null;const fitPicture=()=>{const b=budget();gov.pixels=innerWidth*innerHeight*b.max**2;pic=roomPicture({rung:gov.rung,budget:b,width:innerWidth,height:innerHeight,quality});return pic};
+renderer.setPixelRatio(fitPicture().canvas);renderer.setSize(innerWidth,innerHeight);
+renderer.outputColorSpace=THREE.SRGBColorSpace;installFilm();patchDarkLights();renderer.toneMapping=FILM;
 renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFShadowMap;
 const scene=new THREE.Scene();scene.background=new THREE.Color(0x05050a);
 const camera=new THREE.PerspectiveCamera(50,innerWidth/innerHeight,.02,1500);
 // Cinematic runs Core's film pipeline: contact shading, floor reflections, a real lens, bloom and film tone. Fast draws the same baked light straight to the screen.
 let post=null,pmrem=null;
 const fillLight=new THREE.HemisphereLight(0xdedce1,0xa89c8e,.65);scene.add(fillLight);
-function prepareHigh(){if(post)return;post=createPost({renderer,scene,camera});post.set({strength:.16,threshold:1.6,radius:.55,ao:.62,aoRadius:.34,bounce:0,mirror:1,samples:4,vignette:.16,grain:.006,crisp:.2,grade:{gain:[1.02,1,.985],shade:[.985,.99,1.03],sat:1.05,contrast:1.05}})}
+function prepareHigh(){if(post)return;post=createPost({renderer,scene,camera});post.set({strength:.16,threshold:1.6,radius:.55,ao:.62,aoRadius:.34,bounce:0,mirror:1,samples:4,vignette:.16,grain:.006,crisp:.2,edgeSafe:true,grade:{gain:[1.02,1,.985],shade:[.985,.99,1.03],sat:1.05,contrast:1.05}})}
 const W=buildWorld(scene,{mobile});
 const sky=createSky(scene,{center:new THREE.Vector3(WIN.x,WIN.y,WIN.z),mobile});
 scene.traverse(o=>{if(o.isMesh&&o.material&&o.material.isShaderMaterial)o.castShadow=false});
@@ -390,7 +397,8 @@ function startGlow(){return glowTry||=createGlow(renderer).then(g=>{glow=g;
   updateLighting();light(0,0,true);envDirty=true;envT=9}).catch(e=>{console.warn('Baked light unavailable, using live lamps',e)})}
 const focusOf={room:[1.9,.34],seat:[.72,.4],posters:[3.2,.2],park:[1.25,.5],wall:[2.4,0],tv:[1.2,.3],inspect:[.42,1],window:[60,0],hoop:[2.4,.15]};let fz=2.6,fa=.3;
 function renderCinematic(dt){const f=state==='skate'&&lens?[lens.focus,lens.amount]:focusOf[state]||[2.6,.15],k=1-Math.exp(-dt*(state==='skate'?14:4));fz+=(f[0]-fz)*k;fa+=(f[1]-fa)*k;const w=state==='window';
- post.set({lens:fa>.03?{focus:fz,amount:fa}:null,strength:w?.04:.2-.155*sky.day,threshold:w?2.4:1.35+2.4*sky.day,aoRadius:state==='skate'?.07:.34,ao:w?0:.45,mirror:state==='skate'&&skate.mode==='park'||w?0:1,grain:replaying?.022:.006,vignette:replaying?.26:.16});post.render()}
+ post.scale=pic.scale;
+ post.set({samples:pic.samples,lens:pic.lens&&fa>.03?{focus:fz,amount:fa}:null,strength:w?.04:.2-.155*sky.day,threshold:w?2.4:1.35+2.4*sky.day,aoRadius:state==='skate'?.07:.34,ao:w||!pic.ao?0:.45,mirror:state==='skate'&&skate.mode==='park'||w||!pic.mirror?0:1,grain:replaying?.022:.006,vignette:replaying?.26:.16});post.render()}
 slider.oninput=()=>{manualHour=+slider.value;applyHour(manualHour)};live.onclick=()=>{manualHour=null;applyHour(localHour())};
 applyHour(manualHour??localHour());let hourT=0;
 /* ---------- props loading + splash ---------- */
@@ -398,8 +406,13 @@ const bar=$('bar').firstElementChild,brand=$('brandsub');
 let propsOn=false;const startProps=()=>{if(propsOn)return;propsOn=true;W.props.start((n,t)=>{if(glow)receiveAll(scene);if(n===t)envDirty=true;bar.style.width=Math.round(n/t*100)+'%';brand.textContent=n<t?`dressing the room ${n}/${t}`:(W.props.failed?`room ready · ${W.props.failed} props offline, stand-ins used`:'room ready')})};
 const splash=$('splash');$('load').textContent='room ready';$('splash').classList.add('ready');
 const remember=$('sRemember');remember.checked=!!entryPref;
+/* once the light is in and the things are on their shelves: look twice, a second apart, and draw what stayed put as one */
+const still=new StillRoom(scene,{simple:onlyLit,leave:o=>{for(let p=o;p;p=p.parent)if(p===skate.rider.root||p===ghost?.group)return true;return false}});let stillT=0,stillN=0;ray.layers.enable(ASIDE);
+function stillTick(dt){if(!glow||qs.has('apart')||arrive!=null)return;
+ if(stillN<3&&(stillT+=dt)>1.2){stillT=0;if(W.props.loaded+W.props.failed>=W.props.total)stillN++;still.survey()}still.watch()}
 let shF=0,shL=[];function shadowTick(){shF++;if(shF%90===1){shL=[];renderer.shadowMap.autoUpdate=false;scene.traverse(o=>{if(o.isLight&&o.castShadow){o.shadow.autoUpdate=false;shL.push(o)}})}
- const per=quality==='high'?(state==='skate'?1:2):(state==='skate'?3:8);shL.forEach((l,i)=>{if(l.intensity>.01&&l.visible&&(shF+i)%per===0)l.shadow.needsUpdate=true});renderer.shadowMap.needsUpdate=true}
+ /* a shadow keeps up with what throws it, every frame. While nobody is doing anything the lamps take turns: nothing in the room moves then but leaves and dust */
+ const busy=state!=='room'&&state!=='seat'&&state!=='posters'&&state!=='wall'||tw||partyT>0||Math.abs((blindsUp?1:0)-blindsK)>.002,per=busy?quality==='high'?1:2:3;shL.forEach((l,i)=>{if(l.intensity>.01&&l.visible&&(shF+i)%per===0)l.shadow.needsUpdate=true});renderer.shadowMap.needsUpdate=true}
 const setQ=(q,keep=true)=>{
  quality=q==='high'?'high':'low';
  if(quality==='high'){prepareHigh();envDirty=true}
@@ -407,7 +420,7 @@ const setQ=(q,keep=true)=>{
  updateLighting();for(const o of W.dress.pile||[])o.visible=quality==='high';
  sky.moonL.castShadow=quality==='high'&&!mobile;
  renderer.shadowMap.type=quality==='high'||!mobile?THREE.PCFShadowMap:THREE.BasicShadowMap;
- renderer.setPixelRatio(budget().max);onResize();
+ gov.set(steady?0:firstRung({quality,gpu:gpuName,saved:savedRung(quality),cores:navigator.hardwareConcurrency||8}),0);onResize();
  document.querySelectorAll('#sQual button,#roomQual button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.q===quality));
 };setQ(quality,false);
 for(const group of document.querySelectorAll('#sQual,#roomQual'))group.addEventListener('click',e=>{const b=e.target.closest('button[data-q]');if(b)setQ(b.dataset.q)});
@@ -436,19 +449,14 @@ function drawScreen(g,w,h,t){if(t<.4){g.fillStyle='#000';g.fillRect(0,0,w,h);con
 let rs=null,rsBusy=false,rsFrame=0,anim=null,ao=null;const rsApp={renderer,pr:1.5,frameId:0};
 const viewMatrix=new THREE.Matrix4(),viewFrustum=new THREE.Frustum();
 const windowBounds=new THREE.Box3().setFromCenterAndSize(new THREE.Vector3(WIN.x,WIN.y,WIN.z),new THREE.Vector3(WIN.w+.1,WIN.h+.1,.2));
-let sampleTime=0,sampleFrames=0,goodSamples=0,tooSlow=0;
+let roomBusy=0;
 function frame(){
+ const began=performance.now();
  const elapsed=clock.getDelta(),dt=Math.min(elapsed,.05),t=clock.elapsedTime;
- if(!steady&&!document.hidden&&state!=='site'&&state!=='booting'){
-   sampleTime+=Math.min(.5,elapsed);sampleFrames++;
-   if(sampleTime>=1.5){
-     const fps=sampleFrames/sampleTime,pr=renderer.getPixelRatio();
-     const scaled=roomScale({current:pr,fps,goodSamples,budget:budget()});goodSamples=scaled.goodSamples;const next=scaled.ratio;
-     if(Math.abs(next-pr)>.001){renderer.setPixelRatio(next);onResize()}
-     /* already at the smallest picture and still slow: drop the film pipeline, keep the light */
-     tooSlow=quality==='high'&&next<=budget().min+.001&&fps<24?tooSlow+1:0;if(tooSlow>=3){tooSlow=0;setQ('low',false);toast('Switched to Fast graphics to keep this smooth. Change it in Settings.')}
-     sampleTime=sampleFrames=0;
-   }
+ /* the screen stays as sharp as it is, and the room keeps its look: only how many pixels it is drawn with moves, a small step at a time */
+ if(!steady&&!document.hidden&&state!=='site'&&state!=='booting'&&arrive==null&&elapsed<.5&&gov.frame(elapsed*1000,roomBusy)){
+   const was=pic.canvas;if(Math.abs(fitPicture().canvas-was)>.001)onResize();
+   try{localStorage.setItem('n0.room.rung',JSON.stringify({q:quality,gpu:gpuName,r:gov.rung}))}catch(e){}
  }
  if(tw){tw.t+=dt/tw.dur;const k=ease(Math.min(1,tw.t));camPos.lerpVectors(tw.fp,tw.to.pos,k);camLook.lerpVectors(tw.fl,tw.to.look,k);camera.fov=tw.ff+((tw.to.fov||50)-tw.ff)*k;camera.updateProjectionMatrix();if(tw.t>=1){const d=tw.done;tw=null;d&&d()}}
  else if(FREE[state]||state==='intro'){const v=VIEWS[state==='intro'?'room':state](),m=state==='intro'?.6:state==='seat'?14:3,lk=state==='room'||state==='intro'?1:.35;
@@ -470,17 +478,18 @@ function frame(){
  const lv=room.level;if(lv&&W.blobs)boomLight.intensity=.12+lv*.3;
  // when the DOM screen covers the view, render the 3D bezel at a lower rate
  if(state==='site'&&t-lastRender<(screenUI.covered?1:1/10)){requestAnimationFrame(frame);return}lastRender=t;
+ stillTick(dt);
  camera.updateMatrixWorld();
  viewFrustum.setFromProjectionMatrix(viewMatrix.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse));
  sky.group.visible=state==='window'||viewFrustum.intersectsBox(windowBounds);
  shadowTick();
  if((state==='room'||state==='tv')&&t>.5)tv.preview(renderer,t,camLook,quality==='low'&&state!=='tv');
- rsApp.frameId=++rsFrame;if(quality==='low'||(rs&&rs.f))renderer.render(scene,camera);else renderCinematic(dt);if(snapNext){snapNext=false;try{ex.setPhoto(renderer.domElement.toDataURL('image/jpeg',.85))}catch(e){}}tv.setVisible(state!=='site'&&state!=='skate'&&state!=='booting'&&state!=='zoom');tv.render(camera);requestAnimationFrame(frame)}
+ rsApp.frameId=++rsFrame;if(quality==='low'||(rs&&rs.f))renderer.render(scene,camera);else renderCinematic(dt);if(snapNext){snapNext=false;try{ex.setPhoto(renderer.domElement.toDataURL('image/jpeg',.85))}catch(e){}}tv.setVisible(state!=='site'&&state!=='skate'&&state!=='booting'&&state!=='zoom');tv.render(camera);roomBusy=performance.now()-began;requestAnimationFrame(frame)}
 frame();
-function onResize(){camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();const cap=budget().max;if(renderer.getPixelRatio()>cap)renderer.setPixelRatio(cap);renderer.setSize(innerWidth,innerHeight);tv&&tv.resize();
+function onResize(){camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setPixelRatio(fitPicture().canvas);renderer.setSize(innerWidth,innerHeight);tv&&tv.resize();
  if(state==='site'){const z=zoomPose();camPos.copy(z.pos);camLook.copy(z.look)}if(state==='hoop'){const v=basketball.viewPose();camPos.copy(v.pos);camLook.copy(v.look)}screenUI.layout()}
 addEventListener('resize',onResize);
-window.N0ISE_ROOM={THREE,still:null,glow:()=>glow,startGlow,render:()=>quality==='low'?renderer.render(scene,camera):renderCinematic(1),setQ:q=>setQ(q),W,light,toggleReplay,look:(p,l,f)=>{tw=null;state='free';document.body.dataset.s='free';camPos.set(...p);camLook.set(...l);if(f){camera.fov=f;camera.updateProjectionMatrix()}},monitorXY:()=>{camera.updateMatrixWorld(true);tmpV.copy(SC).project(camera);return [(tmpV.x+1)/2*innerWidth,(1-tmpV.y)/2*innerHeight]},ex,tv,room,inspect,putDown,setBlinds,setPoster:(i,u)=>setPoster(i,u,true),resetPosters,setHour:h=>{manualHour=h;applyHour(h)},state:()=>state,lighting:()=>({quality,baked:!!glow,probe:envKind,dirty:envDirty,exposure:renderer.toneMappingExposure,environmentIntensity:scene.environmentIntensity,pixelRatio:renderer.getPixelRatio()}),scene,camera,skate,spray,screenUI,basketball,desktopPreview,goView,enterMonitor,enterSkate,props:W.props};
+window.N0ISE_ROOM={THREE,stillRoom:still,get post(){return post},pic:()=>pic,still:null,glow:()=>glow,startGlow,render:()=>quality==='low'?renderer.render(scene,camera):renderCinematic(1),setQ:q=>setQ(q),W,light,toggleReplay,look:(p,l,f)=>{tw=null;state='free';document.body.dataset.s='free';camPos.set(...p);camLook.set(...l);if(f){camera.fov=f;camera.updateProjectionMatrix()}},monitorXY:()=>{camera.updateMatrixWorld(true);tmpV.copy(SC).project(camera);return [(tmpV.x+1)/2*innerWidth,(1-tmpV.y)/2*innerHeight]},ex,tv,room,inspect,putDown,setBlinds,setPoster:(i,u)=>setPoster(i,u,true),resetPosters,setHour:h=>{manualHour=h;applyHour(h)},state:()=>state,lighting:()=>({quality,baked:!!glow,probe:envKind,dirty:envDirty,exposure:renderer.toneMappingExposure,environmentIntensity:scene.environmentIntensity,pixelRatio:renderer.getPixelRatio(),scale:pic.scale,rung:gov.rung,perf:gov.perf,fps:gov.fps,cpu:gov.cpu,bound:gov.bound}),scene,camera,skate,spray,screenUI,basketball,desktopPreview,goView,enterMonitor,enterSkate,props:W.props};
 /* ---------- Rust engine: ambient kernels (once idle) and the wgpu renderer (opt in, beta) ---------- */
 {
 const g=$('sGpu');

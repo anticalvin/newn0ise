@@ -12,6 +12,9 @@ Historical: before the level creator, the blank scene was a round island (about 
 - Build pieces: walls (none, door, window, gate), floors, gable and flat roofs, stairs. Materials: plaster, brick, concrete, wood, tile, metal, roof tile, plain, glass, drawn procedurally with real-world scale UVs; any tint.
 - Scene group: outliner, position, rotation and scale fields, material, tint, dimensions, Solid toggle, duplicate, focus, delete.
 
+- Scene > Bring it to life: movement, particles and sound on any object with one tap, see [CORE_LIFE](CORE_LIFE.md).
+- Story: rules, conversations and cutscenes without code, see [CORE_STORY](CORE_STORY.md). Objects can be given names in the Scene inspector.
+
 ## Weapons and shooting
 Two weapons (Blaster, Repeater), first person, hitscan with spread that grows while firing and shrinks when you stand still and aim, recoil that kicks the view and settles, aim down sights (right mouse or the Aim button) with a reflex red-dot whose dot is brighter than 1.0 so bloom picks it up, muzzle flash (sprite and light), tracers, sparks, bullet decals, hit and kill markers, ammo, reload, damage flash, weapon switching, sound. The viewmodel is drawn in its own pass with the depth cleared, so it never pokes into a wall. Bloom is an HDR post chain (`src/core/post.js`) used only while shooting.
 Touch: Fire, Aim, Reload and Switch buttons, drag to look.

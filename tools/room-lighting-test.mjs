@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {roomLightingProfile,roomRenderBudget,roomScale} from '../src/room/lighting-profile.js';
+import {RUNGS} from '../src/core/governor.js';
+import {roomLightingProfile,roomRenderBudget,roomPicture} from '../src/room/lighting-profile.js';
 test('lighting retains visible ambient at night in both modes, practical switches influence bounce',()=>{
  for(const quality of ['low','high']){
   const p=(day,lamp=false,ceiling=false)=>roomLightingProfile({day,quality,lamp,ceiling});
@@ -26,11 +27,12 @@ test('pixel budgets bound desktop 4k, mobile high DPR and respect low native DPR
   if(mobile)assert.ok(b.max<=1);
  }
 });
-test('adaptive downscale responds quickly and upsamples only after three sustained fast windows',()=>{
- const budget={min:.6,max:1.5};
- let r=roomScale({current:1.5,fps:20,goodSamples:0,budget});assert.ok(r.ratio<1.5);
- const slow=r.ratio;
- for(let i=0;i<2;i++){r=roomScale({current:r.ratio,fps:60,goodSamples:r.goodSamples,budget});assert.equal(r.ratio,slow);}
- r=roomScale({current:r.ratio,fps:60,goodSamples:r.goodSamples,budget});assert.ok(r.ratio>slow);
- r=roomScale({current:.6,fps:18,goodSamples:2,budget});assert.equal(r.ratio,.6);assert.equal(r.goodSamples,0);
+test('a slow machine gives up pixels and lens first; the screen stays sharp and the chosen look stays on',()=>{
+ const width=1440,height=900,budget=roomRenderBudget({width,height,dpr:2,mobile:false,quality:'high'}),at=rung=>roomPicture({rung,budget,width,height,quality:'high'});
+ assert.equal(budget.max,2);let last=at(0);assert.deepEqual(last,{canvas:2,scale:1,lens:true,mirror:true,ao:true,samples:4});
+ for(let r=1;r<RUNGS.length;r++){const p=at(r);assert.equal(p.canvas,2);assert.ok(p.scale<=last.scale&&p.scale>=.4);assert.ok(p.samples>=2);for(const k of ['lens','mirror','ao'])assert.ok(last[k]||!p[k]);last=p;}
+});
+test('Fast never draws the room smaller than three quarters of its own size',()=>{
+ const width=1920,height=1080,budget=roomRenderBudget({width,height,dpr:1,mobile:false,quality:'low'});
+ for(let r=0;r<RUNGS.length;r++){const p=roomPicture({rung:r,budget,width,height,quality:'low'});assert.ok(p.canvas>=.75&&p.canvas<=1);assert.equal(p.scale,1);}
 });

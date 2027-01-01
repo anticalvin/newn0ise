@@ -1,10 +1,12 @@
 // Components: data a placed entity carries (rec.components.<name>) that the fixed step actually READS.
 // Records stay plain JSON; runtime state (hp, timers, who is inside) lives in ComponentWorld and dies on Stop.
-// Working: health, trigger, pickup, spawner, character, weapon, ai. Declared only (no system yet): vehicle, audio, emitter, script, light.
+// talk and use are read by interact.js: they give any object, or any person, a prompt the player can answer with F.
+// Working: health, trigger, pickup, spawner, character, weapon, ai, talk, use, motion, emitter, sound (the last three: life.js). Declared only (no system yet): vehicle, audio, script, light.
 // Any entity can get or lose one of the four with `component.add` / `component.remove`, whatever its prefab.
 import * as THREE from 'three';
 import { field, validateParams } from './schema.js';
 import { Arsenal } from './arsenal.js';
+import { MOTIONS, LOOKS, HUMS } from './life.js';
 
 export const DATA_COMPONENTS = {
   health: { label: 'Health', schema: [field('max', 'number', { min: 1, max: 100000, default: 100, label: 'Max health' }), field('regen', 'number', { min: 0, max: 1000, default: 0, label: 'Regen per second' }), field('onDeath', 'enum', { options: ['hide', 'keep'], default: 'hide', label: 'On death' })] },
@@ -20,6 +22,19 @@ Object.assign(DATA_COMPONENTS, {
   // simple behaviours, moved in the fixed step: idle, follow, flee, patrol
   ai: { label: 'AI', schema: [field('behaviour', 'enum', { options: ['idle', 'follow', 'flee', 'patrol'], default: 'follow', label: 'Behaviour' }), field('target', 'string', { default: 'player', label: 'Target (player or entity id)' }), field('sight', 'number', { min: 1, max: 500, default: 40, label: 'Sight range' }), field('stopAt', 'number', { min: 0, max: 50, default: 1.2, label: 'Stop distance' }), field('leg', 'vec3', { min: -200, max: 200, default: [6, 0, 0], label: 'Patrol leg' })] },
 });
+Object.assign(DATA_COMPONENTS, {
+  talk: { label: 'Talk', schema: [field('conversation', 'string', { default: '', label: 'Conversation' }), field('prompt', 'string', { default: 'Talk', label: 'Prompt' }), field('reach', 'number', { min: 0.5, max: 12, step: 0.1, default: 2.4, label: 'Reach (m)' })] },
+  use: { label: 'Usable', schema: [field('prompt', 'string', { default: 'Use', label: 'Prompt' }), field('reach', 'number', { min: 0.5, max: 12, step: 0.1, default: 2, label: 'Reach (m)' }), field('once', 'bool', { default: false, label: 'Only once' }), field('wait', 'number', { min: 0, max: 600, default: 0.5, label: 'Ready again after (s)' })] },
+});
+// bring it to life (life.js): move over and over, give off particles, make a sound
+Object.assign(DATA_COMPONENTS, {
+  motion: { label: 'Movement', schema: [field('kind', 'enum', { options: MOTIONS, default: 'spin', label: 'Movement' }), field('seconds', 'number', { min: 0.1, max: 600, step: 0.1, default: 3, label: 'Time (s)' }), field('axis', 'enum', { options: ['y', 'x', 'z'], default: 'y', label: 'Turns around' }), field('by', 'vec3', { min: -500, max: 500, default: [4, 0, 0], label: 'How far (m)' }), field('pause', 'number', { min: 0, max: 600, step: 0.1, default: 0.5, label: 'Wait at each end (s)' }), field('height', 'number', { min: 0, max: 100, step: 0.05, default: 0.4, label: 'Height (m)' }), field('degrees', 'number', { min: 0, max: 180, step: 1, default: 30, label: 'Swing (degrees)' }), field('radius', 'number', { min: 0, max: 200, step: 0.1, default: 3, label: 'Radius (m)' }), field('offset', 'number', { min: 0, max: 1, step: 0.05, default: 0, label: 'Start part-way (0 to 1)' }), field('on', 'bool', { default: true, label: 'On from the start' })] },
+  emitter: { label: 'Particles', schema: [field('look', 'enum', { options: Object.keys(LOOKS), default: 'fire', label: 'Look' }), field('size', 'number', { min: 0.1, max: 10, step: 0.1, default: 1, label: 'Size' }), field('amount', 'number', { min: 0.1, max: 4, step: 0.1, default: 1, label: 'Amount' }), field('on', 'bool', { default: true, label: 'On from the start' })] },
+  sound: { label: 'Sound', schema: [field('kind', 'enum', { options: Object.keys(HUMS), default: 'fire', label: 'Sound' }), field('volume', 'number', { min: 0, max: 1, step: 0.05, default: 0.5, label: 'Volume' }), field('reach', 'number', { min: 1, max: 300, step: 1, default: 20, label: 'Heard from (m)' }), field('on', 'bool', { default: true, label: 'On from the start' })] },
+});
+// the settings that matter for the kind chosen; the others are kept but not shown
+const USES = { spin: ['axis', 'seconds'], slide: ['by', 'seconds', 'pause'], hover: ['height', 'seconds'], swing: ['degrees', 'axis', 'seconds'], circle: ['radius', 'seconds'] };
+export const shownFields = (name, have, fields) => name === 'motion' ? fields.filter(f => ['kind', 'offset', 'on', ...(USES[have.kind] || [])].includes(f.name)) : fields;
 export const isDataComponent = n => Object.prototype.hasOwnProperty.call(DATA_COMPONENTS, n);
 export const validateComponent = (name, params, bad) => validateParams(DATA_COMPONENTS[name].schema, params || {}, (c, m, p) => bad(c, m.replace('parameters.', 'components.' + name + '.'), (p || '').replace('parameters.', 'components.' + name + '.')));
 export const describeComponents = () => Object.fromEntries(Object.entries(DATA_COMPONENTS).map(([n, d]) => [n, { label: d.label, parameters: d.schema.map(f => ({ name: f.name, type: f.type, min: f.min, max: f.max, default: f.default, options: f.options })) }]));

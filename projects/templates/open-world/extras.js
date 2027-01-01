@@ -2,6 +2,7 @@
 // so the woman in the long skirt two streets away is a woman in a long skirt and not a peg figure. One draw per body and level however many people wear it.
 // The limbs turn in the vertex shader: each corner knows how much it belongs to an arm or a leg and how much to the part below the elbow or knee, and a person hands over eight angles.
 // boil() and share() are pure sums over arrays, so node can test them.
+import { ownShadows } from '../../../src/core/warm.js';
 import * as THREE from 'three';
 import { inShadow } from './ground.js';
 import { dye } from './faces.js';
@@ -63,6 +64,8 @@ function dress(o) {
   m.onBeforeCompile = s => { Object.assign(s.uniforms, u); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\n' + HEAD).replace('#include <beginnormal_vertex>', TURN + '#include <beginnormal_vertex>\nobjectNormal = bend(objectNormal, vec2(0.), aL + aU);').replace('#include <begin_vertex>', '#include <begin_vertex>\n' + MOVE).replace('#include <color_vertex>', '#include <color_vertex>\nif (aLow.y > 1.5) vColor.rgb *= iLeg; else if (aLow.y > .5) vColor.rgb *= iTop;'); }; m.customProgramCacheKey = () => 'extra-1'; inShadow(m);
   const d = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, side: THREE.DoubleSide }); d.onBeforeCompile = s => { Object.assign(s.uniforms, u); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\n' + HEAD).replace('#include <begin_vertex>', TURN + '#include <begin_vertex>\n' + MOVE); }; d.customProgramCacheKey = () => 'extra-depth-1'; return { m, d };
 }
+/* nobody has to walk up before this program is built: warm.js draws it, empty, while the place loads */
+ownShadows.add(base => { const g = base.clone(), b = (k, s) => g.setAttribute(k, new THREE.BufferAttribute(new Float32Array(3 * s), s)); b('aLow', 2); for (const [k, s] of PER) g.setAttribute(k, new THREE.InstancedBufferAttribute(new Float32Array(s), s)); return { geometry: g, material: dress({ arm: [0, 0, 0, 0], leg: [0, 0, 0, 0] }).d }; });
 const PER = [['iUp', 4], ['iLow', 4], ['iTop', 3], ['iLeg', 3]];
 export class Extras {
   constructor(builder, wardrobe) { this.b = builder; this.w = wardrobe; this.sets = []; this.group = new THREE.Group(); this.group.name = 'extras'; this.rest = 0; this.stats = { made: 0, drawn: 0, full: 0, ms: 0, failed: null }; this.c = new THREE.Color(); this.now = { up: [0, 0, 0, 0], low: [0, 0, 0, 0] }; }

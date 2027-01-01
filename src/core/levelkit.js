@@ -65,7 +65,7 @@ export const LEVEL_ITEMS = [
   ['actor.brawler', 'Brawler', 'Characters', {}], ['actor.heavy', 'Heavy', 'Characters', {}], ['actor.dummy', 'Training dummy', 'Characters', {}],
   ...HOME_ITEMS, ...RACE_ITEMS, ...NEON_ITEMS, ['interact.door', 'Door', 'Interactive', {}], ['interact.chair', 'Chair', 'Interactive', {}], ['interact.drink', 'Drink', 'Interactive', {}], ['interact.parcel', 'Parcel', 'Interactive', {}],
   ['nav.link', 'Navigation link', 'Navigation', { delta: [0, 0, 3], kind: 'jump' }],
-  ['spawn.player', 'Player start', 'Gameplay', {}], ['logic.zone', 'Trigger zone', 'Gameplay', {}], ['logic.mission', 'Mission', 'Gameplay', {}], ['vehicle.car', 'Car', 'Gameplay', { color: '#c0392b' }], ['light.point', 'Point light', 'Gameplay', { color: '#ffd9a0', intensity: 24 }],SPOT_ITEM,
+  ['spawn.player', 'Player start', 'Gameplay', {}], ['logic.zone', 'Trigger zone', 'Gameplay', {}], ['logic.mission', 'Mission', 'Gameplay', {}], ['logic.talk', 'Conversation', 'Gameplay', {}], ['logic.cutscene', 'Cutscene', 'Gameplay', {}], ['logic.point', 'Effect point', 'Gameplay', {}], ['vehicle.car', 'Car', 'Gameplay', { color: '#c0392b' }], ['light.point', 'Point light', 'Gameplay', { color: '#ffd9a0', intensity: 24 }],SPOT_ITEM,
 ];
 export const kindOf = id => id.split('.')[1];
 export const LEVEL_PREFABS = new Set(LEVEL_ITEMS.map(i => i[0]));

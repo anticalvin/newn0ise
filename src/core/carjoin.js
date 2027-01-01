@@ -5,7 +5,7 @@ const plain = o => o.isMesh && !o.isSkinnedMesh && !o.isInstancedMesh && !o.name
 /* two plain materials that would draw the same are the same: trim makes a new one for every strip. One that is patched, textured or marked is only ever itself. */
 const look = m => m.onBeforeCompile !== THREE.Material.prototype.onBeforeCompile || Object.keys(m.userData).length || m.type !== 'MeshStandardMaterial' || Object.values(m).some(v => v?.isTexture) ? m.uuid : [m.color.getHex(), m.emissive.getHex(), m.emissiveIntensity, m.roughness, m.metalness, m.envMapIntensity, m.opacity, m.transparent, m.side, m.flatShading, m.vertexColors, m.wireframe, m.alphaTest, m.depthWrite, m.depthTest, m.polygonOffset, m.polygonOffsetFactor, m.polygonOffsetUnits, m.toneMapped, m.visible].join();
 const kind = o => { const g = o.geometry; return [look(o.material), o.castShadow, o.receiveShadow, o.renderOrder, Object.keys(g.attributes).sort().map(k => k + g.attributes[k].itemSize + g.attributes[k].normalized + g.attributes[k].array.constructor.name).join()].join('|'); };
-function join(list, into) {
+export function join(list, into) {
   const M = new THREE.Matrix4(), N = new THREE.Matrix3(), v = new THREE.Vector3(), from = into.matrixWorld.clone().invert(), out = new THREE.BufferGeometry(), names = Object.keys(list[0].geometry.attributes), total = list.reduce((n, o) => n + o.geometry.attributes.position.count, 0), index = []; let at = 0;
   for (const k of names) { const a = list[0].geometry.attributes[k]; out.setAttribute(k, new THREE.BufferAttribute(new a.array.constructor(total * a.itemSize), a.itemSize, a.normalized)); }
   for (const o of list) {

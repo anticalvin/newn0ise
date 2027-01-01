@@ -1,3 +1,4 @@
+import { cutAll } from '../../../src/core/pieces.js';
 import {validCargoId} from './cargo-key.js';
 import { scaleFog } from '../../../src/core/atmosphere-profile.js';
 import { FILM } from '../../../src/core/filmtone.js';
@@ -792,6 +793,8 @@ export class GeoWorld {
     yield; t.street = this.streetOf(t); yield; this.lightTile(t, t.street.lamps); yield;
     if(!this.store)this.store=this.nearestStore(this.walker.x,this.walker.z);
     t.state = 'ready'; t.jobs = null; this.applyLod(t, this.nearing(t), true);
+    /* what is behind you, and what no shadow map reaches, is left out square by square. The ground itself changes its mesh with distance and stays whole */
+    if (this.pieces !== false) (t.later ||= []).unshift(cutAll(t.group, { skip: m => m === t.terrain || m === t.sky || m === t.shopMesh, live: () => this.tiles.get(t.key) === t }));
   }
   /* the shops of a tile without the one that is open: that one is really there, to walk into. Building them again takes a few milliseconds, on the way through a door. */
   drawShops(t, open = this.storeActive ? this.store.id : null) {

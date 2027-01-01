@@ -47,16 +47,18 @@ ${MAPS.map(m=>{const r=at[m.id],ax='xyz'[m.a],[u,v]=uv[m.a],[a,b,c,e]=m.r;return
   if(w>best.a)best=vec4(texture2D(n0Map,(vec2(${f(r.x)},${f(r.y)})+clamp((vec2(${u},${v})-vec2(${f(a)},${f(b)}))/vec2(${f(c-a)},${f(e-b)}),0.,1.)*vec2(${f(r.w-1)},${f(r.h-1)})+.5)/${f(size)}).rgb,w);`}).join('\n')}
   if(best.a<=0.)return air;
   /* the map knows the light on a flat surface; the air knows where it comes from, which is what makes grain and seams read */
-  vec3 rel=n0AirLight(p,n)/max(n0AirLight(p,g),vec3(1e-4));return mix(air,best.rgb*clamp(rel,.55,1.7),best.a);}
+  vec3 rel=air/max(n0AirLight(p,g),vec3(1e-4));return mix(air,best.rgb*clamp(rel,.55,1.7),best.a);}
 /* a reflection sees the walls where they are, not infinitely far away */
 vec3 n0Box(vec3 r,vec3 p){vec3 q=clamp(p,vec3(-2.95,.03,-2.45),vec3(2.95,2.95,1.95)),a=(vec3(3.,3.,2.)-q)/r,b=(vec3(-3.,0.,-2.5)-q)/r,m=max(a,b);float k=min(m.x,min(m.y,m.z));return q+r*k-vec3(0.,1.35,-.4);}
 `;}
 let CHUNK=null;
-const patched=new WeakSet();
+const patched=new WeakSet(),bare=new WeakSet();
+/* only the room's light was added to it: nothing in it depends on where its own origin is */
+export const onlyLit=m=>bare.has(m);
 /* teach one standard material to read the room's light */
 export function receive(m){
   if(!m||patched.has(m)||!m.isMeshStandardMaterial)return m;patched.add(m);
-  const before=m.onBeforeCompile,key=m.customProgramCacheKey?.bind(m);
+  const before=m.onBeforeCompile,key=m.customProgramCacheKey?.bind(m);if(before===THREE.Material.prototype.onBeforeCompile)bare.add(m);
   m.onBeforeCompile=(s,r)=>{before&&before.call(m,s,r);if(m.userData.toy)s.fragmentShader=s.fragmentShader.replaceAll('vec3 sx=dFdx(sp),sy=dFdy(sp);','sp*='+f(m.userData.toy)+';vec3 sx=dFdx(sp),sy=dFdy(sp);');Object.assign(s.uniforms,uniforms);
     s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 n0P;varying vec3 n0N;').replace('#include <project_vertex>',`#include <project_vertex>
 {vec4 q=vec4(transformed,1.);vec3 nn=objectNormal;

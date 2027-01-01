@@ -11,15 +11,20 @@ export const variant = o => (o.isInstancedMesh ? 1 : 0) | (o.instanceColor ? 2 :
 
 /* pictures of these materials the graphics card has not got yet */
 export const pictures = (mats, has) => { const out = new Set(); for (const m of mats) for (const k of MAPS) { const t = m[k], i = t?.image; if (t?.isTexture && t.version > 0 && !t.isRenderTargetTexture && i && (i.width || i.videoWidth || 0) * (i.height || i.videoHeight || 0) > SMALL && !has(t)) out.add(t); } return [...out]; };
+/* a shadow material of somebody's own joins in here: a function that gives it back */
+export const ownShadows = new Set();
 /* one empty object per kind of shadow caster, so the shadow programs are built while the world loads: the renderer makes those itself and never ahead of time */
 function casters() {
   const g = new THREE.Group(), geo = new THREE.BufferGeometry(), tex = new THREE.DataTexture(new Uint8Array([255, 255, 255, 255]), 1, 1); tex.needsUpdate = true; g.name = 'shadow kinds'; g.userData.warm = false;
   geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(9), 3)); geo.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(9), 3)); geo.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(6), 2));
-  for (const side of [THREE.FrontSide, THREE.DoubleSide]) for (const cut of [0, .5]) for (const kind of [0, 1, 2]) {
-    const mat = new THREE.MeshBasicMaterial({ side, alphaTest: cut, map: cut ? tex : null, colorWrite: false, depthWrite: false }), m = kind ? new THREE.InstancedMesh(geo, mat, 1) : new THREE.Mesh(geo, mat);
-    if (kind === 2) m.setColorAt(0, new THREE.Color(1, 1, 1)); m.castShadow = true; m.frustumCulled = false; m.userData.warm = false; g.add(m);
+  geo.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(new Uint16Array(12), 4)); geo.setAttribute('skinWeight', new THREE.BufferAttribute(new Float32Array([1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0]), 4)); const bone = new THREE.Bone(); g.add(bone);
+  const basic = o => new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false, ...o }), put = m => { m.castShadow = true; m.frustumCulled = false; m.userData.warm = false; g.add(m); };
+  for (const own of ownShadows) { const o = own(geo), m = new THREE.InstancedMesh(o.geometry, basic({ side: o.material.side }), 1); m.customDepthMaterial = o.material; put(m); }
+  for (const side of [THREE.FrontSide, THREE.DoubleSide]) for (const skin of [0, 1, 2]) for (const kind of skin === 2 ? [0, 3] : [0, 1, 2, 3]) {   /* plain, cut out by its picture, thinned by a mask as cloth is */
+    const mat = basic({ side, alphaTest: skin === 1 ? .5 : 0, map: skin === 1 ? tex : null, alphaMap: skin === 2 ? tex : null }), m = kind === 3 ? new THREE.SkinnedMesh(geo, mat) : kind ? new THREE.InstancedMesh(geo, mat, 1) : new THREE.Mesh(geo, mat); if (kind === 3) m.bind(new THREE.Skeleton([bone]), new THREE.Matrix4());
+    if (kind === 2) m.setColorAt(0, new THREE.Color(1, 1, 1)); put(m);
   }
-  g.userData.end = () => { g.removeFromParent(); g.traverse(m => { m.material?.dispose(); m.isInstancedMesh && m.dispose(); }); geo.dispose(); tex.dispose(); };
+  g.userData.end = () => { g.removeFromParent(); g.traverse(m => { m.material?.dispose(); m.isInstancedMesh && m.dispose(); m.skeleton?.dispose(); }); geo.dispose(); tex.dispose(); };
   return g;
 }
 /* the person (or other thing marked `whole`) this mesh is a part of: it is seen when every part is ready, never a body still waiting for its clothes */
@@ -27,7 +32,9 @@ const wholeOf = o => { for (let p = o; p; p = p.parent) if (p.userData.whole) re
 export class Warm {
   constructor(app) { this.a = app; this.q = new Set(); this.known = new WeakMap(); this.used = new WeakSet(); this.wait = []; this.todo = []; this.building = new Set(); this.on = false; this.stats = { built: 0, waited: 0, late: 0, longest: 0 }; }
   start() { if (this.on || this.no) return this.on; const c = this.a.renderer.getContext?.(); if (this.no = !this.a.renderer.isWebGLRenderer || !c?.getExtension('KHR_parallel_shader_compile'))  return false; hook(); listeners.add(this.q); this.a.scene.add(this.kinds = casters()); this.kindsT = 90; return this.on = true; }
-  stop() { this.kinds?.userData.end(); this.kinds = null; listeners.delete(this.q); this.q.clear(); for (const w of this.wait.concat(this.todo)) { this.show(w); w.whole?.userData.ready?.(); } this.wait.length = this.todo.length = 0; this.on = false; }
+  stop() { this.old?.userData.end(); this.kinds?.userData.end(); this.kinds = this.old = null; listeners.delete(this.q); this.q.clear(); for (const w of this.wait.concat(this.todo)) { this.show(w); w.whole?.userData.ready?.(); } this.wait.length = this.todo.length = 0; this.on = false; }
+  /* draw the shadow kinds once more: the number of lights is part of their programs too, and it is only known when everything stands. A new set, for three never builds a shadow material again by itself; the old one goes once the new one is drawn. They are kept, or the programs would go with them */
+  again(frames = 4) { if (!this.kinds) return; this.old?.userData.end(); this.old = this.kinds; this.old.visible = false; this.a.scene.add(this.kinds = casters()); this.kindsT = frames; }
   show(w) { if (w.o.layers.mask === 0) w.o.layers.mask = w.mask; w.done?.(); }
   /* something not in the scene yet (a person's look): resolves when it can be worn without a stall */
   prepare(root) {
@@ -38,7 +45,7 @@ export class Warm {
   fresh(o, mats) { const v = variant(o); let n = false; for (const m of mats) { let k = this.known.get(m); if (!k) this.known.set(m, k = new Set()); const id = v + m.version * 1024; if (!k.has(id)) { k.add(id); n = true; } } return n; }
   /* call once a frame, just before the picture is drawn; target is what the scene is drawn into and tone its tone mapping: both are part of a program, and one built for the screen is no use to a picture drawn into a buffer */
   update(target = null, tone = null) {
-    if (!this.on) return; if (this.kinds && --this.kindsT < 0) { this.kinds.userData.end(); this.kinds = null; } const { renderer: R, scene, camera } = this.a, now = performance.now();
+    if (!this.on) return; { const now = !!this.a.geo?.ready + ' ' + Object.values(this.a.steadyLights?.most || {}).join(); if (now !== this.drawnAt) { this.drawnAt = now; this.again(); } if (this.kinds?.visible && --this.kindsT < 0) { this.kinds.visible = false; this.old?.userData.end(); this.old = null; } } const { renderer: R, scene, camera } = this.a, now = performance.now();
     if (this.q.size) {
       const news = [], same = [], all = new Set();
       for (const root of this.q) { let p = root; while (p.parent) p = p.parent; if (p !== scene) continue; root.traverse(o => { if (!drawable(o) || !o.material || o.userData.warm === false || !o.layers.mask) return; const mats = [].concat(o.material), whole = wholeOf(o), n = this.fresh(o, mats); if (whole) all.add(whole); if (n || whole) (n ? news : same).push({ o, mats, mask: o.layers.mask, t: now, whole }); }); } this.q.clear();

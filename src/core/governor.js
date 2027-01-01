@@ -26,7 +26,7 @@ const median = a => a.length ? [...a].sort((x, y) => x - y)[a.length >> 1] : 0;
 
 export const SLOW = 19.6, FAST = 17.7, WINDOW = 1000, BUSY = 30;   /* BUSY: ms of our own work that are too many whatever the graphics card does */
 export class Governor {
-  constructor({ rung = 3, top = 0, pixels = 2e6 } = {}) { this.rung = Math.max(rung, top); this.top = top; this.pixels = pixels; this.perf = 0; this.patience = 7; this.clear(); this.trial = null; this.hold = 0; this.slowFor = this.fastFor = 0; this.climbed = null; this.fps = 60; this.cpu = 0; this.bound = 'none'; this.clock = 0; }
+  constructor({ rung = 3, top = 0, pixels = 2e6, perfMax = PERF_MAX } = {}) { this.perfMax = perfMax; this.held = 0; this.rung = Math.max(rung, top); this.top = top; this.pixels = pixels; this.perf = 0; this.patience = 7; this.clear(); this.trial = null; this.hold = 0; this.slowFor = this.fastFor = 0; this.climbed = null; this.fps = 60; this.cpu = 0; this.bound = 'none'; this.clock = 0; }
   clear() { this.times = []; this.cpus = []; this.sum = 0; this.skip = 250; }
   /* frame: ms since the last frame; cpu: ms of our own work inside it. Returns true when rung or perf changed */
   frame(ms, cpu) {
@@ -41,13 +41,14 @@ export class Governor {
     else if (T && T.perf !== this.perf ? c > T.c * .96 && t > SLOW && t > T.t * .95 : T && t > SLOW && t > T.t * .95) {   // saving our own work is judged by our own work: the rest of the frame is not its doing
       if (T.perf === this.perf && !T.far) { const r = step(this.rung, 3, this.pixels); if (r !== this.rung) { this.trial = { ...T, far: true }; return this.set(r); } }   // a screen shows frames in whole sixtieths, so a real saving can be too small to see: one larger step before giving up
       this.hold = this.clock + 45e3; this.slowFor = 0; if (T.perf !== this.perf) this.held = this.clock + 9e4; return this.set(T.rung, T.perf); }   // it bought nothing: give the picture back
-    const gpu = c < t * .7 && c < BUSY && this.clock >= this.hold; this.bound = t <= SLOW ? 'none' : gpu ? 'gpu' : 'cpu';
+    /* A browser makes our code wait when the graphics card is behind, and that waiting looks just like work of our own. So where there is none to save, or saving it bought nothing, fewer pixels get their try too. */
+    const spent = this.perfMax === 0 || this.perf >= this.perfMax || this.clock < this.held, gpu = (c < t * .7 && c < BUSY || spent) && this.clock >= this.hold; this.bound = t <= SLOW ? 'none' : gpu ? 'gpu' : 'cpu';
     if (t > SLOW) {
       this.fastFor = 0; this.slowFor++;
       if (this.climbed != null && this.clock - this.climbed < 6000) { this.patience = Math.min(120, this.patience * 2); this.climbed = null; this.slowFor = 2; }   // that step up was one too many
       if (gpu) { if (this.slowFor < 2 && t < 28) return false; const r = step(this.rung, t > 45 ? 3 : t > 28 ? 2 : 1, this.pixels); if (r !== this.rung) { this.trial = { t, rung: this.rung, perf: this.perf }; this.slowFor = 0; return this.set(r); } }
       if (this.slowFor < (t > 45 ? 2 : 3)) return false; this.slowFor = 0;
-      if (this.perf < PERF_MAX && this.clock >= (this.held || 0)) { this.trial = { t, c, rung: this.rung, perf: this.perf }; return this.set(this.rung, this.perf + 1); }
+      if (this.perf < this.perfMax && this.clock >= this.held) { this.trial = { t, c, rung: this.rung, perf: this.perf }; return this.set(this.rung, this.perf + 1); }
       // our own work is what takes the time, so a smaller picture is no help: give it back a step at a time, down to where nothing is left out of it
       const r = Math.max(this.top, 3, step(this.rung, -1, this.pixels)); if (c > t * .8 && r < this.rung && this.clock >= (this.noUp || 0)) { this.trial = { t, c, up: true, rung: this.rung, perf: this.perf }; return this.set(r); } return false;
     }
