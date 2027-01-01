@@ -80,7 +80,7 @@ import { Flora, KIND, CELL as LAND_CELL } from './flora.js';
 import { GrassField, windU, PLANTING } from './foliage.js';
 import { assembleStations, spot } from './stations.js';
 import { aprons } from './forecourt.js';
-import { Knockout } from './ko.js';
+import { Knockout, physicalBodyOwns } from './ko.js';
 import { biomeAt, gradeAt, identityOf } from './identity.js';
 import { Places, liveryOf } from './places.js';
 import { TalkCam } from './talkcam.js';
@@ -98,7 +98,7 @@ import { StreetLife } from './streetlife.js';
 import { Folk } from './folk.js';
 import { Threat } from './threat.js';
 import { DriveCam } from './drivecam.js';
-import { LAMPS, lampMap, lampGeometry, lampMaterial, bulbCloud, bulbMaterial } from './lighting.js';
+import { LAMPS, lampMap, shopLampMap, lampGeometry, lampMaterial, bulbCloud, bulbMaterial } from './lighting.js';
 import { Sim } from './sim.js';
 import { LEVIATHAN } from '../../../src/core/leviathan.js';
 import { materialsFor } from '../../../src/core/boxbatch.js';
@@ -136,7 +136,7 @@ import { Stride, easeOff } from './stride.js';
 import { Wilds } from './wilds.js';
 import { Summit } from './summit.js';
 import { Ranger } from './ranger.js';
-import { leadSpeed, leadPoints, jobBudget } from './lead.js';
+import { leadSpeed, leadPoints, jobBudget, dressingPriority, lampPostVisible } from './lead.js';
 
 const smooth01 = v => { const t = Math.max(0, Math.min(1, v)); return t * t * (3 - 2 * t); };
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -853,7 +853,6 @@ export class GeoWorld {
     const d = t.data, T = this.T, H = (x, z) => t.hf.at(clamp(x, 0, T), clamp(z, 0, T));
     { const G = this.surfaceOn && this.surface.groundPixels(t.key); if (G) { const x = t.groundTex = new THREE.DataTexture(G.data, G.n, G.n); x.magFilter = THREE.LinearFilter; x.minFilter = THREE.LinearMipmapLinearFilter; x.generateMipmaps = true; x.needsUpdate = true; t.mTerrain.userData.u.uGround.value = t.mRoad.userData.u.uGround.value = x; } }
     yield;
-    if (t.data?.pois) this.sim.draw(t.key, t.data.pois.filter(p => /^(shop|tourism|amenity:(cafe|restaurant|bar|pub|fast_food|taxi|bus_station|marketplace|bank|theatre|cinema|nightclub|post_office)|railway:station)/.test(p.k)).map(p => [t.ox + p.x / 10, t.oz + p.z / 10])); yield* this.sim.filling(t.key, this.profile ? this.profile.population.density : this.sim.scheduled?9:this.regionKey?8:3.8, this.profile ? null : this.walker); yield;
     const roads = yield* layRoads(this.summit.active ? { ...d, roads: d.roads.filter(r => !this.summit.ownsWay(r.id)) } : d, H, this.graph.closed,t.decks=new Decks(),this.surfaceOn?(x,z)=>this.surface.pavedRound(t.key,x,z):null);   // the hiking trail draws its own tread
     t.floors=null;t.roadMeshes=[];t.curbSource=t.curbIndex=null; if (t.stations?.length) roads.apron = aprons(t.stations, H);
     for (const [name, a] of Object.entries(roads)) { const g = toGeometry(a); if (!g) continue; const m = new THREE.Mesh(g, t.mRoad); t.roadMeshes.push(m); m.receiveShadow = true; m.userData.kind = 'road-' + name; t.group.add(m); t.meshes.push(m); }
@@ -861,19 +860,22 @@ export class GeoWorld {
     for (const m of [waters(d, H, (x, z) => this.wilds.riverY(x + t.ox, z + t.oz) - .45), ...rails(d, H), bridges(d, H, t.decks)]) if (m) { t.group.add(m); t.meshes.push(m); }
     if (d.quay || d.roads.some(r => r.mole)) { for (const m of yield* quays(t, t.decks, (x, z) => !this.bi.inside(x + t.ox, z + t.oz))) { t.group.add(m); t.meshes.push(m); } yield; }
     t.lots=frontages(d,this.regionKey==="capetown");
-    t.glow=(t.stations || []).flatMap(s => Array(5).fill([[-.5, 0], [0, 0], [.5, 0]].map(([a, b]) => spot(s, a * s.hx, b * s.hz)))).flat(); const shops=t.shops=this.shops(d,t.hf,t), all=d.buildings, chunk = 9; t.bld = []; t.bldDetails=[]; yield; d.stepsBack ||= stepsBack(all); yield;
+    t.glow=(t.stations || []).flatMap(s => Array(5).fill([[-.5, 0], [0, 0], [.5, 0]].map(([a, b]) => spot(s, a * s.hx, b * s.hz)))).flat();
+    t.street=this.streetOf(t); yield; this.lightTile(t,t.street.lamps); yield;
+    const shops=t.shops=this.shops(d,t.hf,t), all=d.buildings, chunk = 9; t.bld = []; t.bldDetails=[]; yield; d.stepsBack ||= stepsBack(all); yield;
     for (let i = 0; i < all.length; i += chunk) {
       const part = { land:d.land ||= working(d.areas),fronts:t.lots.fronts,ways:t.lots.ways,region:this.regionKey, tx:d.tx, tz:d.tz, size:d.size, stepsBack: d.stepsBack, buildings: all.slice(i, i + chunk) }, r = buildGeometry(part, H, b => !shops.has(b.id) && !this.landmarks.has(b.id), { architecture:{maxTriangles:4200}, foundationUnder:(xs,zs)=>t.hf.foundationUnder(xs,zs), pave: this.surfaceOn ? (x, z) => this.surface.classAt(x + t.ox, z + t.oz) !== SURF.ROAD && ![SURF.BUILDING, SURF.WATER, SURF.GREEN].includes(this.surface.classAt(x + t.ox, z + t.oz)) : null, street: this.surfaceOn ? (x, z) => [SURF.ROAD, SURF.PAVEMENT, SURF.PLAZA, SURF.APRON, SURF.PATH].includes(this.surface.classAt(x + t.ox, z + t.oz)) : null });
       if (r) { t.glow.push(...r.shops); const m = new THREE.Mesh(r.geometry, t.mBld); m.castShadow = true; m.receiveShadow = true; m.userData.kind = 'bld'; m.visible = detailedBuildingsVisible(t, this.horizon?.blocks); t.group.add(m); t.meshes.push(m); t.bld.push(m); if(r.detailGeometry){const q=new THREE.Mesh(r.detailGeometry,t.mBld);q.name="Near architecture fittings";q.userData.kind="bld-detail";q.receiveShadow=true;q.castShadow=!!this.a.graphicsFine?.()&&!!this.a.fine;q.visible=t.lod==='near'&&detailedBuildingsVisible(t,this.horizon?.blocks);t.group.add(q);t.meshes.push(q);t.bldDetails.push(q);} }
       yield;
     }
-    mergeParts(t); this.drawShops(t);   // one mesh for the shops of a tile, not one each: seventy of them down a street were seventy draws
-    yield; t.street = this.streetOf(t); yield; this.lightTile(t, t.street.lamps); yield;
+    mergeParts(t); this.drawShops(t); for (const q of this.bi.byTile.get(t.key) || []) q.ghost = false;   // one mesh for the shops of a tile, not one each: seventy of them down a street were seventy draws
+    yield; if(t.lampTex)shopLampMap(t.lampTex,t.glow,this.T); yield;
+    if (t.data?.pois) this.sim.draw(t.key, t.data.pois.filter(p => /^(shop|tourism|amenity:(cafe|restaurant|bar|pub|fast_food|taxi|bus_station|marketplace|bank|theatre|cinema|nightclub|post_office)|railway:station)/.test(p.k)).map(p => [t.ox + p.x / 10, t.oz + p.z / 10])); yield* this.sim.filling(t.key, this.profile ? this.profile.population.density : this.sim.scheduled?9:this.regionKey?8:3.8, this.profile ? null : this.walker); yield;
     if(!this.store)this.store=this.nearestStore(this.walker.x,this.walker.z);
     t.state = 'ready'; t.jobs = null; this.applyLod(t, this.nearing(t), true);
     for (const q of this.bi.byTile.get(t.key) || []) q.ghost = false;
     /* what is behind you, and what no shadow map reaches, is left out square by square. The ground itself changes its mesh with distance and stays whole */
-    if (this.pieces !== false) (t.later ||= []).unshift(cutAll(t.group, { skip: m => m === t.terrain || m === t.sky || m === t.shopMesh, live: () => this.tiles.get(t.key) === t }));
+    if (this.pieces !== false) { const staticParts=new Set(t.meshes); (t.later ||= []).push(cutAll(t.group, { skip: m => !staticParts.has(m) || m === t.terrain || m === t.sky || m === t.shopMesh, live: () => this.tiles.get(t.key) === t })); }
   }
   /* the shops of a tile without the one that is open: that one is really there, to walk into. Building them again takes a few milliseconds, on the way through a door. */
   drawShops(t, open = this.storeActive ? this.store.id : null) {
@@ -884,7 +886,7 @@ export class GeoWorld {
   }
   runJobs(ms = BUDGET.jobMs) {
     const t0 = performance.now(), left = () => performance.now() - t0 < ms;
-    const pending = [...this.tiles.values()].filter(t => t.prep || t.jobs || t.later).map(t => [this.nearing(t) + (t.later && !t.jobs && !t.prep ? 260 + (this.leadV || 0) * 25 : 0), t]).sort((a, b) => a[0] - b[0]);   // walls and roads anywhere close come before the posters and plants of a street that already stands, and the faster you go the further ahead that holds
+    const pending = [...this.tiles.values()].filter(t => t.prep || t.jobs || t.later).map(t => [(t.later && !t.jobs && !t.prep ? dressingPriority(this.nearing(t),this.leadV||0) : this.nearing(t)), t]).sort((a, b) => a[0] - b[0]);   // walls and roads anywhere close come before the posters and plants of a street that already stands, and the faster you go the further ahead that holds
     const go = (t, kind, g) => { const at = performance.now(), d = g.next().done, took = performance.now() - at; t.steps = (t.steps || 0) + 1; if (took > 8) { const L = this.longSteps ||= []; L.push([kind, t.steps, t.key, Math.round(took)]); if (L.length > 40) L.shift(); } return d; };
     for (const [, t] of pending) {
       while (t.prep && left()) try { if (go(t, 'prep', t.prep)) break; } catch (e) { this.tiles.delete(t.key); this.surface.removeTile(t.key); this.say('Tile ' + t.key + ' failed: ' + e.message, 4000); break; }
@@ -900,6 +902,7 @@ export class GeoWorld {
     else if (cur === 'near') { if (dr > BUDGET.nearOut) next = dr < BUDGET.midIn ? 'mid' : 'far'; }
     else if (cur === 'mid') { if (dr < BUDGET.nearIn) next = 'near'; else if (dr > BUDGET.midOut) next = 'far'; }
     else if (dr < BUDGET.midIn) next = dr < BUDGET.nearIn ? 'near' : 'mid';
+    if(t.lampPosts)t.lampPosts.visible=next!=='far'&&lampPostVisible(t.lampPosts.visible,dr);
     if (next === cur && !force) return;
     t.lod = next; this.stats.lodSwaps++;
     const stride = lodStride(t.data.grid, next === 'near' ? 1 : next === 'mid' ? 3 : 8);
@@ -916,9 +919,10 @@ export class GeoWorld {
     // Finish/hide the old representation in the same tick, rather than waiting
     // for the next quarter-second streaming pass with both shells on screen.
     this.horizon?.blocks?.update(this);
-    if (next === 'near' && !t.props) { if (t.street) this.addProps(t); }   // before that the bridges are not built, and lamps would be placed through them; the finished tile comes back here
+    if(t.lampPosts)for(const m of t.lampPosts.children)m.castShadow=next==='near';
+    if (next === 'near' && !t.props) { if (t.street && t.state==='ready') this.addProps(t); }   // before that the bridges are not built, and lamps would be placed through them; the finished tile comes back here
     else if (next !== 'near' && t.props) this.dropProps(t);
-    if (next === 'far') this.art.drop(t); else if (t.street && this.surfaceOn && this.clutterOn !== false && !this.art.sets.has(t.key)) { const T = this.T, H = (x, z) => t.hf.at(clamp(x, 0, T), clamp(z, 0, T)); (t.later ||= []).push(this.art.hang(t, H, (x, z) => this.pavement(clamp(x, 0, T) + t.ox, clamp(z, 0, T) + t.oz, H(x, z)))); }
+    if (next === 'far') this.art.drop(t); else if (t.street && t.state==='ready' && this.surfaceOn && this.clutterOn !== false && !this.art.sets.has(t.key)) { const T = this.T, H = (x, z) => t.hf.at(clamp(x, 0, T), clamp(z, 0, T)); (t.later ||= []).push(this.art.hang(t, H, (x, z) => this.pavement(clamp(x, 0, T) + t.ox, clamp(z, 0, T) + t.oz, H(x, z)))); }
     // ground clutter (flora.js): full density near, trees and rocks only in the mid ring, nothing far away
     const fd = next === 'near' ? 1 : next === 'mid' ? 0.5 : 0;
     if (fd !== (t.floraD || 0)) { if (!fd) { this.flora.drop(t.flora); t.flora = null; } t.floraD = fd;   // the old plants stand until the new ones are ready
@@ -933,7 +937,6 @@ export class GeoWorld {
     t.lampPoints=p.lamps; t.propTrees = p.trees; this.lightTile(t, p.lamps);
     const g = new THREE.Group(); t.props = g; t.group.add(g);
     const F = (x, z) => this.pavement(clamp(x, 0, T) + t.ox, clamp(z, 0, T) + t.oz, H(x, z)); if(t.lots)yards(t,(x, z) => t.hf.seen(clamp(x, 0, T), clamp(z, 0, T)),this.bi);
-    LAMPS.forEach((L, k) => { const list = p.lamps.filter(l => l[4] === k); if (!list.length) return; const m = new THREE.InstancedMesh(lampGeometry(k), lampMaterial, list.length), M = new THREE.Matrix4(); m.userData.shared = true; list.forEach(([x, y, z, yaw], i) => m.setMatrixAt(i, M.makeRotationY(yaw).setPosition(x, y, z))); m.castShadow = true; m.userData.lamp = L.head; g.add(m); });
     yield; if (t.props !== g) return;
     if (p.trees.length) { const street = PLANTING[this.look?.trees || 'cape'].street, by = {}, M = new THREE.Matrix4(), s = new THREE.Vector3(), q = new THREE.Quaternion(), pp = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0), white = new THREE.Color(); p.trees.forEach((v, i) => (by[street[i % street.length]] ||= []).push(v));
       for (const [sp, list] of Object.entries(by)) { const m = new THREE.InstancedMesh(this.flora.S[sp].geo, this.flora.mat, list.length); m.userData.shared = true; m.userData.trees = list; list.forEach(([x, y, z, k], i) => { const f = 0.62 * k; m.setMatrixAt(i, M.compose(pp.set(x, y, z), q.setFromAxisAngle(up, x * 7.3 + z), s.set(f, f, f))); const v = 0.86 + (i * 0.37 % 1) * 0.28; m.setColorAt(i, white.setRGB(v, v, v)); }); m.castShadow = true; this.flora.light(m, sp); g.add(m); } }
@@ -964,7 +967,11 @@ export class GeoWorld {
   /* every street lamp of a tile: the light map its materials read, and a glowing bulb you can see from across the city */
   lightTile(t, lamps) {
     if (t.lampTex || !lamps.length) return; t.lampTex = lampMap(lamps, this.T, t.glow); for (const m of t.mats) m.userData.u.uLamp.value = t.lampTex;
-    this.bulbMat ||= bulbMaterial(); t.bulbs = bulbCloud(lamps, this.bulbMat); t.bulbs.visible = false; t.group.add(t.bulbs); t.beams = (this.beams ||= new Beams(this)).lamps(t, lamps);
+    this.bulbMat ||= bulbMaterial();const n=clamp((this.dark-.5)*3,0,1);this.bulbMat.uniforms.uNight.value=n;this.bulbMat.uniforms.uPx.value=(this.a.renderer?.domElement.height||900)*1.3;
+    t.bulbs=bulbCloud(lamps,this.bulbMat);t.bulbs.visible=n>.02;t.group.add(t.bulbs);t.beams=(this.beams ||= new Beams(this)).lamps(t,lamps);
+    const g=t.lampPosts=new THREE.Group();g.name='Streamed streetlamp standards';g.visible=t.lod!=='far'&&lampPostVisible(false,this.nearing(t));t.group.add(g);
+    for(const [k,L] of LAMPS.entries()){const list=lamps.filter(l=>l[4]===k);if(!list.length)continue;const m=new THREE.InstancedMesh(lampGeometry(k),lampMaterial,list.length),M=new THREE.Matrix4();m.userData.shared=true;list.forEach(([x,y,z,yaw],i)=>m.setMatrixAt(i,M.makeRotationY(yaw).setPosition(x,y,z)));m.castShadow=t.lod==='near';m.userData.lamp=L.head;g.add(m);}
+
   }
   dropProps(t) { if (!t.props) return; this.stage?.drop(t); this.clutter?.drop(t); this.graffiti?.drop(t); this.papers?.drop(t); this.fences?.drop(t); if (t.places) { this.places.drop(t.places); t.places = null; } t.lived = null; t.group.remove(t.props); t.props.traverse(o => { if (o.isInstancedMesh) { o.dispose(); if (!o.userData.shared) o.geometry.dispose(); } }); t.props = null; }
   unloadTile(k) {
@@ -974,6 +981,7 @@ export class GeoWorld {
     for(const [id,a] of this.sim.actors)if(a.tile===k && a.tier==='far' && !id.startsWith('edit#'))this.sim.actors.delete(id);
     this.graph.removeTile(k); this.surface.removeTile(k); this.bi.removeTile(k); this.dropProps(t); this.art.drop(t); this.flora.drop(t.flora); t.flora = null;
     t.lampTex?.dispose(); t.groundTex?.dispose(); t.bulbs?.geometry.dispose(); t.beams?.geometry.dispose();
+    if(t.lampPosts){for(const m of t.lampPosts.children)m.dispose();t.lampPosts.removeFromParent();}
     if (t.group) { this.group.remove(t.group); for (const m of t.meshes) m.geometry && m.geometry.dispose(); Object.values(t.terr).forEach(g => g.dispose()); t.mats.forEach(m => m.dispose()); t.iconMats?.forEach(m=>m.dispose()); }
     this.stats.unloaded++;
   }
@@ -1133,14 +1141,14 @@ export class GeoWorld {
       }
       this.car.apply(this.origin.x, this.origin.z);
       this.trespass.update(dtc); this.ko.update(dtc); this.indoors.stations.update(dtc); this.homes.update(dtc); this.wakeAtHome(dtc); this.indoors.update(dtc); this.indoors.deeds.arrange.update(dtc); this.indoors.hotels.update(dtc); this.flow.update(dtc); this.nightDrive.update(this,dtc); this.venues.update(dtc); this.radio.update(dtc); this.streetlife.update(dtc); if(this.lift>0){ if(this.home)this.lift=0; else if((this.lift-=dtc)<=0){ this.lift=0; this.say('The lift is not working. Try again closer to Bree Street.',4000); } else if(suiteReady(this)) this.upstairs(); }
-      { const n = clamp((this.dark - .5) * 3, 0, 1); for (const t of this.tiles.values()) { if (t.bulbs) t.bulbs.visible = n > 0.02; } if (this.bulbMat) { this.bulbMat.uniforms.uNight.value = n; this.bulbMat.uniforms.uPx.value = a.renderer.domElement.height * 1.3; } if (!this.beams && n > .02 && this.driving) this.beams = new Beams(this); if (this.beams) { this.beams.eye = a.camera.position; this.beams.update(a.renderer.domElement.height * 1.3); } }
+      { const n = clamp((this.dark - .5) * 3, 0, 1); for (const t of this.tiles.values()) { if (t.bulbs) t.bulbs.visible = n > 0.02; } if (this.bulbMat) { this.bulbMat.uniforms.uNight.value = n; this.bulbMat.uniforms.uPx.value = a.renderer.domElement.height * 1.3; } if (!this.beams && n > .02 && this.driving) this.beams = new Beams(this); if (this.beams) { this.beams.eye = a.camera.position; this.beams.update(a.renderer.domElement.height * 1.3,dt); } }
       { const g = this.grass, on = !this.god && !this.home && this.tour.mode !== 'plane' && this.floraOn !== false; g.mesh.visible = on; if (on) { const f = this.focus(), T = this.T, r = 36; let key = this.regionKey || 'wild'; for (const [i, j] of [[-r, -r], [r, -r], [-r, r], [r, r]]) { const t = this.tileAt(f.x + i, f.z + j); key += t && t.land ? '|' + t.key : '|'; } void T; if (g.sig !== key && !(g.sig || '').startsWith(this.regionKey || 'wild')) g.key = ''; g.sig = key; g.update(f.x, f.z, this.origin.x, this.origin.z, this.grassWorld ||= { height: (x, z) => this.heightAt(x, z), kind: (x, z) => this.clutter?.floorAt(x, z) != null ? 0 : Math.min(this.stage?.lawn(x, z) ?? 1, this.grassKind(x, z)) }, this.look.grass, key); const b = this.blades; b.mesh.visible = !this.driving || Math.abs(this.car.speed) < 14; if (b.mesh.visible) { if (!g.key || b.sig !== key) b.key = ''; b.sig = key; b.update(f.x, f.z, this.origin.x, this.origin.z, this.grassWorld, this.look.grass, key); } } else this.blades.mesh.visible = false; } if(!this.startupPending)this.play.update(dt);this.cape.update();(this.icons ||= new Icons(this)).update(dt);
 
     }
     // character, Core's player mirror (so the store's door and shelves keep working), camera
     /* just set down somewhere, by a journey, a door or a load: the ground may still be on its way, so the first drop does not hurt and a body left behind does not pull you back */
     if (Math.hypot(w.x - (this.wasX ?? 1e9), w.z - (this.wasZ ?? 1e9)) > 30) { this.softT = performance.now() + 3000; const P0 = a.player; if (P0 && P0.state !== 'dead' && (P0.fall || P0.state === 'down' || P0.state === 'getup')) { P0.clearFall?.(); P0.state = 'free'; P0.stateT = 0; P0.vel.set(0, 0, 0); P0.pos.set(w.x - this.origin.x, w.y + .02, w.z - this.origin.z); P0.prev?.copy(P0.pos); } } this.wasX = w.x; this.wasZ = w.z;
-    { const P0 = a.player, dn = !this.driving && !this.god && !!(P0.fall || P0.state === 'down' || P0.state === 'getup' || P0.state === 'dead'); if (dn) { w.x = P0.pos.x + this.origin.x; w.z = P0.pos.z + this.origin.z; w.y = P0.pos.y; a.character.root.visible = true; } this.knocked = dn; if (dn) { this.skate.stop(true); w.c = w.m = null; } }   // run over: the player's own body is a ragdoll now, the walker follows it until you are up
+    { const P0 = a.player, dn = physicalBodyOwns(this, P0); if (dn) { w.x = P0.pos.x + this.origin.x; w.z = P0.pos.z + this.origin.z; w.y = P0.pos.y; a.character.root.visible = true; } this.knocked = dn; if (dn) { this.skate.stop(true); w.c = w.m = null; } }   // run over: the player's own body is a ragdoll now, the walker follows it until you are up
     const px = w.x - this.origin.x, pz = w.z - this.origin.z;
     const contact = this.contact, bike = this.tour.mode === 'bike';
     contact.visible = this.ready && !this.god && !this.home && !w.swimming && !this.launch.root.visible &&

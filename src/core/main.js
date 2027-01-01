@@ -646,7 +646,7 @@ function drawFrame(now) {
     drawBlank(p);
     tele.tick(now); return;
   }
-  if (app.engine.frame('pre', dt) || app.engine.present('pre', dt, { still: app.phone.open && app.phone.foreign() })) { app.hud.gameplay.hide(); app.phone.update(dt); app.phone.render(); tele.tick(now); return; }   // a game with its own scene stands still while you read the phone over it
+  if (app.engine.frame('pre', dt) || app.engine.present('pre', dt, { still: app.phone.open && app.phone.foreign() })) { app.hud.gameplay.hide(); if(app.phone.open && app.geo?.active)input.poll(dt); app.phone.update(dt); app.phone.render(); tele.tick(now); return; }   // a game with its own scene stands still while you read the phone over it
   if (app.hold) { renderer.render(scene, camera); return; }   // tests drive the fixed step by hand
   const inp = input.poll(dt), c = app.cam;
   if (ui.modalOpen()) { inp.mx = inp.mz = inp.lx = inp.ly = 0; inp.jump = false; inp.run = false; }

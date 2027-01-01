@@ -1,3 +1,4 @@
+import { physicalBodyOwns, releaseStandingPose } from './ko.js';
 // The bridge between the streamed city and Core's own characters. Near the player, the instanced pedestrians of the living-world sim are swapped for real rigged Actors (the same SOMA
 // characters, controller, hit reactions and articulated knockdowns as Blank and the City), and swapped back when you walk away. The sim stays the author of where a person is going; the Actor
 // follows that point while it is on its feet, and while it is down (punched, shot, run over) the sim follows the Actor, so nobody teleports and nobody disappears.
@@ -178,10 +179,11 @@ export class WorldRig {
     if (n && P?.ready) { (this.solids ||= new Solids(w)).update(); for (const ac of P.falls) { const f = ac.isPlayer ? w.home && !w.home.visit || w.indoors?.H ? null : (x, z) => w.groundAt(x + w.origin.x, z + w.origin.z, ac.pos.y + .5) : ac.streetFloor; if (f && ac.fall) above(ac.fall.rig.parts, f); } }
     if (n) for (const ac of a.combat.actors) this.walls(ac);
     if (P && P.ready) P.interp(al);
-    for (const ac of a.combat.actors) { if (ac.flash > 0) { ac.flash = 0; ac.character.setFlash?.(0); }   /* nobody lights up red on this street */ if (ac.isPlayer && !w.knocked) continue;
+    // Enter the knockout before selecting the render owner: this frame's
+    // fresh state may differ from the manager's previous-frame flag.
+    const me = a.player; if (me && !w.ko.down && (me.state === 'dead' || me.hp <= 0)) w.ko.fell();
+    for (const ac of a.combat.actors) { if (ac.flash > 0) { ac.flash = 0; ac.character.setFlash?.(0); }   /* nobody lights up red on this street */ if (ac.isPlayer) { if (!physicalBodyOwns(w, ac)) continue; releaseStandingPose(ac); }
       /* somebody behind you, or a good way off, is drawn from fewer frames; the time they miss is made up, so they walk no slower */
       ac.owed = (ac.owed || 0) + dt; const x = ac.pos.x + w.origin.x, z = ac.pos.z + w.origin.z, d = Math.hypot(x - w.walker.x, z - w.walker.z), every = ac.fall || ac.state !== 'free' || d < 7 ? 1 : w.sim.sight && !w.sim.sight(x, z, d) ? 4 : d > 24 ? 2 : 1; const shine = ac.character.model?.shine, close = d < 9; if (shine && ac.shone !== close) { ac.shone = close; for (const m of shine) m.visible = close; } if (d > 26 !== !!ac.plainEyes && ac.character.model?.group) { ac.plainEyes = d > 26; ac.character.model.group.traverse(m => { if (m.isMesh && /lash/i.test(m.name)) m.visible = d <= 26; }); }   /* the wet layer over an eye is a pixel at nine metres */ ac.turnN = (ac.turnN || 0) + 1; if (ac.turnN < every) continue; ac.turnN = 0; ac.render(al, Math.min(.1, ac.owed)); ac.owed = 0; }
-    // the player's own body: out of health is out cold, until you get up (ko.js)
-    const me = a.player; if (me && !w.ko.down && (me.state === 'dead' || me.hp <= 0)) w.ko.fell();
   }
 }

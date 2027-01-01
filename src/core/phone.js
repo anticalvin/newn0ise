@@ -80,9 +80,29 @@ export function createPhone(app) {
     // ---- calls ----
     callState: () => call,
     startCall(name) { if (call) { os.toast('A call is already active'); return; } call = { name, phase: 'dialing', t0: os.t, incoming: false, ok: host.callable(name) }; nextRing = 0; host.hap(10); os.push('call', name); },
-    incoming(name) { if (call) return false; call = { name, phase: 'incoming', t0: os.t, incoming: true, ok: true, born: performance.now() }; nextRing = 0; const n = st.notify(name, 'Incoming call', 'calls', name); if (d.open) { if (!os.locked && os.pageId !== 'call') os.push('call', name); } else banner(n, true); return true; },
-    answer() { if (!call || call.phase !== 'incoming') return; call.phase = 'connected'; call.t0 = os.t; host.cue('pickup'); host.hap(12); },
-    endCall(decline) { if (!call) return; const c = call; call = null; host.cue('hangup'); st.logCall(c.name, c.incoming ? (c.phase === 'incoming' ? (decline ? 'Declined' : 'Missed') : 'Incoming') : 'Outgoing'); if (c.incoming && c.phase === 'incoming' && !decline) st.notify('Missed call', c.name, 'calls', c.name); host.hap(10); if (os && os.pageId === 'call') os.back(); },
+    incoming(name, offer = null) {
+      if (call) return false;
+      call = { name, phase: 'incoming', t0: os.t, incoming: true, ok: true, born: performance.now(), offer };
+      nextRing = 0;
+      const n = st.notify(name, 'Incoming call', 'calls', name);
+      if (d.open) { if (!os.locked && os.pageId !== 'call') os.push('call', name); }
+      else if (!offer) banner(n, true);  // hot calls draw their own incoming card
+      return true;
+    },
+    // Offer token identity is the authority. Either UI may resolve it, but the
+    // call log and the game's existing accept/decline callback happen once.
+    resolveOffer(token, kind, notify = false) {
+      if (!call?.offer || call.offer.token !== token) return false;
+      const c = call; call = null;
+      host.cue(kind === 'Incoming' ? 'pickup' : 'hangup');
+      st.logCall(c.name, kind); st.readNotes(c.name); host.hap(10);
+      if (os.pageId === 'call') os.back();
+      if (kind === 'Incoming' && d.open) d.close();
+      if (notify) { if (kind === 'Incoming') c.offer.answer(); else c.offer.decline(kind === 'Declined'); }
+      return true;
+    },
+    answer() { if (!call || call.phase !== 'incoming') return; if (call.offer) return host.resolveOffer(call.offer.token, 'Incoming', true); call.phase = 'connected'; call.t0 = os.t; host.cue('pickup'); host.hap(12); os.dirty = true; },
+    endCall(decline) { if (!call) return; if (call.offer) return host.resolveOffer(call.offer.token, decline ? 'Declined' : 'Missed', true); const c = call; call = null; host.cue('hangup'); st.logCall(c.name, c.incoming ? (c.phase === 'incoming' ? (decline ? 'Declined' : 'Missed') : 'Incoming') : 'Outgoing'); if (c.incoming && c.phase === 'incoming' && !decline) st.notify('Missed call', c.name, 'calls', c.name); host.hap(10); if (os && os.pageId === 'call') os.back(); },
     openCamera: () => camOpen(),
   };
   const apps = [...commsApps(host), ...worldApps(host), ...mediaApps(host), ...systemApps(host)];
@@ -91,7 +111,7 @@ export function createPhone(app) {
     if (!call) return; const t = os.t - call.t0; if (call.phase === 'dialing' && performance.now() >= nextRing) { host.cue('dial'); nextRing = performance.now() + 2400; }
     if (call.phase === 'dialing' && t > 1.8) { if (!call.ok) { call.phase = 'unavailable'; call.t0 = os.t; } else { call.phase = 'connected'; call.t0 = os.t; host.cue('pickup'); const a = actorNamed(call.name); st.say(call.name, a ? 'I’m ' + Math.round(dist2(here(), a.pos)) + ' m away. ' + (a.fall ? 'Give me a second.' : 'See you here.') : 'Hey. I can talk for a minute.', { silent: true }); ev.emit('phone.call', { actor: a ? a.id : call.name, distance: a ? Math.round(dist2(here(), a.pos)) : null }); } os.dirty = true; }
     else if (call.phase === 'unavailable' && t > 1.8) { const c = call; call = null; st.logCall(c.name, 'Unavailable'); if (os.pageId === 'call') os.back(); }
-    else if (call.phase === 'incoming') { const now = performance.now(); if (now >= nextRing) { ringtone(music, st.settings().tone); host.hap([200, 120, 200]); nextRing = now + 2600; } if (now - call.born > 20000) host.endCall(false); }
+    else if (call.phase === 'incoming') { const now = performance.now(); if (now >= nextRing) { if(st.settings().sound && app.fx?.sound!==false && app.geo?.shell?.score?.vol?.master!==0)ringtone(music, st.settings().tone); host.hap([200, 120, 200]); nextRing = now + 2600; } if (!call.offer && now - call.born > 20000) host.endCall(false); }
   };
   // ---- DOM banner: one pooled glass pill for what arrives while the phone is down ----
   let bn = null, bt = 0;
@@ -125,7 +145,7 @@ export function createPhone(app) {
   };
   const show0 = d.show.bind(d); d.show = id => { const r = show0(id); if (bn && (r.ok || d.open)) bn.style.transform = 'translate(-50%,-140%)'; return r; };
   d.music = music; d.say = (from, text) => st.say(from, text); d.buy = host.buy; d.store = st; d.host = host; d.photos = { get length() { return st.photos().length; } };
-  d.incoming = name => host.incoming(name);
+  d.incoming = (name, offer) => host.incoming(name, offer); d.resolveOffer = (token, kind) => host.resolveOffer(token, kind);
   // a button for touch screens (the O key does the same on a keyboard; Tab stays lock-on)
   const b = document.createElement('button'); b.id = 'phone-btn'; b.type = 'button'; b.setAttribute('aria-label', 'Phone'); b.innerHTML = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6.5" y="2.5" width="11" height="19" rx="2.6"/><path d="M10.5 18.5h3"/></svg><i style="position:absolute;top:6px;right:6px;width:10px;height:10px;border-radius:5px;background:#ff3b30;display:none"></i>'; b.style.cssText = 'position:fixed;z-index:24;right:max(14px,env(safe-area-inset-right));top:calc(104px + env(safe-area-inset-top));width:48px;height:48px;border-radius:16px;border:1px solid rgba(255,255,255,.2);background:rgba(18,18,20,.5);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);color:#f4efe6;box-shadow:inset 0 1px 0 rgba(255,255,255,.22);cursor:pointer;display:none;align-items:center;justify-content:center'; b.onclick = () => { const r = d.toggle(); if (!r.ok) app.ui && app.ui.toast(r.msg); host.hap(8); }; (document.getElementById('ui') || document.body).appendChild(b); d.btnEl = b;
   const key = e => { if ((e.key === 'o' || e.key === 'O') && !e.ctrlKey && !e.metaKey && !e.repeat && !/^(INPUT|TEXTAREA|SELECT)$/.test(e.target && e.target.tagName) && !(app.ui && app.ui.modalOpen()) && app.session.owner() !== 'mma' && d.playing()) { e.preventDefault(); const r = d.toggle(); if (!r.ok) app.ui && app.ui.toast(r.msg); } }; addEventListener('keydown', key);
@@ -134,7 +154,7 @@ export function createPhone(app) {
   const upd = d.update.bind(d);
   d.update = dt => {
     upd(dt); if (!d.open) os.t += dt; const lit = d.open && !os.locked; bat = Math.max(1, Math.min(100, bat + (car() ? 1 / 30 : lit ? -1 / 80 : -1 / 420) * dt)); const r = Math.round(bat); if (r !== batShown) { batShown = r; st.setBattery(r); if (r <= 20 && lowAt > 20) host.cue('low'), st.notify('Battery low', '20% left. A car charges the phone.', 'settings'); else if (r <= 10 && lowAt > 10) host.cue('low'), st.notify('Battery very low', '10% left.', 'settings'); lowAt = r; if (d.open) os.dirty = true; }
-    tickCall(); if ((meetT += dt) > 1) { meetT = 0; watchCash(); }
+    tickCall(); world()?.life?.hot?.syncCard?.(); if ((meetT += dt) > 1) { meetT = 0; watchCash(); }
     const ok = !d.open && d.playing() && !(app.ui && (app.ui.startOpen || app.ui.modalOpen())) && !app.cinematic; b.style.display = ok ? 'flex' : 'none'; const dot = b.lastChild; if (dot) dot.style.display = st.unread() + st.unreadNotes() > 0 ? 'block' : 'none';
   };
   const disp = d.dispose.bind(d); d.dispose = () => { epoch++; removeEventListener('keydown', key); b.remove(); if (bn) bn.remove(); music.pause(); disp(); };
