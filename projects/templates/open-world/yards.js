@@ -129,12 +129,14 @@ export function yards(t,H,bi){
   for(const batch of cells.values())addBatch(t,batch);
 }
 /* one metre across: a box, a flower pot, or a plant with leaves on it (leafy.js), in greys that the colour of each one is laid over */
-function shapeOf(k){
+const SHAPES=new Map();
+function shapeOf(k){let g=SHAPES.get(k);if(!g)SHAPES.set(k,g=makeShape(k));return g;}
+function makeShape(k){
   if(k==='pot')return new THREE.CylinderGeometry(.5,.37,1,12);
-  if(k!=='leaves')return new THREE.BoxGeometry();
+  if(k!=='leaves'&&k!=='leaves-far')return new THREE.BoxGeometry();
   const s=new THREE.SphereGeometry(.4,8,6),n=s.attributes.position.count,c=new Uint16Array(n*3);
   for(let i=0;i<n;i++){c[i*3]=20000;c[i*3+1]=40000;c[i*3+2]=20000;}
-  const q=leafy({p:s.attributes.position.array,n:s.attributes.normal.array,c,i:s.index.array},'porch'),g=new THREE.BufferGeometry(),v=new Float32Array(q.c.length);
+  const q=leafy({p:s.attributes.position.array,n:s.attributes.normal.array,c,i:s.index.array},'porch',k==='leaves-far'?{perEgg:26,total:26}:null),g=new THREE.BufferGeometry(),v=new Float32Array(q.c.length);
   for(let i=0;i<v.length;i+=3)v[i]=v[i+1]=v[i+2]=Math.min(1.3,q.c[i+1]/40000);
   g.setAttribute('position',new THREE.BufferAttribute(q.p,3));g.setAttribute('normal',new THREE.BufferAttribute(q.n,3));g.setAttribute('color',new THREE.BufferAttribute(v,3));g.setIndex(new THREE.BufferAttribute(q.i,1));return g;
 }
@@ -146,5 +148,7 @@ function addBatch(t,parts){
     mesh.setMatrixAt(i,m.makeRotationY(yaw).scale(scale.set(w,h,l)).setPosition(x,y,z));
     mesh.setColorAt(i,color.setHex(c));
   });
-  mesh.name='yards';mesh.castShadow=mesh.receiveShadow=true;t.props.add(mesh);
+  mesh.name='yards';mesh.castShadow=mesh.receiveShadow=true;t.props.add(mesh);if(parts[0][8]==='leaves'){let x0=1e9,z0=1e9,x1=-1e9,z1=-1e9;for(const p of parts){x0=Math.min(x0,p[0]);x1=Math.max(x1,p[0]);z0=Math.min(z0,p[2]);z1=Math.max(z1,p[2]);}mesh.userData.plants=[x0,z0,x1,z1];(t.porch||=[]).push(mesh);}
 }
+/* A pot plant has hundreds of leaves, and a street has hundreds of pots. Every leaf is drawn on the porches round you; further off a handful of bigger ones, without a shadow, looks the same. x, z: where you are, in the square's own metres */
+export function tendPorches(t,x,z){for(const m of t.porch||[]){const [a,b,c,d]=m.userData.plants,far=Math.hypot(Math.max(a-x,0,x-c),Math.max(b-z,0,z-d))>(m.userData.far?38:46);if(far===!!m.userData.far&&m.userData.far!==undefined)continue;m.userData.far=far;m.geometry=shapeOf(far?'leaves-far':'leaves');m.castShadow=!far;}}

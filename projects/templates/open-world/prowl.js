@@ -31,7 +31,7 @@ export const Prowl = {
   },
   tail(dt) {
     const w = this.w, O = this.on, f = O.men[0], ac = f.ac, me = w.walker, x = ac.pos.x + w.origin.x, z = ac.pos.z + w.origin.z, dx = x - me.x, dz = z - me.z, d = Math.hypot(dx, dz) || 1, yaw = w.a.cam.yaw; O.t += dt;
-    if (f.out || !this.l.foes.includes(f)) { if (f.out && O.state !== 'done') { const n = 120 + Math.round(O.r * 30) * 10; this.l.pay(n); w.say('They had R ' + n + ' on them. Somebody else’s, probably', 3600); this.stats.turned = (this.stats.turned || 0) + 1; } O.men = []; return this.end(); }
+    if (f.out || !this.l.foes.includes(f)) { if (f.out && O.state !== 'done') { const n = 120 + Math.round(O.r * 30) * 10; this.l.daily.errands.cash(f.who.x, f.who.z, n); w.say('Something fell out of their pocket', 2600); this.stats.turned = (this.stats.turned || 0) + 1; } O.men = []; return this.end(); }
     if (O.state !== 'fight' && ac.hp < f.hp0) return this.turnOn(O.men);
     if (O.state === 'fight') { if (d > 70 || w.driving && d > 30) this.end(); return; }
     if (O.state === 'leave') { O.do = 'away'; if (d > 48 || O.t > 16) this.end(); return; }

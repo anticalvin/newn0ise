@@ -19,3 +19,5 @@ test('a near miss leans to the person, a wide one does not, and less along the s
 });
 test('the camera glides in without a jolt and arrives', () => { const s = [0, 0]; let last = 0, most = 0; for (let i = 0; i < 40; i++) { glide(s, 1, .15, 1 / 60); assert.ok(s[0] >= last - 1e-9 && s[0] < 1.001); most = Math.max(most, s[0] - last); last = s[0]; } assert.ok(s[0] > .99); assert.ok(most < .12, 'no step bigger than 12%: ' + most); });
 test('every gun has its own mark', () => { const m = Object.entries(FEEL).filter(([k]) => k !== 'ball').map(([, f]) => mark(f.mark, 12, 0, null)); assert.equal(new Set(m).size, m.length); assert.ok(mark('ring', 20, 1, 'down').includes('#ff5a4d')); });
+
+test('the heart is a small place: the rest of the chest is a bad wound, not the end', () => { assert.equal(zoneAt(1.3, .03), 'chest'); assert.equal(zoneAt(1.3, .17), 'ribs'); assert.equal(zoneAt(1.3, -.15), 'ribs'); const v = verdict('ribs', 20); assert.ok(!v.end && v.dmg > 30); assert.ok(!vital('ribs')); });

@@ -1,7 +1,7 @@
 import {gameStorage} from '../../../src/core/game-storage.js';
 // WorldDataProvider + WorldStorage. Provider: manifest, national index, coarse DEM, region tiles (abortable, LRU of parsed tiles).
 // Storage: player-authored world state (position, vehicle, actors, edits) kept apart from the packaged source data, so re-importing OSM never erases user work.
-import { markTight } from './roads.js';
+import { markTight, soften } from './roads.js';
 import { whole } from './whole.js';
 import { Airfields } from './airfields.js';
 import { Relief } from './relief.js';
@@ -10,19 +10,20 @@ export const BASE = new URL('data/world/za/', document.baseURI).href;
 export class DataProvider {
   constructor(base = BASE) { this.base = base; this.manifest = null; this.national = null; this.dem = null; this.relief = new Relief(base); this.lru = new Map(); this.inflight = new Map(); this.stats = { fetches: 0, bytes: 0, cancelled: 0, ms: [] }; }
   async getManifest() {
-    if (!this.manifest) { const r = await fetch(this.base + 'manifest.json?v=n3-1'); if (!r.ok) throw new Error('World data not found at ' + this.base + ' (run tools/world/import.py).'); this.manifest = await r.json(); }
+    /* No ?v= on any file whose stamp is not its own hash: the service worker keeps a stamped address for ever, so somebody who had played before kept the old list of squares, and old squares were laid beside new ones. */
+    if (!this.manifest) { const r = await fetch(this.base + 'manifest.json', { cache: 'no-cache' }); if (!r.ok) throw new Error('World data not found at ' + this.base + ' (run tools/world/import.py).'); this.manifest = await r.json(); }
     return this.manifest;
   }
   async getNational() {
     if (this.national) return this.national;
     const m = await this.getManifest(), d = m.national.dem;
     const [air, cape,n3, local, extra, j, buf] = await Promise.all([
-      fetch(this.base+'airfields.json?v=1').then(r=>r.json()).catch(()=>null),
-      fetch(this.base+'cape-life.json?v=2').then(r=>r.json()).catch(()=>null),
-      fetch(this.base + 'n3.json?v=2').then(r=>r.json()).catch(()=>null),
+      fetch(this.base+'airfields.json').then(r=>r.json()).catch(()=>null),
+      fetch(this.base+'cape-life.json').then(r=>r.json()).catch(()=>null),
+      fetch(this.base + 'n3.json').then(r=>r.json()).catch(()=>null),
       fetch(this.base + 'localities.json').then(r => r.json()).catch(() => null),
-      fetch(this.base + 'destinations.json?v=n3-1').then(r => r.json()).catch(() => null),
-      fetch(this.base + m.national.file + '?v=' + m.national.sha256.slice(0,10)).then(r => r.json()), fetch(this.base + d.file + '?v=' + d.sha256.slice(0, 10)).then(r => r.arrayBuffer()), this.relief.open(), fetch(this.base + 'lakes.json?v=1').then(r => r.json()).then(q => { this.lakes = q; }).catch(() => null)]);
+      fetch(this.base + 'destinations.json').then(r => r.json()).catch(() => null),
+      fetch(this.base + m.national.file + '?v=' + m.national.sha256.slice(0,10)).then(r => r.json()), fetch(this.base + d.file + '?v=' + d.sha256.slice(0, 10)).then(r => r.arrayBuffer()), this.relief.open(), fetch(this.base + 'lakes.json').then(r => r.json()).then(q => { this.lakes = q; }).catch(() => null)]);
     if(n3?.roads){
       this.n3=n3;
       j.roads=j.roads.filter(r=>!r.n?.split(';').includes('N3')).concat(n3.roads,n3.local||[]);
@@ -67,9 +68,10 @@ export class DataProvider {
     if (!ent) return null;
     const t0 = performance.now();
     try {
-      const seams = this.edges(regionKey), r = await fetch(this.base + ent.file + (ent.sha256 ? "?v="+ent.sha256.slice(0,10) : ""), { signal }); if (!r.ok) throw new Error('tile ' + id + ' ' + r.status);
-      const txt = await r.text(); this.stats.fetches++; this.stats.bytes += txt.length;
-      const j = whole(markTight(JSON.parse(txt))); j.near = (await seams)?.[key] || []; this.stats.ms.push(performance.now() - t0); if (this.stats.ms.length > 40) this.stats.ms.shift();
+      const seams = this.edges(regionKey), get = async q => { const r = await fetch(this.base + ent.file + q, { signal, ...(q ? {} : { cache: 'no-cache' }) }); if (!r.ok) throw new Error('tile ' + id + ' ' + r.status); return new Uint8Array(await r.arrayBuffer()); };
+      let raw = await get(ent.sha256 ? "?v="+ent.sha256.slice(0,10) : ""); if (ent.bytes && raw.length !== ent.bytes) raw = await get('');   // another edition of this square was kept under the new name (a release half way out): ask for the real one
+      const txt = new TextDecoder().decode(raw); this.stats.fetches++; this.stats.bytes += txt.length;
+      const j = whole(markTight(soften(JSON.parse(txt)))); j.near = (await seams)?.[key] || []; this.stats.ms.push(performance.now() - t0); if (this.stats.ms.length > 40) this.stats.ms.shift();
       this.lru.set(id, j); while (this.lru.size > 14) this.lru.delete(this.lru.keys().next().value);
       return j;
     } catch (e) { if (e.name === 'AbortError') { this.stats.cancelled++; return null; } throw e; }

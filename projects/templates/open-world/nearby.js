@@ -6,3 +6,10 @@ export function nearby(items, at, reach, cell = 8) {
   const list = (x, z) => G.get(Math.floor(x / cell) * 65536 + Math.floor(z / cell)) || none;
   return { list, any: (x, z, test) => { for (const q of list(x, z)) if (test(q)) return true; return false; } };
 }
+/* The loaded squares, by 'x_z'. Nearly every question is about the same square as the one before, so that one is remembered and no name has to be put together for it. */
+export class Squares extends Map {
+  cell(i, j) { if (i !== this.i || j !== this.j) { this.t = this.get(i + '_' + j); this.i = i; this.j = j; } return this.t; }
+  set(k, v) { this.i = NaN; return super.set(k, v); }
+  delete(k) { this.i = NaN; this.t = undefined; return super.delete(k); }
+  clear() { this.i = NaN; this.t = undefined; super.clear(); }
+}

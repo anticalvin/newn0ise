@@ -16,7 +16,7 @@ export class Relief {
     this.stamp = stamp; this.cells.clear(); this.last = null; this.lastKey = -1; const has = (r, c) => !!index.cells[r + '_' + c];
     for (const [k, [n]] of Object.entries(index.cells)) { const [r, c] = k.split('_').map(Number); this.cells.set(key(r, c), { k, r, c, n, h: null, wait: null, open: [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]].filter(([a, b]) => !has(r + a, c + b)) }); }
   }
-  async open() { try { const r = await fetch(this.base + 'relief/index.json?v=1'); if (r.ok) { const j = await r.json(); this.use(j, j.bytes); } } catch (e) { console.warn('No fine relief', e.message); } }
+  async open() { try { const r = await fetch(this.base + 'relief/index.json'); if (r.ok) { const j = await r.json(); this.use(j, j.bytes); } } catch (e) { console.warn('No fine relief', e.message); } }
   cell(lat, lon) { const r = Math.floor(lat * 4), c = Math.floor(lon * 4), k = key(r, c); if (k !== this.lastKey) { this.lastKey = k; this.last = this.cells.get(k) || null; } return this.last; }
   near(lat, lon, km) { const a = km / 111, b = a / Math.cos(lat * Math.PI / 180), out = []; for (let r = Math.floor((lat - a) * 4); r <= Math.floor((lat + a) * 4); r++) for (let c = Math.floor((lon - b) * 4); c <= Math.floor((lon + b) * 4); c++) { const q = this.cells.get(key(r, c)); if (q) out.push(q); } return out; }
   ready(lat, lon, km = 1.5) { return this.near(lat, lon, km).every(q => q.h || q.failed); }
