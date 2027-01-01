@@ -1,7 +1,7 @@
 // What fills a street: cars parked along the kerb, power poles with their wires, trees in the pavement, bins, benches and bollards, billboards for brands that do not exist, and painted gables.
 // Where things may stand comes from the mapped roads (roads.js) and the surface raster (surface.js); which thing stands there is worked out from the OSM id, so a street is the same every visit.
 // plan() is pure and node can test it. Everything is drawn in 200 m cells: full models close by, simple ones further off, nothing beyond that.
-import { lie, turn } from './stand.js';
+import { parkPose, parkTurn } from './stand.js';
 import { doorway } from './homeplan.js';
 import { BRANDS, BRAND_BASE_COUNT } from './brands.js';
 import { stallShape } from './market.js';
@@ -172,7 +172,14 @@ export class Clutter {
     L.cars = L.cars.filter(c => !car || Math.hypot(c[0] + ox - car.x, c[2] + oz - car.z) > 6.5);
     const cell = (x, z) => { const k = Math.floor(x / CELL) + ',' + Math.floor(z / CELL); let c = S.cells.get(k); if (!c) S.cells.set(k, c = { x: (Math.floor(x / CELL) + .5) * CELL + ox, z: (Math.floor(z / CELL) + .5) * CELL + oz, cars: [], small: [], full: new THREE.Group(), far: new THREE.Group(), bits: new THREE.Group() }); return c; };
     for (const c of L.cars) cell(c[0], c[2]).cars.push(c); for (const c of L.small) cell(c[0], c[2]).small.push(c);
-    for (const c of L.cars) if (!c.deck) { const p = lie(H, c[0], c[2], c[3]); if (Math.abs(p.f) + Math.abs(p.r) > .008) { c.lean = turn(c[3], p.f, p.r); c[1] = p.y; } }   /* all four wheels on the hill */
+    for (const c of L.cars) {
+      // Use the same ground source as the car that will replace this proxy.
+      // F includes decorative curb/pavement tops for pedestrians; that
+      // previously tilted only the parked proxy before entry.
+      const p=c.deck?{y:c[1],pitch:0,roll:0,q:parkTurn(c[3],0,0)}:
+        parkPose((x,z)=>w.groundAt?.(x+ox,z+oz,c[1])??H(x,z),c[0],c[2],c[3]);
+      c.park=p;c.lean=p.q;c[1]=p.y;
+    }
     const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), col = new THREE.Color(), G = shapes(), inst = (geo, mat, list, colour, shadow = true) => { const m = new THREE.InstancedMesh(geo, mat, list.length); m.userData.shared = true; list.forEach((c, i) => { m.setMatrixAt(i, (c.lean ? M.makeRotationFromQuaternion(Q.fromArray(c.lean)) : M.makeRotationY(c[3])).setPosition(c[0], c[1], c[2])); if (colour) m.setColorAt(i, col.setHex(c[5])); }); m.castShadow = shadow; m.receiveShadow = true; return m; };
     let done = 0; for (const c of S.cells.values()) { if (++done % 6 === 0) yield; if (c.cars.length) { const by = {}; for (const q of c.cars) (by[q[4]] ||= []).push(q); for (const [k, l] of Object.entries(by)) { const near=inst(this.fleet[k].geometry,this.fleet[k].material,l,true), far=inst(this.far[k].geometry,this.far[k].material,l,true,false); c.full.add(near); c.far.add(far); l.forEach((q,i)=>{ q.slots=[[near,i],[far,i]]; }); } }
       const by = {}; for (const q of c.small) (by[q[4]] ||= []).push(q); for (const [k, l] of Object.entries(by)) { const m = inst(G[k], k==='rail'?this.railMat:this.m, l); c.bits.add(m); l.forEach((q, i) => { q[6] = m; q[7] = i; }); } c.full.visible = c.far.visible = c.bits.visible = false; S.group.add(c.full, c.far, c.bits); }
