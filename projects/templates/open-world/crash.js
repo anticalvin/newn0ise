@@ -102,7 +102,7 @@ export class Crashes {
     for (const S of D.skin) { S.inv ||= S.to.clone().invert(); const q = p.clone().applyMatrix4(S.inv), v = d.clone().transformDirection(S.inv), sc = S.to.getMaxScaleOnAxis(); if (!S.m.geometry.boundingSphere) S.m.geometry.computeBoundingSphere(); const bs = S.m.geometry.boundingSphere; if (bs.center.distanceTo(q) > bs.radius + H.r / sc) continue; this.cut(S); dent(S.m.geometry, q, v, H.depth / sc, H.r / sc, sc, S.to); } }
   /* a wall, a pole or a hard landing (manager.onImpact): n is the face you met */
   wall(car, into, nx, nz) { const b = this.mine(); b.car = car; const s = Math.sin(b.yaw), k = Math.cos(b.yaw), f = -(nx * s + nz * k), l = -(nx * k - nz * s), t = Math.min(b.L / 2 / Math.max(1e-3, Math.abs(f)), b.W / 2 / Math.max(1e-3, Math.abs(l))); this.mark(b, { px: b.x + (s * f + k * l) * t, pz: b.z + (k * f - s * l) * t, nx, nz }, into, 1); this.hurt(into); }
-  hurt(dv) { const n = harm(dv).you, P = this.w.a.player; if (!n || !P || this.w.god) return; P.hp = Math.max(1, (P.hp || 120) - n); this.w.a.camera.userData.shake = Math.min(1.2, (this.w.a.camera.userData.shake || 0) + dv * .05); }
+  hurt(dv) { const n = harm(dv).you, P = this.w.a.player; if (!n || !P || this.w.god || this.w.carCoasting) return; P.hp = Math.max(1, (P.hp || 120) - n); this.w.a.camera.userData.shake = Math.min(1.2, (this.w.a.camera.userData.shake || 0) + dv * .05); }
   level(a, y) { return Math.abs((a.loose ? a.loose.y : this.w.actorFloor(a.x, a.z, a)) - y) < 1.7; }
   /* before you move: whatever stands where the car is about to be */
   before(dt) {

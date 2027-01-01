@@ -1,6 +1,6 @@
 // Airports, harbours and race tracks where OpenStreetMap says they are, with something to take at each: aeroplanes on the aprons, helicopters on the pads, boats at the moorings, bikes at the tracks.
 // Runways, taxiways, jetties and circuits are mapped lines (tools/world/venues.py); what stands on them (markings, lights, kerbs, jumps, parked craft) is designed here. Nothing is saved except lap records.
-import { parked } from './cycle.js';
+import { parked, cycleContact, WHEELBASE } from './cycle.js';
 import * as THREE from 'three';
 import { CRAFT, along, Laps } from './crafts.js';
 import { craftMesh } from './craftmodels.js';
@@ -138,7 +138,15 @@ export class Venues {
       if (s.piece) for (let k = 0; k * PIECE < s.q.length - 1; k++) { const m = s.q[Math.min(s.q.length - 1, k * PIECE + (PIECE >> 1))], e = Math.hypot(m[0] - f.x, m[1] - f.z), far = s.st.kind === 'runway' ? 2200 : s.st.kind === 'taxiway' ? 1500 : 1000; if (e < far && !s.piece.has(k)) { if (budget > 0 && this.build(s, k)) budget--; } else if (e > far + 500 && s.piece.has(k)) this.drop(s, k); }
       else if (s.poly && !s.mesh && d < 1500 && budget > 0 && this.slab(s)) budget--;
       if (!s.stocked && d < 900 && (!s.poly || s.mesh)) s.stocked = this.stock(s); }
-    for (const o of this.items) { const d = Math.hypot(o.x - f.x, o.z - f.z), far = o.id === 'jet' ? 1900 : o.c.len > 9 ? 1000 : 520; if (d < far && !o.mesh) { o.mesh = craftMesh(o.id, o.paint); o.mesh.userData.furl(true); o.mesh.position.set(o.x, o.y, o.z); o.mesh.rotation.y = o.yaw; this.group.add(o.mesh); } else if (d > far + 200 && o.mesh && !o.busy) { this.group.remove(o.mesh); o.mesh = null; } if (o.mesh && !o.busy && o.c.kind !== 'boat') { const y = Math.max(w.heightAt(o.x, o.z), this.deckAt(o.x, o.z) ?? -99) + .03; o.y = o.mesh.position.y = y; } }
+    for (const o of this.items) { const d = Math.hypot(o.x - f.x, o.z - f.z), far = o.id === 'jet' ? 1900 : o.c.len > 9 ? 1000 : 520; if (d < far && !o.mesh) { o.mesh = craftMesh(o.id, o.paint); o.mesh.userData.furl(true); o.mesh.position.set(o.x, o.y, o.z); o.mesh.rotation.y = o.yaw; this.group.add(o.mesh); } else if (d > far + 200 && o.mesh && !o.busy) { this.group.remove(o.mesh); o.mesh = null; } if (o.mesh && !o.busy && o.c.kind !== 'boat') { const y = Math.max(w.heightAt(o.x, o.z), this.deckAt(o.x, o.z) ?? -99) + .03;
+      if(o.c.pedal&&w.cycleGroundAt){
+        const source=w.tileAt?.(o.x,o.z)?.roadMeshes,k=o.cyclePose;if(!k||k.source!==source||k.x!==o.x||k.z!==o.z||k.yaw!==o.yaw||k.gen!==w.heightGen){
+          const ground=(x,z,h)=>w.cycleGroundAt(x,z,h),f=Math.sin(o.yaw)*WHEELBASE/2,g=Math.cos(o.yaw)*WHEELBASE/2;
+          const a=ground(o.x+f,o.z+g,y),b=ground(o.x-f,o.z-g,y),base=(a+b)/2,pitch=Math.atan2(b-a,WHEELBASE),support=cycleContact(o.x,o.z,base,pitch,o.yaw,0,ground);
+          o.cyclePose={x:o.x,z:o.z,yaw:o.yaw,source,gen:w.heightGen,y:base+support.offset,pitch:support.pitch};
+        }
+        o.y=o.mesh.position.y=o.cyclePose.y;o.mesh.rotation.set(o.cyclePose.pitch,o.yaw,0,'YXZ');
+      }else o.y = o.mesh.position.y = y; } }
     this.moor.update(f);
   }
   drop(s, k) { const g = s.piece.get(k); this.group.remove(g); g.traverse(o => { if (o.geometry && o.geometry !== this.postG && o.geometry !== this.lampG) o.geometry.dispose(); if (o.isInstancedMesh) o.dispose(); }); s.piece.delete(k); for (const [c, l] of this.grid) { const m = l.filter(o => o.s !== s || o.k !== k); if (m.length !== l.length) m.length ? this.grid.set(c, m) : this.grid.delete(c); } if (!s.st.flat) { for (let i = k * PIECE - 5; i <= (k + 1) * PIECE + 5; i++) { delete s.raw[i]; } for (let i = k * PIECE; i <= (k + 1) * PIECE; i++) delete s.y[i]; } }
