@@ -5,3 +5,11 @@ export function read(store,key){try{return JSON.parse(store.getItem(key)||'null'
 export function validProfile(value){const {mode,city,kind,name}=value||{}; if(!['story','roam','online'].includes(mode)||!Object.hasOwn(CITIES,city)||!['sienna','male','custom'].includes(kind)||typeof name!=='string'||!name.trim()||name.trim().length>40)return null;return {mode,city,kind,name:name.trim()};}
 export function localWorldURL(p,{resume=false}={}){p=validProfile(p);if(!p||p.mode==='online')throw new Error('Select a local profile');const q=new URLSearchParams({start:'world',mzanzi:'1',resume:'1'});if(!resume){const c=CITIES[p.city];q.set('lat',c.lat);q.set('lon',c.lon)}return 'core.html?'+q;}
 export function gameProfile(){try{if(new URLSearchParams(location.search).get('mzanzi')!=='1')return null;return validProfile(read(sessionStorage,PROFILE))}catch{return null}}
+
+// Explicit launcher arrivals keep their selected city and intro. The same
+// URL on reload is a resume only for a recognized local Story/Roam profile.
+export function localWorldOptions(q, profile, reloading=false){
+  const p=validProfile(profile),local=q.get('mzanzi')==='1'&&p&&p.mode!=='online';
+  const hasPlace=q.has('lat')&&q.has('lon'),homeResume=!!(local&&q.get('resume')==='1'&&(reloading||!hasPlace));
+  return {lat:!homeResume&&q.get('lat')?+q.get('lat'):undefined,lon:!homeResume&&q.get('lon')?+q.get('lon'):undefined,resume:q.get('resume')==='1',mzanziArrival:q.get('mzanzi')==='1'&&hasPlace&&!homeResume,homeResume,arrivalLat:hasPlace?+q.get('lat'):undefined,arrivalLon:hasPlace?+q.get('lon'):undefined};
+}

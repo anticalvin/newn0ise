@@ -6,6 +6,7 @@ import { STRIKES } from './moves.js';
 import { isLongGrip, poseWeapon } from './weaponpose.js';
 import { mannequin } from './soma/mannequin.js';
 import { armsAvoidTorso, reachTo } from './soma/limbs.js';
+import { blockWalkArms } from './soma/walk-arms.js';
 import { Gait, gaitAt, solveBlock, setBlockPelvis, BLOCK_LEG } from './soma/gait.js';
 import { Sway } from './soma/sway.js';
 import * as THREE from 'three';
@@ -452,11 +453,18 @@ export class Character {
       for (const [L, z] of [[this.legR, -.05], [this.legL, .05]]) { to(L.up, -1.3, 0, z); to(L.lo, .98); to(L.end, .22); } }
     // hands on a ledge, a wall or a rail: s.hands = { w, R, L } in scene metres
     { const h = s.hands, hw = h ? h.w : 0; this.carryGrips = !this.gun && h?.carry || null; this.handW = h ? hw : (this.handW || 0) * Math.exp(-14 * dt); if (h && !this.gun) { if (h.R) reachTo(this, this.armR, h.R, hw); if (h.L) reachTo(this, this.armL, h.L, hw); } }
-    if (!this.gun || (this.aimW || 0) < 0.002) armsAvoidTorso(this);   // an arm never passes through the trunk (soma/limbs.js); with a gun the pose solver calls it before the item is oriented
+    // Ordinary gait has a distinct full-segment clearance pass after final
+    // torso/glance rotation; authored hand tasks keep their existing solver.
+    this.freeArmSwing=!!(s.onGround&&!s.riding&&!s.swim&&!s.crouch&&!s.drive&&!s.act&&!s.blocking&&!this.gun&&!this.poser&&s.depth<.6&&s.stance<.05&&this.actW<.02&&this.handW<.02&&(s.hands?.w||0)<.02&&!this.carryGrips);
+    if (!this.freeArmSwing && (!this.gun || (this.aimW || 0) < 0.002)) armsAvoidTorso(this);
     void prevPh;
     /* looking at somebody without turning the body: the head goes first and the chest follows a little */
     { const g = this.glance || 0; if (g || this.glanceW) { this.glanceW = (this.glanceW || 0) + (g - (this.glanceW || 0)) * Math.min(1, dt * 6); if (!g && Math.abs(this.glanceW) < .004) this.glanceW = 0; if (!this.poser) { this.headG.rotation.y += this.glanceW * .75; this.chest.rotation.y += this.glanceW * .22; } } }
     if (this.poser) { this.gaitLegW = 0; if (this.gait) this.gait.live = false; this.poser(this, dt); }   // sitting, dancing, working: somebody else holds the limbs (the streamed world's rig.js)
+    if(this.freeArmSwing){
+      const guard=this.walkArmClearance||(this.walkArmClearance=blockWalkArms(this));guard.prepare();
+      guard.apply(this.armR,this.root,-1);guard.apply(this.armL,this.root,1);
+    }
     if (this.model) this.model.sync();
   }
 }

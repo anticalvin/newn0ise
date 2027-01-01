@@ -1,0 +1,6 @@
+# Roadside sign contact
+Player-driven mapped-world cars can tip individual generated stop, speed-limit, hump-warning, and street-name posts on contact. The swept oriented footprint is tested after road/solid resolution, only when the car actually moves and is grounded. It has a small speed cost. The same per-post state moves the pole and sign face together; road paint, stop/limit rules, humps, mapped identities, terrain and vehicle-support collision are unchanged.
+
+Damage is intentionally visual and local to the current streamed prop set. Origin shifts and ordinary mesh rebuilds preserve the state for the same sign. Driving beyond the rendered sign set or reloading restores the original sign; no map data or save file is edited. This does not change highway barriers, traffic lights, or static billboard collision, and NPC traffic does not damage signs.
+
+Native test: `node --test tools/mz-road-sign-contact-test.mjs`. Uses real StopSigns/RoadKit Three.js batches and actual Car physics (30/60/120 Hz); verifies a single struck post, attached faces, untouched neighbor and road paint/priority, origin-shift survival, stream restore, low-speed, deck-height, near-miss and wall-obstruction checks. Full mapped roaming and GPU visual comparison remain separate.

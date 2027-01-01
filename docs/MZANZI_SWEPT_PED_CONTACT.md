@@ -1,0 +1,6 @@
+# Player vehicle continuity
+The player-car contact pass used only the final pose, after the car and rig had moved. A low-frame-rate car could pass completely through one pedestrian between ticks and fail contact because the person was no longer in the front half of the vehicle. Keep the existing contact response and low-speed separation, but probe the actual resolved car displacement with sufficiently close samples. Use the visible rig position rather than its path waypoint, keep the same deck-height gate, and consume the sweep once. Collision cooldown remains the single handoff owner; traffic and static-wall collision paths are unchanged.
+
+The native Car/Sim fixture verifies 20, 30, 60 and 120 Hz, a visible rig at a rebased coordinate, duplicate actor alias, neighboring near-miss, another deck, and the endpoint-miss case at 20 Hz. Existing street-contact tests cover the retained low-speed shove and bounded response. Full-world roaming and GPU visual confirmation are separate.
+
+Predictive streaming currently checks road-tile readiness ahead of the car and adjusts movement speed before unavailable road support. Detailed structure meshes are generated later in the tile job and street trees/posters are later dressing; road readiness alone does not guarantee those visual details. The rendering/streaming scheduler remains unchanged by this checkpoint.

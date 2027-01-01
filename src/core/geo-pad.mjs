@@ -17,7 +17,7 @@ export function padHelp(L) {
     ['Map and menus',[[L.map,'Map'],['Sticks','Move the map'],[L.fire+' '+L.guard,'Zoom'],[L.jump,'Choose'],[L.use,'Route to the place you chose'],[L.wheel+' '+L.reload,'Next page in the pause menu'],[L.phone,'Phone'],[L.pause,'Pause'],[L.mode,'Edit or Play']]]];
 }
 export function geoModeAllowed(w, exported=false) {
-  return !!w?.active && !!w.ready && !exported && !w.profile && !w.prompting && !w.play?.panel && !w.shell?.paused && !w.shell?.radioPicker && !w.shell?.computer?.opened && !w.shell?.tv?.seated && !w.life?.gyms?.job && !w.law?.theft?.job && !w.a?.map?.el?.classList.contains('on') && !w.a?.phone?.open && !w.a?.ui?.modalOpen?.();
+  return !!w?.active && !!w.ready && !w.startupPending && !exported && !w.profile && !w.prompting && !w.play?.panel && !w.shell?.paused && !w.shell?.radioPicker && !w.shell?.computer?.opened && !w.shell?.tv?.seated && !w.life?.gyms?.job && !w.law?.theft?.job && !w.a?.map?.el?.classList.contains('on') && !w.a?.phone?.open && !w.a?.ui?.modalOpen?.();
 }
 export function clearGeoPad(w,pad) {
   w?.skate?.clearInput?.();
@@ -52,6 +52,7 @@ export function owner(w) {
 }
 /* A button belongs to whoever had the controller when it went down. When that changes, everything held is let go for the old one, and the new one hears of a button only once it has been let go and pressed again. */
 export function geoPad(w,pad,cur,edge,exported=false) {
+  if(w?.startupPending){clearGeoPad(w,pad);return;}
   // A check-in claims this physical press until release; it cannot turn into
   // a held local pickup, robbery or punch on the next controller frame.
   if(!cur[2])pad.missionHeld=false;

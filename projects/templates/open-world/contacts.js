@@ -32,6 +32,19 @@ export function impact(car,a,origin){
   }
   return Math.max(0,closing);
 }
+/* A car may pass the visible person completely between simulation frames. Use
+   its actual resolved motion, not an extrapolated velocity or path waypoint. */
+export function sweptPedImpact(car,a,origin,sweep) {
+  const force=impact(car,a,origin); if(!sweep || a.kind==='car') return force;
+  const dx=sweep.nx-sweep.x,dz=sweep.nz-sweep.z,d=Math.hypot(dx,dz);
+  if(d<.02 || Math.abs(sweep.speed)<2.5 || d>12) return force;
+  const p=origin&&a.rig?.pos, x=p?p.x+origin.x:a.x,z=p?p.z+origin.z:a.z;
+  if(Math.abs(x-sweep.x)>d+7 || Math.abs(z-sweep.z)>d+7) return force;
+  const n=Math.ceil(d/.4), probe={...car,yaw:sweep.yaw,speed:sweep.speed};
+  let hit=force;
+  for(let i=0;i<=n;i++) {probe.x=sweep.x+dx*i/n;probe.z=sweep.z+dz*i/n;hit=Math.max(hit,impact(probe,a,origin));}
+  return hit;
+}
 /* The way out for somebody standing where a car is: the shortest step that leaves them beside it, a little further out in front of a moving one. null when they are clear. */
 export function aside(car,a,origin,r=.27){
   const pos=origin&&a.rig?.pos,dx=(pos?pos.x+origin.x:a.x)-car.x,dz=(pos?pos.z+origin.z:a.z)-car.z;

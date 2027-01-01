@@ -36,6 +36,7 @@ export class Car {
   handling() { if (this.hRev !== HANDLING.rev) { this.hInfo = HANDLING.forObject('drive.default', 'open-world.car'); const cm = HANDLING.resolve(this.cls.profile).values, b = this.hInfo.values; this.hVals = Object.fromEntries(Object.keys(b).map(k => [k, b[k] * (cm[k] ?? 1)])); this.hRev = HANDLING.rev; } return this.hVals; }
   setHue(h) { this.hue = h; this.bodyMat.color.setHSL(h, 0.55, 0.38); }
   update(dt, throttle, steerIn, brake, w) {
+    this.pedSweep=null;
     if (this.off) throttle = 0;   // the engine is not running (theft.js)
     if (this.air) { throttle = 0; brake = false; }   // wheels off the ground: nothing to push against, and nothing to steer with
     const ground=(x,z,y,contact)=>w.groundAt(x,z,y,this.roadWay,contact);
@@ -86,7 +87,7 @@ export class Car {
     this.slip = Math.abs(this.lat) / Math.max(3, Math.abs(this.speed));   // 0 = gripping, >0.15 is visibly sideways; read by audio and effects
     const hx = Math.sin(this.yaw), hz = Math.cos(this.yaw), lx = Math.cos(this.yaw), lz = -Math.sin(this.yaw);
     // Move in steps shorter than the car is wide, so nothing thin is ever jumped over between two frames.
-    const mx = (hx * this.speed + lx * this.lat) * dt, mz = (hz * this.speed + lz * this.lat) * dt, steps = Math.max(1, Math.ceil(Math.hypot(mx, mz) / 0.7)); let nx = this.x, nz = this.z, px = 0, pz = 0, end = 0;
+    const motionSpeed=this.speed, mx = (hx * this.speed + lx * this.lat) * dt, mz = (hz * this.speed + lz * this.lat) * dt, steps = Math.max(1, Math.ceil(Math.hypot(mx, mz) / 0.7)); let nx = this.x, nz = this.z, px = 0, pz = 0, end = 0;
     for (let q = 0; q < steps; q++) {
       nx += mx / steps; nz += mz / steps; let c = false;
       for (const off of this.bike ? [.65,-.65] : [1.5, -1.5]) { const r = w.resolve(nx + hx * off, nz + hz * off, this.bike ? .39 : 1.0, null); if (r.moved) { const ex = r.x - (nx + hx * off), ez = r.z - (nz + hz * off); c = true; end += off; nx += ex; nz += ez; px += ex; pz += ez; } }
@@ -94,6 +95,12 @@ export class Car {
     }
     if (ground(nx, nz, this.y) < -0.9) { nx = this.x; nz = this.z; this.speed *= -0.25; this.lat *= 0.4; w.onImpact?.(); }
     else { const n = Math.hypot(px, pz); if (n > 1e-4) this.strike(px / n, pz / n, hx, hz, lx, lz, w, end); }
+    if (!this.air && w.car===this && w.driving && !w.life?.rides?.on && (nx-this.x)*mx+(nz-this.z)*mz>0) {
+      this.pedSweep={x:this.x,z:this.z,nx,nz,yaw:this.yaw,speed:motionSpeed};
+      const dims=this.mesh?.userData.model?.dims,scale=this.mesh?.scale;
+      const hits=!this.bike&&w.sim?.hitRoadSigns?.({x:this.x,z:this.z,nx,nz,y:this.y,yaw:this.yaw,width:dims&&scale?dims.W*scale.x:1.8,length:dims&&scale?dims.L*scale.z:4.2,dt})||0;
+      if(hits) {this.speed*=.96;this.lat*=.96;}
+    }
     this.x = nx; this.z = nz;
     // suspension: four wheel samples give ride height, pitch and roll, smoothed so kerbs and hills feel like springs
     const fx = hx * 1.35, fz = hz * 1.35, rx = hz * 0.95, rz = -hx * 0.95;

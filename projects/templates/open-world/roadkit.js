@@ -2,6 +2,7 @@
 // Names and limits are the ones on the map and nothing is shown where the map has none. Where a hump lies is a rule of ours (long residential streets), not a survey.
 // The first half is pure (tools/roadkit-test.mjs).
 import * as THREE from 'three';
+import { SignFalls } from './sign-falls.js';
 import { carriageWidth, laneWidth, laneInfo, direction } from './roads.js';
 
 const hash = s => { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return (h >>> 0) / 4294967296; };
@@ -58,7 +59,7 @@ function limitFaces() {
 
 export class RoadKit {
   constructor(group, graph, rule) {
-    this.g = graph; this.rule = rule; this.t = -9; this.key = ''; this.humps = []; this.night = 0; this.rows = new Map(); const add = o => { o.frustumCulled = false; group.add(o); return o; };
+    this.g = graph; this.rule = rule; this.t = -9; this.key = ''; this.humps = []; this.night = 0; this.rows = new Map(); this.falls = new SignFalls(); const add = o => { o.frustumCulled = false; group.add(o); return o; };
     this.sheet = canvas(1024, 1024); this.nameTex = texture(this.sheet); const faces = limitFaces();
     this.names = add(new THREE.Mesh(new THREE.BufferGeometry(), std({ map: this.nameTex, emissiveMap: this.nameTex, emissive: 0xffffff, emissiveIntensity: .1 }))); this.names.name = 'Street names';
     this.limits = add(new THREE.Mesh(new THREE.BufferGeometry(), std({ map: faces, emissiveMap: faces, emissive: 0xffffff, emissiveIntensity: .1, alphaTest: .5, side: THREE.DoubleSide }))); this.limits.name = 'Speed signs';
@@ -73,15 +74,29 @@ export class RoadKit {
   /* a row of the sheet for a name; the ones you left behind make room */
   row(name, keep) { let i = this.rows.get(name); if (i !== undefined) return i; const used = new Set(this.rows.values()); for (i = 0; i < ROWS && used.has(i); i++); if (i === ROWS) { const old = [...this.rows.keys()].find(k => !keep.has(k)); if (!old) return -1; i = this.rows.get(old); this.rows.delete(old); } this.rows.set(name, i); this.draw(name, i); return i; }
   draw(name, i) { if (!this.sheet) return; const g = this.sheet.getContext('2d'), x = i % 2 * 512, y = (i >> 1) * 64; g.fillStyle = '#f4f2ec'; g.fillRect(x, y, 512, 64); g.strokeStyle = '#17181a'; g.lineWidth = 3; g.strokeRect(x + 5, y + 5, 502, 54); g.fillStyle = '#17181a'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '700 38px Arial,Helvetica,sans-serif'; g.fillText(name.toUpperCase(), x + 256, y + 34, 476); this.nameTex.needsUpdate = true; }
+  fallen(T,ox,oz,height) {
+    if(!this.falls.fallen.size) return;
+    const M=new THREE.Matrix4(),v=new THREE.Vector3(),base=new THREE.Vector3(),size=new THREE.Vector3(1,1,1);
+    this.falls.draw(T,height,(post,q)=>{
+      base.set(post.x-ox,post.y,post.z-oz);
+      this.poles.setMatrixAt(post.slot,M.compose(base,q,size));this.poles.instanceMatrix.needsUpdate=true;
+      const geo=this[post.batch].geometry,P=geo.attributes.position,N=geo.attributes.normal;
+      for(let i=post.start,j=0;i<post.end;i++,j+=3) {
+        v.fromArray(post.positions,j).sub(base).applyQuaternion(q).add(base); P.setXYZ(i,v.x,v.y,v.z);
+        v.fromArray(post.normals,j).applyQuaternion(q);N.setXYZ(i,v.x,v.y,v.z);
+      }
+      P.needsUpdate=N.needsUpdate=true;
+    });
+  }
   update(T, fx, fz, ox, oz, height) {
-    this.eyes.material.color.setScalar(.34 + this.night * 1.3); const key = [ox, oz, this.g.nodes.size, Math.round(fx / 30), Math.round(fz / 30)].join(); if (key === this.key || T - this.t < .7 && T >= this.t) return; this.key = key; this.t = T; this.humps = [];
+    this.eyes.material.color.setScalar(.34 + this.night * 1.3); const key = [ox, oz, this.g.nodes.size, Math.round(fx / 30), Math.round(fz / 30)].join(); if (key === this.key || T - this.t < .7 && T >= this.t && ox===this.ox && oz===this.oz) { this.fallen(T,ox,oz,height);return; } this.ox=ox;this.oz=oz; this.key = key; this.t = T; this.humps = [];
     const near = []; for (const n of this.g.nodes.values()) if (Math.abs(n.x - fx) < NEAR + 130 && Math.abs(n.z - fz) < NEAR + 130) near.push(n);
     const inR = p => Math.abs(p.x - fx) < NEAR && Math.abs(p.z - fz) < NEAR, G = this.g, free = (x, z) => G.clearOfRoads(x, z, .3) && !G.wall?.(x, z), M = new THREE.Matrix4(), N = { p: [], n: [], u: [], i: [] }, L = { p: [], n: [], u: [], i: [] }, B = { p: [], c: [], i: [] }, posts = [];
     const face = (o, x, y, z, rx, rz, w, h, [u0, v0, u1, v1]) => { const b = o.p.length / 3; for (const [a, c, u, v] of [[-1, 0, u0, v0], [1, 0, u1, v0], [1, 1, u1, v1], [-1, 1, u0, v1]]) { o.p.push(x + rx * w / 2 * a - ox, y + h * c, z + rz * w / 2 * a - oz); o.n.push(-rz, 0, rx); o.u.push(u, v); } o.i.push(b, b + 1, b + 2, b, b + 2, b + 3); };
-    const roadside = (p, k, back) => { const left = carriageWidth(p.e.r) / 2 + .7, x = p.x + p.uz * left, z = p.z - p.ux * left; if (!free(x, z) || posts.length > 250) return; const y = height(x, z), i = KIND.indexOf(k); if (i < 0) return; posts.push([x, y, z]); const u = i % 4 / 4, v = 1 - Math.floor(i / 4) / 4; face(L, x - p.ux * .04, y + 2.02, z - p.uz * .04, -p.uz, p.ux, .74, .74, [u, v - .25, u + .25, v]); void back; };
+    const roadside = (p, k, back) => { const left = carriageWidth(p.e.r) / 2 + .7, x = p.x + p.uz * left, z = p.z - p.ux * left; if (!free(x, z) || posts.length > 250) return; const y = height(x, z), i = KIND.indexOf(k); if (i < 0) return; if(!Number.isFinite(y)) return; const post={id:'road:'+k+':'+Math.round(x*100)+':'+Math.round(z*100),x,y,z,batch:'limits',start:L.p.length/3};posts.push(post); const u = i % 4 / 4, v = 1 - Math.floor(i / 4) / 4; face(L, x - p.ux * .04, y + 2.02, z - p.uz * .04, -p.uz, p.ux, .74, .74, [u, v - .25, u + .25, v]); post.end=L.p.length/3; void back; };
     const humps = [], close = near.filter(n => inR(n) && isCorner(n)).sort((a, b) => Math.hypot(a.x - fx, a.z - fz) - Math.hypot(b.x - fx, b.z - fz)), keep = new Set(); for (const n of close) for (const k of namesAt(n).keys()) if (keep.size < ROWS) keep.add(k);
     for (const n of close) {
-      const lit = this.rule?.s.info(n).on, at = cornerSpot(n, free, lit ? 2.1 : 1.35); if (at && posts.length < 240) { const y = height(...at); posts.push([at[0], y, at[1]]); let up = 2.42; for (const [name, e] of [...namesAt(n)].slice(0, 2)) { const i = keep.has(name) ? this.row(name, keep) : -1; if (i < 0) continue; const [ux, uz] = unit(e, n), w = 1.24, u = i % 2 / 2, v = 1 - (i >> 1) / 16, uv = [u, v - 1 / 16, u + .5, v], x = at[0] + ux * (w / 2 + .03), z = at[1] + uz * (w / 2 + .03); for (const s of [1, -1]) face(N, x - uz * s * .012, y + up, z + ux * s * .012, ux * s, uz * s, w, .2, uv); up -= .23; } }
+      const lit = this.rule?.s.info(n).on, at = cornerSpot(n, free, lit ? 2.1 : 1.35); if (at && posts.length < 240) { const y = height(...at); const post={id:'name:'+n.k,x:at[0],y,z:at[1],batch:'names',start:N.p.length/3};posts.push(post); let up = 2.42; for (const [name, e] of [...namesAt(n)].slice(0, 2)) { const i = keep.has(name) ? this.row(name, keep) : -1; if (i < 0) continue; const [ux, uz] = unit(e, n), w = 1.24, u = i % 2 / 2, v = 1 - (i >> 1) / 16, uv = [u, v - 1 / 16, u + .5, v], x = at[0] + ux * (w / 2 + .03), z = at[1] + uz * (w / 2 + .03); for (const s of [1, -1]) face(N, x - uz * s * .012, y + up, z + ux * s * .012, ux * s, uz * s, w, .2, uv); up -= .23; } post.end=N.p.length/3; }
       for (const p of limitsAt(n)) if (inR(p)) roadside(p, p.v);
     }
     for (const n of near) for (const h of humpsFrom(n)) if (inR(h) && humps.length < 40) { const g = (a, s) => height(h.x + h.ux * a - h.uz * s, h.z + h.uz * a + h.ux * s); if (Math.abs(g(4, 0) - g(-4, 0)) > .7 || !Number.isFinite(g(0, 0))) continue; humps.push(h); }
@@ -90,8 +105,8 @@ export class RoadKit {
       for (const s of [1, -1]) { if (direction(h.r) && s < 0) continue; const p = { x: h.x - h.ux * s * 24, z: h.z - h.uz * s * 24, ux: h.ux * s, uz: h.uz * s, e: { r: h.r } }; roadside(p, 'hump'); }
     }
     let k = 0; const c = [new THREE.Color(1, 1, 1), new THREE.Color(1, .1, .06)], done = new Set(); for (const n of near) for (const e of n.edges) { if (e.a !== n || k >= STUDS || done.has(e) || !e.cls.car) continue; done.add(e); for (const [x, z, q] of studs(e)) { if (k >= STUDS || Math.abs(x - fx) > 130 || Math.abs(z - fz) > 130) continue; M.makeTranslation(x - ox, height(x, z) + .1, z - oz); this.eyes.setMatrixAt(k, M); this.eyes.setColorAt(k++, c[q]); } }
-    this.eyes.count = k; this.eyes.instanceMatrix.needsUpdate = true; this.eyes.instanceColor.needsUpdate = true; posts.length = Math.min(posts.length, 256); posts.forEach(([x, y, z], i) => this.poles.setMatrixAt(i, M.makeTranslation(x - ox, y, z - oz))); this.poles.count = posts.length; this.poles.instanceMatrix.needsUpdate = true;
+    this.eyes.count = k; this.eyes.instanceMatrix.needsUpdate = true; this.eyes.instanceColor.needsUpdate = true; posts.length = Math.min(posts.length, 256); posts.forEach((p,i) => {p.slot=i;this.poles.setMatrixAt(i,M.makeTranslation(p.x-ox,p.y,p.z-oz));const data=p.batch==='names'?N:L;p.positions=data.p.slice(p.start*3,p.end*3);p.normals=data.n.slice(p.start*3,p.end*3);}); this.poles.count = posts.length; this.poles.instanceMatrix.needsUpdate = true;
     const fill = (mesh, o, col) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(o.p, 3)); if (o.u) g.setAttribute('uv', new THREE.Float32BufferAttribute(o.u, 2)); if (col) g.setAttribute('color', new THREE.Float32BufferAttribute(o.c, 3)); g.setIndex(o.i); if (o.n) g.setAttribute('normal', new THREE.Float32BufferAttribute(o.n, 3)); else g.computeVertexNormals(); mesh.geometry.dispose(); mesh.geometry = g; mesh.visible = o.i.length > 0; }; fill(this.names, N); fill(this.limits, L); fill(this.bumps, B, true);
-    this.humps = humps; this.shown = { names: N.i.length / 12, limits: L.i.length / 6, humps: humps.length, eyes: k };
+    this.falls.replace(posts);this.fallen(T,ox,oz,height); this.humps = humps; this.shown = { names: N.i.length / 12, limits: L.i.length / 6, humps: humps.length, eyes: k };
   }
 }

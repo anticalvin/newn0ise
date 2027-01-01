@@ -32,7 +32,8 @@ import {tendPorches,frontages,yards} from './yards.js';
 import {StreetPlay} from './streetplay.js';
 import {CapeLife} from './cape.js';
 import {ICONS,landmark} from './landmarks.js';
-import { KEEP } from './homeplan.js';
+import { KEEP, toWorld } from './homeplan.js';
+import { resumeApartment, startupStatus } from './startup.js';
 import { Flair } from './flair.js';
 import { Onlookers } from './onlookers.js';
 import { Wits } from './wits.js';
@@ -140,8 +141,6 @@ import { leadSpeed, leadPoints, jobBudget } from './lead.js';
 const smooth01 = v => { const t = Math.max(0, Math.min(1, v)); return t * t * (3 - 2 * t); };
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 export const BUDGET = { loadRadius: 1700, unloadRadius: 2300, maxTiles: 26, maxFetch: 3, nearIn: 340, nearOut: 430, midIn: 1100, midOut: 1250, jobMs: 5, edits: 400, actors: 700 };
-/* the flats outside Cape Town (homeplan.js), in degrees */
-const BEDS = [{ lat: -26.19222, lon: 28.03561 }, { lat: -29.85084, lon: 31.0374 }];
 const START = { lat: -33.9206, lon: 18.4233 };          // Company's Garden / Adderley Street, with Table Mountain behind
 const ASSETS = { tree: [0x4d6b3a, 3.2], lamp: [0x3a3a3c, 4.6], bench: [0x8a6a4a, 0.5], cone: [0xe0662b, 0.7], crate: [0x9a7b52, 1.0] };
 
@@ -392,17 +391,22 @@ export class GeoWorld {
     if (this.loading) return { ok: false, msg: 'Already loading' };
     this.loading = true; this.ready = false; this.profile = o.profile === 'leviathan' ? LEVIATHAN : null; this.say(this.profile ? 'Loading LEVIATHAN…' : 'Loading Mzanzi…');
     try {
-      const a = this.a, saved = o.resume ? Storage.load() : null;
+      const a = this.a, saved = o.resume ? Storage.load() : null, launch=gameProfile(), local=!!launch&&launch.mode!=='online'&&!a.online&&!this.profile;
       const man = await this.provider.getManifest(); await this.provider.getNational(); await this.wilds.ensureRoads(); await this.land.open();
       this.manifest = man;
-      /* you always wake up at home, in the city you were last in, while the streets outside are still being laid */
-      const atHome=o.lat==null && !o.region && !this.profile && !o.mzanziArrival, base=atHome && saved?.lat!=null ? BEDS.find(b=>Math.hypot(b.lat-saved.lat,b.lon-saved.lon)<.45) : null, resumeHome=atHome && !base;
-      let lat = o.lat, lon = o.lon; if (saved && lat == null) { lat = saved.lat; lon = saved.lon; }
-      if (lat == null) { lat = START.lat; lon = START.lon; }
-      if (!this.active) this.enter();
-      if (saved) { this.edits = saved.edits || this.edits; this.storeStates=saved.storeStates||{}; this.broken=saved.broken||{}; this.storeState=saved.storeState||null; }
-      if(resumeHome){ lat=BREE.lat; lon=BREE.lon; } else if(base){ lat=base.lat; lon=base.lon; }
-      await this.setFrame(lat, lon, o.region);
+      // Reload/Resume is a separate startup path from a fresh chosen city.
+      // Use the saved region's authored apartment only when it actually exists.
+      const apartment=local?resumeApartment(o,launch,saved,man):null, atHome=!!apartment;
+      let lat=o.lat,lon=o.lon,region=o.region;
+      if(saved&&lat==null){lat=saved.lat;lon=saved.lon;}
+      if(!Number.isFinite(lat)||!Number.isFinite(lon)){lat=o.arrivalLat;lon=o.arrivalLon;}
+      if(!Number.isFinite(lat)||!Number.isFinite(lon)){lat=START.lat;lon=START.lon;}
+      if(apartment){const R=man.regions[apartment.region],door=toWorld(apartment.home,0,1.3);({lat,lon}=new RegionFrame(R.zone,R.e0,R.n0).toLatLon(door.x,door.z));region=apartment.region;}
+      if(local){this.startupPending={apartment,started:0};this.waking=atHome?1:0;this.curtain(true,atHome?'Waking up at home':'Preparing your character');}
+      if(!this.active)this.enter();
+      if(local)this.a.bchars?.beginStartup?.();
+      if(saved){this.edits=saved.edits||this.edits;this.storeStates=saved.storeStates||{};this.broken=saved.broken||{};this.storeState=saved.storeState||null;}
+      await this.setFrame(lat,lon,region);
       if (this.profile) { a.name = this.profile.name; a.env.set({ time: this.profile.time }); a.ui.brand(); }
       if (saved && saved.actors && saved.actors[this.regionKey]) this.sim.load(saved.actors[this.regionKey]);
       this.drawEdits();
@@ -411,13 +415,12 @@ export class GeoWorld {
       if (saved && saved.car && this.region && !o.mzanziArrival) { Object.assign(this.car, { x: saved.car.x, z: saved.car.z, y: saved.car.y ?? this.heightAt(saved.car.x,saved.car.z), yaw: saved.car.yaw }); if (saved.car.cls) this.car.setClass(saved.car.cls); this.car.cargoId=validCargoId(saved.car.cargoId)?saved.car.cargoId:null; this.car.setHue(saved.car.hue ?? 0.58); if (Number.isFinite(saved.car.col)) this.car.bodyMat.color.setHex(saved.car.col); if (saved.car.style) applyStyle(this.car, saved.car.style); }
       if(o.mzanziArrival)this.car.cargoId=null;
       if (saved && saved.yaw != null && !o.mzanziArrival) this.walker.yaw = saved.yaw;
-      this.driving = !!(saved && saved.car && saved.car.driving && this.region && !atHome && !o.mzanziArrival); this.toKerb = atHome && !!saved; this.toBed = base ? 40 : 0;
+      this.driving = !!(saved && saved.car && saved.car.driving && this.region && !atHome && !o.mzanziArrival); this.toKerb = atHome && !!saved; this.toBed = 0;
       if (!saved && !this.profile) a.cam.yaw = this.walker.yaw + Math.PI + .19;
       materialsFor(a);   // the shops' painted materials, made now and not as you walk up to the first door
       this.ready = true; this.say(this.profile ? this.profile.hint : (this.region ? this.region.name : 'South Africa') + ' · Q gear · L dispatch · K bike · Y fly · F use · M map');
-      if(atHome){ this.waking=60; this.curtain(true); }
-      if(resumeHome) this.upstairs();
-    } catch (e) { this.say('Could not open the world: ' + e.message, 8000); this.ready = false; this.loading = false; this.leave(); return { ok: false, msg: e.message }; }
+      if(local)await this.waitStartup();
+    } catch (e) { this.say('Could not open the world: ' + e.message, 8000); this.ready = false; this.loading = false; this.endStartup(true); this.leave(); return { ok: false, msg: e.message }; }
     this.loading = false; return { ok: true, msg: 'World open' };
   }
   enter() { this.brawl.attach(this.a.scene); this.aim.bind();
@@ -480,11 +483,37 @@ export class GeoWorld {
   }
   /* at the start: up to your own flat as soon as the building stands, and your car waits outside the door */
   /* black until you are in your own room, in your own clothes: no half-built street and no bare figure first */
-  curtain(on) { if (on && !this.veil) { const e = this.veil = document.createElement('div'); e.setAttribute('role', 'status'); e.textContent = 'Waking up at home'; e.style.cssText = 'position:fixed;inset:0;z-index:40;background:#060708;color:#fff;display:grid;place-items:center;font:600 17px system-ui,sans-serif;transition:opacity .9s;pointer-events:none'; document.body.appendChild(e); } else if (!on && this.veil) { const e = this.veil; this.veil = null; e.style.opacity = 0; setTimeout(() => e.remove(), 950); } }
+  curtain(on, text='Waking up at home') {
+    if(on){
+      if(!this.veil){const e=this.veil=document.createElement('div');e.setAttribute('role','status');e.style.cssText='position:fixed;inset:0;z-index:40;background:#060708;color:#fff;display:grid;place-items:center;font:600 17px system-ui,sans-serif;transition:opacity .9s;pointer-events:auto';document.body.appendChild(e);}
+      if(this.veil.textContent!==text)this.veil.textContent=text;
+      const status=document.getElementById('core-startup-status');if(status)status.textContent=text;
+    }else if(this.veil){const e=this.veil;this.veil=null;e.style.opacity=0;e.style.pointerEvents='none';setTimeout(()=>e.remove(),950);}
+  }
+  async waitStartup(){
+    const gate=this.startupPending;if(!gate)return;
+    gate.started=performance.now();
+    while(this.active&&this.startupPending===gate){
+      this.wakeAtHome(0);
+      const home=!gate.apartment||!!(this.home&&!this.home.lobby&&!this.home.visit&&!this.home.parking&&this.regionKey===gate.apartment.region),state=startupStatus(this.a,home,gate.started,performance.now());
+      this.curtain(true,!home?'Preparing your apartment…':!state.human?'Preparing your character…':state.waiting.length?'Preparing nearby people…':'Finishing the scene…');
+      if(state.ready||state.expired||state.failed&&home){
+        if(!home)this.say('Your apartment could not load in time. You are outside it; your save is intact.',6000);
+        if(!state.human||state.fallbackWaiting.length)this.a.bchars?.finishStartup?.(state);
+        if(!state.human)this.say('Human assets are unavailable right now. Using the basic character for this session.',6000);
+        this.endStartup();break;
+      }
+      await new Promise(r=>setTimeout(r,50));
+    }
+  }
+  endStartup(cancel=false){
+    if(this.startupPending){if(this.startupPending.apartment&&(!this.home||this.home.lobby))this.lift=0;this.startupPending=null;this.waking=0;this.toBed=0;this.a.input?.releaseWalk?.();}
+    this.curtain(false);if(cancel)this.toKerb=false;
+  }
   wakeAtHome(dt) {
-    if (this.waking > 0) { this.waking -= dt; if (this.home) { this.driving = false; this.woke = (this.woke || 0) + dt; } const C = this.a.bchars, dressed = !C || C.failed || this.a.player?.modelAsset || this.a.creatorBody?.mode === 'basic' || !C.on; if (this.home && (dressed && this.woke > .4 || this.woke > 14) || this.waking <= 0) { this.waking = this.woke = 0; this.curtain(false); } }
-    if (this.toBed > 0) { this.toBed -= dt; const L = this.homes.L; if (this.home) this.toBed = 0; else if (L) { this.toBed = 0; this.homes.enter(); this.homes.stand(L, 0, -6.06, 0); this.homes.up(); } }
-    if (this.toKerb && this.home && !this.driving) { if (this.life.toKerb(this.home.returnTo || this.walker)) this.toKerb = false; }
+    const g=this.startupPending;
+    if(g?.apartment&&(!this.home||this.home===this.homes.L)&&!this.driving&&this.homes.L?.key===g.apartment.region)this.homes.wakeFlat();
+    if(this.toKerb&&this.home&&!this.driving){if(this.life.toKerb(this.home.returnTo||this.walker))this.toKerb=false;}
   }
   upstairs() {
     if (this.home) return; // preserve the current suite and exact street return point
@@ -503,8 +532,8 @@ export class GeoWorld {
     this.hud.querySelector('#ghome').textContent='Street';
     this.say('16 on Bree · ' + this.a.input.geoLabels().secondary + ' or Street to take the lift down',3500);
   }
-  leave() { this.skate.leave(); this.waking = 0; this.curtain(false); this.life.daily.law.endGrip(); this.aim.give(); if (this.fov0) { this.a.camera.fov = this.fov0; this.a.camera.updateProjectionMatrix(); } this.ko.clear(); this.indoors.stations.clear(); finishDoor(this); this.radio.dispose(); this.life.leave(); this.shell.leave(); this.play.leave(); if (this.reticle) this.reticle.hidden = true; this.tour.stop(); if (this.police) { this.police.dispose(); this.police = null; } if (this.law) { this.law.dispose(); this.law = null; } if (this.kickBtn) { this.kickBtn.remove(); this.kickBtn = null; } this.rig.leave(); this.brawl.holster(); if (this.audio) this.audio.stop(); if (this.lev) { this.lev.dispose(); this.lev = null; }
-    const a = this.a; this.eyes?.bare(false); a.viewGesture?.cancel(); a.shaderWarm?.stop(); this.save(); this.street(); this.homes.leave(); this.exitGod(true); this.climate?.leave(); this.climate = null; this.umbrellas?.leave(); this.umbrellas = null; this.unloadAll(); this.wilds.reset(); if (this.prompting) this.closePrompt(); if (this.prevName) a.name = this.prevName; this.group.visible = false; a.session && a.session.leave('geo'); this.ready = false;
+  leave() { this.skate.leave(); const incomplete=!!this.startupPending; this.endStartup(true); this.life.daily.law.endGrip(); this.aim.give(); if (this.fov0) { this.a.camera.fov = this.fov0; this.a.camera.updateProjectionMatrix(); } this.ko.clear(); this.indoors.stations.clear(); finishDoor(this); this.radio.dispose(); this.life.leave(); this.shell.leave(); this.play.leave(); if (this.reticle) this.reticle.hidden = true; this.tour.stop(); if (this.police) { this.police.dispose(); this.police = null; } if (this.law) { this.law.dispose(); this.law = null; } if (this.kickBtn) { this.kickBtn.remove(); this.kickBtn = null; } this.rig.leave(); this.brawl.holster(); if (this.audio) this.audio.stop(); if (this.lev) { this.lev.dispose(); this.lev = null; }
+    const a = this.a; this.eyes?.bare(false); a.viewGesture?.cancel(); a.shaderWarm?.stop(); if(!incomplete)this.save(); this.street(); this.homes.leave(); this.exitGod(true); this.climate?.leave(); this.climate = null; this.umbrellas?.leave(); this.umbrellas = null; this.unloadAll(); this.wilds.reset(); if (this.prompting) this.closePrompt(); if (this.prevName) a.name = this.prevName; this.group.visible = false; a.session && a.session.leave('geo'); this.ready = false;
     for (const [c, v] of this.hidden) c.visible = v; this.hidden = []; for (const [o, v] of this.entHidden || []) o.visible = v; this.entHidden = [];
     this.daylight?.leave(); this.skies?.leave(); if(a.bchars)a.bchars.soak=0; if (a.post) a.post.air = null;
     a.env.fogHeld = false; if (this.saved) { a.env.sky.material.uniforms.uCape.value=0;a.env.setRegionalSky(null,false); a.env.glow = 0; a.env.nightInterior = false; a.renderer.toneMapping = this.saved.tone; if (this.saved.post) a.post.set(this.saved.post); if (this.saved.fogColor) a.scene.fog.color.copy(this.saved.fogColor); a.camera.far = this.saved.far; a.camera.near = this.saved.near; a.camera.updateProjectionMatrix(); const sc = a.env.sun.shadow.camera; sc.left = -80; sc.right = 80; sc.top = 80; sc.bottom = -80; sc.updateProjectionMatrix(); a.env.set({ time: this.saved.time }); }
@@ -1030,7 +1059,7 @@ export class GeoWorld {
     if (this.ready && this.shell.radioPicker) { this.skate.clearInput(); this.minds?.clearLabels(); this.audio?.pause(); this.radio.update(dt); this.shell.liveRadio(); return; }
     if (this.ready && (this.play.panel || this.shell.paused || a.map?.el?.classList.contains('on'))) { this.skate.clearInput(); this.minds?.clearLabels(); this.audio?.pause(); this.radio.update(dt); if (!this.life.daily.own.placeFitting(a.camera) && this.talkcam.place(a.camera, dt)) this.eyes.bare(false); return; }
     // sky time and night windows
-    this.t.env += dt; if (this.t.env > 2) { this.t.env = 0; const tm = (a.env.p.time + 2 * this.dayRate * 24) % 24; a.env.set({ time: tm }); this.nightfall(); }
+    this.t.env += dt; if (this.t.env > 2 && !this.startupPending) { this.t.env = 0; const tm = (a.env.p.time + 2 * this.dayRate * 24) % 24; a.env.set({ time: tm }); this.nightfall(); }
     (this.climate ||= new Climate(this)).update(dt);
     { const q = this.tileAt(w.x, w.z)?.data; lightCars(a.env, a.weather.wet, q && (!q.country || q.town) ? 1 : 0, dt); }
     if (a.scene.fog) {
@@ -1049,15 +1078,16 @@ export class GeoWorld {
     this.frameN = (this.frameN || 0) + 1; { const g = a.governor, j0 = performance.now(); this.runJobs(jobBudget(g?.cpu || 0, this.jobTook || 0, Math.abs(this.leadV || 0))); this.jobTook = (this.jobTook || 0) * .9 + (performance.now() - j0) * .1; }
     const fade = [...this.tiles.values()]; for (const t of fade) if (t.mats.length) fadeIn(t.mats, Math.max(dt, Math.min(.5, (performance.now() - (this.fadeAt || 0)) / 1000))); this.fadeAt = performance.now(); this.art.update(dt);
     if (this.ready) {
+      if(this.startupPending)inp={...inp,mx:0,mz:0,run:false,jump:false,handbrake:true};
       this.t.stream += dt; if (this.t.stream > 0.25) { this.t.stream = 0; this.stream(); this.storeTick(); }
       const yaw = c.yaw, fx = -Math.sin(yaw), fz = -Math.cos(yaw), rx = Math.cos(yaw), rz = -Math.sin(yaw); let mvx = fx * inp.mz + rx * inp.mx, mvz = fz * inp.mz + rz * inp.mx;
       const dtc = Math.min(dt, 0.05); if (this.ui_blocked || this.driving || this.tour.mode || this.knocked) this.stride.rest();
       const key=a.input.keys.has('u');
-      if(key&&!this.panelKey)this.panel();
+      if(key&&!this.panelKey&&!this.startupPending)this.panel();
       this.panelKey=key;
       const swimming=w.swimming; this.afloat.dive(dtc,inp);
       if (this.skate.active && this.skate.invalid()) this.skate.stop(true);
-      if (this.life.daily.law.struggle) {
+      if(this.startupPending){w.vx=w.vz=w.vy=w.speed=0;this.car.speed=0;this.stride.rest();inp.jump=false;} else if (this.life.daily.law.struggle) {
         w.vx = w.vz = w.speed = 0;
         if (this.driving) this.car.speed = 0;
         inp.jump = false;
@@ -1085,11 +1115,11 @@ export class GeoWorld {
       { const fo = this.focus(); if (!this.storeActive && Math.hypot(fo.x - this.origin.x, fo.z - this.origin.z) > 1500) this.rebase(Math.round(fo.x / 1000) * 1000, Math.round(fo.z / 1000) * 1000); }
       this.t.frame = (this.t.frame || 0) + dt; if (this.t.frame > 1) { this.t.frame = 0; this.frameCheck(); if (this.sunField) { inShadowAll(a.character.root); for (const ac of this.rig.map.values()) if (ac.char?.root || ac.character?.root) inShadowAll((ac.char || ac.character).root); } }
       this.placeFar(); this.ramps.update(this.origin); this.doorTick(dt);
-      { const tk = a.input.keys.has('t'); if (!this.skate.active && !this.driving && tk && !this.tDown && !this.ui_blocked) this.spawnItem('ramp', 8); if (!this.driving) this.tDown = tk; }
+      { const tk = a.input.keys.has('t'); if (!this.startupPending && !this.skate.active && !this.driving && tk && !this.tDown && !this.ui_blocked) this.spawnItem('ramp', 8); if (!this.driving) this.tDown = tk; }
       this.flair?.update(dt); (this.onlookers ||= new Onlookers(this)).update(dt); (this.wits ||= new Wits(this)).update(Math.min(dt, .1)); (this.lives ||= new Lives(this)).update(Math.min(dt, .1)); this.folk.update(dt); (this.minds ||= new Minds(this)).update(dt); (this.precincts ||= new Precincts(this)).update(dt); this.summit.update(dt, inp); this.ranger.update(dt, inp);
       this.sim.carsNear??=(x,z)=>this.clutter?.carsNear(x,z)||[];this.sim.mine??=u=>this.underMine(u);this.sim.origin=this.origin;this.sim.hour=a.env.p.time;this.sim.kit.night=this.dark;this.sim.others??=()=>[...(this.life?.foes||[]).map(f=>f.who),...(this.police?.officers||[]).map(o=>o.who)];this.sim.rain=a.weather?.rain||0;this.sim.doors??=(x,z)=>{const t=this.tileAt(x,z),l=t?.doors;if(!l?.length)return null;if(!t.doorCells){t.doorCells=new Map();for(const d of l){const k=Math.floor(d.x/20)+','+Math.floor(d.z/20);(t.doorCells.get(k)||t.doorCells.set(k,[]).get(k)).push(d);}}const o=[],i=Math.floor(x/20),j=Math.floor(z/20);for(let u=-1;u<2;u++)for(let v=-1;v<2;v++)o.push(...(t.doorCells.get((i+u)+','+(j+v))||[]));return o;};this.sim.actorFloor=(a)=>this.actorFloor(a.x,a.z,a); this.sim.obs = this.driving ? this.car : this.tour.mode === 'bike' ? this.tour.physics : null; this.sim.foot = this.driving || this.tour.mode ? null : this.walker; this.sim.parked = !this.driving && this.car?.root.visible ? this.car : null; this.sim.update(dt, w.x, w.z); (this.umbrellas ||= new Umbrellas(this)).prepare(Math.min(dt, .1)); (this.sim.crash = this.crash ||= new Crashes(this)).update(Math.min(dt, .05)); this.rig.update(dt); this.trafficHits(); if (this.driving && !this.life.rides.on) { const h = this.sim.hitByVehicle(this.car, this.brawl); h.cars += this.crash.told || 0; this.crash.told = 0; if (h.cars + h.peds) this.say(h.peds ? 'You hit someone.' : 'You hit a car.', 2500); } this.sim.render(this.origin.x, this.origin.z, (x,z,actor)=>this.actorFloor(x,z,actor),a.camera); this.umbrellas.render(); this.minds.render();
       (this.audio || (this.audio = new CityAudio(this.a, this))).update(dt);
-      (this.law || (this.law = new Law(this))).update(dt); (this.police || (this.police = new Police(this))).update(dt); this.life.update(dt); { const f = this.focus(); (this.hospitals ||= new Hospitals(this)).update(dt, f.x, f.z); }
+      (this.law || (this.law = new Law(this))).update(dt); (this.police || (this.police = new Police(this))).update(dt); if(!this.startupPending)this.life.update(dt); { const f = this.focus(); (this.hospitals ||= new Hospitals(this)).update(dt, f.x, f.z); }
       if (this.profile) (this.lev || (this.lev = new LeviathanUI(this))).update(dt);
       if (w.swimming && !(w.dive > .5) && w.speed > .5 && (this.strokeTimer = (this.strokeTimer || 0)-dtc) <= 0) {
         this.strokeTimer = .52 / Math.max(1,w.speed*.7);
@@ -1104,7 +1134,7 @@ export class GeoWorld {
       this.car.apply(this.origin.x, this.origin.z);
       this.trespass.update(dtc); this.ko.update(dtc); this.indoors.stations.update(dtc); this.homes.update(dtc); this.wakeAtHome(dtc); this.indoors.update(dtc); this.indoors.deeds.arrange.update(dtc); this.indoors.hotels.update(dtc); this.flow.update(dtc); this.nightDrive.update(this,dtc); this.venues.update(dtc); this.radio.update(dtc); this.streetlife.update(dtc); if(this.lift>0){ if(this.home)this.lift=0; else if((this.lift-=dtc)<=0){ this.lift=0; this.say('The lift is not working. Try again closer to Bree Street.',4000); } else if(suiteReady(this)) this.upstairs(); }
       { const n = clamp((this.dark - .5) * 3, 0, 1); for (const t of this.tiles.values()) { if (t.bulbs) t.bulbs.visible = n > 0.02; } if (this.bulbMat) { this.bulbMat.uniforms.uNight.value = n; this.bulbMat.uniforms.uPx.value = a.renderer.domElement.height * 1.3; } if (!this.beams && n > .02 && this.driving) this.beams = new Beams(this); if (this.beams) { this.beams.eye = a.camera.position; this.beams.update(a.renderer.domElement.height * 1.3); } }
-      { const g = this.grass, on = !this.god && !this.home && this.tour.mode !== 'plane' && this.floraOn !== false; g.mesh.visible = on; if (on) { const f = this.focus(), T = this.T, r = 36; let key = this.regionKey || 'wild'; for (const [i, j] of [[-r, -r], [r, -r], [-r, r], [r, r]]) { const t = this.tileAt(f.x + i, f.z + j); key += t && t.land ? '|' + t.key : '|'; } void T; if (g.sig !== key && !(g.sig || '').startsWith(this.regionKey || 'wild')) g.key = ''; g.sig = key; g.update(f.x, f.z, this.origin.x, this.origin.z, this.grassWorld ||= { height: (x, z) => this.heightAt(x, z), kind: (x, z) => this.clutter?.floorAt(x, z) != null ? 0 : Math.min(this.stage?.lawn(x, z) ?? 1, this.grassKind(x, z)) }, this.look.grass, key); const b = this.blades; b.mesh.visible = !this.driving || Math.abs(this.car.speed) < 14; if (b.mesh.visible) { if (!g.key || b.sig !== key) b.key = ''; b.sig = key; b.update(f.x, f.z, this.origin.x, this.origin.z, this.grassWorld, this.look.grass, key); } } else this.blades.mesh.visible = false; } this.play.update(dt);this.cape.update();(this.icons ||= new Icons(this)).update(dt);
+      { const g = this.grass, on = !this.god && !this.home && this.tour.mode !== 'plane' && this.floraOn !== false; g.mesh.visible = on; if (on) { const f = this.focus(), T = this.T, r = 36; let key = this.regionKey || 'wild'; for (const [i, j] of [[-r, -r], [r, -r], [-r, r], [r, r]]) { const t = this.tileAt(f.x + i, f.z + j); key += t && t.land ? '|' + t.key : '|'; } void T; if (g.sig !== key && !(g.sig || '').startsWith(this.regionKey || 'wild')) g.key = ''; g.sig = key; g.update(f.x, f.z, this.origin.x, this.origin.z, this.grassWorld ||= { height: (x, z) => this.heightAt(x, z), kind: (x, z) => this.clutter?.floorAt(x, z) != null ? 0 : Math.min(this.stage?.lawn(x, z) ?? 1, this.grassKind(x, z)) }, this.look.grass, key); const b = this.blades; b.mesh.visible = !this.driving || Math.abs(this.car.speed) < 14; if (b.mesh.visible) { if (!g.key || b.sig !== key) b.key = ''; b.sig = key; b.update(f.x, f.z, this.origin.x, this.origin.z, this.grassWorld, this.look.grass, key); } } else this.blades.mesh.visible = false; } if(!this.startupPending)this.play.update(dt);this.cape.update();(this.icons ||= new Icons(this)).update(dt);
 
     }
     // character, Core's player mirror (so the store's door and shelves keep working), camera
@@ -1311,6 +1341,7 @@ export class GeoWorld {
     this.say((i===2?'Boot':'Door')+(c.mesh.userData.model.togglePanel(i)?' open':' closed'));
   }
   interact() {
+    if(this.startupPending)return {ok:false,msg:"Preparing the scene"};
     if (this.ko.down) return { ok: this.ko.wake(), msg: 'Coming round' };
     if (this.skate.active) return this.skate.stop();
     if (this.indoors.stations.on) return { ok: this.indoors.stations.skip(), msg: 'Released' };
@@ -1354,7 +1385,7 @@ export class GeoWorld {
 
   save() {
     if(this.a.online)return true;
-    if (!this.active || !this.ready) return false;
+    if (!this.active || !this.ready || this.startupPending || this.loading) return false;
     const dispatch = this.play.save();
     const d = this.saveEntry();
     return !!d && Storage.save(d.value) && dispatch;
@@ -1491,7 +1522,7 @@ export class GeoWorld {
     pr.innerHTML = '<b id="gpt"></b><span id="gpb"></span><div class="gr"><button id="gpy" class="pri"></button><button id="gpn">Stay</button></div>'; document.getElementById('ui').appendChild(pr); this.promptEl = pr;
     pr.querySelector('#gpy').onclick = () => this.answerPrompt(true); pr.querySelector('#gpn').onclick = () => this.answerPrompt(false);
     addEventListener('keydown', e => {
-      if (!this.active || /^(INPUT|TEXTAREA|SELECT)$/.test((e.target || {}).tagName || '')) return; const k = e.key.toLowerCase();
+      if(this.active&&this.startupPending){e.preventDefault();e.stopImmediatePropagation();return;} if (!this.active || /^(INPUT|TEXTAREA|SELECT)$/.test((e.target || {}).tagName || '')) return; const k = e.key.toLowerCase();
       if (this.prompting && e === this.askEv) return;       // the very key press that opened the prompt must not also answer it
       if (this.prompting) { if (k === 'e' || k === 'enter') { e.preventDefault(); e.stopImmediatePropagation(); this.answerPrompt(true); } else if (k === 'escape' || k === 'n') { e.preventDefault(); e.stopImmediatePropagation(); this.answerPrompt(false); } return; }
       if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
@@ -1715,7 +1746,7 @@ export class GeoWorld {
         this.play.destination = this.provider.destinations?.find(p=>p.k==="landmark" && p.lat===lat && p.lon===lon);
         return { ok: true, msg: 'Going to ' + lat.toFixed(4) + ', ' + lon.toFixed(4), detailed: !!Object.keys(this.manifest.regions).find(k => { const [s, w, n, e] = this.manifest.regions[k].bbox; return lat >= s && lat <= n && lon >= w && lon <= e; }), pending: true };
       }
-      case 'world.region.describe': return { ok: true, ready: this.ready, loading: this.loading, region: this.regionKey, name: this.region ? this.region.name : null, detailed: !!this.region, bbox: this.region && this.region.bbox, zone: this.frame.zone, origin: { ...this.origin }, tileSize: this.T,
+      case 'world.region.describe': return { ok: true, ready: this.ready&&!this.loading, loading: this.loading, region: this.regionKey, name: this.region ? this.region.name : null, detailed: !!this.region, bbox: this.region && this.region.bbox, zone: this.frame.zone, origin: { ...this.origin }, tileSize: this.T,
         tiles: { available: this.tileList.length, loaded: [...this.tiles.values()].filter(t => t.state === 'ready').map(t => t.key), loading: [...this.tiles.values()].filter(t => t.state !== 'ready').length }, counts: this.region && this.region.counts, store: this.store && { id: this.store.id, name: this.store.name, active: this.storeActive },
         player: { ...this.latLon(), x: +this.walker.x.toFixed(1), z: +this.walker.z.toFixed(1), y: +this.walker.y.toFixed(1) }, source: this.region?.source || this.manifest.source, regions: Object.fromEntries(Object.entries(this.manifest.regions).map(([k, r]) => [k, { name: r.name, bbox: r.bbox }])), note: 'Anywhere in South Africa is addressable; only listed regions have street-level data.' };
       case 'world.region.load': {

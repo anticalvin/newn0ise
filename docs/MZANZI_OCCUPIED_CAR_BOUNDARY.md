@@ -1,0 +1,6 @@
+# Occupied player vehicle boundary
+The ordinary street-car solidity query excluded the player's occupied car, intentionally keeping it out of the player's own movement collision path. The same query was used by the WorldRig boundary pass for foot NPCs, including police and adversaries. Deep overlaps were also ignored at a generic .75m displacement cap, so an actor already inside the car could stay inside.
+
+An opt-in occupied-car query now serves on-foot NPC boundary resolution, with the actual model's scaled width/length. It does not change the default vehicle queries, driver input, player boarding, ragdoll motion, or traffic response. An actor that somehow enters a deep overlap returns to its last valid side when available. Existing player, seated/indoor, and height exclusions are retained. No new NPC pull-out/lock-bypass or other interaction is implemented.
+
+Native proof: `node --test tools/mz-occupied-car-boundary-test.mjs` checks real Life/WorldRig boundary paths, rotated vehicle, scaled hull, approach/deep overlap, player and housed actor exclusions and another deck. Broader street and swept-contact suites remain green; full police chase playthrough and native visual door reach remain unverified.
