@@ -43,7 +43,13 @@ export function cameraRoute(a) {
 export function cameraInputRoute(a){
   if(globalThis.document?.hidden||globalThis.document?.hasFocus?.()===false||a?.ui?.modalOpen?.()||a?.play?.paused||a?.phone?.open||a?.gamemode?.wheelOn||a?.engine?.capturing?.()||a?.intro?.active||a?.sequence?.active||a?.sequence?.preview||a?.film?.spec||a?.fly?.on)return null;
   const r=cameraRoute(a);
-  if(r?.startsWith('geo:')&&(geoOwner(a.geo)!=='street'||a.geo.indoors?.deeds?.arrange?.on||a.geo.talkcam?.live))return null;
+  if(r?.startsWith('geo:')){
+    const owner=geoOwner(a.geo);
+    if(!['street','skate'].includes(owner)||a.geo.indoors?.deeds?.arrange?.on||a.geo.talkcam?.live)return null;
+    // Presentation is still geo:foot, but crossing a mount/dismount must
+    // cancel an unfinished camera gesture rather than treating it as a tap.
+    if(owner==='skate')return 'geo:skate';
+  }
   if(r?.startsWith('blank:')&&a.session?.owner?.()!=='play')return null;
   return r;
 }
