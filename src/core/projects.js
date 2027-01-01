@@ -3,6 +3,7 @@
 import * as store from './projectstore.js';
 import * as folder from './dirproject.js';
 import { DIRECTION } from './direction.js';
+import { RECORDING_FILES } from './city/recorded-loop.js';
 import { syncFromApp } from './resourcecmd.js';
 
 // kept for the HTML export; project and save files go through app.files.deliver (save picker, share sheet or download)
@@ -148,7 +149,7 @@ export function createProjects(app) {
     const touch = await get('touch-guard.js'), files = {};
     const ghost = await get('studio-app/n0body.js');
     html = html.replace('<script src="studio-app/n0body.js"></script>', () => '<script>' + ghost.replace(/<\/script/gi, '<\\/script') + '</script>');
-    const want = new Set(KENNEY), required = new Set();
+    const want = new Set([...KENNEY, ...RECORDING_FILES]), required = new Set();
     want.add('assets/engine/n0engine_bg.wasm');
     want.add('assets/core/clips/ual.json');
     for (const file of ['asphalt','concrete','brick','plaster']) want.add('assets/core/tex/' + file + '.webp');

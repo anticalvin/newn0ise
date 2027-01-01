@@ -29,3 +29,14 @@ test('Weather rain gain stays silent in the suite and when master muted, even wi
   w.bed();assert.equal(w.noise.g.gain.value,0);g.walker=place(0,6);w.bed();assert.equal(w.noise.g.gain.value,rainBed(.8,0));
   fx.sound=false;w.bed();assert.equal(w.noise.g.gain.value,0);fx.sound=true;g.home=null;w.bed();assert.equal(w.noise.g.gain.value,rainBed(.8,0));
 });
+
+test('recorded rain shares shelter, cabin attenuation, mute and procedural fallback rules', () => {
+  const g=geo(), fx={sound:true,audio:{state:'running',currentTime:2},out:{}}, w=Object.create(Weather.prototype);
+  w.a={geo:g,fx};w.rain=.8;w.noise={g:{gain:param()}};g.home=null;
+  let mixed,mutes=0;w.recorded={mix(c,out,level){mixed=level;return 0;},mute(){mutes++;}};
+  w.bed();assert.equal(mixed,rainBed(.8,0));assert.equal(w.noise.g.gain.value,0);
+  g.driving=true;w.bed();assert(mixed>0&&mixed<rainBed(.8,0));
+  g.driving=false;g.storeActive=true;g.storeFrame={cx:g.walker.x,cz:g.walker.z,yaw:0,w:10,d:10};
+  w.bed();assert.equal(mixed,0);g.walker.x+=20;w.bed();assert.equal(mixed,rainBed(.8,0));
+  fx.sound=false;w.bed();assert.equal(mutes,1);assert.equal(w.noise.g.gain.value,0);
+});

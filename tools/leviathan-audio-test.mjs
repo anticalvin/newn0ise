@@ -172,3 +172,53 @@ test("outdoor wind remains barely audible even in extreme Cape weather", () => {
   for (const wind of [-1,0,.3,1,10]) assert.ok(ambience(13,80,wind).wind<=.003);
   assert.ok(ambience(13,80,1).wind > ambience(13,80,0).wind);
 });
+
+test('recorded loop loads only an audible user-enabled bus, fades the fallback only after decode, and mutes/drops cleanly', async () => {
+  const { RecordedLoop } = await import('../src/core/city/recorded-loop.js');
+  const param = () => ({ value: 0, setTargetAtTime(v) { this.value = v; } });
+  let starts = 0, stops = 0, disconnects = 0, fetches = 0, decode;
+  const node = () => ({ connect() {}, disconnect() { disconnects++; }, gain: param(), playbackRate: param(), start() { starts++; }, stop() { stops++; } });
+  const c = { state: 'suspended', currentTime: 1, decodeAudioData: () => new Promise(resolve => { decode = resolve; }), createBufferSource: node, createGain: node };
+  const out = node(), L = new RecordedLoop('test.mp3', 1.5, { fetcher: async () => { fetches++; return { ok: true, arrayBuffer: async () => new ArrayBuffer(20) }; } });
+  assert.equal(L.mix(c, out, .3), .3);
+  assert.equal(fetches, 0); c.state = 'running';
+  assert.equal(L.mix(c, out, 0), 0); assert.equal(L.state, 'idle');
+  assert.equal(L.mix(c, out, .3), .3); assert.equal(L.state, 'loading');
+  L.mix(c, out, .3); await new Promise(r => setImmediate(r));
+  assert.equal(fetches, 1); decode({ duration: 20 }); await L.pending;
+  assert.equal(L.state, 'ready'); assert.equal(starts, 1); assert.equal(L.gain.gain.value, 0);
+  assert.equal(L.mix(c, out, .3, 1.25), 0); assert.ok(Math.abs(L.gain.gain.value - .45) < 1e-9);
+  assert.equal(L.source.playbackRate.value, 1.25); assert.equal(L.source.loop, true);
+  L.mute(); assert.equal(L.gain.gain.value, 0); L.drop(); assert.equal(stops, 1);
+  assert.equal(disconnects, 2); assert.equal(L.state, 'idle'); assert.equal(L.source, null);
+});
+
+test('unavailable or stale recording never silences procedural fallback, or starts after leaving', async () => {
+  const { RecordedLoop } = await import('../src/core/city/recorded-loop.js');
+  const c = { state: 'running', decodeAudioData() { throw Error('decode'); },
+    createBufferSource() { throw Error('must not start'); }, currentTime: 0 }, out = {};
+  let calls = 0; const L = new RecordedLoop('/missing', 1, { fetcher: async () => { calls++; return { ok: false }; } });
+  assert.equal(L.mix(c, out, .2), .2); await L.pending;
+  assert.equal(L.state, 'unavailable'); assert.equal(L.mix(c, out, .2), .2); assert.equal(calls, 1);
+  let finish;
+  const stale = new RecordedLoop('/stale', 1, { fetcher: () => new Promise(resolve => { finish = resolve; }) });
+  stale.mix(c, out, .3); const loading = stale.pending; await Promise.resolve();
+  stale.drop(); finish({ ok: true, arrayBuffer: async () => new ArrayBuffer(9) }); await loading;
+  assert.equal(stale.state, 'idle'); assert.equal(stale.source, null);
+});
+
+test('four packaged recordings have exact verified bytes, documented provenance and bounded cabin mix', async () => {
+  const { RECORDING_FILES, cabinRecording, cabinWeather } = await import('../src/core/city/recorded-loop.js');
+  const { readFileSync } = await import('node:fs');
+  const { createHash } = await import('node:crypto');
+  const credits = readFileSync('assets/core/recordings/README.md', 'utf8');
+  let total = 0;
+  for (const file of RECORDING_FILES) {
+    const data = readFileSync(file); total += data.length; assert(data.length > 30000);
+    assert(credits.includes(createHash('sha256').update(data).digest('hex')), file + ' provenance hash');
+  }
+  assert.equal(RECORDING_FILES.length, 4); assert.ok(total < 1.2e6);
+  assert(cabinRecording(0).level > cabinRecording(1).level);
+  assert(cabinRecording(0).rate < cabinRecording(1).rate); assert.equal(cabinRecording(.3, 0).level, 0);
+  assert.equal(cabinWeather(false), 1); assert(cabinWeather(true) < 1);
+});
