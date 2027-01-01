@@ -1,8 +1,10 @@
 // The bout -> drive -> home -> rest loop as pure state. It lives inside Core's own game save (app.save, key `mma`), so it rides in save slots and in the
 // .n0project package like everything else: no second save format. Every mutation is idempotent where it matters (a payout is claimed by bout id, once).
+import { normaliseCamp } from './training.js';
+
 export const PURSE = { win: 350, lose: 120, draw: 200, ko: 100 };   // paid in the game's wallet; "ko" is a bonus on top of a win
 export const LOOK = { skin: 0xb98363, hair: 0x15110e, shorts: 0xd9d2c6, top: 0x3b4a58, shoe: 0x0d0d0f };   // same person in the cage and on the street (the top is the warm-up jacket)
-export const freshLoop = () => ({ v: 1, day: 1, place: 'venue', look: { ...LOOK }, bouts: {}, payouts: [], car: { owned: 'mma.car.1', x: -86, z: 15, yaw: 1.571, scene: 'town' }, facts: {}, messages: [], seeds: 0, last: null });
+export const freshLoop = () => ({ v: 1, day: 1, place: 'venue', look: { ...LOOK }, bouts: {}, payouts: [], car: { owned: 'mma.car.1', x: -86, z: 15, yaw: 1.571, scene: 'town' }, facts: {}, messages: [], seeds: 0, last: null, camp: normaliseCamp() });
 
 export function boutId(day, n) { return 'bout.' + day + '.' + n; }
 
@@ -27,4 +29,4 @@ export function memoryLine(s) {
   const d = s.facts.delivery; if (!d) return null;
   return d === 'helped' ? 'Hall owner: "That driver you helped came by. Said the van is moving again. Wants you on the next card."' : 'Hall owner: "A delivery van sat dead on Lime Road all night. Somebody should have stopped."';
 }
-export function normalise(x) { const b = freshLoop(); if (!x || x.v !== 1) return b; return { ...b, ...x, look: { ...b.look, ...(x.look || {}) }, car: { ...b.car, ...(x.car || {}) }, bouts: { ...(x.bouts || {}) }, payouts: [...(x.payouts || [])], facts: { ...(x.facts || {}) }, messages: [...(x.messages || [])].slice(-40) }; }
+export function normalise(x) { const b = freshLoop(); if (!x || x.v !== 1) return b; return { ...b, ...x, look: { ...b.look, ...(x.look || {}) }, car: { ...b.car, ...(x.car || {}) }, bouts: { ...(x.bouts || {}) }, payouts: [...(x.payouts || [])], facts: { ...(x.facts || {}) }, messages: [...(x.messages || [])].slice(-40), camp: normaliseCamp(x.camp) }; }

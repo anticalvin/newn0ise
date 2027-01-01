@@ -1,8 +1,9 @@
 // Your body and the fight ladder, as plain numbers: what training, food, running and rest do to you. Pure functions, no DOM and no three (tools/body-test.mjs).
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 /* muscle, wind and fat run 0 to 100; energy is what you have left to train with today; food is how full you are */
-export const fresh = () => ({ muscle: 20, wind: 20, fat: 22, energy: 100, food: 80, wins: 0, losses: 0, rank: 0 });
-export function clean(b) { const o = fresh(); if (b && typeof b === 'object') for (const k in o) if (Number.isFinite(b[k])) o[k] = clamp(b[k], 0, k === 'wins' || k === 'losses' ? 1e6 : k === 'rank' ? LADDER.length : 100); o.rank = Math.floor(o.rank); return o; }
+export const fresh = () => ({ muscle: 20, wind: 20, fat: 22, energy: 100, food: 80, wins: 0, losses: 0, rank: 0, sets: 0, bestBag: 0, bestBar: 0, bestMill: 0, bestPads: 0 });
+export function clean(b) { const o = fresh(); if (b && typeof b === 'object') for (const k in o) if (Number.isFinite(b[k])) o[k] = clamp(b[k], 0, k === 'wins' || k === 'losses' || k === 'sets' ? 1e6 : k === 'rank' ? LADDER.length : 100); o.rank = Math.floor(o.rank); return o; }
+export const RECORD = Object.freeze({ bag:'bestBag', bar:'bestBar', mill:'bestMill', pads:'bestPads' });
 export const WORK = {
   bag: { name: 'Heavy bag', does: 'Punching power', reps: 12, cost: 14, muscle: 1.6, wind: .8, fat: .5 },
   bar: { name: 'Pull-ups', does: 'Muscle', reps: 10, cost: 18, muscle: 2.8, wind: .2, fat: .4 },
@@ -20,6 +21,7 @@ export const card4 = (sets, avg, r, lvl) => sets % 4 ? null : { won: r < .3 + av
 /* a finished set. score 0 to 1 is how well it was done. The stronger you are, the slower it goes. Returns what changed, or null when you are too tired. */
 export function train(b, kind, score) {
   const w = WORK[kind]; if (!w || b.energy < w.cost) return null; const s = clamp(score, 0, 1), was = { ...b }; b.energy -= w.cost; b.muscle = clamp(b.muscle + w.muscle * s * (1.15 - b.muscle / 110), 0, 100); b.wind = clamp(b.wind + w.wind * s * (1.15 - b.wind / 110), 0, 100); b.fat = clamp(b.fat - w.fat * s, 4, 100);
+  const key=RECORD[kind], old=b[key]||0, best=Math.round(s*100); b.sets=Math.min(1e6,(b.sets||0)+1); b[key]=Math.max(old,best);
   return { muscle: b.muscle - was.muscle, wind: b.wind - was.wind, fat: b.fat - was.fat };
 }
 /* food gives energy back; what you do not have room for turns to weight */

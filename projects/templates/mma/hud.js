@@ -1,6 +1,7 @@
 // MMA HUD: DOM over the canvas. Health and stamina bars, round clock, state banner, floating contact tags, results with instant rematch, pause with remappable controls,
 // and the touch layer (floating stick left, four strike buttons in the pad's diamond, guard and modifier). Every target is at least 44 px; safe areas respected.
 import { ACTION_LABEL } from './input.js';
+import { DRILLS, normaliseCamp, campRank } from './training.js';
 
 const CSS = `.m-root{position:fixed;inset:0;z-index:30;pointer-events:none;font:600 13px/1.3 system-ui,-apple-system,Segoe UI,sans-serif;color:#f2f2f0;user-select:none;-webkit-user-select:none;touch-action:none}
 .m-opening{position:absolute;top:calc(70px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);pointer-events:auto;min-height:44px;padding:0 16px;border:1px solid #989898;background:#16171c;color:#fff;border-radius:22px}.m-root:has(.m-pausep.on) .m-opening{display:none}
@@ -29,6 +30,14 @@ const CSS = `.m-root{position:fixed;inset:0;z-index:30;pointer-events:none;font:
 .m-tb.GUARD{right:calc(228px + env(safe-area-inset-right));bottom:calc(22px + env(safe-area-inset-bottom));position:fixed;width:64px;height:64px;font-size:12px;letter-spacing:.06em}.m-tb.MOD{right:calc(228px + env(safe-area-inset-right));bottom:calc(98px + env(safe-area-inset-bottom));position:fixed;width:64px;height:64px;font-size:12px;letter-spacing:.06em}
 .m-pause{position:absolute;right:max(12px,env(safe-area-inset-right));top:calc(54px + env(safe-area-inset-top));pointer-events:auto;min-width:44px;min-height:44px;border-radius:22px;border:1px solid rgba(255,255,255,.3);background:rgba(18,18,20,.55);backdrop-filter:blur(10px);color:#fff;font:inherit}
 .m-toast{position:absolute;left:50%;bottom:calc(250px + env(safe-area-inset-bottom));transform:translateX(-50%);padding:8px 14px;border-radius:999px;background:rgba(18,18,20,.7);border:1px solid rgba(255,255,255,.2);opacity:0;transition:opacity .2s;white-space:nowrap}.m-toast.on{opacity:1}
+.m-camp-toggle{position:absolute;left:max(12px,env(safe-area-inset-left));top:calc(58px + env(safe-area-inset-top));pointer-events:auto;min-height:44px;padding:0 15px;border-radius:999px;border:1px solid #b89c61;background:#292319;color:#ffdf9a;font:inherit;cursor:pointer;letter-spacing:.06em}
+.m-camp-toggle[hidden]{display:none}
+.m-camp{width:min(94vw,460px);max-height:min(85dvh,640px);background:#191c1ded;border-color:#b89c61}
+.m-camp h2{font-weight:800;letter-spacing:.04em}.m-camp .m-camp-meta{color:#e9bf72;font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.14em;margin-bottom:15px}
+.m-drill{display:flex;width:100%;text-align:left;align-items:center;gap:14px;border:1px solid #626057;border-radius:10px;background:#292c2e;color:inherit;padding:12px;min-height:76px;margin:6px 0;font:inherit;cursor:pointer}.m-drill:hover,.m-drill:focus-visible{border-color:#e8c176;background:#363630}.m-drill small{display:block;font-weight:500;color:#c1c2bc;margin-top:4px}.m-drill strong{font-size:15px}.m-drill .m-record{margin-left:auto;text-align:right;color:#e8c176;font-variant-numeric:tabular-nums;min-width:68px;font-size:12px}.m-drill .m-num{color:#e8c176;font-size:18px;font-weight:800}
+.m-training{position:absolute;top:calc(68px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);width:min(62vw,320px);background:#202322eb;padding:10px;border:1px solid #73746a;border-radius:10px;text-align:center;display:none;font-size:12px;letter-spacing:.03em}.m-training.on{display:block}.m-training.cue{border-color:#fbc56f;box-shadow:0 0 12px #e8c17655}.m-training b{display:block;font-size:13px}.m-training small{display:block;color:#ded0b2;margin-top:4px}.m-training progress{display:block;width:100%;height:7px;accent-color:#d9bc74;margin-top:6px}
+.m-root:has(.m-camp.on) .m-camp-toggle,.m-root:has(.m-camp.on) .m-banner,.m-root:has(.m-camp.on) .m-opening,.m-root:has(.m-camp.on) .m-touch,.m-root:has(.m-camp.on) .m-result,.m-root:has(.m-camp.on) .m-pause{display:none!important}
+@media(max-width:640px){.m-camp-toggle{top:calc(110px + env(safe-area-inset-top));font-size:11px}.m-training{top:calc(55px + env(safe-area-inset-top));width:min(65vw,270px)}}
 @media (min-width:900px) and (pointer:fine){.m-touch{display:none!important}}
 @media (prefers-reduced-motion:reduce){.m-tag{animation-duration:.01s}.m-bar i{transition:none}}`;
 
@@ -38,8 +47,8 @@ export class MmaHud {
     const r = this.root = document.createElement('div'); r.className = 'm-root';
     r.innerHTML = `<style>${CSS}</style>
 <div class="m-top"><div class="m-who"><div class="m-name">${o.names ? o.names[0] : 'You'}</div><div class="m-bar hp"><i></i></div><div class="m-bar s st"><i></i></div></div><div class="m-clock">2:00</div><div class="m-who r"><div class="m-name">${o.names ? o.names[1] : 'Rival'}</div><div class="m-bar hp"><i></i></div><div class="m-bar s st"><i></i></div></div></div>
-<button class="m-opening" data-do="opening">Watch intro</button><button class="m-pause" aria-label="Pause">II</button><div class="m-banner"></div><div class="m-tags"></div><div class="m-toast"></div>
-<div class="m-panel m-result" role="dialog" aria-label="Result"><h2></h2><p></p><div class="m-rows"></div><div class="m-btns"><button class="m-btn p" data-do="rematch">Rematch</button><button class="m-btn" data-do="replay">Watch replay</button><button class="m-btn" data-do="door">Open the door</button><button class="m-btn" data-do="exit">Exit</button></div></div>
+<button class="m-camp-toggle" data-do="camp">Training camp</button><div class="m-training"><b></b><small></small><progress value="0" max="100"></progress></div><button class="m-opening" data-do="opening">Watch intro</button><button class="m-pause" aria-label="Pause">II</button><div class="m-banner"></div><div class="m-tags"></div><div class="m-toast"></div>
+<div class="m-panel m-camp" role="dialog" aria-label="Training camp"><div class="m-camp-meta"></div><h2>Marrow Street · Camp</h2><p>Three short circuits. Improve your personal best and earn club XP. Training never pays a fight purse.</p><div class="m-drills"></div><div class="m-btns"><button class="m-btn p" data-do="drill-fight">Normal bout</button><button class="m-btn" data-do="camp-export">Export game</button><button class="m-btn" data-do="camp-close">Back</button></div></div><div class="m-panel m-result" role="dialog" aria-label="Result"><h2></h2><p></p><div class="m-rows"></div><div class="m-btns"><button class="m-btn p" data-do="rematch">Rematch</button><button class="m-btn" data-do="replay">Watch replay</button><button class="m-btn" data-do="camp">Camp</button><button class="m-btn" data-do="door">Open the door</button><button class="m-btn" data-do="exit">Exit</button></div></div>
 <div class="m-panel m-pausep" role="dialog" aria-label="Paused"><h2>Paused</h2><p>Tap a control to remap it, then press the new key.</p><div class="m-rows"></div><div class="m-btns"><button class="m-btn p" data-do="resume">Resume</button><button class="m-btn" data-do="reset-keys">Reset controls</button><button class="m-btn" data-do="exit">Exit</button></div></div>
 <div class="m-touch${this.touch ? ' on' : ''}"><div class="m-stickzone"><div class="m-stickbase"><div class="m-thumb"></div></div></div><div class="m-stickhint">MOVE</div>
 <div class="m-pad"><button class="m-tb SQ" data-btn="SQ" aria-label="Jab">&#9633;<small>JAB</small></button><button class="m-tb TR" data-btn="TR" aria-label="Cross">&#9651;<small>CROSS</small></button><button class="m-tb CI" data-btn="CI" aria-label="Round kick">&#9675;<small>KICK</small></button><button class="m-tb CR" data-btn="CR" aria-label="Teep">&#10005;<small>TEEP</small></button></div>
@@ -50,6 +59,27 @@ export class MmaHud {
     r.addEventListener('click', e => { const b = e.target.closest('[data-do]'); if (b && o.onAction) o.onAction(b.dataset.do); });
     q('.m-pause').addEventListener('click', () => o.onAction && o.onAction('pause'));
   }
+  campButton(on) { this.q('.m-camp-toggle').hidden = !on; }
+  showCamp(raw, current) {
+    const camp = normaliseCamp(raw), p = this.q('.m-camp');
+    p.querySelector('.m-camp-meta').textContent = campRank(camp.xp) + ' · ' + camp.xp + ' XP';
+    p.querySelector('.m-drills').innerHTML = Object.entries(DRILLS).map(([id, d], i) => '<button class="m-drill" data-do="drill-' + id + '"><span class="m-num">0' + (i+1) + '</span><span><strong>' + d.name + (id === current ? ' · current' : '') + '</strong><small>' + d.description + '</small></span><span class="m-record">' + d.seconds + ' s<br>Best ' + camp.best[id] + '</span></button>').join('');
+    p.querySelector('[data-do=camp-export]').hidden = !!window.__N0_PLAYER__;
+    p.classList.add('on'); p.querySelector('.m-drill')?.focus({ preventScroll:true });
+  }
+  hideCamp() { this.q('.m-camp').classList.remove('on'); }
+  training(v) {
+    const e = this.q('.m-training');
+    e.classList.toggle('on', !!v); if (!v) return;
+    e.classList.toggle('cue', v.cue); e.querySelector('b').textContent = v.name + (v.cue ? ' · READ THE CUE' : '');
+    e.querySelector('small').textContent = Math.floor(v.value * 10) / 10 + ' / ' + v.goal + ' ' + v.unit;
+    e.querySelector('progress').value = Math.min(100, v.value/v.goal*100);
+  }
+  trainingResult(title, sub, rows) {
+    this.showResult(title, sub, rows);
+    this.result.querySelector('[data-do=replay]').hidden = true;
+    this.result.querySelector('[data-do=rematch]').textContent = 'Retry circuit';
+  }
   openingButton(text) { const b = this.q('.m-opening'); b.hidden = !text; if (text) b.textContent = text; }
   set(a, b, time, round) {
     for (const [i, f] of [a, b].entries()) { this.bars.hp[i].style.transform = `scaleX(${Math.max(0, f.hp / f.maxHp)})`; const st = Math.max(0, f.st / f.maxSt); this.bars.st[i].style.transform = `scaleX(${st})`; this.bars.stEl[i].classList.toggle('low', st < 0.2); }
@@ -59,10 +89,10 @@ export class MmaHud {
   hideBanner() { this.banner.classList.remove('on'); }
   tag(kind, text, x, y) { const e = document.createElement('div'); e.className = 'm-tag ' + kind; e.textContent = text; e.style.left = x + 'px'; e.style.top = y + 'px'; this.tags.appendChild(e); setTimeout(() => e.remove(), 760); if (this.tags.children.length > 8) this.tags.firstChild.remove(); }
   toast(t, ms = 2400) { this.toastEl.textContent = t; this.toastEl.classList.add('on'); clearTimeout(this.tt); this.tt = setTimeout(() => this.toastEl.classList.remove('on'), ms); }
-  showResult(title, sub, rows) { this.result.querySelector('h2').textContent = title; this.result.querySelector('p').textContent = sub; this.result.querySelector('.m-rows').innerHTML = rows.map(([k, a, b]) => `<div class="m-row"><span>${k}</span><b>${a}${b !== undefined ? ' · ' + b : ''}</b></div>`).join(''); this.result.classList.add('on'); const b = this.result.querySelector('[data-do=rematch]'); b.focus({ preventScroll: true }); }
+  showResult(title, sub, rows) { this.result.querySelector('[data-do=replay]').hidden = false; this.result.querySelector('[data-do=rematch]').textContent = 'Rematch'; this.result.querySelector('h2').textContent = title; this.result.querySelector('p').textContent = sub; this.result.querySelector('.m-rows').innerHTML = rows.map(([k, a, b]) => `<div class="m-row"><span>${k}</span><b>${a}${b !== undefined ? ' · ' + b : ''}</b></div>`).join(''); this.result.classList.add('on'); const b = this.result.querySelector('[data-do=rematch]'); b.focus({ preventScroll: true }); }
   hideResult() { this.result.classList.remove('on'); }
   showPause(rows, waiting) { this.pausep.querySelector('.m-rows').innerHTML = rows.map(([a, keys]) => `<div class="m-row"><span>${ACTION_LABEL[a] || a}</span><button class="m-key${waiting === a ? ' wait' : ''}" data-rebind="${a}">${waiting === a ? 'press a key' : keys}</button></div>`).join(''); this.pausep.classList.add('on'); for (const b of this.pausep.querySelectorAll('[data-rebind]')) b.onclick = () => this.h.onRebind && this.h.onRebind(b.dataset.rebind); }
   hidePause() { this.pausep.classList.remove('on'); }
-  get panelOpen() { return this.result.classList.contains('on') || this.pausep.classList.contains('on'); }
+  get panelOpen() { return this.q('.m-camp').classList.contains('on') || this.result.classList.contains('on') || this.pausep.classList.contains('on'); }
   dispose() { clearTimeout(this.bt); clearTimeout(this.tt); this.root.remove(); }
 }

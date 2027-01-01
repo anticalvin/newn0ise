@@ -7,6 +7,7 @@ export const TOWN = {
   venue: { x: -80, z: 0, door: [-80, 8.2] }, flat: { x: 85, z: 0, door: [85, 7.2] }, room: { x: 85, z: -60 }, van: { x: 0, z: 20.5 }, car: [-86, 15],
   zones: [
     { id: 'venue.door', x: -80, z: 9.8, r: 2.6, label: 'Enter the hall', act: 'venue' },
+    { id: 'venue.training', x: -71, z: 9.8, r: 2.4, label: 'Enter Training Camp', act: 'training' },
     { id: 'home.door', x: 85, z: 8.8, r: 2.4, label: 'Go up to the flat', act: 'home-in' },
     { id: 'room.door', x: 85, z: -56.8, r: 1.8, label: 'Back outside', act: 'home-out' },
     { id: 'room.bed', x: 87.5, z: -61.4, r: 2.0, label: 'Sleep until morning', act: 'rest' },
@@ -20,6 +21,8 @@ export function townCommands() {
   c.push(e('district.road', 'mma.road.lot', [-80, 0, 16], { length: 30, width: 10, dashed: false }, { rotationDeg: [0, 90, 0] }));
   c.push(e('district.building', I.hall, [TOWN.venue.x, 0, TOWN.venue.z], { size: [26, 9, 16], front: '+z' }));
   c.push(e('interact.door', I.venueDoor, [TOWN.venue.door[0], 0, TOWN.venue.door[1]], { width: 1.6, color: '#59606a' }));
+  c.push(e('interact.door', 'mma.door.training', [-71, 0, 8.2], { width: 1.6, color: '#997039' }));
+  c.push(e('build.block', 'mma.training.sign', [-71, 2.65, 8.45], { size: [2.5, .48, .12], color: '#bd934a' }));
   c.push(e('district.building', I.flat, [TOWN.flat.x, 0, TOWN.flat.z], { size: [24, 12, 14], front: '+z' }));
   c.push(e('interact.door', I.homeDoor, [TOWN.flat.door[0], 0, TOWN.flat.door[1]], { width: 1.2, color: '#6b5b4b' }));
   // the flat: a lit room off to the east, a bed, a door

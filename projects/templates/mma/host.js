@@ -16,7 +16,7 @@ const detect = () => (innerWidth * innerHeight > 2e6 && !matchMedia('(pointer:co
 
 export function createMmaHost(app) {
   let game = null, hud = null, input = null, saved = null, audio = null, quality = 'med', town = null;
-  const townFor = () => town || (town = new TownPlay(app, { onVenue: () => host.start({ muted: false }) }));
+  const townFor = () => town || (town = new TownPlay(app, { onVenue: camp => { const r = host.start({ muted: false }); if (camp && r.ok) game.openCamp(); return r; } }));
   const host = {
     get active() { return !!game; }, get town() { return town; }, get townActive() { return !!(town && town.active); }, tickTown(dt) { if (town && town.active) town.update(dt); }, get game() { return game; }, get hud() { return hud; }, get input() { return input; },
     start(o = {}) {
@@ -31,13 +31,19 @@ export function createMmaHost(app) {
         hud = new MmaHud({ ...cb, touch: o.touch || /[?&]touch\b/.test(location.search), names: ['You', 'Rival'] });
         input = new MmaInput(r.domElement, { onPause: () => game && game.togglePause(), onRematch: () => game && game.mode === 'over' && game.rematch() }); input.mountTouch(hud.root.querySelector('.m-touch'));
         const tuning = {}; if (o.round) tuning.round = o.round; if (o.buffer != null) tuning.buffer = o.buffer;
-        game = new MmaGame({ app, renderer: r, canvas: r.domElement, quality, input, hud, audio, level: AI[o.level] ? o.level : 'normal', seed: o.seed || 1, tuning, manual: !!o.manual, onRound: (seed, over) => { const t = townFor(), id = t.recordRound(seed, over); return { id, ...t.payout(id) }; }, aspect: r.domElement.clientWidth / Math.max(1, r.domElement.clientHeight) });
+        game = new MmaGame({ app, renderer: r, canvas: r.domElement, quality, input, hud, audio, level: AI[o.level] ? o.level : 'normal', seed: o.seed || 1, tuning, manual: !!o.manual, onRound: (seed, over) => { const t = townFor(), id = t.recordRound(seed, over); return { id, ...t.payout(id) }; }, campState: () => townFor().load().camp, onTraining: result => townFor().trainingResult(result), aspect: r.domElement.clientWidth / Math.max(1, r.domElement.clientHeight) });
+        if (o.drill) { const d = game.setDrill(o.drill); if (!d.ok) throw Error(d.msg); }
         addEventListener('resize', host.resize); host.resize(); { const ls = town && town.state; const m = ls && ls.day > 1 && ls.facts.delivery ? memoryLine(ls) : null; if (m) hud.toast(m, 8000); } if (/[?&]mmadebug\b/.test(location.search) || o.debug) window.__mma = game;
         return { ok: true, quality };
       } catch (e) { console.error(e); host.close(true); app.ui.toast('MMA: ' + e.message); return { ok: false, msg: e.message }; }
     },
     action(a) {
-      if (!game) return; if (a === 'opening') game.showOpening(); else if (a === 'rematch') game.rematch(); else if (a === 'replay') game.startReplay(); else if (a === 'door') host.openDoor(); else if (a === 'exit') host.close(); else if (a === 'pause') game.togglePause(); else if (a === 'resume') game.togglePause(false); else if (a === 'reset-keys') { input.resetBindings(); game.showPause(); }
+      if (!game) return; if (a === 'camp') game.openCamp(); else if (a === 'camp-export') host.exportCamp({download:true}).then(r => hud?.toast(r.msg || 'Export ready')).catch(e => hud?.toast('Export failed: '+e.message)); else if (a === 'camp-close') game.closeCamp(); else if (a.startsWith('drill-')) game.setDrill(a === 'drill-fight' ? null : a.slice(6)); else if (a === 'opening') game.showOpening(); else if (a === 'rematch') game.rematch(); else if (a === 'replay') game.startReplay(); else if (a === 'door') host.openDoor(); else if (a === 'exit') host.close(); else if (a === 'pause') game.togglePause(); else if (a === 'resume') game.togglePause(false); else if (a === 'reset-keys') { input.resetBindings(); game.showPause(); }
+    },
+    exportCamp(opt = {}) {
+      // The exact same bundled runtime, packaged through Core's existing self-contained player.
+      // Progress remains local to the receiving player; this is not a save transfer.
+      return app.projects.exportPlayer({ name: 'Marrow Street Training Camp', route: 'mma', commands: [{cmd:'mma.training',drill:'precision'}], download: opt.download !== false, returnHtml: !!opt.returnHtml });
     },
     async openDoor() { if (!game) return { ok: false }; host.close(true); await townFor().enter('venue'); return { ok: true }; },
     resize() { if (!game) return; const r = app.renderer; r.setSize(innerWidth, innerHeight, false); game.aspect = innerWidth / Math.max(1, innerHeight); game.camera.aspect = game.aspect; game.camera.updateProjectionMatrix(); },
@@ -64,8 +70,11 @@ export function createMmaHost(app) {
       if (cmd === 'mma.town.choose') { townFor().choose(c.choice); return { ok: true }; }
       if (cmd === 'mma.town.use') { townFor().use(); return { ok: true }; }
       if (cmd === 'mma.town.exit') { const t = townFor(); return t.leave('exit').then(() => { t.dispose(); town = null; return { ok: true }; }); }
+      if (cmd === 'mma.camp') return { ok: true, camp: townFor().load().camp };
       if (!game) return { ok: false, msg: 'MMA is not running. Start it with {"cmd":"mma.start"}.' };
       if (cmd === 'mma.loop') { const t = townFor(); return { ok: true, loop: t.load(), wallet: app.save.get('wallet'), enc: t.rt.snapshot() }; }
+      if (cmd === 'mma.export') return host.exportCamp(c);
+      if (cmd === 'mma.training') return game.setDrill(c.drill ?? null);
       if (cmd === 'mma.opening') {
         if (c.skip) return game.opening?.active ? game.opening.skip() : { ok: false, msg: 'No opening is playing.' };
         if (game.opening?.active) return { ok: false, msg: 'Opening is already playing.' };
@@ -82,12 +91,12 @@ export function createMmaHost(app) {
       if (cmd === 'mma.tune') {   // path: "T.round" | "T.buffer" | "moves.jab.dmg"
         const parts = String(c.path || '').split('.'), root = parts.shift() === 'moves' ? game.sim.moves : parts.length && game.T; let o = parts[0] === undefined ? null : root; if (!o) return { ok: false, msg: 'path starts with T. (tuning) or moves. e.g. "T.buffer" or "moves.jab.dmg"' };
         const key = parts.pop(); for (const p of parts) { o = o && o[p]; } if (!o || !(key in o) || typeof o[key] !== 'number') return { ok: false, msg: 'No numeric tuning at ' + c.path };
-        o[key] = +c.value; return { ok: true, path: c.path, value: o[key] };
+        o[key] = +c.value; if (o === game.T && !game.training) { if (key === 'round') game.baseRound = o[key]; if (key === 'startGap') game.baseGap = o[key]; } return { ok: true, path: c.path, value: o[key] };
       }
       if (cmd === 'mma.input') { const t = performance.now() / 1000, b = BTN[c.btn]; if (c.type === 'axis') input.c.push({ t, type: 'axis', x: c.x || 0, y: c.y || 0 }); else if (b) { input.onPress && c.type === 'down' && input.onPress(c.btn, t); input.c.push({ t, type: c.type === 'up' ? 'up' : 'down', btn: b }); } else return { ok: false, msg: 'btn is one of ' + Object.keys(BTN).join(', ') }; return { ok: true }; }
-      if (cmd === 'mma.step') { const n = c.n | 0 || 1; for (let i = 0; i < n; i++) { const ia = typeof c.a === 'function' ? c.a(i) : c.a || { f: 0, s: 0, btn: 0 }, ib = typeof c.b === 'function' ? c.b(i) : c.b || { f: 0, s: 0, btn: 0 }; game.sim.step(ia, ib); game.time = game.sim.time; for (const e of game.sim.events) game.handle(e); } game.present(1, 1 / 60); return { ok: true, state: game.snapshot() }; }
+      if (cmd === 'mma.step') { const n = c.n | 0 || 1; for (let i = 0; i < n; i++) { const ia = typeof c.a === 'function' ? c.a(i) : c.a || { f: 0, s: 0, btn: 0 }, ib = typeof c.b === 'function' ? c.b(i) : c.b || { f: 0, s: 0, btn: 0 }; game.simStep(ia, ib); } game.present(1, 1 / 60); return { ok: true, state: game.snapshot() }; }
       if (cmd === 'mma.exit') { host.close(); return { ok: true }; }
-      if (cmd === 'describe' || cmd === 'mma.describe') return { ok: true, commands: ['mma.start', 'mma.state', 'mma.tune', 'mma.bind', 'mma.level', 'mma.rematch', 'mma.pause', 'mma.replay', 'mma.latency', 'mma.input', 'mma.step', 'mma.exit'] };
+      if (cmd === 'describe' || cmd === 'mma.describe') return { ok: true, commands: ['mma.start', 'mma.state', 'mma.camp', 'mma.training', 'mma.export', 'mma.tune', 'mma.bind', 'mma.level', 'mma.rematch', 'mma.pause', 'mma.replay', 'mma.latency', 'mma.input', 'mma.step', 'mma.exit'] };
       return { ok: false, msg: 'MMA is running: only mma.* commands work. Run {"cmd":"mma.describe"}.' };
     },
   };
