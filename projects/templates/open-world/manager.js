@@ -99,7 +99,7 @@ import { StreetLife } from './streetlife.js';
 import { Folk } from './folk.js';
 import { Threat } from './threat.js';
 import { DriveCam } from './drivecam.js';
-import { LAMPS, lampMap, shopLampMap, lampGeometry, lampMaterial, bulbCloud, bulbMaterial } from './lighting.js';
+import { LAMPS, lampMapSteps, shopLampMapSteps, lampGeometry, lampMaterial, bulbCloud, bulbMaterial } from './lighting.js';
 import { Sim } from './sim.js';
 import { LEVIATHAN } from '../../../src/core/leviathan.js';
 import { materialsFor } from '../../../src/core/boxbatch.js';
@@ -882,7 +882,7 @@ export class GeoWorld {
     if (d.quay || d.roads.some(r => r.mole)) { for (const m of yield* quays(t, t.decks, (x, z) => !this.bi.inside(x + t.ox, z + t.oz))) { t.group.add(m); t.meshes.push(m); } yield; }
     t.lots=frontages(d,this.regionKey==="capetown");
     t.glow=(t.stations || []).flatMap(s => Array(5).fill([[-.5, 0], [0, 0], [.5, 0]].map(([a, b]) => spot(s, a * s.hx, b * s.hz)))).flat();
-    t.street=yield* this.streetSteps(t); yield; this.lightTile(t,t.street.lamps); yield;
+    t.street=yield* this.streetSteps(t); yield; yield* this.lightTileSteps(t,t.street.lamps); yield;
     const shops=t.shops=this.shops(d,t.hf,t), all=d.buildings, chunk = 9; t.bld = []; t.bldDetails=[]; yield; d.stepsBack ||= stepsBack(all); yield;
     for (let i = 0; i < all.length; i += chunk) {
       const part = { land:d.land ||= working(d.areas),fronts:t.lots.fronts,ways:t.lots.ways,region:this.regionKey, tx:d.tx, tz:d.tz, size:d.size, stepsBack: d.stepsBack, buildings: all.slice(i, i + chunk) }, r = buildGeometry(part, H, b => !shops.has(b.id) && !this.landmarks.has(b.id), { architecture:{maxTriangles:4200}, foundationUnder:(xs,zs)=>t.hf.foundationUnder(xs,zs), pave: this.surfaceOn ? (x, z) => this.surface.classAt(x + t.ox, z + t.oz) !== SURF.ROAD && ![SURF.BUILDING, SURF.WATER, SURF.GREEN].includes(this.surface.classAt(x + t.ox, z + t.oz)) : null, street: this.surfaceOn ? (x, z) => [SURF.ROAD, SURF.PAVEMENT, SURF.PLAZA, SURF.APRON, SURF.PATH].includes(this.surface.classAt(x + t.ox, z + t.oz)) : null });
@@ -890,7 +890,7 @@ export class GeoWorld {
       yield;
     }
     mergeParts(t); this.drawShops(t); for (const q of this.bi.byTile.get(t.key) || []) q.ghost = false;   // one mesh for the shops of a tile, not one each: seventy of them down a street were seventy draws
-    yield; if(t.lampTex)shopLampMap(t.lampTex,t.glow,this.T); yield;
+    yield; if(t.lampTex)yield* shopLampMapSteps(t.lampTex,t.glow,this.T); yield;
     if (t.data?.pois) this.sim.draw(t.key, t.data.pois.filter(p => /^(shop|tourism|amenity:(cafe|restaurant|bar|pub|fast_food|taxi|bus_station|marketplace|bank|theatre|cinema|nightclub|post_office)|railway:station)/.test(p.k)).map(p => [t.ox + p.x / 10, t.oz + p.z / 10])); yield* this.sim.filling(t.key, this.profile ? this.profile.population.density : this.sim.scheduled?9:this.regionKey?8:3.8, this.profile ? null : this.walker); yield;
     if(!this.store)this.store=this.nearestStore(this.walker.x,this.walker.z);
     t.state = 'ready'; t.jobs = null; this.applyLod(t, this.nearing(t), true);
@@ -987,8 +987,9 @@ export class GeoWorld {
   nightfall(options) { const n = this.dark; NIGHT_OCCUPANCY.value=(this.windowNight ||= new WindowNightClock(0,this.a.env.p.time)).observe(this.a.env.p.time,options); GROUND.uNight.value = n; for (const t of this.tiles.values()) for (const m of t.mats || []) m.userData.u.uNight.value = n; this.updateShopShutters(); }
   updateShopShutters(){const h=this.a.env.p.time,v=this.activeShopVisit();for(const t of this.tiles.values())t.places?.userData.shutters?.update(h,v);}
   /* every street lamp of a tile: the light map its materials read, and a glowing bulb you can see from across the city */
-  lightTile(t, lamps) {
-    if (t.lampTex || !lamps.length) return; t.lampTex = lampMap(lamps, this.T, t.glow); for (const m of t.mats) m.userData.u.uLamp.value = t.lampTex;
+  lightTile(t, lamps) {const g=this.lightTileSteps(t,lamps);let r;while(!(r=g.next()).done){}return r.value;}
+  *lightTileSteps(t, lamps) {
+    if (t.lampTex || !lamps.length) return; t.lampTex = yield* lampMapSteps(lamps, this.T, t.glow); for (const m of t.mats) m.userData.u.uLamp.value = t.lampTex;
     this.bulbMat ||= bulbMaterial();const n=clamp((this.dark-.5)*3,0,1);this.bulbMat.uniforms.uNight.value=n;this.bulbMat.uniforms.uPx.value=(this.a.renderer?.domElement.height||900)*1.3;
     t.bulbs=bulbCloud(lamps,this.bulbMat);t.bulbs.visible=n>.02;t.group.add(t.bulbs);t.beams=(this.beams ||= new Beams(this)).lamps(t,lamps);
     const g=t.lampPosts=new THREE.Group();g.name='Streamed streetlamp standards';g.visible=t.lod!=='far'&&lampPostVisible(false,this.nearing(t));t.group.add(g);
