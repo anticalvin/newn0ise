@@ -22,7 +22,7 @@ export function suite(world) {
   let ground=-Infinity;
   for(let i=0;i<part.p.length;i+=2) ground=Math.max(ground,t.hf.at(part.p[i]/10,part.p[i+1]/10));
   const y=ground+part.h+.4;
-  const group=new THREE.Group(), solid=[], batches=[[],[],[],[],[]], METAL=new Set([0xcd9553,0x858b8d,0xb6b8b5,0x464b4e,0xaaaead,0xabb0af,0x7f8c8f,0x9ea7a8,0x888d8d,0x333b3f]);   // matte, glass, glowing, metal, glazed
+  const group=new THREE.Group(), solid=[], interactionWalls=[], batches=[[],[],[],[],[]], METAL=new Set([0xcd9553,0x858b8d,0xb6b8b5,0x464b4e,0xaaaead,0xabb0af,0x7f8c8f,0x9ea7a8,0x888d8d,0x333b3f]);   // matte, glass, glowing, metal, glazed
   group.name='16 on Bree'; group.rotation.y=angle;
   group.position.set(x-world.origin.x,y,z-world.origin.z);
   const oak=0x925a38, plaster=0xefe0ca, black=0x282529, stone=0xd3bf9d, sage=0x586658, brass=0xcd9553;
@@ -37,7 +37,7 @@ export function suite(world) {
   }
   function box(X,Y,Z,w,h,d,col,block=false,batch=0){
     add(new THREE.BoxGeometry(w,h,d),col,X,Y+h/2,Z,batch);
-    if(block) solid.push([X,Z,w/2+.38,d/2+.38]);
+    if(block) { solid.push([X,Z,w/2+.38,d/2+.38]); if(h>=1.7 && Math.min(w,d)<.5) interactionWalls.push([X,Z,w/2,d/2]); }
   }
   const pot=(X,Y,Z,r,h,col)=>add(new THREE.CylinderGeometry(r,.76*r,h,12),col,X,Y+h/2,Z);
   // Preserve the surveyed slab and circulation. A restrained, warm Cape Town
@@ -425,9 +425,9 @@ export function suite(world) {
   }
   const loftLamp=new THREE.PointLight(0xffd7a0,4.6,4.9,2);loftLamp.position.set(4.44,5.22,-3.9);loftLamp.name='Suite loft reading light';group.add(loftLamp);
   const lighting=suiteLighting(group),undress=dressSuite(group,world,lighting.attach);lighting.attach(group);lighting.update(world.a?.env?.day??1);
-  return { group,y,x,z,angle,name:'16 on Bree',isSuite:true,
+  return { group,y,x,z,angle,name:'16 on Bree',isSuite:true,assets:undress.assets,
     isInside(X,Z,Y){return suiteInside((X-x)*c-(Z-z)*s,(X-x)*s+(Z-z)*c,Number.isFinite(Y)?Y-y+1.5:1.6);},
-    updateLighting:day=>lighting.update(day),lighting,tvScreen,tvMaterial,couchSeat:{x:-3.86,z:1.30,y:.47,yaw:Math.PI/2},loftHeight:LOFT.height,pantry:true,updatePantry:items=>{undress.updatePantry(items);lighting.attach(group);},trainingBagStrike:training.strike,updateTrainingBag:training.update,
+    updateLighting:day=>lighting.update(day),lighting,tvScreen,tvMaterial,interactionWalls,couchSeat:{x:-3.86,z:1.30,y:.47,yaw:Math.PI/2},loftHeight:LOFT.height,pantry:true,updatePantry:items=>{undress.updatePantry(items);lighting.attach(group);},trainingBagStrike:training.strike,updateTrainingBag:training.update,
     groundAt:(X,Z,last)=>{const u=(X-x)*c-(Z-z)*s,v=(X-x)*s+(Z-z)*c,relative=Number.isFinite(last)?last-y:0;return y+(loftSupport(u,v,relative)??roofFloor(u,v));},
     waterAt:(X,Z)=>inPool((X-x)*c-(Z-z)*s,(X-x)*s+(Z-z)*c)?y+ROOF.water:null,
     resolve(X,Z){

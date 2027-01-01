@@ -10,18 +10,26 @@ export function withCarryBag(look,dual=false,style='crossbody'){
  if(!extras.some(bagExtra)&&extras.length<14){const x={id:'crossbody',color:'#3c3028',metal:'black'},d={id:'duffel',color:'#34434b',metal:'black'};L.extras=[...extras,...(dual&&extras.length<13?[x,d]:[style==='duffel'?d:x])];}
  return L;
 }
-export const bagStyle=g=>g.d.carryBagStyle==='duffel'?'duffel':'crossbody';
+export const bagStyle=g=>g.d.carryBagStyle==='crossbody'?'crossbody':'duffel';
 export const bagVisible=goods=>goods.d.showCarryBag!==false;
 export function bagSummary(g){const used=g.in('bag').length;return {used,size:g.size,free:Math.max(0,g.room),visible:bagVisible(g),upgrades:g.bags};}
 export class CarryBagVisual {
  constructor(world){
-  this.w=world;this.applyLook=look=>withCarryBag(look,true,this.style);this.applyLook.style=()=>this.style||'crossbody';this.hidden=new Map();this.tried=new WeakSet();
+  this.w=world;this.applyLook=look=>withCarryBag(look,true,this.style);this.applyLook.style=()=>this.style||'duffel';this.applyLook.visible=()=>!!this.was;this.packingLeft=0;this.contents=new Map();this.scan=new Map();this.hidden=new Map();this.tried=new WeakSet();
   if(world.a)world.a.myCarryBag=this.applyLook;
  }
  restore(){for(const [m,was] of this.hidden)m.visible=was;this.hidden.clear();}
  dropProxy(){this.proxy?.removeFromParent();this.proxy=null;}
- sync(goods){
-  const ch=this.w.a?.character,visible=bagVisible(goods),style=bagStyle(goods);this.style=style;if(!ch){this.dropProxy();this.restore();return;}
+ sync(goods,dt=0){
+  // A saved inventory is not a packing action. Only a newly acquired item
+  // or increase in an existing bag stack triggers the transient visual.
+  this.packingLeft=Math.max(0,this.packingLeft-Math.max(0,dt));
+  const fresh=this.goods!==goods;if(fresh){this.goods=goods;this.contents.clear();this.packingLeft=0;}
+  let added=false;
+  this.scan.clear();for(const it of goods.items)if(it.at==='bag'){if(!fresh&&it.q>(this.contents.get(it.id)||0))added=true;this.scan.set(it.id,it.q);}
+  const previous=this.contents;this.contents=this.scan;this.scan=previous;
+  if(added)this.packingLeft=2.2;
+  const ch=this.w.a?.character,visible=bagVisible(goods)&&this.packingLeft>0,style=bagStyle(goods);this.style=style;if(!ch){this.dropProxy();this.restore();return;}
   const model=ch.model?.group||null;
   if(ch!==this.ch||model!==this.model){this.restore();this.dropProxy();this.ch=ch;this.model=model;this.parts=[];
     // Real Character Builder accessories are skinned, fit over the actual

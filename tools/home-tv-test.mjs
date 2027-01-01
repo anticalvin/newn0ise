@@ -1,7 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
-import {HomeTV,TV_CHANNELS,couchPoint,videoFit} from '../projects/templates/open-world/home-tv.js';
+import {HomeTV,TV_CHANNELS,SA_TV_PROVIDERS,couchPoint,videoFit} from '../projects/templates/open-world/home-tv.js';
 
 test('home TV couch uses actual apartment local frame, held motion and safe stand; no media loads on sitting',()=>{
  const w={active:true,ready:true,mode:'play',home:{x:112,z:-72,y:50,angle:Math.PI/2,couchSeat:{x:-3.81,z:1.3,y:.63,yaw:Math.PI/2}},play:{},brawl:{},walker:{vx:3,vz:4,speed:4},a:{cam:{yaw:.2,pitch:.3,dist:2},input:{keys:new Set(['w'])}},say:()=>{}},shell={w},tv=new HomeTV(shell);
@@ -60,3 +60,5 @@ test('TV volume presets are real video gain settings and local mute cannot overr
  tv.toggleMute();tv.toggleMute();assert.equal(video.muted,true);
  w.a.fx.sound=true;tv.applyVolume();assert.equal(video.muted,false);
 });
+
+test('South African official provider directory is separate from licensed in-world video channels',()=>{assert.equal(SA_TV_PROVIDERS.length,3);assert.ok(SA_TV_PROVIDERS.every(row=>row.length===3&&row[2].startsWith('https://')&&!/\.(webm|mp4|m3u8)(?:$|\?)/i.test(row[2])));assert.ok(SA_TV_PROVIDERS.every(row=>!TV_CHANNELS.some(c=>c[2]===row[2])));assert.equal(TV_CHANNELS.length,5);});

@@ -58,7 +58,7 @@ export class Callouts {
       if (putAway(m.done, d, this.seen(x, z))) this.lost(m);
     }
     for (const c of [...this.cars]) {
-      const a = c.a, d = Math.hypot(a.x - me.x, a.z - me.z); if (c.g) { const T = performance.now(); c.g.visible = !!a.x && !a.gone && (!c.haz || !c.done && T % 900 < 450); c.lamps?.forEach((l, i) => l.material.color.setHex(c.done || Math.floor(T / 170) % 2 !== i ? c.col[1] : c.col[0])); c.g.position.set(a.x - w.origin.x, w.groundAt(a.x, a.z), a.z - w.origin.z); w.sim.lies(a, c.g.quaternion); }
+      const a = c.a, d = Math.hypot(a.x - me.x, a.z - me.z); if (c.g) { const T = performance.now(); c.g.visible = !!a.x && !a.gone && (!c.haz || !c.done && T % 900 < 450); c.lamps?.forEach((l, i) => l.material.color.setHex(c.done || Math.floor(T / 170) % 2 !== i ? c.col[1] : c.col[0])); const v=w.sim.visualPose(a);c.g.position.set(v.x - w.origin.x, w.groundAt(v.x, v.z), v.z - w.origin.z); w.sim.lies(a, c.g.quaternion,v.yaw); }
       if (c.done && c.leaves && a.stopT > w.sim.time && (c.go += dt) > 1.1) { a.stopT = 0; a.v = .4; this.stats.off++; }
       if (c.done && a.kerb && a.stopT === 0) { const lane = laneKerb(w.sim.edgeOf(a).r); a.kerb = Math.max(lane, a.kerb - dt * .7) || 1e-3; if (a.kerb <= lane + .02) a.kerb = 0; }
       if (!w.sim.actors.has(c.id) || a.gone || a.x && (d > 170 || putAway(c.done, d, this.seen(a.x, a.z)) && !this.seen(a.x, a.z))) { if (!a.gone) w.sim.actors.delete(c.id); this.strip(c); this.cars.splice(this.cars.indexOf(c), 1); }

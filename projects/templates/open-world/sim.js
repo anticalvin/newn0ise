@@ -189,7 +189,7 @@ export class Sim {
       if (e.cls.car && !a.leg && !(a.panic > T) && (a.tier === 'near' || a.tier === 'medium') && this.rng(a) < dt / 70) crossOver(this.graph, a, e);   // over the road now and then: a shop, a bus, a friend
       return stroll(this.graph, a, e, v, dt, (node, from) => { let opts = [...node.edges].filter(o => o !== from && onFoot(o) && !this.graph.closed.has(o.way) && walkable(this.graph, o)); const real = opts.filter(o => !stub(o, node)); if (real.length) opts = real; return opts.length ? towardHub(a, opts, node) || this.wander(a, opts) : null; }, leg => this.mayCross(a, leg), () => this.rng(a));
     }
-    if (!a.nx && a.tier === 'near') { const to = a.dir > 0 ? a.bk : a.ak, room = (a.dir > 0 ? 1 - a.t : a.t) * e.len; if (room < 42) { const node = this.graph.nodes.get(to), pick = node && this.turn(a, e, node, to); a.nx = pick && pick !== e ? { e: pick, at: to } : null; if (a.nx) this.plan(a); } }
+    if (!a.nx && (a.tier === 'near' || a.tier === 'medium')) { const to = a.dir > 0 ? a.bk : a.ak, room = (a.dir > 0 ? 1 - a.t : a.t) * e.len; if (room < 42) { const node = this.graph.nodes.get(to), pick = node && this.turn(a, e, node, to); a.nx = pick && pick !== e ? { e: pick, at: to } : null; if (a.nx) this.plan(a); } }
     let dist = v * dt;
     for (let guard = 0; dist > 0 && guard < 8; guard++) {
       const L = e.len, fwd = a.ak === e.a.k ? 1 : -1;            // t grows from ak toward bk
@@ -435,7 +435,8 @@ export class Sim {
       if (tier === 'near') { a.slow = false; if (a.kind === 'car' && a.hail > this.time && a.v < .3) taxis.push(a); if (a.kind === 'car') { const k = cellAt(a.x, a.z); (cells.get(k) || cells.set(k, []).get(k)).push(a); }
         if (a.vx || a.vz || a.ox || a.oz) this.shove(a, dt);
         this.advance(a, dt); this.place(a); a.px = a.x; a.pz = a.z; a.pyaw=a.yaw; a.acc = 0; S.near++; }
-      else { a.gap = a.far?.[0]; a.vl = a.far?.[1]; a.acc += dt; if (a.acc >= 0.25) { a.px = a.x; a.pz = a.z; a.pyaw=a.yaw; this.advance(a, a.acc); this.place(a); a.acc = 0; } S.medium++; }
+      else { a.gap = a.far?.[0]; a.vl = a.far?.[1]; a.acc += dt; // retain fractional 4Hz clock; do not hold one extra frame at a floating-point boundary
+        for(let ticks=0;a.acc+1e-8>=.25&&ticks<4;ticks++){a.px=a.x;a.pz=a.z;a.pyaw=a.yaw;const step=ticks===3&&a.acc>.5?a.acc:.25;this.advance(a,step);this.place(a);a.acc=Math.max(0,a.acc-step);} S.medium++; }
       if (a.kind === 'car') S.cars++; else { S.peds++; if (tier === 'near' && !a.gone) { const k = cellOf(Math.floor(a.x / 4), Math.floor(a.z / 4)); (feet.get(k) || feet.set(k, []).get(k)).push(a); } if (tier === 'near' && a.leg?.road && a.leg.go) over.push(a); }
     }
     this.cells = cells; this.feet = feet; this.waiting = taxis; if ((this.spaced ||= 0) < this.time) { this.spaced = this.time + .25; this.space(); }
@@ -485,12 +486,19 @@ export class Sim {
   }
   /* write instances in scene space (origin subtracted). height(x,z) -> metres. */
   /* a car on a hill leans with it. The hill under it is looked at again once it has moved on, and it leans over smoothly */
-  lean(a, x, z, height, q) {
-    const g = a.hill ||= { x: 1e9, z: 0, gx: 0, gz: 0, tx: 0, tz: 0, n: 0 }; if (Math.abs(g.x - x) + Math.abs(g.z - z) > .8) { const far = Math.abs(g.x - x) + Math.abs(g.z - z) > 12, p = lie((X, Z) => height(X, Z, a), x, z, a.yaw), s = Math.sin(a.yaw), c = Math.cos(a.yaw); g.x = x; g.z = z; g.tx = s * p.f + c * p.r; g.tz = c * p.f - s * p.r; if (far) { g.gx = g.tx; g.gz = g.tz; } }
-    g.gx += (g.tx - g.gx) * .16; g.gz += (g.tz - g.gz) * .16; this.lies(a, q);
+  lean(a, x, z, height, q, yaw=a.yaw) {
+    const g = a.hill ||= { x: 1e9, z: 0, gx: 0, gz: 0, tx: 0, tz: 0, n: 0 }; if (Math.abs(g.x - x) + Math.abs(g.z - z) > .8) { const far = Math.abs(g.x - x) + Math.abs(g.z - z) > 12, p = lie((X, Z) => height(X, Z, a), x, z, yaw), s = Math.sin(yaw), c = Math.cos(yaw); g.x = x; g.z = z; g.tx = s * p.f + c * p.r; g.tz = c * p.f - s * p.r; if (far) { g.gx = g.tx; g.gz = g.tz; } }
+    g.gx += (g.tx - g.gx) * .16; g.gz += (g.tz - g.gz) * .16; this.lies(a, q, yaw);
   }
   /* the way a car lies on its road right now: for what is fixed to it (lamps, a livery) */
-  lies(a, q) { const g = a.hill, s = Math.sin(a.yaw), c = Math.cos(a.yaw); return q.fromArray(turn(a.yaw, g ? g.gx * s + g.gz * c : 0, g ? g.gx * c - g.gz * s : 0)); }
+  lies(a, q, yaw=this.visualPose(a).yaw) { const g = a.hill, s = Math.sin(yaw), c = Math.cos(yaw); return q.fromArray(turn(yaw, g ? g.gx * s + g.gz * c : 0, g ? g.gx * c - g.gz * s : 0)); }
+  // All visible pieces of medium traffic share one sample interval, including yaw.
+  // Recover shortest signed angular travel across the ±PI seam without modifying the physics pose.
+  visualPose(a) {
+    if(a.tier!=='medium'||a.loose)return {x:a.x,z:a.z,yaw:a.yaw};
+    const k=Math.min(1,Math.max(0,a.acc/.25)),d=Number.isFinite(a.pyaw)?Math.atan2(Math.sin(a.yaw-a.pyaw),Math.cos(a.yaw-a.pyaw)):0;
+    return {x:Number.isFinite(a.px)?a.px+(a.x-a.px)*k:a.x,z:Number.isFinite(a.pz)?a.pz+(a.z-a.pz)*k:a.z,yaw:Number.isFinite(a.pyaw)?a.pyaw+d*k:a.yaw};
+  }
   /* the ground under somebody in the crowd: asked again when they have moved as far as you could notice from here, or after a second, not for everybody in every frame */
   floorFor(a, x, z, away, height) { const k = a.under ||= { x: NaN, z: NaN, y: 0, t: -1 }, near = a.kind === 'car' ? away < 110 ? 0 : .8 : away < 22 ? .03 : away < 60 ? .2 : .7; if (!(Math.abs(k.x - x) <= near && Math.abs(k.z - z) <= near && this.time < k.t)) { k.y = height(x, z, a); k.x = x; k.z = z; k.t = this.time + .7 + a.hue * .5; } return k.y; }
   hitRoadSigns(sweep) { return this.stopSigns.falls.hit(sweep,this.time)+this.kit.falls.hit(sweep,this.time); }
@@ -506,8 +514,8 @@ export class Sim {
     /* nearest first: the last band only gets the places that are left, always for the same people */
     for (const last of cut.car < Infinity || cut.ped < Infinity ? [false, true] : [false]) for (const a of cast) {
       const away = far(a), edge = cut[a.kind === 'car' ? 'car' : 'ped']; if (away > 60 && !a.insight || (last ? away < edge || away >= edge + 20 : away >= edge)) continue;
-      const R = a.rig?.plain ? a.rig : null; if(a.kind!=='car'&&(a.rig&&!R||np+ns>=640))continue; let x = a.x, z = a.z,visualYaw=a.yaw; if (R) { x = R.rpos.x + ox; z = R.rpos.z + oz; visualYaw=R.ryaw??a.yaw; } else if (a.tier === 'medium') { const k = Math.min(1, a.acc / 0.25); x = a.px + (a.x - a.px) * k; z = a.pz + (a.z - a.pz) * k;if(a.kind==='ped'&&Number.isFinite(a.pyaw))visualYaw=a.pyaw+Math.atan2(Math.sin(a.yaw-a.pyaw),Math.cos(a.yaw-a.pyaw))*k; }
-      p.set(x - ox, this.floorFor(a, x, z, away, height) + (a.kind === 'car' ? 0.02 : 0), z - oz); if (!seen(p.x, p.y, p.z, away)) continue; if (a.kind === 'car' && away < 110) this.lean(a, x, z, height, q); else q.setFromAxisAngle(up, visualYaw); const LK = a.kind === 'car' ? this.look(a) : null; M.compose(p,q,s.setScalar(1)); // person() mutates s; never inherit a pedestrian's stature
+      const R = a.rig?.plain ? a.rig : null; if(a.kind!=='car'&&(a.rig&&!R||np+ns>=640))continue; let x = a.x, z = a.z,visualYaw=a.yaw; if (R) { x = R.rpos.x + ox; z = R.rpos.z + oz; visualYaw=R.ryaw??a.yaw; } else if (a.tier === 'medium') { const pose=this.visualPose(a);x=pose.x;z=pose.z;visualYaw=pose.yaw; }
+      p.set(x - ox, this.floorFor(a, x, z, away, height) + (a.kind === 'car' ? 0.02 : 0), z - oz); if (!seen(p.x, p.y, p.z, away)) continue; if (a.kind === 'car' && away < 110) this.lean(a, x, z, height, q, visualYaw); else q.setFromAxisAngle(up, visualYaw); const LK = a.kind === 'car' ? this.look(a) : null; M.compose(p,q,s.setScalar(1)); // person() mutates s; never inherit a pedestrian's stature
       if(LK){
         if(a.loose)continue;
         if(nc++>=320)continue;

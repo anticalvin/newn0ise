@@ -1,3 +1,4 @@
+import {MZ_DESKTOP_APPS} from './mzanzi-apps.js';
 // The curated app set. Every entry is either a first-party n0ise page that runs in a sandboxed <iframe> ("page") or a small built-in app drawn by the desktop itself ("native").
 // Sandbox rule: default `allow-scripts allow-pointer-lock`; each extra token comes from a declared need that the app's source proves (see docs/DESKTOP.md). Never top-navigation.
 export const SANDBOX_BASE = ['allow-scripts', 'allow-pointer-lock'];
@@ -57,8 +58,10 @@ const NEURAL_HOST_APPS = [
  {id:'nn-publish',kind:'neural',name:'Creator review',cat:'make',icon:'moon',dock:true,blurb:'Review and submit compatible worlds.'},
  {id:'nn-arrange',kind:'neural',name:'Apartment',cat:'system',icon:'folder',dock:false,blurb:'Arrange the rooms you own.'}
 ];
+export const mzanziDesktop=()=>typeof window!=='undefined'&&!!window.parent&&window.parent!==window&&new URLSearchParams(window.location?.search||'').get('mzanzi')==='1';
+const MZ_HOST_APPS=MZ_DESKTOP_APPS.map(([id,name,blurb,icon])=>({id:'mz-'+id,kind:'mzanzi',name,cat:'system',icon,dock:true,blurb}));
 const neuralSet=new Set(['files','core','3d','studio','character','notes','settings','about']);
-const chosen=neuralDesktop()?[...NEURAL_HOST_APPS,...ALL_APPS.filter(a=>neuralSet.has(a.id))]:ALL_APPS;
+const chosen=mzanziDesktop()?[...MZ_HOST_APPS,...ALL_APPS.filter(a=>['settings','about'].includes(a.id))]:neuralDesktop()?[...NEURAL_HOST_APPS,...ALL_APPS.filter(a=>neuralSet.has(a.id))]:ALL_APPS;
 export const APPS = isMobile() ? chosen.filter(a => !a.desktopOnly) : chosen;
 export const byId = id => APPS.find(a => a.id === id) || null;
 export const pages = () => APPS.filter(a => a.kind === 'page');

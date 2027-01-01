@@ -8,6 +8,13 @@ export const TV_CHANNELS=Object.freeze([
   ['Caminandes 3: Llamigos (2016)','Blender Foundation / Pablo Vazquez · CC BY 3.0','https://upload.wikimedia.org/wikipedia/commons/a/ab/Caminandes_3_-_Llamigos_-_Blender_Animated_Short.webm','https://commons.wikimedia.org/wiki/File:Caminandes_3_-_Llamigos_-_Blender_Animated_Short.webm','https://creativecommons.org/licenses/by/3.0/'],
   ['Robben Island tour (1998)','White House Television · public domain','https://upload.wikimedia.org/wikipedia/commons/1/14/President_Clinton_Tours_Robben_Island_%281998%29.webm','https://commons.wikimedia.org/wiki/File:President_Clinton_Tours_Robben_Island_(1998).webm']
 ].map(Object.freeze));
+// Provider links are deliberately not VideoTexture channels: no programme
+// is fetched, copied, restreamed or presented as licensed for redistribution.
+export const SA_TV_PROVIDERS=Object.freeze([
+  ['Parliament TV','Official live proceedings and archives','https://www.parliament.gov.za/parliament-tv'],
+  ['SABC+','Official broadcaster service information; registration may be required','https://www.sabcnews.com/sabcnews/sabc-launches-streaming-app-sabc-plus/'],
+  ['eNCA','Official news site; television carried on DStv','https://www.enca.com/about-enca']
+].map(Object.freeze));
 export const TV_VOLUME_LEVELS=Object.freeze({low:.30,medium:.75,loud:1});
 // Fit the physical television plane directly, rather than zooming our existing
 // couch orbit (which can put the player or coffee table in the way).
@@ -77,7 +84,7 @@ export class HomeTV {
   }
   mount(){
     const panel=document.createElement('section');panel.className='za-tv';panel.hidden=true;panel.setAttribute('data-ui-allow','');panel.setAttribute('aria-label','Television controls');
-    panel.innerHTML=`<style>${css}</style><strong class="zt-name"></strong><p class="zt-credit"></p><p class="zt-status" role="status">Ready</p><footer><button data-tv="prev" aria-label="Previous channel">←</button><button data-tv="play">Play</button><button data-tv="next" aria-label="Next channel">→</button><button data-tv="focus" aria-pressed="false">TV view · C</button><button data-tv="off">Power off</button><button data-tv="stand">Stand · F</button></footer><div class="zt-vol" role="group" aria-label="Television volume"><span>Volume</span><button data-tv="vol:low" aria-pressed="false">Low</button><button data-tv="vol:medium" aria-pressed="true">Medium</button><button data-tv="vol:loud" aria-pressed="false">Loud</button><button data-tv="mute" aria-pressed="false">Mute</button></div>`;
+    panel.innerHTML=`<style>${css}</style><strong class="zt-name"></strong><p class="zt-credit"></p><p class="zt-status" role="status">Ready</p><footer><button data-tv="prev" aria-label="Previous channel">←</button><button data-tv="play">Play</button><button data-tv="next" aria-label="Next channel">→</button><button data-tv="focus" aria-pressed="false">TV view · C</button><button data-tv="off">Power off</button><button data-tv="stand">Stand · F</button></footer><div class="zt-vol" role="group" aria-label="Television volume"><span>Volume</span><button data-tv="vol:low" aria-pressed="false">Low</button><button data-tv="vol:medium" aria-pressed="true">Medium</button><button data-tv="vol:loud" aria-pressed="false">Loud</button><button data-tv="mute" aria-pressed="false">Mute</button></div><details class="zt-providers"><summary>South African TV · official sites</summary><p>Open provider in a new tab. Separate from in-world channels; availability and access terms vary.</p>${SA_TV_PROVIDERS.map(([name,info,url])=>`<p><a href="${url}" target="_blank" rel="noopener noreferrer">${name}</a><br>${info}</p>`).join('')}</details>`;
     panel.addEventListener('pointerdown',e=>e.stopPropagation());panel.addEventListener('click',e=>{const b=e.target.closest('button[data-tv]');if(!b)return;e.stopPropagation();this.clearInput();const k=b.dataset.tv;if(k==='prev'||k==='next')this.cycle(k==='next'?1:-1);else if(k==='play')this.playPause();else if(k==='focus')this.toggleFocus();else if(k.startsWith('vol:'))this.setVolume(k.slice(4));else if(k==='mute')this.toggleMute();else if(k==='off')this.powerOff();else if(k==='stand')this.stand();});
     this.shell.el.append(panel);this.panel=panel;
   }
