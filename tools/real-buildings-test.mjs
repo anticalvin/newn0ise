@@ -1,0 +1,7 @@
+// Real houses added from Overture Maps never touch what is mapped already.
+import test from 'node:test'; import assert from 'node:assert/strict'; import { area, corners, merge } from './world/real_buildings.mjs';
+const box = (x, z, w = 100, d = 100) => [x, z, x + w, z, x + w, z + d, x, z + d], tile = () => ({ buildings: [{ id: 1, k: 'house', h: 5, p: box(1000, 1000) }], roads: [{ id: 2, c: 'residential', p: [0, 5000, 10000, 5000] }], areas: [{ k: 'water', p: box(8000, 8000, 900, 900) }] });
+const at = (key, x, z, w, d) => ({ key, conf: .9, p: box(x, z, w, d) });
+test('a new house is added on open ground, and a mapped one stays as it was', () => { const t = tile(), was = JSON.stringify(t.buildings[0]), S = merge(t, [at('a', 2000, 2000), at('b', 1010, 1010), at('c', 3000, 4980), at('d', 8300, 8300), at('e', 4000, 2000, 10, 10)]); assert.deepEqual(S, { added: 1, mapped: 1, road: 2, small: 1 }); assert.equal(JSON.stringify(t.buildings[0]), was); assert.equal(t.buildings[1].ov, 1); });
+test('running it again changes nothing, and two outlines of one house make one house', () => { const t = tile(), f = [at('a', 2000, 2000), at('a2', 2010, 2005)]; merge(t, f); const once = JSON.stringify(t); assert.equal(t.buildings.length, 2); merge(t, f); assert.equal(JSON.stringify(t), once); });
+test('points along a straight wall go, the shape stays', () => { const p = corners([0, 0, 50, 1, 100, 0, 100, 100, 0, 100]); assert.equal(p.length, 8); assert.ok(Math.abs(Math.abs(area(p)) - 10000) < 100); });

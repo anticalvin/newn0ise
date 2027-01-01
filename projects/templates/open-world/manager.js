@@ -1303,7 +1303,7 @@ export class GeoWorld {
  <div class="gr gx"><button id="groad" title="Close or reopen the nearest road">Close road</button><button id="gslow" title="Lower the nearest road's speed limit">Slow road</button><button id="gcrowd">Add crowd</button></div>
  <div class="gr gx"><button id="gpanel">Door / boot</button><button id="gspawn">Car here</button><button id="gboost" aria-pressed="false">Boost ×1</button><button id="gundo">Undo</button></div>
 </div>
-<div class="gh2" id="ghint"></div><div class="ga">© OpenStreetMap contributors · terrain: AWS Terrain Tiles</div>`;
+<div class="gh2" id="ghint"></div><div class="ga">© OpenStreetMap contributors, Overture Maps Foundation · terrain: AWS Terrain Tiles</div>`;
     this.reticle = document.createElement('div');
     this.reticle.hidden = true;
     this.reticle.style.cssText = 'pointer-events:none;position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:140px;height:140px;z-index:3';

@@ -7946,7 +7946,7 @@ vec2 regionPt=vWP.xz+uAnchor; if(all(greaterThan(regionPt,uRegion.xy))&&all(less
  <div class="gr gx"><button id="groad" title="Close or reopen the nearest road">Close road</button><button id="gslow" title="Lower the nearest road's speed limit">Slow road</button><button id="gcrowd">Add crowd</button></div>
  <div class="gr gx"><button id="gpanel">Door / boot</button><button id="gspawn">Car here</button><button id="gboost" aria-pressed="false">Boost \xD71</button><button id="gundo">Undo</button></div>
 </div>
-<div class="gh2" id="ghint"></div><div class="ga">\xA9 OpenStreetMap contributors \xB7 terrain: AWS Terrain Tiles</div>`,this.reticle=document.createElement("div"),this.reticle.hidden=!0,this.reticle.style.cssText="pointer-events:none;position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:140px;height:140px;z-index:3",document.getElementById("ui").appendChild(this.reticle),t.insertAdjacentHTML("afterbegin",`<style>
+<div class="gh2" id="ghint"></div><div class="ga">\xA9 OpenStreetMap contributors, Overture Maps Foundation \xB7 terrain: AWS Terrain Tiles</div>`,this.reticle=document.createElement("div"),this.reticle.hidden=!0,this.reticle.style.cssText="pointer-events:none;position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:140px;height:140px;z-index:3",document.getElementById("ui").appendChild(this.reticle),t.insertAdjacentHTML("afterbegin",`<style>
       @media (pointer:fine) and (min-width:760px) {
         #ui[data-workspace][data-geo] #geohud[data-mode=play] {
           left:76px;bottom:58px;padding:12px 16px;width:356px!important;
