@@ -11,6 +11,7 @@
 // See docs/CORE_RESOURCE_MODEL.md.
 
 import { entropy } from './rng.js';
+import { resolve as resolvePrefab } from './prefabdata.js';
 
 export const KINDS = ['scene', 'model', 'file', 'catalog', 'prefab', 'geo'];
 export const ORIGINS = ['authored', 'imported', 'builtin', 'generated'];
@@ -63,6 +64,13 @@ export function scanDoc(doc, refFields) {
   const walk = o => { if (!o || typeof o !== 'object') return; for (const v of Object.values(o)) { if (typeof v === 'string') { if (FILE_REF.test(v)) files.add(v); } else walk(v); } };
   walk(doc);
   return { models, files, prefabs };
+}
+// Scan effective variants, as well as their source records. A variant can reference
+// a different model from its base even when neither is placed in the scene.
+export function scanPrefab(def, defs, refFields) {
+  const byRef = new Map((defs || []).map(d => [d.ref, d]));
+  try { return scanDoc({ entities: resolvePrefab(def, ref => byRef.get(ref)) }, refFields); }
+  catch { return scanDoc({ entities: def.entities || [] }, refFields); }
 }
 // rewrite every model reference `from` -> `to` in a document (in place). Mirrors projectstore.remapAssetIds plus schema-declared fields.
 export function rewriteRefs(doc, from, to, refFields) {
@@ -166,14 +174,17 @@ export class Registry {
     }
     for (const f of snap.files || []) { const r = touch(this.add({ kind: 'file', ref: f.path, origin: 'imported', ext: (/\.([a-z0-9]+)$/i.exec(f.path) || [])[1] })); upd(r, f); }
     for (const g of snap.geo || []) { const r = touch(this.add({ kind: 'geo', ref: g.ref, path: FOLDERS.geo + '/' + safeName(g.name || g.ref) + '.n0geo' })); upd(r, { hash: hash64(g.ref + ':' + g.rev + ':' + Object.keys(g.features).length + ':' + JSON.stringify(g.overrides || {})), bytes: Object.keys(g.features).length * 200 }); }
+    const unresolved = [];
     for (const p of snap.prefabs || []) {
       const r = touch(this.add({ kind: 'prefab', ref: p.ref, path: FOLDERS.prefab + '/' + safeName(p.name || p.ref) + '.n0prefab' })); upd(r, { hash: hash64(JSON.stringify(p)), bytes: JSON.stringify(p).length });
-      const deps = new Set(), { models } = scanDoc({ entities: p.entities || [] }, snap.refFields);
-      for (const id of models) { const t = this.byRef('model', id) || this.byRef('catalog', id) || ((snap.catalog && snap.catalog(id)) ? this.add({ kind: 'catalog', ref: id, origin: 'builtin', path: FOLDERS.catalog + '/' + safeName(id) }) : null); if (t) { if (t.kind === 'catalog') touch(t); deps.add(t.guid); } }
+      const deps = new Set(), { models } = scanPrefab(p, snap.prefabs, snap.refFields);
+      // Base dependencies belong to the base, not duplicated edges on every variant.
+      const base = p.base && (snap.prefabs || []).find(d => d.ref === p.base);
+      if (base) for (const id of scanPrefab(base, snap.prefabs, snap.refFields).models) models.delete(id);
+      for (const id of models) { const t = this.byRef('model', id) || this.byRef('catalog', id) || ((snap.catalog && snap.catalog(id)) ? this.add({ kind: 'catalog', ref: id, origin: 'builtin', path: FOLDERS.catalog + '/' + safeName(id) }) : null); if (t) { if (t.kind === 'catalog') touch(t); deps.add(t.guid); } else unresolved.push({ prefab: p.ref, ref: id, kind: 'model' }); }
       r.deps = [...deps]; r._base = p.base || null;
     }
-    for (const r of this.recs.values()) if (r.kind === 'prefab' && r._base) { const b = this.byRef('prefab', r._base); if (b) r.deps.push(b.guid); delete r._base; } else if (r._base === null) delete r._base;
-    const unresolved = [];
+    for (const r of this.recs.values()) if (r.kind === 'prefab' && r._base) { const b = this.byRef('prefab', r._base); if (b) r.deps.push(b.guid); else unresolved.push({ prefab: r.ref, ref: r._base, kind: 'prefab' }); delete r._base; } else if (r._base === null) delete r._base;
     for (const [name, doc] of Object.entries(snap.scenes || {})) {
       const sc = this.byRef('scene', name), { models, files, prefabs } = scanDoc(doc, snap.refFields), deps = new Set();
       for (const ref of prefabs) { const t = this.byRef('prefab', ref); if (t) deps.add(t.guid); else unresolved.push({ scene: name, ref, kind: 'prefab' }); }

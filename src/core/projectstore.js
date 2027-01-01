@@ -1,3 +1,4 @@
+import { scanPrefab } from './resources.js';
 import {checkMovement} from './movement-profile.js';
 import {validateMissionCheckpoint} from './rules.js';
 import {checkCreatorBody} from './creator-body.js';
@@ -117,6 +118,7 @@ export function assetIds(docs) {
   const ids = new Set();
   for (const d of docs) {
     for (const e of d.entities || []) { if (e.parameters && e.parameters.assetId) ids.add(e.parameters.assetId); }
+    for (const def of d.prefabs || []) scanPrefab(def, d.prefabs).models.forEach(id => ids.add(id));
     for (const w of d.weapons || []) if (w.asset) ids.add(w.asset);
     for (const i of d.assetsUsed || []) ids.add(i);
     if (d.characters && d.characters.player && d.characters.player.asset) ids.add(d.characters.player.asset);

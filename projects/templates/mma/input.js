@@ -21,6 +21,8 @@ export class MmaInput {
   key(e, down) {
     const k = e.key === ' ' ? ' ' : e.key.toLowerCase(); if (e.metaKey || e.ctrlKey || e.altKey) return;
     if (this.capture && down) { e.preventDefault(); const a = this.capture.action; this.capture.done(k); this.capture = null; void a; return; }
+    // The camp chooser uses native keyboard-accessible buttons; do not eat Enter/Space while it has focus.
+    if (e.target?.closest?.('.m-camp.on button') && (k === 'enter' || k === ' ' || k === 'tab')) return;
     const acts = this.actionsFor(k); if (!acts.length) return; if (!e.repeat || !down) e.preventDefault(); if (e.repeat) return;
     this.lastDevice = 'keyboard'; if (down) this.held.add(k); else this.held.delete(k);
     for (const a of acts) this.apply(a, down, 'key');

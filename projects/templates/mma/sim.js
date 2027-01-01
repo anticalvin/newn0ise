@@ -127,7 +127,7 @@ export function createSim(opts = {}) {
   };
   sim.step = (ia = NO_INPUT, ib = NO_INPUT) => {
     sim.events.length = 0; const a = sim.a, b = sim.b;
-    if (sim.over || sim.phase !== 'fight') { if (sim.phase === 'ready' && ia.btn | ib.btn | Math.abs(ia.f) | Math.abs(ia.s)) { sim.phase = 'fight'; ev('bell', {}); } else { for (const f of [a, b]) { f.px = f.x; f.pz = f.z; } sim.tick++; return sim; } }
+    if (sim.over || sim.phase !== 'fight') { if (sim.phase === 'ready' && (ia.btn || ib.btn || Math.hypot(ia.f || 0, ia.s || 0) > .01 || Math.hypot(ib.f || 0, ib.s || 0) > .01)) { sim.phase = 'fight'; ev('bell', {}); } else { for (const f of [a, b]) { f.px = f.x; f.pz = f.z; } sim.tick++; return sim; } }
     if (sim.over) { for (const f of [a, b]) { f.px = f.x; f.pz = f.z; advance(f, f === a ? b : a); control(f, f === a ? b : a, NO_INPUT); integrate(f); confine(f); } separate(a, b); sim.tick++; return sim; }
     decide(a, ia); decide(b, ib); control(a, b, ia); control(b, a, ib);
     advance(a, b); advance(b, a); integrate(a); integrate(b); confine(a); confine(b); separate(a, b); confine(a); confine(b);

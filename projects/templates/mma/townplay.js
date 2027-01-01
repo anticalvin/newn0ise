@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { Character } from '../../../src/core/character.js';
 import { EncounterSet, Runtime } from '../../../src/core/encounters.js';
 import { TOWN, townCommands } from './town.js';
+import { recordDrill } from './training.js';
 import { normalise, freshLoop, startBout, finishBout, claimPayout, rest, choose, memoryLine, purseFor } from './loop.js';
 
 export const ENCOUNTERS = [{
@@ -84,14 +85,14 @@ export class TownPlay {
     for (const [, q] of this.peds) q.c.update(dt, { speed: 0, vf: 0, vs: 0, onGround: true, vy: 0, depth: 0, leanF: 0, leanR: 0, stance: 0, act: null, actT: 0, actHold: false, blocking: false, landT: 0 });
     this.keyUse();
   }
-  zoneOk(q) { const s = this.state; if (q.act === 'rest' || q.act === 'home-out') return s.place === 'home'; if (q.act === 'home-in' || q.act === 'venue') return s.place !== 'home'; return true; }
+  zoneOk(q) { const s = this.state; if (q.act === 'rest' || q.act === 'home-out') return s.place === 'home'; if (q.act === 'home-in' || q.act === 'venue' || q.act === 'training') return s.place !== 'home'; return true; }
   keyUse() { if (this.keyBound) return; this.keyBound = true; this.kd = e => { if (!this.active || e.repeat) return; const k = e.key.toLowerCase(); if (k === 'f' || k === 'enter') { if (this.rt.dialogue) return; this.use(); } else if (this.rt.dialogue && /^[1-9]$/.test(k)) this.choose(+k); }; addEventListener('keydown', this.kd); }
   use() { const w = this.zone; if (!w || this.busy) return; if (w.enc) { const r = this.rt.start(w.id); if (!r.ok) this.msg(r.msg); this.paintDialogue(); return; } this.act(w.zone.act); }
   choose(i) { const r = this.rt.choose(i); if (!r.ok) this.msg(r.msg); this.paintDialogue(); }
   async act(a) {
     const s = this.state; this.busy = true; this.zone = null; this.paintPrompt();
     try {
-      if (a === 'venue') { await this.fade(true, 'Marrow Street Hall'); await this.leave('venue'); this.busy = false; this.o.onVenue && await this.o.onVenue(); return; }
+      if (a === 'venue' || a === 'training') { await this.fade(true, a === 'training' ? 'Training Camp' : 'Marrow Street Hall'); await this.leave('venue'); this.busy = false; this.o.onVenue && await this.o.onVenue(a === 'training'); return; }
       if (a === 'home-in') { await this.fade(true, 'Linden Court'); this.teleport(TOWN.room.x, TOWN.room.z + 1.2); s.place = 'home'; this.save(); await this.fade(false); }
       else if (a === 'home-out') { await this.fade(true, 'Linden Court'); this.teleport(TOWN.flat.door[0], TOWN.flat.door[1] + 2.4); s.place = 'street'; this.save(); await this.fade(false); }
       else if (a === 'rest') { await this.fade(true, 'Sleeping'); rest(s); this.save(); this.paintDay(); await new Promise(r => setTimeout(r, this.fadeMs + 200)); await this.fade(false, 'Day ' + s.day); this.msg('Day ' + s.day + '. The hall opens at nine.', 4200); }
@@ -109,6 +110,7 @@ export class TownPlay {
   fade(on, caption = '') { const e = this.q('.t-fade'); if (on) e.textContent = caption; e.classList.toggle('on', on); return new Promise(r => setTimeout(r, on ? this.fadeMs + 150 : this.fadeMs)); }
   // ---- results of a round (called from the cage when the round is over) ----
   recordRound(seed, over) { const s = this.state || this.load(); const id = startBout(s, seed); finishBout(s, id, over); this.save(); return id; }
+  trainingResult(result) { const s = this.state || this.load(); s.camp = recordDrill(s.camp, result); this.save(); return s.camp; }
   payout(id) { const s = this.state || this.load(); const r = claimPayout(s, id, n => this.a.save.add('wallet', n)); this.save(); return r; }
   dispose() { this.active = false; removeEventListener('keydown', this.kd); this.keyBound = false; for (const id of [...this.peds.keys()]) this.rt.host.despawn(id); this.rt.dispose(); this.root && this.root.remove(); this.root = null; }
 }

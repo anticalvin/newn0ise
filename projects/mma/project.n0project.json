@@ -1,7 +1,7 @@
 {
  "format": "n0ise.project",
  "version": 1,
- "name": "MMA: one round",
+ "name": "Marrow Street: Training Camp",
  "template": "fighting",
  "startScene": {
   "route": "mma",
@@ -25,8 +25,9 @@
    "input",
    "animation",
    "camera",
-   "audio"
+   "audio",
+   "progression"
   ],
-  "about": "Original MMA round: one cage, two fighters, standing play. Square/Triangle punches, Cross/Circle kicks, modifier for variations, guard, stamina, round clock, instant rematch and replay. Keyboard, gamepad or touch; remappable."
+  "about": "Original MMA sports game: timed cage bouts, three scored Training Camp circuits, club XP, personal bests, rematch and replay. Keyboard, gamepad or touch; remappable. Training is separate from fight purses; export the standalone game from Camp."
  }
 }

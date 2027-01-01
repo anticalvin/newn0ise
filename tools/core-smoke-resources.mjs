@@ -88,3 +88,27 @@ tw('resources: round trip part 2: wipe the browser, open the file, same guids, p
   const ck = await n0.exec({ cmd: 'resource.check' }); if (!ck.clean) return 'check not clean: ' + JSON.stringify(ck.problems);
   if (!a.entities.list().length) return 'scene did not load'; return true;
 });
+
+tw('resources: asset pipeline graph follows real imported model, prefab and scene and survives rename', '/core.html?start=blank', async () => {
+  const a=n0.app; await a.importer.import({id:'pipeline-crate',name:'Pipeline crate',bytes:glb(),license:'own',height:1});
+  const placed=n0.exec({cmd:'asset.place',assetId:'pipeline-crate',at:[3,2]});
+  if(!placed.ok) return 'place '+placed.msg;
+  const ent=a.entities.serialize().find(e=>e.parameters?.assetId==='pipeline-crate');
+  if(!ent) return 'missing placed model';
+  const mk=n0.exec({cmd:'prefab.create',from:[ent.id],name:'Crate prefab',ref:'pipeline-prefab'});
+  if(!mk.ok) return 'prefab '+mk.msg;
+  const g=await n0.exec({cmd:'resource.pipeline',id:'pipeline-crate'});
+  if(!g.ok||g.consumers<2||g.issues.length) return 'graph '+JSON.stringify(g);
+  q('#mode [data-m=edit]').click(); await wait(200); q('[data-workspace=Content]').click(); await wait(800);
+  const row=[...document.querySelectorAll('.ws-res')].find(r=>/Pipeline crate/.test(r.textContent));
+  if(!row) return 'model row missing'; row.click(); await wait(500);
+  q('[data-act=pipeline]').click(); await wait(500);
+  const graph=q('.ws-pipeline'); if(!graph||!graph.innerText.includes('Crate prefab')||!graph.innerText.includes('main.json')) return 'visible graph missing actual dependencies';
+  const node=[...graph.querySelectorAll('.ws-pipeline-node')].find(n=>/Crate prefab/.test(n.innerText)); node.click(); await wait(500);
+  if(!q('.ws-pipeline-node.selected')?.innerText.includes('Crate prefab')) return 'node navigation failed';
+  const renamed=await n0.exec({cmd:'resource.rename',id:'pipeline-crate',name:'Revised crate.glb'});
+  if(!renamed.ok) return 'rename '+renamed.msg;
+  const next=await n0.exec({cmd:'resource.pipeline',id:'pipeline-prefab'});
+  if(!next.nodes.some(n=>n.path.endsWith('Revised crate.glb'))) return 'dependency identity lost on rename';
+  return true;
+});

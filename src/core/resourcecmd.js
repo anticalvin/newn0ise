@@ -4,14 +4,16 @@
 //   resource.replace                         point every entity of the open scene that uses one model at another (one undo step)
 //   resource.delete                          remove an imported model or a stored scene; refuses while anything uses it
 // Every failure is {ok:false, code, msg} and changes nothing.
-import { Registry, ResourceError, scanDoc, FOLDERS } from './resources.js';
+import { Registry, ResourceError, scanDoc, scanPrefab, FOLDERS } from './resources.js';
 import { weapons as WDEF, BUILTIN as WBUILTIN } from './weapondef.js';
 import * as store from './projectstore.js';
+import { resourceGraph } from './resourcegraph.js';
 
 export const RESOURCE_COMMANDS = {
   'storage.status': '{} → Promise: where model files are kept (opfs or indexeddb), how much space this site uses of its quota, and whether the browser promised not to evict it.',
   'storage.prune': '{} → Promise: delete stored model files that no saved model record points at.',
   'resource.list': '{kind?:"scene"|"model"|"file"|"catalog", query?, folder?, missing?:boolean} → Promise: what the project holds, each with a stable guid, a path, how many things use it, and its size. Also the folder tree and counts.',
+  'resource.pipeline': '{id} → Promise: read-only input and consumer dependency graph, including missing links. Not a publish readiness guarantee.',
   'resource.inspect': '{id (guid, asset id, scene name or path)} → Promise: the record, what it depends on and what uses it.',
   'resource.rename': '{id, name} → Promise: change the name shown in the Content browser. References are not touched, so nothing breaks. Undoable.',
   'resource.move': '{id, folder} → Promise: move it to another folder ("" for the top). References are not touched. Undoable.',
@@ -32,14 +34,20 @@ export async function syncFromApp(app, cur = app.projects && app.projects.curren
   scenes[sceneId] = { entities: E.serialize(), weapons: WDEF.list().filter(w => !WBUILTIN.includes(w.id)), ...(app.models && app.models.playerModel ? { characters: { player: app.models.playerModel } } : {}) };
   if (cur && cur.id) { try { const p = await store.loadProject(cur.id); if (p) for (const [n, d] of Object.entries(p.scenes || {})) if (n !== sceneId) scenes[n] = d; } catch (e) { /* storage unavailable: the open scene alone is still registered */ } }
   // the importer is browser-wide; a project owns a model if its registry already has it, a scene uses it, or it was imported while the project was open
-  const used = new Set(); for (const d of Object.values(scenes)) scanDoc(d, prefab => { const dd = E.prefabs.get(prefab); return dd && dd.schema ? dd.schema.filter(f => f.type === 'asset').map(f => f.name) : []; }).models.forEach(i => used.add(i));
+  const refFields = prefab => { const d = E.prefabs.get(prefab); return d && d.schema ? d.schema.filter(f => f.type === 'asset').map(f => f.name) : []; };
+  const activePrefabs = app.prefabs ? app.prefabs.toJSON() : [];
+  const used = new Set();
+  for (const [name, d] of Object.entries(scenes)) {
+    scanDoc(d, refFields).models.forEach(i => used.add(i));
+    const defs = name === sceneId ? activePrefabs : (d.prefabs || []);
+    for (const p of defs) scanPrefab(p, defs, refFields).models.forEach(i => used.add(i));
+  }
   const models = [], all = app.importer && app.importer.list ? app.importer.list() : [], imp = all.filter(m => R.byRef('model', m.id) || used.has(m.id) || R.pending.has(m.id));
   for (const m of imp) { let h = null; try { h = await app.importer.hash(m.id); } catch (e) { /* hash is optional */ } const x = app.importer.items.get(m.id); models.push({ id: m.id, name: m.name, hash: h || undefined, bytes: x && x.bytes ? x.bytes.length : undefined, license: m.license }); }
   const imported = new Set(all.map(m => m.id));
   imp.forEach(m => R.pending.delete(m.id));
-  const refFields = prefab => { const d = E.prefabs.get(prefab); return d && d.schema ? d.schema.filter(f => f.type === 'asset').map(f => f.name) : []; };
   const catalog = id => app.assets && app.assets.has(id) && !imported.has(id) ? { name: (() => { try { return app.assets.meta(id).name || id; } catch (e) { return id; } })() } : false;
-  const r = R.sync({ scenes, models, refFields, catalog, prefabs: app.prefabs ? app.prefabs.toJSON() : [], geo: app.geoSets ? app.geoSets.toJSON() : [] });
+  const r = R.sync({ scenes, models, refFields, catalog, prefabs: activePrefabs, geo: app.geoSets ? app.geoSets.toJSON() : [] });
   return { sceneId, ...r };
 }
 
@@ -51,13 +59,14 @@ export function resourceCommand(app, core, c) {
     case 'storage.status': return (async () => { const B = await import('./blobstore.js'); return { ok: true, backend: await B.Blobs.backend(), blobs: (await B.Blobs.list()).length, ...(await B.Blobs.usage()), folders: typeof window !== 'undefined' && typeof window.showDirectoryPicker === 'function' }; })();
     case 'storage.prune': return (async () => { const B = await import('./blobstore.js'); const n = await B.Blobs.prune(); return { ok: true, pruned: n, msg: `Removed ${n} unused file${n === 1 ? '' : 's'}.` }; })();
     case 'resource.list': return (async () => { try { await syncFromApp(app); const list = R.list({ kind: c.kind, query: c.query, folder: c.folder, missing: c.missing }).map(r => row(R, r)); const counts = {}; for (const r of R.recs.values()) counts[r.kind] = (counts[r.kind] || 0) + 1; return { ok: true, resources: list, folders: R.folders(), counts, total: R.size }; } catch (e) { return wrap(e); } })();
+    case 'resource.pipeline': return (async () => { try { await syncFromApp(app); const r = R.get(c.id); return { ok: true, ...resourceGraph(R.toJSON(), r.guid, R.unresolved) }; } catch (e) { return wrap(e); } })();
     case 'resource.inspect': return (async () => { try { await syncFromApp(app); const r = R.get(c.id); return { ok: true, resource: row(R, r), dependencies: R.dependencies(r.guid).map(x => row(R, x)), usedBy: R.usedBy(r.guid).map(x => row(R, x)) }; } catch (e) { return wrap(e); } })();
     case 'resource.sync': return (async () => { try { const r = await syncFromApp(app); return { ok: true, total: R.size, unresolved: r.unresolved }; } catch (e) { return wrap(e); } })();
     case 'resource.check': return (async () => {
       try {
         await syncFromApp(app); const problems = [];
         for (const r of R.recs.values()) if (r.missing) problems.push({ code: 'resource.missing', guid: r.guid, path: r.path, msg: `"${r.path}" is in the project but its file is not here. Re-import it, or delete the entry.` });
-        for (const u of R.unresolved || []) problems.push({ code: 'resource.unresolved', scene: u.scene, ref: u.ref, msg: `Scene "${u.scene}" refers to ${u.kind} "${u.ref}", which does not exist. Import it again or replace it.` });
+        for (const u of R.unresolved || []) problems.push({ code: 'resource.unresolved', scene: u.scene, prefab: u.prefab, ref: u.ref, msg: ` ${u.prefab ? 'Prefab "' + u.prefab + '"' : 'Scene "' + u.scene + '"'} refers to ${u.kind} "${u.ref}", which does not exist. Import it again or replace it.` });
         const seen = new Map(); for (const r of R.recs.values()) { const k = r.path.toLowerCase(); if (seen.has(k)) problems.push({ code: 'resource.duplicate', path: r.path, msg: `Two resources share the path "${r.path}".` }); seen.set(k, r.guid); }
         return { ok: true, clean: !problems.length, problems, total: R.size };
       } catch (e) { return wrap(e); }
