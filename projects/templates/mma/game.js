@@ -10,6 +10,7 @@ import { CageCamera } from './camera.js';
 import { MMA_SOUNDS } from './audio.js';
 import { cageOpening, runOpening } from './opening.js';
 import { LOOK } from './loop.js';
+import { DRILLS, DrillSession, drillInput, campRank } from './training.js';
 
 const pct = (a, p) => a.length ? a[Math.min(a.length - 1, Math.floor(a.length * p))] : 0;
 const LOOKS = [{ skin: LOOK.skin, jacket: LOOK.skin, pants: LOOK.shorts, trim: 0x15161a, hair: LOOK.hair, shoe: LOOK.shoe }, { skin: 0x7a4e38, jacket: 0x7a4e38, pants: 0x2b3a5c, trim: 0x101216, hair: 0x0c0b0b, shoe: 0x0d0d0f }];
@@ -18,7 +19,7 @@ export class MmaGame {
   constructor(o) {
     this.o = o; this.app = o.app; this.r = o.renderer; this.quality = o.quality || 'med'; this.input = o.input; this.hud = o.hud; this.audio = o.audio; this.manual = !!o.manual; this.seed = o.seed || 1; this.level = o.level || 'normal';
     this.scene = new THREE.Scene(); this.camera = new THREE.PerspectiveCamera(36, 1, 0.1, 80); this.aspect = o.aspect || 1;
-    this.sim = createSim({ seed: this.seed, tuning: o.tuning, moves: structuredClone(MOVES) }); this.T = this.sim.T; this.arena = buildArena(this.scene, this.T.cage, this.quality);
+    this.sim = createSim({ seed: this.seed, tuning: o.tuning, moves: structuredClone(MOVES) }); this.T = this.sim.T; this.baseRound = this.T.round; this.baseGap = this.T.startGap; this.drillId = null; this.training = null; this.campOpen = false; this.arena = buildArena(this.scene, this.T.cage, this.quality);
     this.cam = new CageCamera(this.camera); this.fx = []; this.pend = []; this.lat = []; this.latSim = []; this.mode = 'ready'; this.paused = false; this.rec = []; this.lastRec = null; this.t0 = performance.now() / 1000; this.tags = true; this.time = 0;
     this.chars = LOOKS.map(l => { const c = new Character(this.app.shared, { ...l, scale: 1 }); c.onStep = (side, sp) => this.step(c, sp); this.scene.add(c.root); c.root.position.y = this.arena.floorY; return c; });
     this.stepper = new FixedStepper((t0, t1) => this.tick(t1), { maxSteps: 8 });
@@ -27,7 +28,7 @@ export class MmaGame {
   }
   // Optional establishing beat; never replace the two live fighters or rewind the sim.
   showOpening(duration) {
-    if (this.mode !== 'ready' || this.paused) return false;
+    if (this.mode !== 'ready' || this.paused || this.campOpen || this.training) return false;
     if (this.opening?.active) { this.opening.skip(); return true; }
     const d = cageOpening(duration);
     this.present(1, 0);
@@ -58,14 +59,39 @@ export class MmaGame {
   }
   // ---------- round control ----------
   reset(seed = this.seed, first = false) {
-    this.opening?.stop(); this.hud?.openingButton('Watch intro');
+    this.opening?.stop(); this.hud?.openingButton(this.drillId ? null : 'Watch intro');
+    this.campOpen = false; this.hud?.hideCamp(); this.hud?.campButton(true);
+    this.training = this.drillId ? new DrillSession(this.drillId) : null; this.arena.trainingSet?.(!!this.training);
+    this.trainingResult = null; this.payout = null;
+    this.T.round = this.training ? DRILLS[this.drillId].seconds : this.baseRound;
+    this.T.startGap = this.training ? DRILLS[this.drillId].gap : this.baseGap;
+    this.hud?.training(this.training ? this.training.view(this.sim) : null);
+
     this.seed = seed; this.sim.reset(seed); this.ai = this.sim.ai(this.level, seed * 7 + 3); this.stepper.reset(); this.t0 = performance.now() / 1000; this.rec = []; this.mode = 'ready'; this.pend.length = 0; this.endT = 0; this.ended = false; this.replayI = 0;
-    this.input && this.input.c.clear(); this.hud && (this.hud.hideResult(), this.hud.hidePause(), this.hud.say('Ready', 'Move or strike to start', 0)); this.paused = false; this.cam.snapped = false; void first;
+    this.input && (this.input.releaseAll(), this.input.c.clear()); this.hud && (this.hud.hideResult(), this.hud.hidePause(), this.hud.say(this.training ? DRILLS[this.drillId].name : 'Ready', this.training ? DRILLS[this.drillId].short + ' · move or press a button to start' : 'Move or strike to start', 0)); this.paused = false; this.cam.snapped = false; void first;
     for (const c of this.chars) c.reset(); this.pose(0, 1);
+  }
+  openCamp() {
+    if (this.mode !== 'ready' && this.mode !== 'over' || this.paused) return false;
+    this.opening?.stop(); this.campOpen = true; this.input?.releaseAll(); this.input?.c.clear();
+    this.hud?.showCamp(this.o.campState?.(), this.drillId);
+    return true;
+  }
+  closeCamp() {
+    if (!this.campOpen) return;
+    this.campOpen = false; this.hud?.hideCamp(); this.input?.releaseAll(); this.input?.c.clear();
+    this.t0 = performance.now() / 1000 - this.stepper.t - this.stepper.acc;
+  }
+  setDrill(id) {
+    if (this.mode !== 'ready' && this.mode !== 'over' || this.paused) return { ok: false, msg: 'Finish or exit the current session first.' };
+    if (id !== null && !DRILLS[id]) return { ok: false, msg: 'Unknown drill.' };
+    this.drillId = id; this.reset(this.seed);
+    return { ok: true, drill: id };
   }
   rematch() { const s = (this.seed * 1664525 + 1013904223) >>> 0; this.reset(s % 99991 + 1); return { ok: true, seed: this.seed }; }
   setLevel(l) { if (!AI[l]) return { ok: false, msg: 'Levels: ' + Object.keys(AI).join(', ') }; this.level = l; this.ai = this.sim.ai(l, this.seed * 7 + 3); return { ok: true, level: l }; }
   togglePause(force) {
+    if (this.campOpen) { this.closeCamp(); return; }
     const want = force ?? !this.paused; if (want === this.paused || this.mode === 'over' && want) return; this.paused = want;
     if (want) { this.pauseAt = performance.now() / 1000; this.input && this.input.releaseAll(); this.showPause(); } else { this.t0 += performance.now() / 1000 - this.pauseAt; this.hud.hidePause(); this.input && this.input.c.clear(); this.stepper.t = performance.now() / 1000 - this.t0 - this.stepper.acc; }
   }
@@ -73,6 +99,7 @@ export class MmaGame {
   async rebind(a) { this.showPause(a); await this.input.rebind(a); this.showPause(); }
   // replay: the same simulation fed the recorded frames, rendered through the same camera and rig
   startReplay(frames = this.lastRec) {
+    if (this.training) return { ok: false, msg: 'Training sessions are not competitive replays.' };
     if (!frames || !frames.length) return { ok: false, msg: 'No recorded round yet. Finish a round first.' };
     this.opening?.stop(); this.hud?.openingButton(null);
     this.sim.reset(frames.seed || this.seed); this.stepper.reset(); this.t0 = performance.now() / 1000; this.mode = 'replay'; this.replayI = 0; this.frames = frames; this.hud.hideResult(); this.hud.say('Replay', 'Tap to skip', 1400); this.cam.snapped = false; this.sim.phase = 'fight'; this.ended = false;
@@ -86,15 +113,19 @@ export class MmaGame {
   tick(tEnd) {
     const sim = this.sim; let ia, ib;
     if (this.mode === 'replay') { const fr = this.frames[this.replayI++]; if (!fr) { this.endReplay(); return; } ia = fr[0]; ib = fr[1]; }
-    else { const fr = this.input ? this.input.c.frame(tEnd + this.t0) : { x: 0, y: 0, btn: 0 }, m = this.toFight(fr.x, fr.y); ia = { f: m.f, s: m.s, btn: fr.btn }; ib = sim.phase === 'fight' && !sim.over ? this.ai(sim.b, sim.a) : NO_INPUT; if (this.mode === 'play' || this.mode === 'ready') this.rec.push([ia, ib]); }
-    sim.step(ia, ib); this.time = sim.time;
-    if (this.mode === 'ready' && sim.phase === 'fight') { this.mode = 'play'; this.hud?.openingButton(null); }
+    else { const fr = this.input ? this.input.c.frame(tEnd + this.t0) : { x: 0, y: 0, btn: 0 }, m = this.toFight(fr.x, fr.y); ia = { f: m.f, s: m.s, btn: fr.btn }; ib = this.training ? drillInput(this.training, sim) : sim.phase === 'fight' && !sim.over ? this.ai(sim.b, sim.a) : NO_INPUT; if (!this.training && (this.mode === 'play' || this.mode === 'ready')) this.rec.push([ia, ib]); }
+    this.simStep(ia, ib);
+  }
+  simStep(ia, ib) {
+    const sim = this.sim; sim.step(ia, ib); this.time = sim.time;
+    this.training?.observe(sim);
+    if (this.mode === 'ready' && sim.phase === 'fight') { this.mode = 'play'; this.hud?.openingButton(null); this.hud?.campButton(false); }
     for (const e of sim.events) this.handle(e);
   }
   handle(e) {
     const sim = this.sim, A = sim.a, B = sim.b, byId = id => id === A.id ? A : B, ch = id => this.chars[id === A.id ? 0 : 1];
     switch (e.type) {
-      case 'bell': this.sound('mma_bell', 0.8); this.hud && this.hud.say('Fight', '', 900); break;
+      case 'bell': this.sound('mma_bell', 0.8); this.hud && this.hud.say(this.training ? 'Train' : 'Fight', '', 900); break;
       case 'swing': { const m = sim.moves[e.move]; this.sound('mma_whoosh', 0.35 + m.dmg * 0.02, 1.35 - m.dur * 0.45); if (e.who === A.id) this.markResponse(); break; }
       case 'miss': this.tag('miss', 'miss', byId(e.who)); break;
       case 'guarded': this.sound('mma_guard', 0.8); this.spark(e.at, 'guard'); this.cam.hit(0.8, true); this.tag('guard', 'guard', byId(e.vs)); break;
@@ -102,12 +133,30 @@ export class MmaGame {
       case 'break': this.hud && this.hud.toast('Guard broken'); break;
       case 'gassed': this.tag('miss', 'gassed', byId(e.who)); this.sound('mma_gassed', 0.5); break;
       case 'ko': this.hud && this.hud.say('KO', '', 0); this.cam.hit(1.3); break;
-      case 'end': if (this.mode !== 'replay') { this.payout = this.o.onRound ? this.o.onRound(this.seed, e.over) : null; this.mode = 'over'; this.endT = 0; this.lastRec = this.rec.slice(); this.lastRec.seed = this.seed; } break;
+      case 'end': if (this.mode !== 'replay' && this.mode !== 'over') {
+        if (this.training) {
+          const result = this.training.finish(); const camp = this.o.onTraining?.(result);
+          this.trainingResult = { ...result, camp }; this.payout = null;
+        } else {
+          this.payout = this.o.onRound ? this.o.onRound(this.seed, e.over) : null;
+          this.lastRec = this.rec.slice(); this.lastRec.seed = this.seed;
+        }
+        this.mode = 'over'; this.endT = 0;
+      } break;
     }
   }
   endReplay() { this.mode = 'over'; this.ended = false; this.endT = 99; this.hud && this.hud.hideBanner(); this.finish(); }
   finish() {
     const s = this.sim, o = s.over; if (!o || this.ended) return; this.ended = true; const A = s.a, B = s.b, win = o.winner === A.id ? 'You win' : o.winner === B.id ? 'You lose' : 'Draw';
+    if (this.training) {
+      const r = this.trainingResult || this.training.finish(), d = DRILLS[this.drillId], camp = r.camp;
+      this.hud.trainingResult(r.grade, d.name + ' · ' + r.score + '/100', [
+        ['Score', r.score + '/100'], ['Goal', Math.round(r.value * 10) / 10 + ' / ' + d.goal + ' ' + d.unit],
+        ...(this.drillId === 'conditioning' ? [] : [['Best streak', r.bestStreak], ['Missed opportunities', r.errors]]),
+        ...(camp ? [['Camp XP', '+' + camp.last.xp + ' · ' + camp.xp], ['Personal best', camp.best[this.drillId]], ['Rank', campRank(camp.xp)]] : [])
+      ]);
+      return;
+    }
     const acc = f => f.stats.thrown ? Math.round(100 * (f.stats.clean + f.stats.guarded) / f.stats.thrown) + '%' : '0%', dmg = f => Math.round(f.stats.dmg);
     this.hud.showResult(win + ' · ' + o.method, 'Round ' + Math.floor(s.time / 60) + ':' + String(Math.floor(s.time % 60)).padStart(2, '0'), [['Clean hits', A.stats.clean, B.stats.clean], ['Guarded', A.stats.guarded, B.stats.guarded], ['Missed', A.stats.missed, B.stats.missed], ['Damage dealt', dmg(A), dmg(B)], ['Accuracy', acc(A), acc(B)], ['Health left', Math.round(A.hp), Math.round(B.hp)], ...(this.payout && this.payout.amount ? [['Purse paid', this.payout.amount]] : [])]);
   }
@@ -118,9 +167,9 @@ export class MmaGame {
       if (!this.paused) { this.opening.update(Math.max(0, Math.min(dt, .1))); this.arena.fadePanels(this.camera.position, dt); }
       return this;
     }
-    if (!this.paused && !this.manual) { this.input && this.input.pollPad(); const now = performance.now() / 1000 - this.t0; this.stepper.advanceTo(now); }
+    if (!this.paused && !this.campOpen && !this.manual) { this.input && this.input.pollPad(); const now = performance.now() / 1000 - this.t0; this.stepper.advanceTo(now); }
     const alpha = this.manual ? 1 : this.stepper.acc / DT; this.present(alpha, this.paused ? 0 : dt);
-    if (this.mode === 'over' && !this.ended) { this.endT += dt; if (this.endT > (this.sim.a.state === 'ko' || this.sim.b.state === 'ko' ? 1.8 : 0.9)) this.finish(); }
+    if (this.mode === 'over' && !this.ended && !this.campOpen) { this.endT += dt; if (this.endT > (this.sim.a.state === 'ko' || this.sim.b.state === 'ko' ? 1.8 : 0.9)) this.finish(); }
     this.cpu = performance.now() - tf; return this;
   }
   // close the latency loop after the frame that shows the swing has been submitted (see host.render)
@@ -131,7 +180,8 @@ export class MmaGame {
     for (let i = 0; i < 2; i++) this.pose(i, alpha, dt);
     const pa = this.rpos(sim.a, alpha), pb = this.rpos(sim.b, alpha); this.cam.update(pa, pb, this.aspect, dt || 0.016, { floorY: this.arena.floorY });
     this.arena.fadePanels(this.camera.position, dt || 0.016); this.sparks(dt);
-    if (this.hud) this.hud.set(sim.a, sim.b, sim.time, this.T.round); void F;
+    const drillView=this.training ? this.training.view(sim) : null; this.arena.trainingMarkers?.(drillView,sim.b);
+    if (this.hud) { this.hud.set(sim.a, sim.b, sim.time, this.T.round); this.hud.training(drillView); } void F;
   }
   rpos(f, a) { return { x: f.px + (f.x - f.px) * a, z: f.pz + (f.z - f.pz) * a }; }
   pose(i, alpha, dt = 1 / 60) {
@@ -158,7 +208,7 @@ export class MmaGame {
   latency() { const l = this.lat.slice().sort((a, b) => a - b), s = this.latSim.slice().sort((a, b) => a - b); return { n: l.length, p50: +pct(l, 0.5).toFixed(1), p95: +pct(l, 0.95).toFixed(1), max: +(l[l.length - 1] || 0).toFixed(1), simP50: +pct(s, 0.5).toFixed(1), simP95: +pct(s, 0.95).toFixed(1) }; }
   snapshot() {
     const s = this.sim, fi = f => ({ id: f.id, x: +f.x.toFixed(3), z: +f.z.toFixed(3), yaw: +f.yaw.toFixed(3), hp: +f.hp.toFixed(1), st: +f.st.toFixed(1), state: f.state, move: f.move, mt: +f.mt.toFixed(3), wall: f.wall, stats: { ...f.stats } });
-    return { tick: s.tick, time: +s.time.toFixed(3), phase: s.phase, mode: this.mode, over: s.over, level: this.level, seed: this.seed, a: fi(s.a), b: fi(s.b), cameraAngle: +this.cam.ang.toFixed(3), camStep: +this.cam.lastAngStep.toFixed(4), dropped: this.stepper.dropped, steps: this.stepper.steps, latency: this.latency(), hash: s.hash() };
+    return { tick: s.tick, time: +s.time.toFixed(3), phase: s.phase, mode: this.mode, over: s.over, level: this.level, seed: this.seed, a: fi(s.a), b: fi(s.b), cameraAngle: +this.cam.ang.toFixed(3), camStep: +this.cam.lastAngStep.toFixed(4), dropped: this.stepper.dropped, steps: this.stepper.steps, latency: this.latency(), hash: s.hash(), drill: this.training?.view(s) || null, trainingResult: this.trainingResult };
   }
   dispose() { this.arena.dispose(); for (const c of this.chars) { this.scene.remove(c.root); c.root.traverse(o => { if (o.geometry) o.geometry.dispose(); }); } this.scene.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material) [].concat(o.material).forEach(m => m.dispose && m.dispose()); }); }
 }

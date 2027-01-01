@@ -52,7 +52,7 @@ export class Brawl {
   attach(scene) { scene.add(this.fx); this.bindInput(); }
   canAttack() {
     const w = this.w;
-    return !w.life?.daily?.law?.struggle && !w.play?.panel && !w.play?.scenic && w.active && w.ready && !w.driving && !w.tour?.mode && !w.launch?.root.visible && !w.walker.swimming && !w.god && !w.ui_blocked && !w.knocked && !w.ko?.scene && w.mode !== 'edit' && !w.a.map?.el?.classList.contains('on');
+    return w.life?.gyms?.permitsAction?.() !== false && !w.life?.daily?.law?.struggle && !w.play?.panel && !w.play?.scenic && w.active && w.ready && !w.driving && !w.tour?.mode && !w.launch?.root.visible && !w.walker.swimming && !w.god && !w.ui_blocked && !w.knocked && !w.ko?.scene && w.mode !== 'edit' && !w.a.map?.el?.classList.contains('on');
   }
   bindInput() {
     if (this.bound) return; this.bound = true; let down = null;
@@ -129,14 +129,15 @@ export class Brawl {
   marks(eye) { const W = this.w, ox = W.origin.x, oz = W.origin.z, out = []; for (const a of this.targets()) { if (a.kind !== 'ped' || a.tier !== 'near' || a.dead || a.gone) continue; const q = a.rig?.rpos, x = (q ? q.x : a.x - ox) - eye.x, z = (q ? q.z : a.z - oz) - eye.z; if (x * x + z * z > 3600) continue; const y = (q ? q.y : W.actorFloor(a.x, a.z, a)) - eye.y, low = a.rig?.fall || a.down > W.sim.time; out.push({ a, x, z, y0: y + (low ? .1 : .95), y1: y + (low ? .35 : 1.62) }); } return out; }
   target(r, cos, yaw) {
     const p = this.w.walker, fx = Math.sin(yaw), fz = Math.cos(yaw); let best = null, bd = 1e9;
-    for (const a of this.targets()) { if (a.kind !== 'ped' || a.tier !== 'near' || a.down > this.w.sim.time || (a.rig && (a.rig.fall || a.rig.state !== 'free')) || a.dead) continue; const dx = a.x - p.x, dz = a.z - p.z, d = Math.hypot(dx, dz); if (d > r || d < 1e-3) continue; if ((dx * fx + dz * fz) / d < cos) continue; if (a.rig && Math.abs(a.rig.pos.y - p.y) > 1.7 || this.w.home?.visit && this.w.indoors.H && this.w.indoors.wall(p.x, p.z, a.x, a.z)) continue;   /* another floor, or behind a wall */ if (d < bd) { bd = d; best = a; } }
+    for (const a of this.targets()) { if (this.w.life?.gyms?.bout && a !== this.w.life.gyms.bout.who.who) continue; if (a.kind !== 'ped' || a.tier !== 'near' || a.down > this.w.sim.time || (a.rig && (a.rig.fall || a.rig.state !== 'free')) || a.dead) continue; const dx = a.x - p.x, dz = a.z - p.z, d = Math.hypot(dx, dz); if (d > r || d < 1e-3) continue; if ((dx * fx + dz * fz) / d < cos) continue; if (a.rig && Math.abs(a.rig.pos.y - p.y) > 1.7 || this.w.home?.visit && this.w.indoors.H && this.w.indoors.wall(p.x, p.z, a.x, a.z)) continue;   /* another floor, or behind a wall */ if (d < bd) { bd = d; best = a; } }
     return best;
   }
   /* where a lunge or a roll may end: indoors the walls of the room, outside the walls of the street */
   room(x, z) { const W = this.w; return W.home?.resolve ? W.home.resolve(x, z) : W.resolve(x, z, .38, null); }
   camYaw() { const c = this.w.a.camera; c.getWorldDirection(this.dir); return Math.atan2(this.dir.x, this.dir.z); }
   punch() {
-    if (this.reel > 0 || this.roll) return; if (!this.act && this.down.quiet()) return; if (this.act && this.actT < this.move.cancel) { if (this.actT >= this.move.hit[0] - .12) this.queuedStrike = true; return; }               // too early to chain: buffer one follow-up just before impact
+    if (this.reel > 0 || this.roll) return; if (!this.act && !this.w.life?.gyms?.bout && this.down.quiet()) return; if (this.act && this.actT < this.move.cancel) { if (this.actT >= this.move.hit[0] - .12) this.queuedStrike = true; return; }               // too early to chain: buffer one follow-up just before impact
+    if(this.w.life?.gyms?.spendAction?.()===false){this.queuedStrike=false;return;}
     this.queuedStrike = false;
     this.combo = this.comboT > 0 ? (this.combo + 1) % MAX_CHAIN : 0; this.actT = 0; this.hitDone = false; this.comboT = 0.9; this.stance = 2.5;
     const tg = this.target(3.2, 0.2, this.camYaw()) || this.target(2.2, -0.5, this.w.walker.yaw), p = this.w.walker;
@@ -203,7 +204,7 @@ export class Brawl {
   struck(a, A, yaw, fell) {
     const ac = a.rig, W = this.w, P = W.a.player, T = W.sim.time, d = { x: Math.sin(yaw), z: Math.cos(yaw) }, weak = ac.hp < (ac.maxHp || 70) * .35 ? .3 : 0; this.report('fight', a.x, a.z, .6, 35, 12);
     P.comboN = this.combo + 1; const cx = this.down.counter(), r = ac.receiveHit(P, { ...A, dmg: A.dmg * 1.4 * (cx?.dmg || 1), kb: A.kb * 1.4 * (cx?.kb || 1) }, d, { knock: !!cx || Math.random() < fell + weak, unblockable: !!cx }); a.panic = Math.max(a.panic || 0, T + 12 + Math.random() * 6); a.hitAt = T; if (ac.brain) { ac.brain.aggro = true; ac.target = P; }
-    if (r === 'knock') this.stats.knockdowns++; if (ac.hp <= 0 && !a.dead) { a.dead = true; this.down.fell(a); this.stats.kills = (this.stats.kills || 0) + 1; this.report('kill', a.x, a.z, 1, 30, 20); } return r;
+    if (r === 'knock') this.stats.knockdowns++; if (ac.hp <= 0 && !a.dead) { a.dead = true; if(this.w.life?.gyms?.bout?.ac===ac)return r; this.down.fell(a); this.stats.kills = (this.stats.kills || 0) + 1; this.report('kill', a.x, a.z, 1, 30, 20); } return r;
   }
   /* what it does to you when they land one: you reel, slide back, lose the punch you were throwing. A block takes most of it, a block at the last moment turns it round. */
   taken(r, from, atk, dir) {
@@ -213,7 +214,7 @@ export class Brawl {
     this.act = null; this.queuedStrike = false; this.roll = null; this.streak = 0; this.reel = Math.min(.5, P.stunT || .3); this.reelAct = P.hitAnim || 'hitF'; this.reelT = 0; this.stats.taken = (this.stats.taken || 0) + 1; try { W.a.hap?.(); } catch (e) { void e; }
   }
   /* the player's body in Core's combat is the one that gets hit; listen to it while the world is open */
-  listen() { const P = this.w.a.player; if (!P || P.cityEar === this) return; P.cityEar = this; const was = P.receiveHit; P.receiveHit = (from, atk, dir, extra) => { const r = was.call(P, from, atk, dir, extra); if (r !== 'ignore' && r !== 'dodge') this.lastHit = { kind: extra?.kind || 'melee', t: this.w.sim.time, law: !!from?.officer }; if (this.w.active && !this.w.driving) this.taken(r, from, atk, dir); return r; }; }
+  listen() { const P = this.w.a.player; if (!P || P.cityEar === this) return; P.cityEar = this; const was = P.receiveHit; P.receiveHit = (from, atk, dir, extra) => { if(this.w.life?.gyms?.bout?.ac===from && this.w.life.gyms.permitsAction()===false)return 'ignore'; const r = was.call(P, from, atk, dir, extra); if (r !== 'ignore' && r !== 'dodge') this.lastHit = { kind: extra?.kind || 'melee', t: this.w.sim.time, law: !!from?.officer }; if (this.w.active && !this.w.driving) this.taken(r, from, atk, dir); return r; }; }
   /* in a fight, Space with a direction is a roll: a third of a second when nothing lands */
   tryRoll(mx, mz) {
     if (this.weapon !== 'fists' || this.roll || this.reel > 0 || !(this.stance > 0) || Math.hypot(mx, mz) < .3 || !this.canAttack()) return false; const t = this.lock; if (!t || t.dead || Math.hypot(t.x - this.w.walker.x, t.z - this.w.walker.z) > 6) return false;
