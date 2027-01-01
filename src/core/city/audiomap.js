@@ -53,6 +53,15 @@ export function suiteShelter(geo) {
   return Math.max(0, Math.min(1, edge / 0.65));
 }
 
+/* Streamed shop shelter uses the same footprint as its physical interior. */
+export function storeShelter(geo) {
+  const F = geo?.storeFrame, p = geo?.walker;
+  if (!geo?.storeActive || !F || !p || geo.driving) return 0;
+  const dx = p.x - F.cx, dz = p.z - F.cz, cy = Math.cos(F.yaw), sy = Math.sin(F.yaw);
+  const lx = dx * cy - dz * sy, lz = dx * sy + dz * cy;
+  return Math.abs(lx) < F.w / 2 && Math.abs(lz) < F.d / 2 ? 1 : 0;
+}
+
 /* Sheltered weather/wildlife are not an indoor sound source. Keep a faint
    low-pass traffic bed, but fade wind and insects to zero deeper in the room.
    The TV, record player, dialogue and other foreground audio are separate. */

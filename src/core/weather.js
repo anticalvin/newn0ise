@@ -1,11 +1,12 @@
 // Weather: one shared state (rain 0..1, surface wetness 0..1) for every project. Rain falls as thin ribbons around the camera drawn by one shader (no per-drop objects),
 // wetness rises while it rains and dries slowly, and wet surfaces are patched into the shared FIRST LIGHT materials: up-facing surfaces get glossier and darker.
-// Cars read `wet` for grip (vehicle.js), and rain gets a looped noise bed through Core's audio bus. Honest limit: no puddle geometry and no screen-space reflections;
+// Cars read `wet` for grip (vehicle.js), and rain gets a recorded loop (with procedural fallback) through Core's audio bus. Honest limit: no puddle geometry and no screen-space reflections;
 // wet roads reflect the sky environment and the lamp highlights, which is what a forward renderer can do cheaply.
 import * as THREE from 'three';
 import { clamp } from './util.js';
 import { stream } from './rng.js';
-import { suiteShelter, rainBed } from './city/audiomap.js';
+import { suiteShelter, storeShelter, rainBed } from './city/audiomap.js';
+import { RecordedLoop, RECORDINGS, cabinWeather } from './city/recorded-loop.js';
 const RND = stream('core/weather');
 
 const N = 3400;
@@ -38,13 +39,15 @@ export class Weather {
     this.uTime.value += dt; this.uRain.value = this.rain; { const u = this.lines.material.uniforms, E = this.a.env; u.uWindy.value = E?.p.wind ?? .3; u.uLit.value = .28 + .72 * (E?.day ?? 1); } this.uCam.value.copy(camera.position); this.lines.visible = this.rain > 0.02; this.lines.geometry.setDrawRange(0, Math.floor(N * Math.min(1, this.rain * 1.1)) * 6);
     this.bed();
   }
-  // a looped, filtered noise bed whose level follows the rain
+  // A recorded rain bed whose level follows the same shelter and weather rules.
   bed() {
     const fx = this.a.fx, c = fx && fx.audio; if (!c) return;
-    const volume = rainBed(this.rain, suiteShelter(this.a.geo?.active ? this.a.geo : null), fx.sound !== false);
-    if (c.state !== 'running' || fx.sound === false) { this.noise?.g.gain.setTargetAtTime(0, c.currentTime, 0.12); return; }
-    if (!this.noise) { const n = c.sampleRate * 2, b = c.createBuffer(1, n, c.sampleRate), d = b.getChannelData(0); for (let i = 0; i < n; i++) d[i] = RND() * 2 - 1; const s = c.createBufferSource(); s.buffer = b; s.loop = true; const f = c.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 3200; f.Q.value = 0.5; const g = c.createGain(); g.gain.value = 0; s.connect(f); f.connect(g); g.connect(fx.out); s.start(); this.noise = { g }; }
-    this.noise.g.gain.setTargetAtTime(volume, c.currentTime, 0.2);
+    const geo = this.a.geo?.active ? this.a.geo : null;
+    const cabin = cabinWeather(!!(geo?.driving || this.a.driving?.driven));
+    const volume = rainBed(this.rain, Math.max(suiteShelter(geo), storeShelter(geo)), fx.sound !== false) * cabin;
+    if (c.state !== 'running' || fx.sound === false) { this.noise?.g.gain.setTargetAtTime(0, c.currentTime, 0.12); this.recorded?.mute(); return; }
+    if (!this.noise) { const n = c.sampleRate * 2, b = c.createBuffer(1, n, c.sampleRate), d = b.getChannelData(0); for (let i = 0; i < n; i++) d[i] = RND() * 2 - 1; const s = c.createBufferSource(); s.buffer = b; s.loop = true; const f = c.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 3200; f.Q.value = 0.5; const g = c.createGain(); g.gain.value = 0; s.connect(f); f.connect(g); g.connect(fx.out); s.start(); this.noise = { s, f, g }; this.recorded ||= new RecordedLoop(RECORDINGS.rain, 1.65); }
+    this.noise.g.gain.setTargetAtTime(this.recorded ? this.recorded.mix(c, fx.out, volume, 1, .2) : volume, c.currentTime, 0.2);
   }
-  dispose() { this.a.scene.remove(this.lines); this.lines.geometry.dispose(); this.lines.material.dispose(); }
+  dispose() { this.a.scene.remove(this.lines); this.lines.geometry.dispose(); this.lines.material.dispose(); this.recorded?.drop(); if (this.noise?.s) { this.noise.s.stop(); this.noise.s.disconnect(); this.noise.f.disconnect(); this.noise.g.disconnect(); } this.noise = null; }
 }

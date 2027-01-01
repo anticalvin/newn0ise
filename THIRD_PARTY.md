@@ -215,3 +215,11 @@ Nothing here is copied into the site except short lists of titles and addresses.
 - Space station position: wheretheiss.at.
 - Homepage Lane: the official Hacker News API. Comments belong to the people who wrote them, are shown as plain text with their names, and link back.
 - Radio: station list from Radio Browser, public domain. Sound plays straight from each station.
+
+## Core / MZANZI recorded ambience
+- Four CC0 1.0 field-recorded game sound samples from Freesound contributors
+  Sadiquecat, alppdcjr12, soundofsong, and microman502. Source pages, direct
+  sample provenance, edits, licensing, credits and hashes:
+  [assets/core/recordings/README.md](assets/core/recordings/README.md).
+- No new library, music, or external playback service; procedural fallback
+  remains available in Core's existing Web Audio graph.
