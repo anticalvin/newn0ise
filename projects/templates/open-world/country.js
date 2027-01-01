@@ -113,10 +113,18 @@ export class Country {
     return out;
   }
   /* the railway through one square: the same record a country tile carries, for the three cities, whose own files have no lines. road(x, z) is the ground's height. */
-  railsIn(tx, tz, road) {
-    const ox = tx * S, oz = tz * S, out = []; for (const w of this.lines(ox, oz, ox + S, oz + S, k => k === RAIL)) { if (w.tunnel) continue; const runs = clipLine(w.p, 0, w.p.length / 2, ox, oz); if (!runs.length) continue; let s = null; if (w.bridge) { const q = []; for (let e = 0; e < w.p.length; e += 2) q.push([w.p[e] - ox, w.p[e + 1] - oz]); s = span(w.id, q, (x, z) => road(x + ox, z + oz)); } for (const p of runs) out.push({ p, bridge: w.bridge, span: s }); } return out;
+  railSpan(w,ox,oz,road) {
+    const points=[];let minX=Infinity,minZ=Infinity,maxX=-Infinity,maxZ=-Infinity;
+    for(let i=0;i<w.p.length;i+=2){const x=w.p[i],z=w.p[i+1];points.push([x-ox,z-oz]);minX=Math.min(minX,x);minZ=Math.min(minZ,z);maxX=Math.max(maxX,x);maxZ=Math.max(maxZ,z);}
+    const roads=this.lines(minX-32,minZ-32,maxX+32,maxZ+32,k=>k<RIVER).filter(r=>!r.bridge&&!r.mappedTunnel).map(r=>({...r,p:Array.from(r.p,(n,i)=>n-(i%2?oz:ox))}));
+    return span(w.id,points,(x,z)=>road(x+ox,z+oz),roads);
   }
-  way(c, i) { const L = c.lines; return L.w?.[i] || ((L.w ||= [])[i] = (() => { const k = L.cls[i], f = L.flag[i], o = L.at[i], nm = c.names[L.name[i]] || '', [n, ref] = nm.split('|'); return { id: c.base + i, c: LINE[k], k, n, ref: ref || '', car: k < RIVER, one: !!(f & 1), bridge: !!(f & 2), dirt: !!(f & 4), tunnel: !!(f & 16) && long(L.p, o, L.count[i]) > 700, lanes: L.lanes[i], p: L.p.subarray(o * 2, (o + L.count[i]) * 2) }; })()); }
+  railsIn(tx, tz, road) {
+    const ox=tx*S,oz=tz*S,out=[];
+    for(const w of this.lines(ox,oz,ox+S,oz+S,k=>k===RAIL)){if(w.tunnel)continue;const runs=clipLine(w.p,0,w.p.length/2,ox,oz);if(!runs.length)continue;const s=w.bridge?this.railSpan(w,ox,oz,road):null;for(const p of runs)out.push({p,bridge:w.bridge,span:s});}
+    return out;
+  }
+  way(c, i) { const L = c.lines; return L.w?.[i] || ((L.w ||= [])[i] = (() => { const k = L.cls[i], f = L.flag[i], o = L.at[i], nm = c.names[L.name[i]] || '', [n, ref] = nm.split('|'); return { id: c.base + i, c: LINE[k], k, n, ref: ref || '', car: k < RIVER, one: !!(f & 1), bridge: !!(f & 2), dirt: !!(f & 4), mappedTunnel:!!(f&16), tunnel: !!(f & 16) && long(L.p, o, L.count[i]) > 700, lanes: L.lanes[i], p: L.p.subarray(o * 2, (o + L.count[i]) * 2) }; })()); }
   pool(c, i) { const A = c.areas; return (A.w ||= [])[i] ||= (() => { const p = A.p.subarray(A.at[i] * 2, (A.at[i] + A.count[i]) * 2); let x = 0, z = 0, a = 1e9, b = -1e9, d = 1e9, e = -1e9; for (let q = 0; q < p.length; q += 2) { x += p[q]; z += p[q + 1]; a = Math.min(a, p[q]); b = Math.max(b, p[q]); d = Math.min(d, p[q + 1]); e = Math.max(e, p[q + 1]); } return { p, x: x / p.length * 2, z: z / p.length * 2, box: [a, d, b, e] }; })(); }
   water(x0, z0, x1, z1) { const out = [], seen = new Set(); for (let tx = Math.floor(x0 / S); tx <= Math.floor(x1 / S); tx++) for (let tz = Math.floor(z0 / S); tz <= Math.floor(z1 / S); tz++) for (const [c, t] of this.parts(tx, tz)) for (const [i] of t.areas) { if (c.areas.kind[i] > 1 || seen.has(c.base + i)) continue; seen.add(c.base + i); out.push(this.pool(c, i)); } return out.filter(w => w.box[2] > x0 && w.box[0] < x1 && w.box[3] > z0 && w.box[1] < z1); }
   pois(x, z, r, test = null) { const out = []; for (const c of this.cells.values()) for (const p of c?.pois || []) if (Math.abs(p.x - x) < r && Math.abs(p.z - z) < r && (!test || test(p))) out.push(p); return out; }
@@ -128,7 +136,7 @@ export class Country {
     const hAt = (x, z) => { const u = clamp(x / step, 0, n - 1.001), v = clamp(z / step, 0, n - 1.001), i = u | 0, j = v | 0, a = u - i, b = v - j; return (G[j * n + i] * (1 - a) + G[j * n + i + 1] * a) * (1 - b) + (G[(j + 1) * n + i] * (1 - a) + G[(j + 1) * n + i + 1] * a) * b; };
     for (const [c, t] of parts) {
       for (const i of t.lines) {
-        const w = this.way(c, i), runs = clipLine(w.p, 0, w.p.length / 2, ox, oz); if (w.k === RAIL) { if (!runs.length || w.tunnel) continue; let s = null; if (w.bridge) { const q = []; for (let e = 0; e < w.p.length; e += 2) q.push([w.p[e] - ox, w.p[e + 1] - oz]); s = span(w.id, q, (x, z) => ground.road(x + ox, z + oz)); } for (const p of runs) rails.push({ p, bridge: w.bridge, span: s }); continue; } if (w.k === RIVER) { for (const p of runs) rivers.push({ p, n: w.n }); continue; }
+        const w = this.way(c, i), runs = clipLine(w.p, 0, w.p.length / 2, ox, oz); if (w.k === RAIL) { if (!runs.length || w.tunnel) continue; const s=w.bridge?this.railSpan(w,ox,oz,ground.road):null; for (const p of runs) rails.push({ p, bridge: w.bridge, span: s }); continue; } if (w.k === RIVER) { for (const p of runs) rivers.push({ p, n: w.n }); continue; }
         runs.forEach((p, q) => {
           const r = { id: w.id + q * 1e5, c: w.c, p }; if (w.n) r.name = w.n; if (w.ref) r.ref = w.ref; if (w.one) r.oneway = 'yes'; if (w.lanes) r.lanes = String(w.lanes); if (w.bridge) r.bridge = 'yes'; if (w.tunnel) r.tunnel = 'yes'; r.surface = w.dirt ? 'unpaved' : 'asphalt'; if (w.dirt) r.dirt = true; if (w.dirt) r.sidewalk = 'no';
           if ((lift || w.bridge) && !w.tunnel) { const pts = []; for (let e = 0; e < p.length; e += 2) pts.push([p[e] / 10, p[e + 1] / 10]); const sub = resample(pts, 5), W = w.p; let up = 0, seg = 0; const L = sub.map(([x, z]) => { const X = x + ox, Z = z + oz; let best = 1e9, bi = seg, bs = 0; for (let e = 0; e + 3 < W.length; e += 2) { const dx = W[e + 2] - W[e], dz = W[e + 3] - W[e + 1], l2 = dx * dx + dz * dz || 1, u = clamp(((X - W[e]) * dx + (Z - W[e + 1]) * dz) / l2, 0, 1), d = (X - W[e] - dx * u) ** 2 + (Z - W[e + 1] - dz * u) ** 2; if (d < best) { best = d; bi = e; bs = u * Math.sqrt(l2); } } seg = bi; const v = lift ? lift(w, bi, bs) : 0; up = Math.max(up, v); return v; }); if (up > 0.06 || w.bridge) r.deck = sub.map(([x, z], e) => Math.round(((w.bridge ? ground.road(x + ox, z + oz) - 0.3 : hAt(x, z)) + L[e]) * 100)); }
