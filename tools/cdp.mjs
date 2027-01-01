@@ -33,6 +33,8 @@ export async function launch({ width = 1280, height = 720, gl = 'swiftshader', m
   await send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile });
   const b = {
     base, errors, logs, send,
+    /* hear about a protocol event, such as Debugger.paused */
+    on(method, fn) { ws.addEventListener('message', e => { const m = JSON.parse(e.data); if (m.method === method) fn(m.params); }); },
     // Network emulation applies to the page target, not necessarily the service worker.
     async stopServing() {
       if (!srv.listening) return;

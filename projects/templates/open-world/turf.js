@@ -45,7 +45,7 @@ export class Turf {
     if (O.state !== 'fight' && O.men.some(f => f.ac.hp < f.hp0)) return this.fight();
     /* they can hear as well as anybody: rounds close by, or a gun on them, and it starts */
     if (O.state !== 'fight' && O.state !== 'paid' && !w.home && (w.sim.time - (w.brawl.shotT ?? -99) < .6 && d < 34 || w.brawl.aiming && w.brawl.weapon !== 'fists' && d < 15 && (O.held = (O.held || 0) + dt) > 1.1)) return this.fight();
-    if (O.state === 'wait' && O.s.kind === 'den' && !this.l.work.passes(this.crew(O.s)[0])) { if (d > CARE + 20) return this.end(); if (w.driving || w.home || w.play.panel) return; if (d < 14 && !O.told) { O.told = true; w.say('“Nothing for you here. Keep walking.”', 2600); } O.near = d < 6.5 ? (O.near || 0) + dt : Math.max(0, (O.near || 0) - dt); if (O.near > 2.6) { w.say('“I said walk!”', 1600); this.fight(); } return; }
+    if (O.state === 'wait' && O.s.kind === 'den' && !this.l.work.passes(this.crew(O.s)[0])) { if (d > CARE + 20) return this.end(); if (w.driving || w.home || w.play.panel) return; const by = Math.min(...left.map(f => Math.hypot(f.ac.pos.x + w.origin.x - me.x, f.ac.pos.z + w.origin.z - me.z))); if (by < 11 && !O.told) { O.told = true; w.say('“Nothing for you here. Keep walking.”', 2600); } O.near = by < 4.5 ? (O.near || 0) + dt : Math.max(0, (O.near || 0) - dt); if (O.near > 2.6) { w.say('“I said walk!”', 1600); this.fight(); } return; }
     if (O.state === 'wait' && this.l.work.passes(this.crew(O.s)[0])) { if (d < NOTICE && !O.nod) { O.nod = true; w.say(this.crew(O.s)[0] + ' nod at you. You are good here', 2600); } if (d > CARE + 20) this.end(); return; }
     if (O.state === 'wait') { if (d > CARE + 20) return this.end(); if (!w.driving && !w.home && !w.play.panel && !w.walker.swimming && d < NOTICE) { O.state = 'ask'; O.ask = Math.max(50, Math.round(toll(this.l.daily.cash, O.s.seed) * cut(this.l.mood?.fame || 0) / 10) * 10); const [name, lines] = this.crew(O.s); w.a.hap?.(); w.shell.talk(name, 'Their corner', lines[Math.floor(O.s.seed * 13) % lines.length], [['life:turf:pay', 'Hand it over', 'R ' + Math.min(O.ask, this.l.daily.cash)], ['life:turf:walk', 'Keep walking'], ['life:turf:fight', 'Hit first'], ...(this.l.work.on || this.l.quest ? [] : [['life:work:turf', 'Ask for work']])], name); } }
     else if (O.state === 'ask' && !w.play.panel) this.fight();   // closing the talk is an answer too
@@ -72,7 +72,7 @@ export class Turf {
   }
   /* you hit one of theirs: a minute or two later some of them come looking. On foot, out of sight, and only when nothing else is going on */
   back(dt) {
-    const w = this.w, B = this.payback; if (!B || (B.t -= dt) > 0) return; if (w.home || w.driving || w.police?.stars || this.on || w.play.panel || w.walker.swimming || w.ko?.down || this.l.foes.length || this.l.quest) { if (B.t < -240) this.payback = null; return; }
+    const w = this.w, B = this.payback; if (!B || (B.t -= dt) > 0) return; if (w.home || w.driving || w.police?.stars || this.on && this.on.state !== 'wait' || w.play.panel || w.walker.swimming || w.ko?.down || this.l.foes.some(f => !f.out && !f.calm) || this.l.quest) { if (B.t < -240) this.payback = null; return; }
     const p = this.l.incidents.place(26, 36, true); if (!p) { B.t = 4; return; } this.payback = null; this.l.foesAt(p, 3, B.crew, 'payback', true); this.stats0 = (this.stats0 || 0) + 1; w.say(B.crew + ' want a word about their people', 3000); w.shell.score?.cue?.('star');
   }
   /* they lose interest: gone, or standing where they were */

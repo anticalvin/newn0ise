@@ -144,10 +144,11 @@ export class Shooter {
     e.target = P; e.faceTarget = true; e.combatT = 2; e.wantBlock = false; it.run = false; it.analog = true; it.walk = true; e.yaw += wrap(Math.atan2(nx, nz) - e.yaw) * Math.min(1, dt * 8);
     // Do not use a stale sight sample on a firing frame.
     if (this.t <= dt && (this.left || this.tell)) this.lookT = 0;
-    this.hotT = (this.hotT || 0) + dt; const see = this.sees(e.pos, P.pos); if (!inCar && this.chase(P, d, nx, nz, see)) return; if (!inCar && this.angle(dt, P, d, nx, nz, see, T0)) return; if (!inCar && this.manoeuvre(dt, P, d, nx, nz, see)) return; if ((this.sideT -= dt) < 0) { this.side = -this.side; this.sideT = 1.4 + Math.random() * 2; } const Y = this.way0 || WAY, near = d < Y.lo ? -.7 : d > Y.hi || !see ? .9 : 0, across = this.left > 0 ? 0 : .5; it.mx = nx * near - nz * this.side * across; it.mz = nz * near + nx * this.side * across;
+    this.hotT = (this.hotT || 0) + dt; const see = this.sees(e.pos, P.pos); (w.tempo ||= new Tempo()).here(this, T0); const clear = see && !this.loadT && this.mag > 0 && T0 >= (this.pressT || 0) && !this.obstructed(nx, nz, d, P), brave = clear && !(this.law && holdsFire(w.police?.stars || 0, flees(w.walker.vx || 0, w.walker.vz || 0, nx, nz, T0 - (w.brawl.shotT ?? -99)))) && w.tempo.hush(this, T0); if (brave) { this.dug = 0; this.t = Math.min(this.t, this.tell ? AIM : .05); }
+    if (!brave) { if (!inCar && this.chase(P, d, nx, nz, see)) return; if (!inCar && this.angle(dt, P, d, nx, nz, see, T0)) return; if (!inCar && this.manoeuvre(dt, P, d, nx, nz, see)) return; } if ((this.sideT -= dt) < 0) { this.side = -this.side; this.sideT = 1.4 + Math.random() * 2; } const Y = this.way0 || WAY, near = d < Y.lo ? -.7 : d > Y.hi || !see ? .9 : 0, across = this.left > 0 ? 0 : .5; it.mx = nx * near - nz * this.side * across; it.mz = nz * near + nx * this.side * across;
     const held = this.dug === 2 && !inCar, down = T0 < (this.pressT || 0); if (held) { it.mx = this.stepX; it.mz = this.stepZ; } else this.room(it, nx, nz); it.crouch = !inCar && (down || !!this.loadT || held && !this.out && !this.stepX && !this.stepZ);
     if (this.loadT) { const k = clamp(1 - (this.loadT - T0) / slow, 0, 1); if (!held) { it.mx = -nx * .6 - nz * this.side * .4; it.mz = -nz * .6 + nx * this.side * .4; } this.dir.set(nx, -.1, nz).normalize(); e.weaponPose = { mode: 'reload', direction: this.dir, recoil: 0, reload: Math.sin(k * Math.PI) }; this.t = Math.max(this.t, .5); return; } if (down && !inCar) { this.t = Math.max(this.t, .35); e.weaponPose = { mode: 'ready' }; return; }
-    const P0 = w.tempo ||= new Tempo(), stars = this.law ? w.police?.stars || 0 : 0; P0.here(this, T0);
+    const P0 = w.tempo, stars = this.law ? w.police?.stars || 0 : 0;
     if (held && !this.out) { e.weaponPose = { mode: 'ready' }; this.t = this.t < .75 ? Math.max(.12, this.t - dt * .2) : this.t - dt; return; }
     if (!see) { e.weaponPose = { mode: 'ready' }; this.t = Math.max(this.t, .45); this.tell = 0; P0.done(this, T0); this.spray(dt, P, d, nx, nz, false); return; }
     if (this.t <= dt && this.obstructed(nx, nz, d, P)) {
@@ -180,7 +181,7 @@ export class Shooter {
     }
     const flash = w.brawl.flash;
     if (flash && flash.intensity < 2) { flash.position.copy(m); flash.intensity = this.kind === 'rifle' ? 5 : 4; }
-    w.brawl.spark(m.x, m.y, m.z, 0xffc070); w.brawl.report('shot', e.pos.x + w.origin.x, e.pos.z + w.origin.z, .7, 50, 8, 'rival'); this.shots = (this.shots || 0) + 1; this.mag--;
+    w.brawl.spark(m.x, m.y, m.z, 0xffc070); w.brawl.report('shot', e.pos.x + w.origin.x, e.pos.z + w.origin.z, .7, 50, 8, 'rival'); this.shots = (this.shots || 0) + 1; this.mag--; w.tempo?.heard(w.sim.time);
     if (hit && inCar) { w.brawl.spark(at.x, at.y - .3, at.z, 0xffd090); return struck(w, 9); }
     if (hit) P.receiveHit(e, { dmg: 9, kb: .8, stun: .14, hs: .02, trauma: .12, zone: 'chest' }, { x: nx, z: nz }, { kind: 'bullet', unblockable: true, impulse: 40, point: at, zone: 'chest' });
   }
