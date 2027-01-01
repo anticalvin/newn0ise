@@ -22,8 +22,8 @@ test('low over the edge of a roof: you hang from it, and can climb back or let g
   for (let i = 0; i < 30; i++) { w.pad = { x: 0, y: 1 }; w.update(dt, 0, -1, false, false, o); } assert.ok(w.c && Math.abs(w.y - 7.08) < .3, 'hands on the edge: ' + w.y); go(w, o, 0, 0, 20); assert.ok(w.c); for (let i = 0; i < 240 && !w.onGround; i++) go(w, o, 0, 1, 1); assert.ok(w.onGround && w.y > 8.9, 'back up: ' + w.y);
 });
 test('crouch is slow, running gets you up, and out of a run it is a slide that ends', () => {
-  const s = make(box(-10, 10, 0, 9, 100, 120)), [w, o] = start(s, -30, 0); assert.equal(w.crouch(), 'low'); w.top = 9; for (let i = 0; i < 60; i++) w.update(dt, 0, 1, false, false, o); assert.ok(w.speed <= PACE.duck + .01 && w.speed > 1.4, 'low speed ' + w.speed); assert.ok(w.low > .5);
-  for (let i = 0; i < 120; i++) w.update(dt, 0, 1, true, false, o); assert.ok(!w.duck && w.speed > 5); assert.equal(w.crouch(), 'slide'); const z = w.z; let t = 0; while (w.slide && t < 200) { w.update(dt, 0, 1, true, false, o); t++; } assert.ok(t > 40 && t < 100, 'frames ' + t); assert.ok(w.z - z > 3.5 && w.z - z < 8, 'metres ' + (w.z - z)); assert.ok(!w.duck, 'up and running again');
+  const s = make(box(-10, 10, 0, 9, 100, 120)), [w, o] = start(s, -30, 0); assert.equal(w.crouch(), 'low'); w.top = 9; for (let i = 0; i < 60; i++) w.update(dt, 0, 1, false, false, o); assert.ok(w.speed <= PACE.duck + .01 && w.speed > 1.25, 'low speed ' + w.speed); assert.ok(w.low > .5);
+  for (let i = 0; i < 120; i++) w.update(dt, 0, 1, true, false, o); assert.ok(!w.duck && w.speed > 4.4); assert.equal(w.crouch(), 'slide'); const z = w.z; let t = 0; while (w.slide && t < 200) { w.update(dt, 0, 1, true, false, o); t++; } assert.ok(t > 40 && t < 100, 'frames ' + t); assert.ok(w.z - z > 3.5 && w.z - z < 8, 'metres ' + (w.z - z)); assert.ok(!w.duck, 'up and running again');
   w.vz = w.speed = 6; w.vx = 0; w.crouch(); for (let i = 0; i < 100; i++) w.update(dt, 0, 0, false, false, o); assert.ok(w.duck && !w.slide && w.speed < .1, 'let go: you stay down');
 });
 

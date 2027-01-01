@@ -5,10 +5,10 @@ import { LOCO } from '../../../src/core/locomotion.js';   // how long an early o
 import { traverse } from './parkour.js';
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), wrap = a => Math.atan2(Math.sin(a), Math.cos(a)), ease = x => { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); };
-export const PACE = { walk: 1.9, run: 5.2, sprint: 6.7, aim: 2.3, swim: 1.65, crawl: 2.8, duck: 1.7 };   // m/s
+export const PACE = { walk: 1.55, run: 4.5, sprint: 6.1, aim: 1.75, swim: 1.65, crawl: 2.8, duck: 1.4 };   // m/s
 const TIME = { over: .5, climbover: 1.05, vault: .5, high: .85 }, HOP = .82;   // HOP: the highest thing you go over without asking, when nobody pressed run
 
-export const SLIDE = { from: 4.6, kick: 7.4 };
+export const SLIDE = { from: 4.2, kick: 7.4 };
 
 export class Walker {
   constructor() { this.x = 0; this.z = 0; this.y = 0; this.vy = 0; this.yaw = 0; this.speed = 0; this.onGround = true; this.vx = 0; this.vz = 0; this.grade = this.leanF = this.leanR = this.landT = this.fresh = this.touch = this.cool = this.ask = 0; this.late = 9; this.top = null; this.auto = this.hop = false; this.face = null; this.bump = null; this.duck = false; this.low = 0; this.slide = null; }
@@ -26,27 +26,27 @@ export class Walker {
   /* turn what you ask for into a velocity */
   steer(dt, mx, mz, run) {
     const ask = Math.hypot(mx, mz), slow = !run && this.top !== null && !this.swimming, want = slow && ask > .05 ? 1 : Math.min(1, ask), moving = want > .05, swim = !!this.swimming, mul = this.mul || 1; let sp = Math.hypot(this.vx, this.vz);
-    this.running = !!run && want > .1; const straight = this.running && sp > 4.5 && !this.turning; this.fresh = clamp(this.fresh + (straight ? dt : -dt * 3), 0, 1.5);   // a sprint builds up
+    this.running = !!run && want > .1; const straight = this.running && sp > PACE.run * .9 && !this.turning; this.fresh = clamp(this.fresh + (straight ? dt : -dt * 3), 0, 1.5);   // a sprint builds up
     if (this.face !== null && !swim) {   // aiming or in a fight: feet go where you ask, eyes stay on the target
-      const top = (this.duck ? PACE.duck : run ? 3.4 : PACE.aim) * mul, k = 1 - Math.exp(-11 * dt), s = moving ? top / Math.max(1, ask) : 0; this.vx += (mx * s - this.vx) * k; this.vz += (mz * s - this.vz) * k; this.speed = Math.hypot(this.vx, this.vz); this.turning = false; return;
+      const top = (this.duck ? PACE.duck : run ? 2.9 : PACE.aim) * mul, k = 1 - Math.exp(-(moving ? 5.5 : 8) * dt), s = moving ? top / Math.max(1, ask) : 0; this.vx += (mx * s - this.vx) * k; this.vz += (mz * s - this.vz) * k; this.speed = Math.hypot(this.vx, this.vz); this.turning = false; return;
     }
     const top = swim ? (run ? PACE.crawl : PACE.swim) * mul : (run ? PACE.run + (PACE.sprint - PACE.run) * ease(this.fresh / 1.5) : slow ? this.top : PACE.walk) * mul * (this.duck && !swim ? Math.min(1, PACE.duck / (slow ? Math.max(PACE.duck, this.top) : PACE.walk)) : 1) * (1 - .38 * ease((this.grade - .15) / .75)), goal = Math.atan2(mx, mz); let dir = sp > .3 ? Math.atan2(this.vx, this.vz) : moving ? goal : this.yaw; this.turning = false;
-    if (!moving) sp = Math.max(0, sp - (swim ? .5 + sp * 1.1 : 5 + sp * 5.5) * dt);   // water lets you glide, tar does not
+    if (!moving) sp = Math.max(0, sp - (swim ? .5 + sp * 1.1 : 2.6 + sp * 1.9) * dt);   // water lets you glide, tar does not
     else {
       const off = wrap(goal - dir);
-      if (!swim && (sp > 2.6 || this.plant) && Math.abs(off) > 2.1) { this.turning = this.plant = true; sp = Math.max(0, sp - 27 * dt); if (sp < 1.4) { dir = goal; this.plant = false; } }   // turning back at a run: plant, then go
+      if (!swim && (sp > 2.6 || this.plant) && Math.abs(off) > 2.1) { this.turning = this.plant = true; sp = Math.max(0, sp - 13 * dt); if (sp < 1.1) { dir = goal; this.plant = false; } }   // turning back at a run: plant, then go
       else {
-        this.plant = false; const rate = swim ? 3 : 15 / (1 + sp * .2); dir += clamp(off, -rate * dt, rate * dt); this.turning = Math.abs(off) > .5;
-        const aim = top * want * (1 - (sp > 2.4 ? .4 : .15) * Math.min(1, Math.abs(off) / 1.6)), up = swim ? 2.8 : run || slow && sp > PACE.walk ? 6 + 9 * Math.max(0, 1 - sp / PACE.run) : 11; sp = sp < aim ? Math.min(aim, sp + up * dt) : Math.max(aim, sp - (swim ? 2 : 9) * dt);
+        this.plant = false; const rate = swim ? 3 : 7.6 / (1 + sp * .26) + 11 * Math.max(0, 1 - sp / 2.6);   /* slow feet turn on the spot, fast ones need room */ dir += clamp(off, -rate * dt, rate * dt); this.turning = Math.abs(off) > .5;
+        const aim = top * want * (1 - (sp > 2.4 ? .4 : .15) * Math.min(1, Math.abs(off) / 1.6)), up = swim ? 2.8 : run || slow && sp > PACE.walk ? 2.1 + 3.6 * Math.max(0, 1 - sp / PACE.run) : 4.2; sp = sp < aim ? Math.min(aim, sp + up * dt) : Math.max(aim, sp - (swim ? 2 : 9) * dt);
       }
     }
     this.vx = Math.sin(dir) * sp; this.vz = Math.cos(dir) * sp; this.speed = sp;
   }
   /* what the body does about it: which way it faces and how it leans */
   carry(dt, v0) {
-    const goal = this.face !== null ? this.face : this.speed > .15 ? Math.atan2(this.vx, this.vz) : this.yaw, before = this.yaw; this.yaw += wrap(goal - this.yaw) * (1 - Math.exp(-(this.swimming ? 6 : 17) * dt));
+    const goal = this.face !== null ? this.face : this.speed > .15 ? Math.atan2(this.vx, this.vz) : this.yaw, before = this.yaw; this.yaw += wrap(goal - this.yaw) * (1 - Math.exp(-(this.swimming ? 6 : this.face !== null ? 13 : 9) * dt));
     const rate = clamp(wrap(this.yaw - before) / Math.max(dt, 1e-3), -7, 7), acc = (this.speed - v0) / Math.max(dt, 1e-3);
-    this.leanR += (clamp(-rate * this.speed / 24, -.9, .9) - this.leanR) * Math.min(1, dt * 7); this.leanF += (clamp(acc / 20, -1, 1) - this.leanF) * Math.min(1, dt * 9); this.landT *= Math.exp(-6.5 * dt);
+    this.leanR += (clamp(-rate * this.speed / 15, -.9, .9) - this.leanR) * Math.min(1, dt * 7); this.leanF += (clamp(acc / 7, -1, 1) - this.leanF) * Math.min(1, dt * 9); this.landT *= Math.exp(-6.5 * dt);
   }
   update(dt, mx, mz, run, jump, w) {
     this.cool = Math.max(0, this.cool - dt); this.touch = Math.max(0, this.touch - dt); this.bump = null;
@@ -71,6 +71,8 @@ export class Walker {
     const r = w.resolve(nx, nz, 0.38, null);
     if (r.moved) {   // slide along it: only the part of the speed that goes into the wall is lost
       const px = r.x - nx, pz = r.z - nz, n = Math.hypot(px, pz); if (n > 1e-5) { const ax = px / n, az = pz / n, into = -(this.vx * ax + this.vz * az); if (into > 0) { this.vx += ax * into; this.vz += az * into; this.speed = Math.hypot(this.vx, this.vz); if (!this.touch && into > 1.5) this.bump = { x: -ax, z: -az, force: into }; if (into > .05) this.touch = .3; } }
+      /* caught on the end of something with free floor beside it: a shoulder's turn and past it, instead of standing there pushing */
+      const ask = Math.hypot(mx, mz); if (ask > .3 && this.speed < .5 && this.onGround) { const ux = mx / ask, uz = mz / ask; for (const s of [this.slip || 1, -(this.slip || 1)]) { const sx = uz * s, sz = -ux * s, tx = this.x + sx * .3 + ux * .22, tz = this.z + sz * .3 + uz * .22; if (w.resolve(tx, tz, .38, null).moved || w.resolve(this.x + sx * .12, this.z + sz * .12, .38, null).moved) continue; this.slip = s; this.vx += sx * .9; this.vz += sz * .9; this.speed = Math.hypot(this.vx, this.vz); break; } }
     }
     nx = r.x; nz = r.z;
     const support = (x,z,y) => w.walkGroundAt ? w.walkGroundAt(x,z,y) : w.groundAt(x,z,y);

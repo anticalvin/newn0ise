@@ -33,3 +33,4 @@ test('packed Cape Town kerb geometry supplies an actual ride-and-grind contact',
   }
   assert.ok(hit,'no usable curb contact in mapped fixture');console.log('mapped Cape grind',hit);
 });
+test('owner wake curtain cannot grant or retain skating ownership',()=>{const {w,g,S}=fixture({waking:4});assert.equal(S.startFromItems().ok,false);assert.equal(g.items.length,0);w.waking=0;assert.ok(S.startFromItems().ok);w.waking=1;assert.equal(S.step(1/60),false);assert.equal(S.active,false);assert.equal(g.in('bag').length,1);});

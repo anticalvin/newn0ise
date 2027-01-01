@@ -60,7 +60,7 @@ export class StreetSkate {
   why(it=skateItem(this.w)){
     const w=this.w,s=w.walker;
     if(!it||it.def!=='board'||it.at!=='bag')return 'Keep a skate deck in your shoulder bag (sports shops sell them).';
-    if(!w.active||!w.ready||w.mode!=='play'||w.god||w.home||w.storeActive||w.driving||w.boarding||w.tour?.mode||w.launch?.root?.visible||w.knocked||w.ko?.down||s.swimming||s.c||s.m||s.duck||!s.onGround||w.sitting?.on||w.shell?.tv?.seated||w.life?.haul?.on||w.life?.daily?.held||w.life?.daily?.law?.struggle||w.life?.daily?.law?.led||w.life?.gyms?.holds?.()||w.law?.theft?.holds?.())return 'Start skating while standing on a clear outdoor street.';
+    if(!w.active||!w.ready||w.waking>0||w.mode!=='play'||w.god||w.home||w.storeActive||w.driving||w.boarding||w.tour?.mode||w.launch?.root?.visible||w.knocked||w.ko?.down||s.swimming||s.c||s.m||s.duck||!s.onGround||w.sitting?.on||w.shell?.tv?.seated||w.life?.haul?.on||w.life?.daily?.held||w.life?.daily?.law?.struggle||w.life?.daily?.law?.led||w.life?.gyms?.holds?.()||w.law?.theft?.holds?.())return 'Start skating while standing on a clear outdoor street.';
     if(w.tilePending(s.x,s.z)||w.resolve(s.x,s.z,.34,null).moved)return 'Wait for a clear, loaded street.';
     return '';
   }
@@ -107,7 +107,7 @@ export class StreetSkate {
     if(g.flip)dir=g.dir;else if(g.manual)dir=b.ry<0?'up':'down';
     return {steer,push,jump:jump||g.jump,flip:flip||g.flip,manual:g.manual||b.y,dir,grab:P.air&&Math.max(b.lt||0,b.rt||0)>.22,pump:!P.air&&Math.max(b.lt||0,b.rt||0)>.22,spin:(b.rb?1:0)-(b.lb?1:0),balance:steer};
   }
-  invalid(){const w=this.w,s=w.walker;return !w.ready||w.mode!=='play'||w.god||w.home||w.storeActive||w.driving||w.boarding||w.tour?.mode||w.launch?.root?.visible||w.knocked||w.ko?.down||w.a?.player?.fall||w.a?.player?.state==='dead'||w.life?.daily?.law?.struggle||w.life?.daily?.law?.led||s.swimming||w.regionKey!==this.region||!w.life?.daily?.goods?.in('bag').some(i=>i.id===this.id)||Math.hypot(s.x-this.last[0],s.z-this.last[2])>.25;}
+  invalid(){const w=this.w,s=w.walker;return !w.ready||w.waking>0||w.mode!=='play'||w.god||w.home||w.storeActive||w.driving||w.boarding||w.tour?.mode||w.launch?.root?.visible||w.knocked||w.ko?.down||w.a?.player?.fall||w.a?.player?.state==='dead'||w.life?.daily?.law?.struggle||w.life?.daily?.law?.led||s.swimming||w.regionKey!==this.region||!w.life?.daily?.goods?.in('bag').some(i=>i.id===this.id)||Math.hypot(s.x-this.last[0],s.z-this.last[2])>.25;}
   step(dt,inp={}){
     if(!this.active)return false;if(this.invalid()){this.stop(true);return false;}
     const w=this.w,S=this.sim,P=S.P;this.hull.clear();

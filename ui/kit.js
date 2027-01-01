@@ -116,15 +116,16 @@ export function toast(msg,opt={}){
 
 /* ---------- the focus ring: one element that glides to whatever has keyboard or controller focus ---------- */
 const ring=el('div',{id:'n-ring','aria-hidden':'true'});
-let ringFor=null,ringRaf=0;
+let ringFor=null,ringRaf=0,ringAt='';
 function placeRing(t){
   if(!t||!t.isConnected||t===D.body){ring.removeAttribute('data-on');R.removeAttribute('data-ring');ringFor=null;return;}
   const r=t.getBoundingClientRect();if(r.width<2||r.height<2){ring.removeAttribute('data-on');return;}
   const cs=getComputedStyle(t);let rad=parseFloat(cs.borderTopLeftRadius)||8;rad=Math.min(rad+3,Math.min(r.width,r.height)/2+3);
   const pad=3;ring.style.width=(r.width+pad*2)+'px';ring.style.height=(r.height+pad*2)+'px';ring.style.transform=`translate(${r.left-pad}px,${r.top-pad}px)`;ring.style.borderRadius=rad+'px';
-  ring.dataset.on='';R.dataset.ring='';ringFor=t;
+  ringAt=[r.left,r.top,r.width,r.height].map(v=>Math.round(v*2)).join();const first=ringFor!==t;ring.dataset.on='';R.dataset.ring='';ringFor=t;if(first)track();
 }
-const track=()=>{cancelAnimationFrame(ringRaf);if(ringFor)ringRaf=requestAnimationFrame(()=>placeRing(ringFor));};
+/* It is measured again on every frame for as long as it shows: a button that grows, slides in or is scrolled takes its ring along, where a ring placed once was left hanging over the middle of the icons. */
+const track=()=>{cancelAnimationFrame(ringRaf);if(!ringFor)return;ringRaf=requestAnimationFrame(()=>{const was=ringFor;if(!was)return;const r=was.getBoundingClientRect(),k=[r.left,r.top,r.width,r.height].map(v=>Math.round(v*2)).join();if(k!==ringAt||!was.isConnected){ring.style.transition='none';placeRing(was);}track();});};
 D.addEventListener('focusin',e=>{const t=e.target;let fv=false;try{fv=t.matches(':focus-visible');}catch(_){}
   if(fv&&!t.matches('input[type=text],input[type=search],input:not([type]),textarea,[contenteditable],.cm-content,canvas,svg[role=application]'))placeRing(t);else placeRing(null);},true);
 D.addEventListener('focusout',()=>setTimeout(()=>{if(!D.activeElement||D.activeElement===D.body)placeRing(null);},0),true);
