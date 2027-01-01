@@ -1,3 +1,4 @@
+import { Squares } from './nearby.js';
 import { cutAll } from '../../../src/core/pieces.js';
 import {validCargoId} from './cargo-key.js';
 import { scaleFog } from '../../../src/core/atmosphere-profile.js';
@@ -12,6 +13,7 @@ import { plates } from '../../../src/core/plates.js';
 import { topAt } from './parkour.js';
 import { Eyes } from './eyes.js';
 import { flight, upstairs } from './flight.js';
+import { covered, insist } from './backdrop.js';
 import { Aim } from './aim.js';
 import { Travel } from './travel.js';
 import { bodies, dye } from './faces.js';
@@ -205,7 +207,7 @@ export class GeoWorld {
     this.launch=new Launch(this.group); this.venues=new Venues(this); this.radio=new Radio(this); this.streetlife=new StreetLife(this); this.folk=new Folk(this);this.threat=new Threat(this);
     this.grainU = { uOrg: GROUND.uOrg }; loadSurfaces();
     this.sitting = new Sitting(this); this.talkcam = new TalkCam(this); this.graffiti = new Graffiti(this); this.papers = new Papers(this); this.art = new WallArt(this); this.ball = new Ball(this); this.nightDrive=new NightDrive(this.group,this.car); this.homes=new Homes(this,new URL('data/world/za/',document.baseURI).href); this.indoors=new Indoors(this); this.flow=new Flow(this); this.ko=new Knockout(this); this.aim=new Aim(this); this.eyes=new Eyes(this); this.travel=new Travel(this); this.roofs=new Roofs(this); this.driving = false; this.heightGen = 0; this.flora = new Flora(); this.grass = new GrassField(); this.blades = new GrassField(88, .22, true); this.group.add(this.grass.mesh, this.blades.mesh); this.pylons = new Pylons(this); this.group.add(this.pylons.group); this.places = new Places(); this.hug = new Hug(this); this.trespass = new Trespass(this); this.brawl = new Brawl(this); this.ramps = new Ramps(this); this.rig = new WorldRig(this); this.land = new Country(); this.wilds = new Wilds(this);   // heightGen is bumped whenever heightAt's answer can change (tile or wilds chunk loaded/unloaded), so height caches know they are stale
-    this.tiles = new Map(); this.origin = { x: 0, z: 0 }; this.frame = null; this.region = null; this.regionKey = null; this.tileList = [];
+    this.tiles = new Squares(); this.origin = { x: 0, z: 0 }; this.frame = null; this.region = null; this.regionKey = null; this.tileList = [];
     this.edits = { roads: {}, assets: [] }; this.store = null; this.storeActive = false; this.storeStates={}; this.broken={}; this.door=null; this.storeState = null; this.coarse = new Map();
     this.stats = { loaded: 0, built: 0, unloaded: 0, cancelled: 0, lodSwaps: 0, rebases: 0, popIns: 0 }; this.t = { stream: 0, save: 0, env: 0, hud: 0 }; this.hidden = [];
     this.pitU = { uPit: { value: new THREE.Vector4(0, 0, 0, 0) }, uPitYaw: { value: 0 } }; this.msg = ''; this.windowNight=new WindowNightClock(); this.dayRate = 1 / 2880;   /* a day lasts 48 minutes (it was 90 seconds: dusk arrived mid-walk). The Edit toggle still fast-forwards. */ this.lastYaw = 0; this.props = new THREE.Group(); this.group.add(this.props); this.propMeshes = new Map();
@@ -232,7 +234,7 @@ export class GeoWorld {
   // ---------- heights ----------
   /* in a place with streets: one of the mapped cities, or a town out in the country */
   get inTown() { const f = this.focus(); return !!this.regionKey || !!this.tileAt(f.x, f.z)?.data?.town; }
-  tileAt(x, z) { const T = this.T || 1000; return this.tiles.get(Math.floor(x / T) + '_' + Math.floor(z / T)); }
+  tileAt(x, z) { const T = this.T || 1000; return this.tiles.cell(Math.floor(x / T), Math.floor(z / T)); }
   streetAt(x, z) { return !!this.surfaceOn && [SURF.ROAD, SURF.PAVEMENT, SURF.PLAZA, SURF.APRON, SURF.PATH].includes(this.surface.classAt(x, z)); }
   heightAt(x, z) {
     const t = this.tileAt(x, z);
@@ -527,24 +529,7 @@ export class GeoWorld {
       this.metroBounds={w:Math.min(...xs)*this.T,e:(Math.max(...xs)+1)*this.T,
         n:Math.min(...zs)*this.T,s:(Math.max(...zs)+1)*this.T};
     }
-    if(this.region?.horizon){
-      const spec=this.region.horizon,provider=this.provider;
-      provider.backdrops ||= new Map();
-      let data=provider.backdrops.get(spec.sha256);
-      try{
-        if(!data){
-          const res=await fetch(provider.base+spec.file+'?v='+spec.sha256.slice(0,8));
-          if(!res.ok)throw Error('horizon '+res.status);
-          data=await res.json();provider.backdrops.set(spec.sha256,data);
-        }
-        const pk=this.region.peaks;let peaks=null;
-        if(pk)try{peaks=provider.backdrops.get(pk.sha256);if(!peaks){const r=await fetch(provider.base+pk.file+'?v='+pk.sha256.slice(0,8));if(!r.ok)throw Error('peaks '+r.status);peaks=await r.json();provider.backdrops.set(pk.sha256,peaks);}}catch(e){console.warn(e);}
-        const bk=this.region.blocks;let blocks=null;
-        if(bk)try{blocks=provider.backdrops.get(bk.sha256);if(!blocks){const r=await fetch(provider.base+bk.file+'?v='+bk.sha256.slice(0,8));if(!r.ok)throw Error('blocks '+r.status);blocks=await r.arrayBuffer();provider.backdrops.set(bk.sha256,blocks);}}catch(e){console.warn(e);}
-        this.horizon=new Horizon(data,peaks,blocks);this.group.add(this.horizon.mesh);if(this.horizon.blocks)this.group.add(this.horizon.blocks.mesh);
-        this.sunField?.dispose();this.sunField=new SunField(...this.horizon.box(),(x,z)=>this.horizon.fineAt(x,z));this.sunField.use();this.sunField.update(this.a.env.lightDir,true);
-      } catch(e){console.warn('Using national relief',e);}
-    }
+    if(this.region?.horizon)await this.loadHorizon(this.region);
     await this.summit.setRegion(this.regionKey); this.walker.cliffs = this.summit.active; this.ranger.reset(this.regionKey);
     this.life.setFrame();
     const p = this.frame.toLocal(lat, lon); await Promise.all([this.land.load(p.x, p.z), this.provider.relief.load(lat, lon)]); this.coarse.clear(); this.walker.x = this.car.x = p.x; this.walker.z = this.car.z = p.z;   /* the ground is loaded round whichever of the two you are in */ this.rebase(Math.round(p.x / 1000) * 1000, Math.round(p.z / 1000) * 1000);
@@ -657,6 +642,26 @@ export class GeoWorld {
   }
 
   // ---------- far relief and sea ----------
+  /* One file of the far country, kept for the next visit. A dropped connection is tried again at once, twice. */
+  async backdrop(spec,kind='json'){
+    const provider=this.provider,kept=(provider.backdrops ||= new Map()).get(spec.sha256);if(kept)return kept;
+    const data=await insist(async()=>{const r=await fetch(provider.base+spec.file+'?v='+spec.sha256.slice(0,8));if(!r.ok)throw Error(spec.file+' '+r.status);return r[kind]();});
+    provider.backdrops.set(spec.sha256,data);return data;
+  }
+  /* The real mountains and the far city. If they cannot be fetched the country's own coarse hills stand in, and we keep asking until the real ones come. */
+  async loadHorizon(region,late=0){
+    const part=(spec,kind)=>spec?this.backdrop(spec,kind).catch(e=>{console.warn(e);return null;}):null;
+    try{
+      const [data,peaks,blocks]=await Promise.all([this.backdrop(region.horizon),part(region.peaks),part(region.blocks,'arrayBuffer')]);
+      if(this.region!==region||this.horizon)return;
+      this.horizon=new Horizon(data,peaks,blocks);this.group.add(this.horizon.mesh);if(this.horizon.blocks)this.group.add(this.horizon.blocks.mesh);
+      this.sunField?.dispose();this.sunField=new SunField(...this.horizon.box(),(x,z)=>this.horizon.fineAt(x,z));this.sunField.use();this.sunField.update(this.a.env.lightDir,true);
+      if(late)this.buildFar();
+    }catch(e){
+      console.warn('Using national relief for now',e);
+      setTimeout(()=>{if(this.region===region&&!this.horizon)this.loadHorizon(region,late+1);},Math.min(60,4*2**late)*1000);
+    }
+  }
   buildFar() {
     const fo = this.focus(), fx = fo.x, fz = fo.z;
     if (this.far) { this.group.remove(this.far); this.far.geometry.dispose(); this.far.material.dispose(); }
@@ -702,7 +707,7 @@ export class GeoWorld {
   stream(first) {
     const f = this.focus(); if (this.god && this.god.high) return;
     { const v = this.god ? 0 : this.tour.mode ? this.tour.speed || 0 : this.driving ? this.car.speed : 0; this.leadV = leadSpeed(this.leadV || 0, v, .25); this.lead = leadPoints(f.x, f.z, f.yaw, this.leadV); }
-    const fill = () => { this.horizon?.update(this); this.wilds.update(f.x, f.z, first ? 60 : 3); if (this.farHole) this.farHole.set(f.x - 4400 - this.origin.x, f.z - 4400 - this.origin.z, f.x + 4400 - this.origin.x, f.z + 4400 - this.origin.z); };
+    const fill = () => { this.horizon?.update(this); this.wilds.update(f.x, f.z, first ? 60 : 3); if (this.farHole) { const r = this.region?.horizon && !this.horizon ? covered(this.tiles, f.x, f.z, this.T) : 4400; this.farHole.set(f.x - r - this.origin.x, f.z - r - this.origin.z, f.x + r - this.origin.x, f.z + r - this.origin.z); } };
     if (!this.region) { fill(); return; }
         if (this.land.on && Math.hypot(f.x - (this.landAt?.x ?? 1e9), f.z - (this.landAt?.z ?? 1e9)) > 900) { this.landAt = { x: f.x, z: f.z }; this.land.load(f.x, f.z); const q = this.frame.toLatLon(f.x, f.z); this.provider.relief.load(q.lat, q.lon).then(n => { if (n) { this.coarse.clear(); this.heightGen++; if (this.far) this.buildFar(); } }); }
     const want = (this.land.on ? this.tileList.concat(this.land.near(f.x, f.z, BUDGET.loadRadius)) : this.tileList).map(t => ({ ...t, d: this.nearing(t) })).filter(t => t.d < BUDGET.loadRadius).sort((a, b) => a.d - b.d);

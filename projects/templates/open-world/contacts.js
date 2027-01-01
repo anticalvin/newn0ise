@@ -32,15 +32,27 @@ export function impact(car,a,origin){
   }
   return Math.max(0,closing);
 }
+/* The way out for somebody standing where a car is: the shortest step that leaves them beside it, a little further out in front of a moving one. null when they are clear. */
+export function aside(car,a,origin,r=.27){
+  const pos=origin&&a.rig?.pos,dx=(pos?pos.x+origin.x:a.x)-car.x,dz=(pos?pos.z+origin.z:a.z)-car.z;
+  if(Math.abs(dx)>7||Math.abs(dz)>7)return null;
+  const dims=car.mesh?.userData.model.dims,W=(dims?dims.W*car.mesh.scale.x:1.75)/2+r,L=(dims?dims.L*car.mesh.scale.z:4.2)/2+r;
+  const s=Math.sin(car.yaw),c=Math.cos(car.yaw),f=dx*s+dz*c,l=dx*c-dz*s;
+  if(Math.abs(f)>=L||Math.abs(l)>=W)return null;
+  const end=L-Math.abs(f),side=W-Math.abs(l),ahead=f*Math.sign(car.speed||0)>L*.45;
+  const slow=Math.abs(car.speed||0)<2.5;
+  if(slow&&end<side){const k=end*(f<0?-1:1);return {x:s*k,z:c*k,ahead};}
+  const k=side*(l<0?-1:1);return {x:c*k,z:-s*k,ahead};
+}
 /* by: who did it, when it was not you */
 export function respond(p,sp,yaw,time,brawl,by){
   p.hitT=time+1.5;p.panic=time+4;
   if(sp<6.5){p.stopT=time+.25;return;}
-  const push=Math.min(3.4,sp*.21);
+  const push=Math.min(3.4,sp*.21),thrown=Math.min(13,1.5+sp*.62);   // a body leaves the bonnet at most of the car's speed
   if(p.rig)brawl?.rigHit(p,{dmg:Math.min(38,sp*2.2),push,fell:sp>=12?1:0,soft:sp<12,yaw,kind:'prop',by});
   else if(sp<9){p.stopT=time+.65;}
   else{
     brawl?.fall(p,yaw,Math.min(4,1.5+sp/9));
-    p.vx=Math.sin(yaw)*push;p.vz=Math.cos(yaw)*push;
+    p.vx=Math.sin(yaw)*thrown;p.vz=Math.cos(yaw)*thrown;
   }
 }
