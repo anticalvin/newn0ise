@@ -17,7 +17,7 @@ import { pressed, hold, loose } from './armed.js';
 import { fit } from './gunkit.js';
 import { numbers, of as modelOf, shape } from './variants.js';
 import { lean, spreadOf } from './aim.js';
-import { PART, verdict, vital, zoneAt } from './vitals.js';
+import { PART, verdict, vital, zoneAt, stays } from './vitals.js';
 
 const W_ = b => b.w.graffiti;
 const GUNS = ['pistol', 'rifle', 'shotgun', 'revolver', 'smg'], GUN_KEYS = { 2: 'pistol', 3: 'rifle', 4: 'shotgun', 5: 'revolver', 6: 'smg' };
@@ -227,7 +227,10 @@ export class Brawl {
     const ac = a.rig, W = this.w, T = W.sim.time; if (!ac || a.dead) return null; this.report(o.kind === 'prop' ? 'hazard' : 'fight', a.x, a.z, 0.6, 35, 12, o.by); const nx = Math.sin(o.yaw), nz = Math.cos(o.yaw);
     ac.hp -= o.dmg; const dead = ac.hp <= 0; if (dead) { ac.hp = 0; a.dead = true; if (!o.by) this.stats.kills = (this.stats.kills || 0) + 1; this.report('kill', a.x, a.z, 1, 30, 20, o.by); }
     a.panic = Math.max(a.panic || 0, T + 12 + Math.random() * 6); a.hitAt = T; this.stats.knockdowns += o.fell >= 1 || dead ? 1 : 0; if (o.fell >= 1 || dead) W.life?.daily?.errands?.dropped(a);
-    W.a.hitphys.hit(ac, { from: { x: ac.pos.x - nx * 2, z: ac.pos.z - nz * 2 }, dir: { x: nx, z: nz }, impulse: o.bullet ? 26 + o.push * 14 : o.push * 45 + o.dmg * 6, soft:!!o.soft, kind: o.kind || 'fist', knock: dead || Math.random() < o.fell, lethal: dead, zone: o.zone, point: o.at && this.v3(o.at) }); if (o.down && !dead) ac.downFor = o.down;
+    const LV = W.a.hitphys.hit(ac, { from: { x: ac.pos.x - nx * 2, z: ac.pos.z - nz * 2 }, dir: { x: nx, z: nz }, impulse: o.bullet ? 26 + o.push * 14 : o.push * 45 + o.dmg * 6, soft:!!o.soft, kind: o.kind || 'fist', knock: dead || Math.random() < o.fell, lethal: dead, zone: o.zone, point: o.at && this.v3(o.at) });
+    /* far away, or with too many lying about already, there is no body to drop (fall.js): they still go down, and the dead never stay on their feet */
+    if ((dead || LV === 'knock-scripted') && !ac.fall && ac.state !== 'dead' && (dead || ac.state !== 'down')) { ac.startDown({ x: nx, z: nz }, o.bullet ? 1.6 : 3, dead, !!o.bullet); if (o.down && !dead) ac.downDur = Math.min(9, o.down); }
+    if (o.down && !dead) ac.downFor = o.down;
   }
   hurt(a, o) {
     if (a.rig) { this.rigHit(a, { ...o, kind: o.bullet ? 'bullet' : 'fist' }); return; }
@@ -245,10 +248,10 @@ export class Brawl {
   /* a bullet in a body: the vital places end it, anywhere else is an injury they carry with them (vitals.js) */
   shotPed(a, zone, yaw, base = 20, h = null) {
     const W = this.w, T = W.sim.time; if (a.dead) { if (a.rig?.fall && h) W.a.hitphys.hit(a.rig, { from: null, dir: { x: Math.sin(yaw), z: Math.cos(yaw) }, impulse: 30 + base * 1.5, point: this.v3(h.at), zone, kind: 'bullet', knock: true, lethal: true }); return null; }
-    const v = verdict(zone, base, { hurt: a.injured, vest: a.vest || 0 }); if (!v) return null; if (v.vest !== undefined) a.vest = v.vest; if (v.how && v.how !== 'arm' || !a.injured) a.injured = v.how || a.injured; if (v.drop) a.disarmed = T;
-    const hp = a.rig ? a.rig.hp : a.hp ?? 100, end = v.end || v.dmg >= hp; W.aim.struck(end ? 'down' : v.how ? 'hurt' : 'hit'); if (v.how) a.healT = T + 90;
-    const o = { bullet: true, dmg: end ? 999 : Math.min(v.dmg, hp - 1), push: Math.min(8, 1.2 + base / 14), fell: end || Math.random() < v.fell ? 1 : 0, crit: end, yaw, zone, at: h?.at, down: v.down };
-    this.hurt(a, o); const ch = a.rig?.character, kind = ch?.gunKind; if (v.drop && kind && !end) { ch.setGun(null); this.lay(kind, a.x, a.z, yaw, 6); } return end ? 'down' : v.how || 'hit';
+    const v = verdict(zone, base, { hurt: a.injured, vest: a.vest || 0 }); if (!v) return null; if (v.vest !== undefined) a.vest = v.vest; if (v.how && v.how !== 'arm' || !a.injured) a.injured = v.how || a.injured; if (v.drop) a.disarmed = T; if (v.how) a.wounds = (a.healT > T ? a.wounds || 0 : 0) + 1; if (!(a.healT > T)) a.floored = 0; const falls = Math.random() < v.fell, stay = !!v.how && stays({ floored: a.floored, wounds: a.wounds, falls });
+    const hp = a.rig ? a.rig.hp : a.hp ?? 100, end = v.end || stay || v.dmg >= hp; if (falls && !end && v.how) a.floored = (a.floored || 0) + 1; W.aim.struck(end ? 'down' : v.how ? 'hurt' : 'hit'); if (v.how) a.healT = T + 90;
+    const o = { bullet: true, dmg: end ? 999 : Math.min(v.dmg, hp - 1), push: Math.min(8, 1.2 + base / 14), fell: end || falls ? 1 : 0, crit: end, yaw, zone, at: h?.at, down: v.down };
+    this.hurt(a, o); const ch = a.rig?.character, kind = ch?.gunKind; if (v.drop && kind && !end) { ch.setGun(null); this.lay(kind, a.x, a.z, yaw, 6); a.rig.shooter?.disarm(); } return end ? 'down' : v.how || 'hit';
   }
   v3(p) { return new THREE.Vector3(p[0] - this.w.origin.x, p[1], p[2] - this.w.origin.z); }
   /* bare hands and feet: the strike's own damage and push, scaled for the street. Finishers are the ones that put people down. */

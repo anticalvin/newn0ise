@@ -17,5 +17,7 @@ export function verdict(zone, dmg, { hurt = null, vest = 0, rnd = Math.random } 
   if (/^(arm|forearm)/.test(zone)) return { end: false, how: 'arm', fell: .12 + dmg / 240, down: 1.5 + rnd() * 2, dmg: dmg * .45, drop: true };
   return { end: hurt === 'body', how: 'body', fell: 1, down: 12 + rnd() * 16, dmg: dmg * 1.15 };   // the belly and the hips: down for a good while. A second one there is the last.
 }
+/* Wounds add up. Somebody a bullet has already put on the ground once does not get up from a second one, and nobody stands after four of them, wherever they went in. floored: times a bullet put them down, wounds: bullets in them so far, this one counted */
+export const stays = ({ floored = 0, wounds = 1, falls = false }) => wounds >= 4 || floored >= 1 && falls;
 /* how somebody walks afterwards: share of their own speed, and how much they rock from side to side */
 export const gait = how => how === 'leg' ? { k: .42, rock: .5, run: false } : how === 'body' ? { k: .34, rock: .22, run: false } : how === 'arm' ? { k: .9, rock: 0, run: true } : { k: 1, rock: 0, run: true };

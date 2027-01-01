@@ -137,12 +137,12 @@ export class Actor {
   }
   stun(t) { if (this.state === 'attack') this.cancelAttack(); if (this.alive && this.state !== 'down') { this.state = 'hit'; this.stateT = 0; this.stunT = t; this.hitAnim = 'hitHeavy'; this.freeze = 0.1; } }
   cancelAttack() { this.atk = null; this.queued = null; this.state = 'free'; }
-  startDown(dir, kb, ko) {
+  startDown(dir, kb, ko, quiet = false) {
     dir = safeDir(dir, this.yaw); if (!fin(kb)) kb = 3;
     this.state = ko ? 'dead' : 'down'; this.stateT = 0; this.downDur = 1.05; this.recoveryPose = null; this.deadT = 0; this.blocking = false;
-    this.vel.x = dir.x * kb; this.vel.z = dir.z * kb; this.vel.y = 3.2; this.onGround = false; this.yaw = Math.atan2(-dir.x, -dir.z);
+    this.vel.x = dir.x * kb; this.vel.z = dir.z * kb; this.vel.y = quiet ? .6 : 3.2; this.onGround = false; this.yaw = Math.atan2(-dir.x, -dir.z);
     this.app.fx.play(ko ? 'ko' : 'thud', 0.9); this.app.fx.dustPuff(this.pos.x, this.pos.y, this.pos.z, 7, 1.1, [0.78, 0.66, 0.5], 2.2);
-    if (ko) { this.app.combat.onKO(this); this.app.slowmo(0.28, 0.45); }
+    if (ko) { this.app.combat.onKO(this); if (!quiet) this.app.slowmo(0.28, 0.45); }
   }
   checkDeath(dir) { if (this.hp <= 0 && this.alive && !this.dummy) { this.hp = 0; this.startDown(dir || { x: 0, z: 1 }, 5, true); } }
   heal(v) { this.hp = Math.min(this.maxHp, this.hp + v); }

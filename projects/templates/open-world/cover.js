@@ -43,7 +43,7 @@ export class Cover {
   set(i) { const h = this.hole[i]; this.holes.setMatrixAt(i, h ? this.M.compose(this.v.set(h.x - this.w.origin.x, h.y, h.z - this.w.origin.z), h.q, this.S.setScalar(h.s)) : this.M.makeScale(0, 0, 0)); this.holes.instanceMatrix.needsUpdate = true; }
   /* your round met solid `b`: light things of a scene go to pieces, the rest take a hole */
   hit(q, o, d) {
-    const w = this.w, b = q.b, x = o.x + d.x * q.t, y = o.y + d.y * q.t, z = o.z + d.z * q.t, name = b.of?.[0] || (b.h[0] === .86 ? 'car' : ''); this.stats.stopped++; let of = madeOf(name); if (name === 'car' && y > b.c[1] + b.h[1] * .2) of = 'glass'; this.mark(x, y, z, q.n, of);
+    const w = this.w, b = q.b, x = o.x + d.x * q.t, y = o.y + d.y * q.t, z = o.z + d.z * q.t, name = b.of?.[0] || (b.h[0] === .86 ? 'car' : ''); this.stats.stopped++; let of = madeOf(name); if (name === 'car' && y > b.c[1] + b.h[1] * .2) of = 'glass'; if (name === 'police car') w.police?.hitCar(b.c[0], b.c[2], 30); this.mark(x, y, z, q.n, of);
     if (of === 'glass') w.smash?.burst(x, y - .4, z, 5, .05, [0xcfe6ee, 0xa8c8d4], d.x * 1.5, d.z * 1.5, 1.4, true);
     if (b.of && !b.wall && !b.of[7] && !FIRM.test(name) && b.h[0] * b.h[1] * b.h[2] < .16) { b.hurt = (b.hurt || 0) + 1; if (b.hurt > 1) for (const S of w.stage.sets.values()) if (S.L.items.includes(b.of)) { w.smash?.scene(S, b.of, d.x * 2.6, d.z * 2.6, .5); this.stats.broken++; break; } }
     return [x, y, z];

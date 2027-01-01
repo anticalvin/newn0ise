@@ -4,6 +4,7 @@
 // It also gives the shared Core systems the ground they expect: Core's island is a few hundred metres across, so while LEVIATHAN is open `terrain.hAt` answers with the street's height and the
 // physics world gets a sampled floor that follows the player. Everything the + menu spawns (guns, cars, fighters, crates) then lands on the street next to you.
 import { skirt } from './skirt.js';
+import { crowd } from './crowd.js';
 import { boxPush } from './solid.js';
 import { poseOf } from './habits.js';
 import * as THREE from 'three';
@@ -29,7 +30,7 @@ export class WorldRig {
   constructor(world, { max = 20, near = 46, far = 64 } = {}) { this.w = world; this.max = max; this.near = near; this.far = far; this.on = false; this.map = new Map(); this.floor = null; this.fc = null; this.stats = { promoted: 0, demoted: 0, downs: 0, rigs: 0 }; }
   /* make Core's ground answer with the street */
   enter() {
-    if (this.on) return; const a = this.w.a, T = a.terrain, w = this.w; this.on = true; if (a.combat) { a.combat.turns = 1; a.combat.calm = 1.55; a.combat.path = (ac, dt) => skirt(w, ac, dt); }   /* one blow at a time, with room to answer it */ this.hadOwn = Object.prototype.hasOwnProperty.call(T, 'hAt'); this.origH = T.hAt;
+    if (this.on) return; const a = this.w.a, T = a.terrain, w = this.w; this.on = true; if (a.combat) { a.combat.turns = 1; a.combat.calm = 1.55; a.combat.path = (ac, dt) => { crowd(w, ac); skirt(w, ac, dt); }; }   /* one blow at a time, with room to answer it */ this.hadOwn = Object.prototype.hasOwnProperty.call(T, 'hAt'); this.origH = T.hAt;
     T.hAt = (x, z) => w.groundAt(x + w.origin.x, z + w.origin.z);
     if (a.phys) { a.phys.noHf = true; if (a.phys.ready) { try { a.phys.buildHeightfield(); } catch (e) { void e; } } }
   }
@@ -55,7 +56,7 @@ export class WorldRig {
     const dx = X - x, dz = Z - z; if (Math.abs(dx) + Math.abs(dz) < 1e-5) return; this.stats.held = (this.stats.held || 0) + 1;
     if (ac.fall) { if (Math.hypot(dx, dz) > .02) shiftFall(ac, dx, dz); return; }
     const L = Math.hypot(dx, dz), nx = dx / L, nz = dz / L, into = ac.vel.x * nx + ac.vel.z * nz; if (into < 0) { ac.vel.x -= nx * into; ac.vel.z -= nz * into; }   /* what was going into the wall is spent, the rest slides along it */
-    ac.pos.x += dx; ac.pos.z += dz; if (L > .5) { ac.prev.x += dx; ac.prev.z += dz; } if (w.a.phys?.ready) w.a.phys.teleport(ac);
+    ac.pos.x += dx; ac.pos.z += dz; if (L > .5) { ac.prev.x += dx; ac.prev.z += dz; } else if (w.bi.inside(ac.prev.x + w.origin.x, ac.prev.z + w.origin.z)) { ac.prev.x = ac.pos.x; ac.prev.z = ac.pos.z; } if (w.a.phys?.ready) w.a.phys.teleport(ac);
   }
   // Ragdolls, drops and crates must meet the street beneath them, including
   // on hillsides. Refresh on a snapped grid only when the player or tile changes.
@@ -145,7 +146,7 @@ export class WorldRig {
   /* Core's fixed step (combat, physics, hit reactions) does not run while the world owns the frame, so the world runs it here: 60 Hz, and the actors are drawn between the last two steps. */
   step(dt) {
     const w = this.w, a = w.a, P = a.phys, lvl = a.water ? a.water.level : -50; this.acc = Math.min((this.acc || 0) + dt, 0.1); let n = 0;
-    while (this.acc >= 1 / 60 && n++ < 3) { a.combat.step(1 / 60, lvl); if (P && P.ready) P.step(1 / 60, lvl); a.hitphys.step(); this.acc -= 1 / 60; }
+    while (this.acc >= 1 / 60 && n++ < 3) { a.combat.step(1 / 60, lvl); if (P && P.ready) P.step(1 / 60, lvl); a.hitphys.step(); this.acc -= 1 / 60; for (const ac of a.combat.actors) this.walls(ac); }   /* walls after every step, not after every picture: on a slow frame three steps together went into a wall, and the picture was drawn half way in */
     // A slow streaming frame can leave several simulation ticks queued.
     // Extrapolating a falling body beyond its next pose puts it below the street.
     const al = Math.min(1,this.acc * 60);
@@ -164,7 +165,6 @@ export class WorldRig {
     }
     /* whoever is down: every limb on top of the ground it lies on, and walls and cars to stop them */
     if (n && P?.ready) { (this.solids ||= new Solids(w)).update(); for (const ac of P.falls) { const f = ac.isPlayer ? w.home && !w.home.visit || w.indoors?.H ? null : (x, z) => w.groundAt(x + w.origin.x, z + w.origin.z, ac.pos.y + .5) : ac.streetFloor; if (f && ac.fall) above(ac.fall.rig.parts, f); } }
-    if (n) for (const ac of a.combat.actors) this.walls(ac);
     if (P && P.ready) P.interp(al);
     for (const ac of a.combat.actors) { if (ac.flash > 0) { ac.flash = 0; ac.character.setFlash?.(0); }   /* nobody lights up red on this street */ if (ac.isPlayer && !w.knocked) continue;
       /* somebody behind you, or a good way off, is drawn from fewer frames; the time they miss is made up, so they walk no slower */

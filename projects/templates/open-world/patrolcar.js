@@ -70,3 +70,33 @@ export function drive(u, path, dt, vmax, env) {
 export function finish(path, end, edge) { const p = path.slice(); if (!end) return p; if (edge && p.length > 1) { const same = (a, b) => Math.hypot(a.x - b.x, a.z - b.z) < .6, [m, n] = [p.at(-2), p.at(-1)]; if (same(m, edge.a) && same(n, edge.b) || same(m, edge.b) && same(n, edge.a)) p.pop(); } p.push({ x: end.x, z: end.z }); return p; }
 /* a free place to get out: beside a door, else behind the car, else in front */
 export function exits(u, i, free) { const s = Math.sin(u.yaw), c = Math.cos(u.yaw), k = i % 2 ? -1 : 1; for (const [r, f] of [[k * 1.7, .3], [-k * 1.7, .3], [k * 1.7, -1.4], [-k * 1.7, -1.4], [k * .6, -3.3], [k * .6, 3.3]]) { const x = u.x + c * r + s * f, z = u.z - s * r + c * f; if (free(x, z)) return { x, z }; } return null; }
+
+/* ---- right behind you ---- Once a car can see yours it stops following streets and drives at you: one comes up beside your back wheel and turns in, one gets in front and brakes, the rest stay on your tail. */
+export const PART = ['pit', 'box', 'tail'], REACH = 78;
+/* the spot each of them steers for, and how fast they want to be there. you: { x, z, yaw, v }, side: which side of you they use */
+export function station(u, you, part, side = 1) {
+  const s = Math.sin(you.yaw), c = Math.cos(you.yaw), dx = u.x - you.x, dz = u.z - you.z, f = dx * s + dz * c, l = dx * c - dz * s, d = Math.hypot(dx, dz), v = you.v, lead = clamp(d / Math.max(9, Math.abs(u.v)), 0, 1.1), at = (F, L) => ({ x: you.x + s * (F + v * lead) + c * L, z: you.z + c * (F + v * lead) - s * L });
+  if (Math.abs(v) < 4) return { ...at(part === 'box' ? 5.5 : -3, part === 'tail' ? 0 : side * 2.4), v: d < 9 ? 3 : Math.min(16, 4 + d * .5), ram: false };   // you have stopped: they close you in, they do not run you over
+  if (part === 'pit') { const beside = f < .6 && f > -4.6 && Math.abs(l) < 3.6 && Math.abs(l) > .9; return beside ? { ...at(1.6, -Math.sign(l) * .6), v: v + 3.5, ram: true } : { ...at(-2.2, Math.sign(l || side) * 2.1), v: v + clamp((-f - 2) * .8, 2, 14), ram: false }; }
+  if (part === 'box') return f > 5 ? { ...at(9 + Math.min(8, f - 5), 0), v: Math.max(3, v * (f < 15 ? .62 : .8)), ram: false } : { ...at(10, side * 2.9), v: v + 9, ram: false };
+  return { ...at(-9, 0), v: v + clamp((-f - 9) * .7, -7, 13), ram: false };
+}
+/* the line you drove, oldest first: [{ x, z, v }] every few metres. A car that loses sight of you round a corner drives your own line, about as fast as you took it */
+export function wake(list, x, z, v, step = 4, most = 70) { const e = list.at(-1), d = e ? Math.hypot(e.x - x, e.z - z) : 1e9; if (e && d > 30) list.length = 0; if (d >= step) { list.push({ x, z, v: Math.abs(v) }); if (list.length > most) list.shift(); } return list; }
+export function follow(list, u, off = 15) {
+  let i = -1, b = off; for (let k = 0; k < list.length; k++) { const d = Math.hypot(list[k].x - u.x, list[k].z - u.z); if (d <= b) { b = d; i = k; } } if (i < 0 || i >= list.length - 1) return null;
+  const far = 6 + Math.max(0, u.v) * .55; let j = i + 1; while (j < list.length - 1 && Math.hypot(list[j].x - u.x, list[j].z - u.z) < far) j++; const a = list[j - 1], q = list[j]; return { x: q.x, z: q.z, yaw: Math.atan2(q.x - a.x, q.z - a.z), v: Math.max(9, Math.min(...list.slice(i, j + 1).map(o => o.v)) * 1.2 + 4), left: list.length - j };
+}
+/* one step of it. env as in drive(), without your car among the bodies: meeting that is what they are here for. Returns false when something solid stopped it */
+export function pursue(u, you, part, dt, vmax, env) {
+  const S = part === 'line' ? { x: you.x, z: you.z, v: you.v, ram: false } : station(u, you, part, u.side ||= u.id % 2 ? 1 : -1), D = Math.hypot(S.x - u.x, S.z - u.z), want0 = Math.atan2(S.x - u.x, S.z - u.z), look = Math.min(Math.max(7, 5 + u.v * .75), D + 2.5); let best = want0, bc = 1e9;
+  if ((u.feelT = (u.feelT || 0) - dt) <= 0 || u.feel === undefined) { u.feelT = .08;
+    for (const o of [0, .14, -.14, .3, -.3, .5, -.5, .8, -.8, 1.2, -1.2]) { const a = want0 + o, sx = Math.sin(a), sz = Math.cos(a); let free = look; for (let k = LONG; k < look; k += 1.3) { const x = u.x + sx * k, z = u.z + sz * k; if (env.wall(x + sz * 1.15, z - sx * 1.15) || env.wall(x - sz * 1.15, z + sx * 1.15) || env.bodies.some(b => touch({ x, z, yaw: a, l: 1.2, w: WIDE }, b, .15))) { free = k - 1.3; break; } } const cost = Math.abs(o) * 2.2 + Math.abs(wrap(a - u.yaw)) * .35 + (1 - free / look) * 7; if (cost < bc) { bc = cost; best = a; u.room = free; } }
+    u.feel = wrap(best - want0); }
+  const turn = wrap(want0 + u.feel - u.yaw); let want = clamp(S.v, 0, vmax) * Math.max(.3, 1 - Math.abs(turn) / 1.5); if (u.room < look - 1.4) want = Math.min(want, Math.max(3, pace(u.room, 0, 1.2, 9)));
+  u.v += clamp(want - u.v, -13 * dt, 9.5 * dt); const yaw = u.yaw + clamp(turn, -.62, .62) * Math.min(1, Math.abs(u.v) / 5) * 3.3 * dt, next = { x: u.x + Math.sin(yaw) * u.v * dt, z: u.z + Math.cos(yaw) * u.v * dt, yaw };
+  const shut = q => corners(q.x, q.z, q.yaw).some(c => env.wall(c[0], c[1])), bad = shut(next) && !shut(u) || env.bodies.some(b => touch(next, b, .05) && !touch(u, b, .05)); if (bad) { u.v = Math.min(u.v, 2) * .4; u.yaw += clamp(turn, -.5, .5) * 1.5 * dt; if (shut(u)) u.yaw -= clamp(turn, -.5, .5) * 1.5 * dt; } else { u.x = next.x; u.z = next.z; u.yaw = yaw; }
+  u.stuck = Math.abs(u.v) < 1.5 && Math.abs(you.v) > 4 ? (u.stuck || 0) + dt : 0; u.from = null; u.lane = undefined; u.hold = null; u.stood = u.jam = 0; u.mark = { x: u.x, z: u.z }; u.ram = S.ram; return !bad;
+}
+/* where the next one comes from: in front of a driver, out of a side street, or up from behind. n counts up for every try. [radians from the way you are heading, metres] */
+export const entry = n => [[2.75, 105], [.1, 235], [-2.75, 120], [-.35, 215], [.45, 220], [-.8, 200], [3.1, 140], [.9, 200]][n % 8];

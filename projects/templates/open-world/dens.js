@@ -1,6 +1,7 @@
 // Crew houses and empty buildings. On works and business land some buildings nobody has a name on are boarded up: a few are where a crew keeps what it took, the rest are just falling down. You can go into all of them.
 // A crew house is a job you can do again and again: get in, take the cases, get out. Do it without being seen and it pays more. A while later the crew has filled it again, with other people and other things in other rooms.
 // Which buildings: what stands on that ground and what it was built for, never who lives nearby; no building with a name, and no home on a housing street. The crews are made up. The choosing and the numbers are pure (tools/dens-test.mjs).
+import * as THREE from 'three';
 import { h1 } from './stalls.js';
 import { CREWS } from './turf.js';
 import { GOODS } from './goods.js';
@@ -10,15 +11,17 @@ import { dress, lookOf } from './looks.js';
 import { clear, toWorld, toHome } from './homeplan.js';
 import { THINGS, noise } from './insides.js';
 
-export const REFILL = 9 * 60e3, SCRAP = 25 * 60e3, APART = 55, CREW = 4, RUIN = 9, SEEN = 1500;
+export const REFILL = 9 * 60e3, SCRAP = 25 * 60e3, APART = 55, CREW = 6, RUIN = 9, WIDE = 130, FEW = 4, SEEN = 1500;
 const PI = Math.PI, pick = (l, r) => l[Math.floor(r * l.length) % l.length];
 const inside = (p, x, z) => { let c = false; for (let i = 0, j = p.length - 2; i < p.length; j = i, i += 2) if ((p[i + 1] > z) !== (p[j + 1] > z) && x < (p[j] - p[i]) * (z - p[i + 1]) / (p[j + 1] - p[i + 1]) + p[i]) c = !c; return c; };
 /* is this the kind of ground and the kind of building? b: a mapped building, x and z its middle in the tile's own tenths of a metre */
 export const suits = (b, kind, areas, x, z) => !b.n && !b.deck && /^(shed|shop|house)$/.test(kind || '') && (b.h || 4) < 13 && ((areas || []).some(a => /^(industrial|commercial|retail|railway|brownfield)$/.test(a.k) && inside(a.p, x, z)) || kind === 'shed' && /industrial|warehouse|hangar/.test(b.k || ''));
-/* which of them, out of those that suit: [{ id, x, z }] in metres. Four crew houses and nine ruins in a square kilometre at most, never next door to one another */
+/* where a square has hardly any works or business land there is still trade in it: a workshop, a store or a shop nobody has a name on, or a low building on a busy through road. Still what it was built for, and never a home on a housing street */
+export const trades = (b, kind, busy) => !b.n && !b.deck && (b.h || 4) < 13 && (kind === 'shed' || kind === 'shop' || kind === 'house' && !!busy);
+/* which of them, out of those that suit: [{ id, x, z }] in metres. Six crew houses, well apart, and nine ruins in a square kilometre at most, never next door to one another */
 export function choose(list, tx, tz) {
   const out = [], order = list.map(q => ({ ...q, r: h1(Math.abs(q.id) % 1000003, tx * 7 + tz, 901) })).sort((a, b) => a.r - b.r || a.id - b.id); let crews = 0, ruins = 0;
-  for (const q of order) { if (crews + ruins >= CREW + RUIN) break; if (out.some(o => Math.hypot(o.x - q.x, o.z - q.z) < APART)) continue; const crew = crews < CREW && (crews === 0 || out.length % 3 === 1); if (!crew && ruins >= RUIN) continue; if (crew) crews++; else ruins++; out.push({ id: q.id, x: q.x, z: q.z, kind: crew ? 'crew' : 'ruin', seed: h1(Math.abs(q.id) % 1000003, 3, 903) }); } return out;
+  for (const q of order) { if (crews + ruins >= CREW + RUIN) break; if (out.some(o => Math.hypot(o.x - q.x, o.z - q.z) < APART)) continue; const crew = crews < CREW && (crews === 0 || out.length % 2 === 1) && !out.some(o => o.kind === 'crew' && Math.hypot(o.x - q.x, o.z - q.z) < WIDE); if (!crew && ruins >= RUIN) continue; if (crew) crews++; else ruins++; out.push({ id: q.id, x: q.x, z: q.z, kind: crew ? 'crew' : 'ruin', seed: h1(Math.abs(q.id) % 1000003, 3, 903) }); } return out;
 }
 /* what is in one case. round: how often it has been filled again; fame: how well you are known, which is why they keep more people and more money there */
 export function haul(seed, round, i, fame = 0) { const r = k => h1(Math.floor(seed * 99991), round * 31 + i * 7 + k, 905), goods = []; if (r(1) > .35) goods.push(pick(['watch', 'phone', 'camera', 'laptop', 'headphones', 'chain'], r(2))); if (i === 0) goods.push(pick(['chain', 'goldcoin', 'rough', 'silver'], r(3))); return { cash: Math.round((i ? 1200 + r(4) * 2600 : 5200 + r(4) * 8800) * (1 + Math.min(100, fame) * .006) / 10) * 10, goods: goods.filter(g => GOODS[g]) }; }
@@ -62,11 +65,15 @@ export class Dens {
   /* one square kilometre at a time: looking through a few hundred buildings is not something to do in one go for all of them */
   plan() {
     const w = this.w, f = w.focus(); let fresh = false; if (!w.regionKey) { this.list = []; return; }
-    for (const t of w.tiles.values()) { if (t.state !== 'ready' || !t.data || t.dens || fresh) continue; fresh = true; const tested = [], I = w.indoors; for (const rec of w.bi.byTile.get(t.key) || []) { const b = rec.b, p = b.p; if (b.n || b.deck) continue; let x = 0, z = 0; for (let i = 0; i < p.length; i += 2) { x += p[i]; z += p[i + 1]; } x /= p.length / 2; z /= p.length / 2; if (suits(b, I.kind(rec), t.data.areas, x, z) && !I.walkin(b.id)) tested.push({ id: b.id, x: x / 10 + t.ox, z: z / 10 + t.oz, rec }); }
+    for (const t of w.tiles.values()) { if (t.state !== 'ready' || !t.data || t.dens || fresh) continue; fresh = true; const tested = [], spare = [], I = w.indoors, main = (w.graph.byTile.get(t.key) || []).filter(e => /^(primary|secondary|tertiary)$/.test(e.c) && !e.r.deck), busy = (X, Z) => main.some(e => { const dx = e.b.x - e.a.x, dz = e.b.z - e.a.z, L = dx * dx + dz * dz || 1, k = Math.max(0, Math.min(1, ((X - e.a.x) * dx + (Z - e.a.z) * dz) / L)); return Math.hypot(e.a.x + dx * k - X, e.a.z + dz * k - Z) < 24; }); for (const rec of w.bi.byTile.get(t.key) || []) { const b = rec.b, p = b.p; if (b.n || b.deck) continue; let x = 0, z = 0; for (let i = 0; i < p.length; i += 2) { x += p[i]; z += p[i + 1]; } x /= p.length / 2; z /= p.length / 2; if (I.walkin(b.id)) continue; const kind = I.kind(rec), q = { id: b.id, x: x / 10 + t.ox, z: z / 10 + t.oz, rec }; if (suits(b, kind, t.data.areas, x, z)) tested.push(q); else if (trades(b, kind, kind === 'house' && busy(q.x, q.z))) spare.push(q); }
       /* the ones that can really be entered; asking is dear, so only as many as could be used */
-      tested.sort((a, b) => h1(Math.abs(a.id) % 1000003, t.tx * 7 + t.tz, 901) - h1(Math.abs(b.id) % 1000003, t.tx * 7 + t.tz, 901)); const good = []; for (const q of tested.slice(0, 44)) { const J = I.info(q.rec); if (J && !J.honest && J.F.w * J.F.d > 18 && !I.deeds.owns(J)) good.push(q); } t.dens = choose(good, t.tx, t.tz).map(D => ({ ...D, tile: t.key })); }
-    this.list.length = 0; this.byId.clear(); for (const t of w.tiles.values()) for (const D of t.dens || []) { D.d = Math.hypot(D.x - f.x, D.z - f.z); this.list.push(D); this.byId.set(D.id, D); } this.list.sort((a, b) => a.d - b.d); this.dressUp();
+      const by = (a, b) => h1(Math.abs(a.id) % 1000003, t.tx * 7 + t.tz, 901) - h1(Math.abs(b.id) % 1000003, t.tx * 7 + t.tz, 901); tested.sort(by); const good = []; for (const q of [...tested.slice(0, 44), ...(tested.length < 30 ? spare.sort(by).slice(0, 44 - Math.min(30, tested.length)) : [])]) { const J = I.info(q.rec); if (J && !J.honest && J.F.w * J.F.d > 18 && !I.deeds.owns(J)) good.push(q); } t.dens = choose(good, t.tx, t.tz).map(D => ({ ...D, tile: t.key })); }
+    this.list.length = 0; this.byId.clear(); for (const t of w.tiles.values()) for (const D of t.dens || []) { D.d = Math.hypot(D.x - f.x, D.z - f.z); this.list.push(D); this.byId.set(D.id, D); } this.list.sort((a, b) => a.d - b.d); this.dressUp(); this.tip();
   }
+  /* the first time one of their houses is near, and now and then after that: a word about where */
+  tip() { const w = this.w, T = w.sim.time; if (w.home || w.driving || w.police?.stars || w.play.panel || this.l.quest || T < 20 || T < (this.tipT || 0)) return; const D = this.list.find(q => q.kind === 'crew' && q.d < 320 && q.d > 30 && this.live(q)); if (!D) return; this.tipT = T + 600; w.say(this.name(D) + ' · ' + Math.round(D.d / 10) * 10 + ' m from here, on your map', 4200); }
+  /* the door of every crew house near enough to have people outside it (turf.js) */
+  doors() { const l = []; for (const [id, F] of this.fronts) { const D = this.byId.get(id); if (D?.kind !== 'crew' || !this.live(D) || F.nx === undefined) continue; l.push({ D, id: 'den' + id, kind: 'den', seed: D.seed, yaw: F.yaw, x: F.x + F.nx * 3.4 + Math.cos(F.yaw) * 3.2, z: F.z + F.nz * 3.4 - Math.sin(F.yaw) * 3.2 }); } return l; }
   /* the police never come while you are at it. Clear a place with noise and take everything, and somebody has phoned by the time you are out: two stars, and time to get to a car */
   after(x, z) { this.raid = { t: 9, x, z }; }
   sirens(dt) { const R = this.raid, w = this.w; if (!R || w.home || !w.police) return; if ((R.t -= dt) > 0) return; this.raid = null; if (w.ko?.down) return; w.police.add(0, 2.05); w.police.last = { x: R.x, z: R.z }; w.say('Somebody phoned about the shooting. Police are on the way', 3600); w.shell.score?.cue('star'); }
@@ -81,9 +88,11 @@ export class Dens {
     for (let b = 0; b < Math.min(bays, 14); b++) { const u = (b - mid) * L / bays * dir, hw = L / bays * .36; if (b === mid) continue; if (r(b) > .85) continue; const g = w.groundAt(f.x + rx * u + f.nx * .5, f.z + rz * u + f.nz * .5) - y; if (r(b, 1) > .55) R.box(u, g + 1.62, .055, hw * 2, 1.5, .03, pick([0x9b8a6c, 0x857456, 0xa79a80], r(b, 2))); for (let k = 0; k < 4; k++) if (r(b * 7 + k, 3) > .16) R.box(u + (r(b * 7 + k, 4) - .5) * .12, g + 1.02 + k * .4, .09 + (k % 2) * .025, hw * 2 + .1 + r(b * 7 + k, 5) * .2, .17, .028, pick(wood, r(b * 7 + k, 6)), false, (r(b * 7 + k, 7) - .5) * .02); }
     if (!live || D.kind === 'ruin') for (const [h, a] of [[.7, .1], [1.35, -.05], [1.9, .04]]) R.box(a * .6, h, .1, 1.24, .16, .03, pick(wood, r(40 + h * 10)));
     for (let k = 0; k < 9; k++) { const u = (r(50 + k) - .5) * Math.min(L, 11), s = .12 + r(60 + k) * .26; if (Math.abs(u) < .9) continue; const g = w.groundAt(f.x + rx * u + f.nx * .5, f.z + rz * u + f.nz * .5) - y; R.box(u, g + s * .3, .24 + r(70 + k) * .3, s * 1.3, s * .6, s, pick([0x8f4d38, 0x9a9488, 0x7c776c, 0xa86a4e], r(80 + k)), false, r(90 + k) * 3); }
-    if (D.kind === 'crew' && live) { const c = [0xb08ad0, 0x6fc3cf, 0xe08a66][this.crew(D)]; R.box(0, 2.42, .16, .34, .1, .16, 0x2a2c2e); R.box(0, 2.35, .16, .28, .04, .11, c, true); }
-    R.finish(null, null, m => m); R.g.rotation.y = f.yaw; const F = { R, g: R.g, x: f.x, y, z: f.z, live }; w.group.add(R.g); this.fronts.set(D.id, F); F.g.position.set(F.x - w.origin.x, y, F.z - w.origin.z);
+    if (D.kind === 'crew' && live) { const c = [0xb08ad0, 0x6fc3cf, 0xe08a66][this.crew(D)]; R.box(0, 2.42, .18, .62, .12, .2, 0x2a2c2e); R.box(0, 2.33, .18, .52, .06, .15, c, true); for (const s of [-1, 1]) { R.box(s * .78, 1.12, .035, .13, 2.24, .02, c); R.box(s * 1.12, .42 + r(97, s + 1) * .2, .3, .46, .4, .36, pick(wood, r(98, s + 1))); } }
+    R.finish(null, null, m => m); R.g.rotation.y = f.yaw; const F = { R, g: R.g, x: f.x, y, z: f.z, live, nx: f.nx, nz: f.nz, yaw: f.yaw }; if (D.kind === 'crew' && live) R.g.add(this.sign(this.crew(D))); w.group.add(R.g); this.fronts.set(D.id, F); F.g.position.set(F.x - w.origin.x, y, F.z - w.origin.z);
   }
+  /* over the door, so you can pick it out from down the street */
+  sign(i) { const c = document.createElement('canvas'); c.width = c.height = 96; const g = c.getContext('2d'); g.fillStyle = 'rgba(14,15,17,.86)'; g.beginPath(); g.arc(48, 48, 42, 0, 7); g.fill(); g.lineWidth = 5; g.strokeStyle = ['#b08ad0', '#6fc3cf', '#e08a66'][i]; g.stroke(); g.fillStyle = '#fff'; g.beginPath(); g.moveTo(25, 47); g.lineTo(48, 26); g.lineTo(71, 47); g.lineTo(65, 47); g.lineTo(65, 68); g.lineTo(31, 68); g.lineTo(31, 47); g.closePath(); g.fill(); g.fillStyle = '#121314'; g.fillRect(43, 53, 10, 15); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, transparent: true, depthWrite: false, fog: false })); s.position.set(0, 3.5, .7); s.scale.setScalar(.95); s.name = 'den-sign'; return s; }
   /* what E says and does at the door */
   aim(D) { return D.kind === 'crew' ? this.live(D) ? this.name(D) : 'Empty house' : 'Empty building'; }
   use(D, I) {
@@ -92,7 +101,7 @@ export class Dens {
   }
   act(a) {
     const w = this.w; if (a.startsWith('go:')) { const D = this.at(+a.slice(3)); w.play.close(); if (!D) return; const l = w.frame.toLatLon(D.x, D.z); this.l.setNav({ lat: l.lat, lon: l.lon, n: this.name(D) }); return; }
-    w.play.close(); const q = this.for; if (!q || w.home) return; const { D, I } = q, f = I.f, open = loud => { w.indoors.log(I.id).open = 1; w.indoors.enter(I, { forced: true }); this.loud = loud; };
+    w.play.close(); const q = this.for; if (!q || w.home) return; const { D, I } = q, f = I.f, open = loud => { w.indoors.log(I.id).open = 1; w.indoors.enter(I, { forced: true }); this.loud = loud || (this.loud === D.id ? D.id : false); };
     if (a === 'kick') { w.a.fx?.play?.('crate', 1); w.a.camera.userData.shake = Math.max(w.a.camera.userData.shake || 0, .3); return open(true); }
     w.law.theft.pick({ lock: I.kind, x: f.x, z: f.z, y: w.walker.y, win: () => open(false), lose: () => { w.say('The lock snaps. They heard that', 2600); open(true); }, slip: () => w.a.fx?.play?.('block', .5) }); void D;
   }
@@ -103,7 +112,7 @@ export class Dens {
     const w = this.w, I = w.indoors, H = I.H, D = H.I.den, live = this.live(D); I.unstaff(); if (!this.on || this.on.H !== H) this.on = { H, D, took: 0, sum: 0, seen: false, men: [], round: this.round(D), out: new Set() }; { const O = this.on, m = (this.me.at ||= {})[D.id]; if (m?.round === O.round) { O.took = m.took; O.sum = m.sum; O.seen0 = m.seen; const L = I.log(D.id); for (const k of m.ids || []) L.took[k] = 1; } }   /* you were here before and did not finish: what you have counts */ if (D.kind !== 'crew' || !live) return; const O = this.on, fame = this.l.mood?.fame || 0; O.men = [];
     const n = guards(D.seed, O.round, fame), r = (i, k) => h1(Math.floor(D.seed * 99991), i + O.round * 17, k); for (let i = 0; i < n; i++) { if (O.out.has(i)) continue; const l = H.plans[1] && i % 3 === 2 ? 1 : 0, P = H.plans[l], rooms = P.rooms.filter(q => (q.x1 - q.x0) * (q.z1 - q.z0) > 4); let at = null; for (let t = 0; t < 24 && !at && rooms.length; t++) { const q = rooms[(i + Math.floor(t / 6)) % rooms.length], x = q.x0 + .5 + (q.x1 - q.x0 - 1) * r(i * 31 + t, 941), z = q.z0 + .5 + (q.z1 - q.z0 - 1) * r(i * 31 + t, 943), c = clear(x, z, P.solid, .34), F = H.I.F; if (Math.hypot(c[0] - x, c[1] - z) < 1e-6 && (l || Math.hypot(x - F.door, z - F.d / 2) > 3)) at = { x, z }; } if (!at) continue;
       const q = I.body(l, Math.floor(D.seed * 9000) + i, { ...at, yaw: r(i, 945) * 6.28, role: 'crew', name: CREWS[this.crew(D)][0] }, 'brawler'), ac = q.ac; q.slot = i; ac.lookTag = 'crew'; dress(ac, { ...lookOf(q.name + i + D.id), hat: pick(['cap', 'beanie', null], r(i, 947)), bag: null }); if (ac.brain) ac.brain.aggro = false; if (i % 3 !== 1 || fame > 60) { q.gun = new Shooter(w, ac, i === 0 && n > 3 ? 'shotgun' : 'pistol'); q.armed = ac.sentry; ac.character.setGun(null); } q.look = q.ac.yaw; ac.sentry = q.idle = () => { ac.intent.mx = ac.intent.mz = 0; ac.faceTarget = false; ac.weaponPose = null; }; O.men.push(q); }
-    if (O.seen) this.alarm(O.men[0], true); else if (this.loud) { this.loud = false; O.hearT = .7; }
+    if (O.seen) this.alarm(O.men[0], true); else if (this.loud === true || this.loud === D.id) { O.hearT = this.loud === true ? .7 : 1.6; } this.loud = false;
   }
   /* they know: everybody in the building comes for you */
   alarm(q, again) {
