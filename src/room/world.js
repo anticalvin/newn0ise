@@ -274,7 +274,7 @@ export function buildWorld(scene,{mobile}){
        const b=new THREE.Box3().setFromObject(g),s=Math.min(h/Math.max(.001,b.max.y-b.min.y),mw?mw/Math.max(.001,b.max.x-b.min.x,b.max.z-b.min.z):1e9);g.scale.setScalar(s);b.setFromObject(g);
        g.position.set(-(b.min.x+b.max.x)/2,-b.min.y,-(b.min.z+b.max.z)/2);
        const pv=new THREE.Group();pv.name=id;pv.position.set(x,y,z);pv.rotation.y=ry;pv.add(g);scene.add(pv);
-       g.traverse(o=>{if(o.isMesh)o.castShadow=o.receiveShadow=true});if(id==='boombox')boom.visible=false;
+       g.traverse(o=>{if(o.isMesh){o.receiveShadow=true;o.castShadow=!/pebbles|dirt/.test(o.name)}});if(id==='boombox')boom.visible=false;
       }catch(e){props.failed++;fall(id,h,x,y,z,ry)}
       props.loaded++;done&&done(props.loaded,props.total,id)};
     const q=[...PROPS];await Promise.all([0,1].map(async()=>{while(q.length)await run(q.shift())}));

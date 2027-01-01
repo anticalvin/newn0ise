@@ -12,7 +12,7 @@ export function registerInteriorSpot(E){
   field('penumbra','number',{min:0,max:1,step:.05,default:.36,label:'Soft edge'}),field('shadow','bool',{default:true,label:'Cast shadows (bounded)'}),
  ],build(r){
   const p=r.parameters,g=new THREE.Group(),light=new THREE.SpotLight(p.color,p.intensity,p.range,p.angle*Math.PI/180,p.penumbra,2),tilt=p.tilt*Math.PI/180;
-  light.position.set(0,p.height,0);light.target.position.set(0,p.height-Math.cos(tilt),Math.sin(tilt));light.shadow.mapSize.set(512,512);light.shadow.camera.near=.05;light.shadow.bias=-.00012;light.shadow.normalBias=.025;
+  light.position.set(0,p.height,0);light.target.position.set(0,p.height-Math.cos(tilt),Math.sin(tilt));light.shadow.mapSize.set(1024,1024);light.shadow.camera.near=.05;light.shadow.bias=-.00012;light.shadow.normalBias=.025;
   light.userData.interiorSpot=true;light.userData.wantShadow=!!p.shadow;light.castShadow=false;light.visible=p.intensity>0;g.add(light,light.target);
   const fixture=new THREE.Group();fixture.position.copy(light.position);fixture.rotation.x=-tilt;
   const shell=new THREE.Mesh(new THREE.CylinderGeometry(.11,.145,.14,16),new THREE.MeshStandardMaterial({color:'#333638',roughness:.45,metalness:.3}));shell.position.y=.078;
@@ -23,7 +23,8 @@ export function registerInteriorSpot(E){
 const cache=new WeakMap(),point=new THREE.Vector3();
 export function applyInteriorSpotBudget(app,camera,policy){
  const E=app.entities;if(!E?.recs)return;let q=cache.get(E);if(!q||q.rev!==E.rev){const list=[];for(const [id,r] of E.recs)if(r.prefab==='light.spot')E.rt.get(id)?.object.traverse(o=>{if(o.isSpotLight&&o.userData.interiorSpot)list.push(o);});q={rev:E.rev,list};cache.set(E,q);}
- const n=policy.full&&policy.shadowLevel===0?2:policy.compose&&policy.shadowLevel<=1?1:0;
+ // By the chosen quality only. A slow moment must never take a lamp's shadow away while you are looking at it.
+ const n=policy.lampShadows??(policy.compose?2:0);
  const ranked=q.list.filter(l=>l.intensity>0).map(l=>{l.getWorldPosition(point);return [l,point.distanceToSquared(camera.position)-(l.visible?1:0)];}).sort((a,b)=>a[1]-b[1]).slice(0,policy.compose?6:3).map(v=>v[0]),visible=new Set(ranked),chosen=new Set(ranked.filter(l=>l.userData.wantShadow).slice(0,n));
  for(const l of q.list){l.visible=visible.has(l);const v=chosen.has(l);if(l.castShadow!==v){l.castShadow=v;if(!v){l.shadow.map?.dispose();l.shadow.map=null;}else l.shadow.needsUpdate=true;}}
 }

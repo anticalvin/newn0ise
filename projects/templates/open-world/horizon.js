@@ -28,6 +28,23 @@ export function refinement(h){
   const range=(hi-lo)/10;return range>70||hi>900?4:range>14?2:1;
 }
 
+/* The same square with few triangles: blocks of four cells inside, every point kept along its border, so it meets a fine neighbour without a crack. off: how far it strays from the fine one, metres */
+export const BLOCK=4;
+export function coarse(n,ys,base=0){
+  const idx=[],c=BLOCK,m=n-1,at=(i,j)=>base+j*n+i;let off=0;
+  for(let j=0;j<m;j+=c)for(let i=0;i<m;i+=c){
+    const rim=i===0||j===0||i+c===m||j+c===m,a=ys[j*n+i],b=ys[j*n+i+c],d=ys[(j+c)*n+i],e=ys[(j+c)*n+i+c];
+    for(let q=0;q<=c;q++)for(let p=0;p<=c;p++){const u=p/c,v=q/c,flat=u+v<=1?a+(b-a)*u+(d-a)*v:e+(d-e)*(1-u)+(b-e)*(1-v);off=Math.max(off,Math.abs(ys[(j+q)*n+i+p]-flat));}
+    if(!rim){idx.push(at(i,j),at(i,j+c),at(i+c,j),at(i+c,j),at(i,j+c),at(i+c,j+c));continue;}
+    const ring=[],side=(fine,x,z,dx,dz)=>{for(let k=0;k<c;k+=fine?1:c)ring.push(at(x+dx*k,z+dz*k));};
+    side(i===0,i,j,0,1);side(j+c===m,i,j+c,1,0);side(i+c===m,i+c,j+c,0,-1);side(j===0,i+c,j,-1,0);
+    const mid=at(i+c/2,j+c/2);for(let k=0;k<ring.length;k++)idx.push(mid,ring[k],ring[(k+1)%ring.length]);
+  }
+  return {idx:new Uint32Array(idx),off};
+}
+/* from how far away nobody can tell the two apart: under a pixel in height on a sharp screen, and blocks too small to show in the colour */
+export const coarseFrom=(off,cell)=>Math.max(cell*40,off*1700);
+
 export class Horizon {
   constructor({relief,skyline,land,metro=false},peaks=null,blocks=null){
     if(blocks){this.blocks=new Blocks(blocks);skyline=[];}   // every building with real volume, instead of a few hundred towers
@@ -70,6 +87,7 @@ export class Horizon {
         add(x,y-1.5-Math.min(6.5,cover*13),z,cover,code);   // points here are 80 m apart: under a town the far ground sits lower, or low houses drown in it and only their roofs show, as flat patches of colour
         if(i<n-1&&j<n-1){const a=base+k;idx.push(a,a+n,a+1,a+1,a+n,a+n+1);}
       }
+      const ground=idx.length,low=coarse(n,ys,base);
       for(const [x,z,y,height,w,d] of towers.get(key)||[]){
         const seed=Math.sin(x*12.9898+z*78.233)*43758.5453,r=seed-Math.floor(seed);
         // concrete and glass in a few tones, darker at the foot so each block sits on its street
@@ -86,7 +104,7 @@ export class Horizon {
         for(const [u,v] of corners)add(x+u*hw,y+height,z+v*hd,0,0,1);
         idx.push(b,b+1,b+2,b,b+2,b+3);
       }
-      this.ranges.push({key,start,end:idx.length});
+      this.ranges.push({key,start,end:idx.length,ground,low:low.idx,from:coarseFrom(low.off,step*BLOCK),x:tx*1000+500,z:tz*1000+500});
     }
     this.stats.vertices=pos.length/3;
     const g=new THREE.BufferGeometry();
@@ -104,7 +122,7 @@ export class Horizon {
       const own=new THREE.BufferGeometry();for(const n in g.attributes)own.setAttribute(n,g.attributes[n]);
       let len=0;for(const r of list)len+=r.end-r.start;
       const src=new Uint32Array(len),box=new THREE.Box3();let o=0;
-      const ranges=list.map(r=>{const part=all.subarray(r.start,r.end);src.set(part,o);for(const i of part)box.expandByPoint(v.fromArray(pos,i*3));const q={key:r.key,start:o,end:o+part.length};o=q.end;return q;});
+      const ranges=list.map(r=>{const part=all.subarray(r.start,r.end);src.set(part,o);for(const i of part)box.expandByPoint(v.fromArray(pos,i*3));const q={key:r.key,start:o,end:o+part.length,ground:o+r.ground-r.start,low:r.low,from:r.from,x:r.x,z:r.z,far:false};o=q.end;return q;});
       own.setIndex(new THREE.BufferAttribute(src,1));own.boundingBox=box;own.boundingSphere=box.getBoundingSphere(new THREE.Sphere());
       this.mesh.add(new THREE.Mesh(own,mat));return {geometry:own,src,ranges,stamp:''};
     });
@@ -113,14 +131,16 @@ export class Horizon {
     this.mesh.position.set(-w.origin.x,0,-w.origin.z);this.blocks?.update(w);
     const skip=new Set();
     for(const t of w.tiles.values())if(t.terrain&&t.mTerrain.userData.u.uFade.value>.9)skip.add(t.key);
-    const stamp=[...skip].join(',');
-    if(stamp===this.stamp)return;
-    this.stamp=stamp;
-    for(const s of this.sectors){
-      const cut=s.ranges.filter(r=>skip.has(r.key)).map(r=>r.key).join(',');if(cut===s.stamp)continue;s.stamp=cut;
+    const stamp=[...skip].join(','),cam=w.a?.camera?.position,changed=stamp!==this.stamp;this.stamp=stamp;
+    // one sector a frame looks again at how far away its squares are
+    const turn=cam&&this.sectors.length?this.sectors[this.turn=((this.turn??-1)+1)%this.sectors.length]:null;
+    if(!changed&&!turn)return;
+    for(const s of changed?this.sectors:[turn]){
+      let moved=false;if(s===turn||cam&&s.stamp==='')for(const r of s.ranges){const d=Math.hypot(r.x-cam.x-w.origin.x,cam.y,r.z-cam.z-w.origin.z)-710,far=d>r.from*(r.far?.92:1);if(far!==r.far){r.far=far;moved=true;}}
+      const cut='|'+s.ranges.filter(r=>skip.has(r.key)).map(r=>r.key).join(',');if(cut===s.stamp&&!moved)continue;s.stamp=cut;
       const index=s.geometry.index;if(index.array===s.src)index.array=s.src.slice();   // its own copy only once a piece is cut out
-      let offset=0;for(const {key,start,end} of s.ranges)if(!skip.has(key)){s.geometry.index.array.set(s.src.subarray(start,end),offset);offset+=end-start;}
-      s.geometry.setDrawRange(0,offset);s.geometry.index.needsUpdate=true;
+      let offset=0;const put=a=>{index.array.set(a,offset);offset+=a.length;};for(const r of s.ranges)if(!skip.has(r.key)){if(r.far){put(r.low);put(s.src.subarray(r.ground,r.end));}else put(s.src.subarray(r.start,r.end));}
+      s.geometry.setDrawRange(0,offset);index.clearUpdateRanges();if(offset)index.addUpdateRange(0,offset);index.needsUpdate=true;
     }
   }
   height(x,z){

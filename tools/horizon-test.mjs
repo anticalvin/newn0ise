@@ -1,5 +1,6 @@
 // The distant backdrop: refined relief must meet its neighbours exactly, stay inside a vertex budget, and carry the built-up cover.
 import assert from 'node:assert/strict';
+import test from 'node:test';
 import fs from 'node:fs';
 import { SunField } from '../projects/templates/open-world/ground.js';
 import * as THREE from 'three';
@@ -29,3 +30,11 @@ const [bk, b0, b1] = B.ranges.reduce((m, r) => r[2] - r[1] > m[2] - m[1] ? r : m
 const box = hz.box(), F = new SunField(...box, (x, z) => hz.fineAt(x, z)), dir = (x, y, z) => new THREE.Vector3(x, y, z).normalize(); const lit = (x, z) => F.at(x, z) < hz.fineAt(x, z) + 3;
 F.update(dir(.1, 1, -.3), true); assert.ok(lit(-900, 6300) && lit(1500, 9000), 'noon reaches the city and the east slope'); F.update(dir(-1, .1, -.1), true); assert.ok(!lit(1500, 9000), 'the setting sun is behind the mountain from the east side'); assert.ok(lit(-5353, 7821), 'and still on Camps Bay'); let shade = 0; for (let i = 0; i < F.H.length; i++) if (F.data[i] > F.H[i] + 3) shade++; assert.ok(shade / F.H.length < .5, 'most of the land keeps the sun');
 console.log('horizon ok', { blocks: B.count, peaks: +gap.toFixed(2), ms: Math.round(ms), vertices: hz.stats.vertices, refined: hz.stats.refined, built, refinedKey });
+test('a distant square keeps its border and its area with a fraction of the triangles',async()=>{
+ const {coarse,coarseFrom,BLOCK}=await import('../projects/templates/open-world/horizon.js');
+ for(const S of [1,2,4]){const n=12*S+1,ys=new Float32Array(n*n);for(let j=0;j<n;j++)for(let i=0;i<n;i++)ys[j*n+i]=Math.sin(i/n*3)*40+j/n*20;
+  const {idx,off}=coarse(n,ys,5);assert.ok(idx.length<(n-1)**2*6*.3,S+' '+idx.length);let area=0;const edge=new Map();
+  for(let k=0;k<idx.length;k+=3){const p=[0,1,2].map(q=>{const v=idx[k+q]-5;return [v%n,v/n|0]});const a=((p[1][0]-p[0][0])*(p[2][1]-p[0][1])-(p[2][0]-p[0][0])*(p[1][1]-p[0][1]))/2;assert.ok(a<0,'wound the way of the fine one');area-=a;for(let q=0;q<3;q++){const u=idx[k+q],v=idx[k+(q+1)%3],e=Math.min(u,v)+'_'+Math.max(u,v);edge.set(e,(edge.get(e)||0)+1);}}
+  assert.equal(area,(n-1)**2);const open=[...edge].filter(([,c])=>c===1);assert.equal(open.length,(n-1)*4);assert.ok(open.every(([e])=>{const [u,v]=e.split('_').map(Number);return v-u===1||v-u===n;}));
+  assert.ok(off>=0&&coarseFrom(off,1000/(12*S)*BLOCK)>=3300);}
+});

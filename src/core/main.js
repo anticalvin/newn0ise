@@ -1,3 +1,4 @@
+import { media, COARSE, CALM } from './media.js';
 import { LifeWorld } from './life.js';
 import {authoredMovement} from './movement-profile.js';
 import {unarmedBlankRoute} from './locomotion.js';
@@ -11,6 +12,7 @@ import {useEphemeralGameStorage} from './game-storage.js';
 import {createOnlinePeers} from './online-peers.js';
 import {createOnlineMissionMarker} from './online-mission-marker.js';
 import { installFilm,FILM } from './filmtone.js';
+import { Governor, RUNGS, firstRung, scaleFor } from './governor.js';
 import {displayRenderMode,renderPolicy,blankLook,streamedLook,legacyBlankLook} from './render-profile.js';
 import './stillmatrix.js';
 import { MATERIALS } from './physmaterials.js';
@@ -82,6 +84,7 @@ import { Assets } from './assets.js';
 import { retailPrefab } from './prefabs/retail.js';
 import { createTelemetry } from './debug.js';
 import { Weather } from './weather.js';
+import { SteadyLights, patchDarkLights } from './steadylights.js';
 import { LOOK_DEFAULTS, gradeOf } from './looks.js';
 import { Warm } from './warm.js';
 import { LightPool } from './lightpool.js';
@@ -130,10 +133,13 @@ const canvas = document.getElementById('c');
 const startup = window.n0CoreBoot;
 startup?.stage('Preparing graphics…');
 let renderer;
-try { renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance', reversedDepthBuffer: true }); }
+/* the open world is always drawn into a buffer with its own smooth edges, so smoothing the canvas as well would only cost memory */
+const bufferedWorld = /[?&]start=world\b/.test(location.search) && !/renderProfile=legacy/.test(location.search) && !matchMedia('(pointer: coarse)').matches && !['low', 'med'].includes(document.documentElement.dataset.quality);
+try { renderer = new THREE.WebGLRenderer({ canvas, antialias: !bufferedWorld, powerPreference: 'high-performance', reversedDepthBuffer: true }); }
 catch (error) { startup?.fail('graphics'); throw error; }
 renderer.debug.checkShaderErrors = /[?&]debug=1/.test(location.search);   // reading the program log blocks the frame until the driver has linked it (10 to 30% of CPU and 0.5 s hitches when new materials appear); only ask for it when debugging
 installFilm(); renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.0;
+renderer.info.autoReset = false;   /* one count for the whole picture, every pass of it: frame() starts it again */
 renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap;
 const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(58, 1, 0.1, 6000);
@@ -513,25 +519,41 @@ function resize() { const w = innerWidth, h = innerHeight; camera.aspect = w / h
 const QUAL = { low: { pr: 1, shadow: THREE.BasicShadowMap }, med: { pr: 1.5, shadow: THREE.PCFShadowMap }, high: { pr: 2, shadow: THREE.PCFShadowMap }, ultra: { pr: 2.5, shadow: THREE.PCFSoftShadowMap } };
 let qual = QUAL[document.documentElement.dataset.quality] ? document.documentElement.dataset.quality : 'high';
 const maxPr = () => Math.min(devicePixelRatio, QUAL[qual].pr);
-let pr = Math.min(1.5,maxPr()), frames = 0, acc = 0; renderer.shadowMap.type = QUAL[qual].shadow; renderer.setPixelRatio(pr); resize(); addEventListener('resize', resize);
-function setQuality(q) { if (!QUAL[q] || q === qual) return; qual = q; app.quality = q; renderer.shadowMap.type = QUAL[q].shadow; scene.traverse(o => { if (o.material) [].concat(o.material).forEach(m => { m.needsUpdate = true; }); }); pr = Math.min(Math.max(pr, 0.7), maxPr()); renderer.setPixelRatio(pr); resize(); }
+/* The canvas stays as sharp as the screen (up to 4K worth of pixels); how many of them the world is drawn with is the governor's business. */
+const canvasPr = () => Math.max(.5, Math.min(maxPr(), Math.sqrt((qual === 'ultra' ? 15e6 : qual === 'high' ? 8.4e6 : 4.2e6) / Math.max(1, innerWidth * innerHeight))));
+const gpuName = (() => { try { const c = renderer.getContext(), x = c.getExtension('WEBGL_debug_renderer_info'); return String(c.getParameter(x ? x.UNMASKED_RENDERER_WEBGL : c.RENDERER)); } catch { return ''; } })();
+const savedRung = (() => { try { const s = JSON.parse(localStorage.getItem('n0.core.rung') || 'null'); return s && s.q === qual && s.gpu === gpuName ? s.r : null; } catch { return null; } })();
+const gov = new Governor({ rung: firstRung({ quality: qual, gpu: gpuName, saved: savedRung, cores: navigator.hardwareConcurrency || 8 }), pixels: innerWidth * innerHeight * canvasPr() ** 2 }); app.governor = gov;
+let pr = 1, drawnByPost = null, postFrames = -1, govBusy = 0;
+/* post: sizes inside the picture. A route that draws straight to the canvas has only the canvas to make smaller */
+function applyRung() { const base = canvasPr(); gov.pixels = innerWidth * innerHeight * base * base; const k = scaleFor(gov.rung, gov.pixels), want = drawnByPost === false ? Math.max(Math.min(base, .5), base * k) : base; if (app.post) app.post.scale = k; if (Math.abs(renderer.getPixelRatio() - want) > 1e-3) { renderer.setPixelRatio(want); resize(); } app.pr = pr = base * k; app.fine = FINE() && RUNGS[gov.rung].shed < 3; if (app.perfLevel !== gov.perf) { const cu = app.lv?.rt?.cull; if (cu) cu.far = 85 - 10 * gov.perf; app.perfLevel = gov.perf; } }
+renderer.shadowMap.type = QUAL[qual].shadow; renderer.setPixelRatio(canvasPr()); resize(); addEventListener('resize', () => { resize(); if (renderer.getPixelRatio() !== canvasPr()) applyRung(); });
+function setQuality(q) { if (!QUAL[q] || q === qual) return; qual = q; app.quality = q; renderer.shadowMap.type = QUAL[q].shadow; scene.traverse(o => { if (o.material) [].concat(o.material).forEach(m => { m.needsUpdate = true; }); }); gov.set(firstRung({ quality: q, gpu: gpuName, cores: navigator.hardwareConcurrency || 8 })); applyRung(); resize(); }
 app.quality = qual; app.setQuality = setQuality;
 // contact shading, a soft glow around bright things and a clean film finish for every level that has no look of its own. Computers on High and Ultra, while there is frame time to spare
-const coarseMedia=matchMedia('(pointer: coarse)'),reducedMedia=matchMedia('(prefers-reduced-motion: reduce)');
+const coarseMedia=media(COARSE),reducedMedia=media(CALM);
 const FINE = () => (qual === 'high' || qual === 'ultra') && !coarseMedia.matches, LOOK=legacyBlankLook();
-app.graphicsFine = FINE; app.fine = FINE(); app.look=LOOK;app.renderProfile=displayRenderMode();
-const renderPolicyFor=route=>renderPolicy({route,mode:app.renderProfile,quality:qual,fine:app.fine,mobile:coarseMedia.matches,reduced:reducedMedia.matches,perf:app.perfLevel||0});
-let appliedShadowLevel=null;const applyShadowBudget=p=>{if(appliedShadowLevel!==p.shadowLevel){app.env.shadow.level(p.shadowLevel);appliedShadowLevel=p.shadowLevel;}};
+app.graphicsFine = FINE; applyRung(); app.look=LOOK;app.renderProfile=displayRenderMode();
+const renderPolicyFor=route=>renderPolicy({route,mode:app.renderProfile,quality:qual,fine:app.fine,mobile:coarseMedia.matches,reduced:reducedMedia.matches,perf:app.perfLevel||0,shed:RUNGS[gov.rung].shed});
+let appliedShadowLevel=null;const applyShadowBudget=p=>{const k=p.shadowLevel+(p.smallShadows?4:0);if(appliedShadowLevel!==k){app.env.shadow.level(p.shadowLevel,p.smallShadows);appliedShadowLevel=k;}};
 /* Streamed scenery retains its own weather and grade; the shared finish is a per-frame budget, not a persistent look edit. */
 const drawNativePhoto=p=>{if(p.legacy)return renderer.render(scene,camera);const old=renderer.toneMapping;renderer.toneMapping=THREE.NeutralToneMapping;try{renderer.render(scene,camera);}finally{renderer.toneMapping=old;}};
 // a level's colours on a computer that skips the film finish: the picture as it is, and the grade, nothing else
 const PLAIN=Object.freeze({strength:0,ao:0,mirror:0,air:null,clouds:null,lens:0,vignette:0,grain:0,grade:null,crisp:0,speedCue:0,samples:2,photographic:false});
 const speedOptics=new SpeedOptics();const drawWorld=(dt)=>{
- const p=renderPolicyFor('streamed');applyShadowBudget(p);const post=app.post.on&&p.compose,vol=app.env.sky.material.uniforms.uVol;
+ const p=renderPolicyFor('streamed');applyShadowBudget(p);app.post.look=null;const post=app.post.on&&p.compose,vol=app.env.sky.material.uniforms.uVol;
  if(vol)vol.value=post&&p.full&&app.post.clouds?1:0;
  PHOTO_SURFACE.value=p.legacy?0:1;
  if(!post){speedOptics.clear();drawNativePhoto(p);}else {const settings=streamedLook(app.post,p,{region:app.geo?.regionKey,day:app.env.day,interior:app.env.nightInterior});settings.speedCue=speedOptics.sample({car:app.geo?.driving?app.geo.car:null,route:app.geo,position:app.geo?.car,policy:p,dt,blocked:!!(app.perfLevel||app.geo?.switching||app.geo?.shell?.paused||app.geo?.play?.panel||app.phone.open||ui.modalOpen())});if(p.legacy&&p.full)app.post.renderWith({speedCue:0});else app.post.renderWith(settings);}
 };
+const drawBlank=(p,speedCue=0)=>{
+  const mood=app.post.look=app.level?gradeOf(app.env.p):null;
+  if (app.post.on) { if(p.legacy||app.film?.spec)app.post.renderWith({speedCue:0});else app.post.renderWith({photographic:true,speedCue,edgeSafe:true}); }
+  else if (p.compose && (p.full || !p.legacy)) app.post.renderWith({...p.legacy?LOOK:blankLook(p,app.env),speedCue},p.legacy?{}:{toneMapping:FILM});
+  else if(app.film?.spec&&!mood)renderer.render(scene,camera);else if(mood)app.post.renderWith(PLAIN,{toneMapping:THREE.NeutralToneMapping});else drawNativePhoto(p);
+};
+/* a still of what is being played, through the same passes as the game and at full size: a screenshot and the game are one picture */
+app.picture=()=>{const k=app.post.scale;app.post.scale=1;try{if(app.geo?.active)drawWorld(0);else drawBlank(renderPolicyFor('blank'));}finally{app.post.scale=k;}};
 setTimeout(() => { if (qual !== 'low') propModels(app); }, 0);   // street props start loading at boot (a few hundred KB), the city picks them up when it builds
 new MutationObserver(() => setQuality(document.documentElement.dataset.quality)).observe(document.documentElement, { attributes: true, attributeFilter: ['data-quality'] });
 
@@ -581,29 +603,25 @@ function fixedStep(inp, modal) { app.session.systems.run(FIX, { inp, modal, expl
   S.add('worldInteract', dt => { if (app._iw && !(app.lv && app.lv.rt)) app._iw.tick(dt); });   // doors etc. animate in any entity world (Level Play ticks its own)
   S.add('vehicle', dt => { app.seats.tick(dt); });   // enter / exit phases; while driving the player rides the seat anchor (vehicleseat.js)
 }
-function frame(now) {
+const WORLD_LIGHTS = { PointLight: 8, SpotLight: 7, SpotShadow: 1 };
+patchDarkLights(); const steadyLights = app.steadyLights = new SteadyLights(scene);   // before the first program is built
+function frame(now) { const t0 = performance.now(); if (!renderer.info.autoReset) renderer.info.reset(); ui.modalKept = {}; try { drawFrame(now); } finally { ui.modalKept = null; govBusy = performance.now() - t0; } }
+function drawFrame(now) {
   requestAnimationFrame(frame);
   if(app.creatorWorkspace?.locked){last=now;return;}
   if (ui.xmbOpen && (ui.startOpen || ui.xmbPause) && !app.bench && !app.hold && !app.capture?.waiting) { last = now; return; }
   app.frameId = now; if(!app.play?.paused)rust.frame(now - last);   // one engine call per frame: frame-time ring and fixed-step clock
   const elapsed = Math.min(.5, (now-last)/1000), dt = Math.min(0.05, elapsed); last = now; if (!app.play?.paused) shared.uTime.value += dt;
   if (app.bench) app.bench.drive(dt, camera);   // ?bench=1: fixed flythrough + measurement (bench.js); runs before any module takes the frame
-  // adaptive pixel ratio: drop resolution when the frame rate sags, climb back when there is headroom
-  if (app.geo?.active && app.geo.settling && (app.settleT = (app.settleT || 0) + elapsed) < 12) { acc = 0; frames = 0; } else if (!app.geo?.settling) app.settleT = 0;
-  if (app.geo?.switching) { acc = 0; frames = 0; }   // the last picture stays up while the ground is swapped: changing the resolution now would wipe it to black   // streets still arriving: that hitch says nothing about this machine
-  if(!app.play?.paused){acc += elapsed;frames++;} if (acc > 1.5) { const fps = frames / acc; app.fps = fps; const floorPr = app.perfLevel ? 0.5 : 0.7;
-    /* fewer pixels only help when the graphics card is what is slow. Each step down is checked a moment later: if it bought nothing the picture is made sharp again and left alone for a while */
-    const tried = app.prTry; app.prTry = null;
-    if (tried && fps < tried.fps * 1.07) { pr = tried.pr; app.prKeep = now + 9e4; renderer.setPixelRatio(pr); resize(); }
-    else if (fps < 46 && app.fine) { app.fine = false; app.fineAt = now + 2e4 * (app.fineOff = (app.fineOff || 0) + 1); }   // the extra picture passes go first, before resolution
-    else if (fps < 44 && pr > floorPr && now > (app.prKeep || 0)) { app.prTry = { fps, pr }; pr = Math.max(floorPr, pr - 0.25); renderer.setPixelRatio(pr); resize(); }
-    else if (fps < 24 && (pr <= floorPr + 1e-6 || now < (app.prKeep || 0)) && (app.perfLevel || 0) < 3) {   // already at the lowest resolution and still slow: redraw distant shadows less often, draw less of the city. Shadows stay on
-      app.perfLevel = (app.perfLevel || 0) + 1; appliedShadowLevel=null;applyShadowBudget(renderPolicyFor(app.geo?.active?'streamed':'blank'));
-      const cu = app.lv && app.lv.rt && app.lv.rt.cull; if (cu) cu.far = Math.max(55, cu.far - 15); if (!app.neural?.active) app.ui && app.ui.toast && app.ui.toast('Running slow: lowering draw distance', 3500); }
-    else if (fps > 58 && pr < maxPr()) { pr = Math.min(maxPr(), pr + 0.125); renderer.setPixelRatio(pr); resize(); }
-    else if (fps > 56 && pr >= maxPr() - 1e-6 && (app.perfLevel || 0) > 0) { app.perfLevel--; appliedShadowLevel=null;applyShadowBudget(renderPolicyFor(app.geo?.active?'streamed':'blank')); const cu = app.lv && app.lv.rt && app.lv.rt.cull; if (cu) cu.far = Math.min(85, cu.far + 15); }
-    else if (!app.fine && fps > 57 && pr >= maxPr() - 1e-6 && FINE() && now > (app.fineAt || 0) && (app.fineOff || 0) < 3) app.fine = true;
-    app.pr = pr; acc = 0; frames = 0; }
+  // the governor (governor.js) watches how long frames take and why, and moves one small step at a time. Streets still arriving say nothing about this machine
+  // (only while you are arriving: on a drive there is always another street on its way, and that is just when it has to act)
+  const geo = app.geo?.active ? app.geo : null; if (!geo || geo.switching) app.settleT = 0; else if (app.settleT < 45) { if (geo.settling && Math.abs(geo.leadV || 0) < 4) { app.settleT += elapsed; gov.clear(); } else if (geo.ready) app.settleT = 45; }
+  if (app.geo?.switching || document.hidden) gov.clear();   // one long frame is left out by the governor itself; on a slow machine they come often and must not wipe what it has seen
+  if (!app.play?.paused && !app.bench) {
+    const before = gov.clock, moved = gov.frame(elapsed * 1000, govBusy); app.fps = Math.round(gov.fps * 10) / 10;
+    if (Math.floor(before / 1000) !== Math.floor(gov.clock / 1000)) { const used = (app.post.frames || 0) !== postFrames; postFrames = app.post.frames || 0; if (used !== drawnByPost) { drawnByPost = used; applyRung(); } }
+    if (moved) { applyRung(); appliedShadowLevel = null; applyShadowBudget(renderPolicyFor(app.geo?.active ? 'streamed' : 'blank')); try { localStorage.setItem('n0.core.rung', JSON.stringify({ r: gov.rung, q: qual, gpu: gpuName })); } catch {} }
+  }
   // The professional Blank debugger uses this same fixed-step clock.
   // While paused, no variable-rate game systems, input poll, or autosave run.
   // Keep rendering the actual scene, and consume at most one requested tick.
@@ -622,11 +640,8 @@ function frame(now) {
     // Browser compositing keeps the last canvas frame while paused; redraw
     // only on demand instead of saturating the GPU behind the inspector.
     if(!step&&!redraw){tele.idle(now);return;}
-    const p=renderPolicyFor('blank'); applyShadowBudget(p);const mood=app.post.look=app.level?gradeOf(app.env.p):null;
-    if (app.post.on) { if(p.legacy)app.post.renderWith({speedCue:0});else app.post.renderWith({photographic:true,speedCue:0,edgeSafe:true}); }
-    else if (app.fine && FINE()) app.post.renderWith({...p.legacy?LOOK:blankLook(p,app.env),speedCue:0},p.legacy?{}:{toneMapping:FILM});
-    else if (mood) app.post.renderWith(PLAIN,{toneMapping:THREE.NeutralToneMapping});
-    else drawNativePhoto(p);
+    const p=renderPolicyFor('blank'); applyShadowBudget(p);
+    drawBlank(p);
     tele.tick(now); return;
   }
   if (app.engine.frame('pre', dt) || app.engine.present('pre', dt, { still: app.phone.open && app.phone.foreign() })) { app.hud.gameplay.hide(); app.phone.update(dt); app.phone.render(); tele.tick(now); return; }   // a game with its own scene stands still while you read the phone over it
@@ -636,7 +651,7 @@ function frame(now) {
   if (app.phone.open) { inp.mx = inp.mz = inp.lx = inp.ly = 0; inp.jump = false; inp.run = false; input.clearEdges(); }   // the phone has your hands: only its screen answers
   if (app.gamemode && app.gamemode.wheelOn) { inp.lx = inp.ly = 0; inp.mx = inp.mz = 0; inp.jump = false; }   // the open weapon wheel owns the stick and the mouse: nothing aims or walks behind it
   if (inp.lx || inp.ly) { const ks = app.aimv.armed() && app.aimv.view === 'tp' ? AIM_SENS[app.aimv.state] : 1; app.orbit(inp.lx * 200 * ks, inp.ly * 200 * ks); }
-  const layer = { inp, now, input, render: () => { onlinePeers?.update(dt); onlineMissionMarker?.update(dt); app.phone.cameraApply(camera); (app.shaderWarm ||= new Warm(app)).start(); app.shaderWarm.update(); drawWorld(dt); app.phone.afterRender(); }, after: () => tele.tick(now) };
+  const layer = { inp, now, input, render: () => { onlinePeers?.update(dt); onlineMissionMarker?.update(dt); app.phone.cameraApply(camera); steadyLights.update('world', qual === 'low' ? null : WORLD_LIGHTS); (app.shaderWarm ||= new Warm(app)).start(); { const p = renderPolicyFor('streamed'), composed = app.post.on && p.compose; app.shaderWarm.update(composed ? app.post.target : null, composed || p.legacy ? null : THREE.NeutralToneMapping); } drawWorld(dt); app.phone.afterRender(); }, after: () => tele.tick(now) };
   if (app.engine.present('input', dt, layer)) { app.hud.gameplay.hide(); app.phone.update(dt); app.phone.render(); tele.tick(now); return; }
   if (app.engine.frame('input', dt, layer)) return;
   // movement relative to the camera; the edit camera pans with the same keys
@@ -690,7 +705,8 @@ function frame(now) {
   if (app.geo?.switching && app.geo.driving) { app.phone.render(); tele.tick(now); return; }   // the ground is being swapped under a moving car: keep the last picture up instead of an empty world
   app.film.frame(dt, camera);
   if(app.level&&!app.geo?.active)applyInteriorSpotBudget(app,camera,renderPolicyFor('blank'));
-  if (!app.shooter.render()) {const p=renderPolicyFor('blank');applyShadowBudget(p);const mood=app.post.look=app.level?gradeOf(app.env.p):null;const speedCue=speedOptics.sample({car:app.driving,route:app.lv.rt,policy:p,dt,blocked:!!app.perfLevel||app.mode!=='explore'||!!(app.phone.open||ui.modalOpen()||ui.xmbPause||app.film.spec)});if (app.post.on) {if(p.legacy||app.film.spec)app.post.renderWith({speedCue:0});else app.post.renderWith({photographic:true,speedCue,edgeSafe:true});} else if (app.fine && FINE()) {app.post.renderWith({...p.legacy?LOOK:blankLook(p,app.env),speedCue},p.legacy?{}:{toneMapping:FILM});} else if(app.film.spec&&!mood)renderer.render(scene,camera);else if(mood)app.post.renderWith(PLAIN,{toneMapping:THREE.NeutralToneMapping});else drawNativePhoto(p); app.phone.afterRender(); app.capture.afterRender(); } app.phone.render(); if (rust.view) rust.drawView(camera, terrain, grass, water.level, shared.uTime.value); tele.tick(now);
+  steadyLights.update(app.lv.rt || 'blank');   // another level may have another number of lamps
+  if (!app.shooter.render()) {const p=renderPolicyFor('blank');applyShadowBudget(p);const speedCue=speedOptics.sample({car:app.driving,route:app.lv.rt,policy:p,dt,blocked:!!app.perfLevel||app.mode!=='explore'||!!(app.phone.open||ui.modalOpen()||ui.xmbPause||app.film.spec)});drawBlank(p,speedCue); app.phone.afterRender(); app.capture.afterRender(); } app.phone.render(); if (rust.view) rust.drawView(camera, terrain, grass, water.level, shared.uTime.value); tele.tick(now);
 }
 requestAnimationFrame(frame);
 { const bq = new URLSearchParams(location.search).get('bench'); if (bq) import('./bench.js').then(m => { app.bench = new m.Bench(app, rust, { seconds: +bq > 1 ? +bq : 20 }); }); }

@@ -123,6 +123,7 @@ t('horde: a gamepad moves, aims, fires and reloads', async (g, T, I) => {
 });
 t('horde: 24 zombies cost a flat number of draw calls (instanced crowd)', async (g, T, I, Z, freeze) => {
   freeze(); const a = n0.app, r = a.renderer, count = () => { r.info.reset && r.info.reset(); g.render ? 0 : 0; a.horde.render(); return r.info.render.calls; };
+  /* every pass is counted now, and a crowd of nobody is not drawn at all: compare a crowd of two with a big one */ Z(-14, -12, 150, 0); Z(-12, -12, 150, 1); T(5);
   a.horde.render(); const base = (r.info.reset(), a.horde.render(), r.info.render.calls); for (let i = 0; i < 24; i++) Z(-14 + i * 1.1, -14, 150, i % 4); T(5); r.info.reset(); a.horde.render(); const many = r.info.render.calls; if (many - base > 3) return 'draw calls grew from ' + base + ' to ' + many; if (g.crowd.meshes.torso.count < 24) return 'instance count ' + g.crowd.meshes.torso.count; return true;
 });
 t('horde: quality presets set the caps (low phone profile, med, high with the post stack)', async (g) => {

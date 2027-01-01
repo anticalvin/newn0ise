@@ -6,7 +6,7 @@ import * as THREE from 'three';
 import {NIGHT_OCCUPANCY} from './night-cycle.js';
 export const LAYER = { rock: 0, scree: 1, fynbos: 2, veld: 3, tar: 4 };
 const N = 1024, L = 5, MEAN = [[128, 116, 100], [112, 102, 88], [86, 90, 56], [146, 124, 84], [72, 72, 72]];
-const array = (data, n, srgb, deep = L) => { const t = new THREE.DataArrayTexture(data, n, n, deep); t.format = THREE.RGBAFormat; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.minFilter = n > 1 ? THREE.LinearMipmapLinearFilter : THREE.LinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = n > 1; t.anisotropy = 8; if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.needsUpdate = true; return t; };
+const array = (data, n, srgb, deep = L) => { const t = new THREE.DataArrayTexture(data, n, n, deep); t.format = THREE.RGBAFormat; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.minFilter = n > 1 ? THREE.LinearMipmapLinearFilter : THREE.LinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = n > 1; t.anisotropy = 16; if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.needsUpdate = true; return t; };
 const flat = () => new THREE.DataTexture(new Float32Array([-9999, 0]), 1, 1, THREE.RGFormat, THREE.FloatType);
 const empty = flat(); empty.needsUpdate = true; const dark = new THREE.DataTexture(new Float32Array([-9999]), 1, 1, THREE.RedFormat, THREE.FloatType); dark.needsUpdate = true;
 export const GROUND = {

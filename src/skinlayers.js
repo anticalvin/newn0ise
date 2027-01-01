@@ -39,6 +39,9 @@ const FM_em_y=f=>f.em.y;
 const hexRGB=h=>{h=String(h||'#000').replace('#','');if(h.length===3)h=h.split('').map(c=>c+c).join('');const n=parseInt(h,16)||0;return[n>>16&255,n>>8&255,n&255];};
 
 /* tattoo placements: bone axis (a to b), mode (cyl wraps around the axis, plane projects along a direction), where on the axis (t), facing angle (0 = front, +z) */
+/* How much of each frame painting skin may take. ms 0: no game is running, paint in large pieces. A game sets a few ms, and then a body takes more frames but no frame waits for it. */
+export const BAKE={ms:0};
+const pause=()=>new Promise(r=>BAKE.ms&&typeof requestAnimationFrame==='function'&&!document.hidden?requestAnimationFrame(()=>setTimeout(r,0)):setTimeout(r,0));
 export const PLACEMENTS={
   chest:{label:'Chest',mode:'plane',bone:'spine03',dir:[0,0,1],up:[0,1,0],size:28,dy:.225},
   back:{label:'Upper back',mode:'plane',bone:'spine03',dir:[0,0,-1],up:[0,1,0],size:30,dy:.2},
@@ -231,15 +234,17 @@ export function createSkinLayers({THREE,H,onChange=()=>{},onStart=null}){
     /* tone fit: scale the base texture so its mean colour reaches the chosen skin colour (so every tone works from one photographic base) */
     if(S.skinFit&&base&&base.width){let sr=0,sg=0,sb=0,n=0;for(let i=0;i<D.length;i+=4*97){if(D[i]+D[i+1]+D[i+2]>60){sr+=D[i];sg+=D[i+1];sb+=D[i+2];n++;}}
       if(n){const tg=hexRGB(S.skin),kr=tg[0]/(sr/n),kg=tg[1]/(sg/n),kb=tg[2]/(sb/n);for(let i=0;i<D.length;i+=4){D[i]=Math.min(255,D[i]*kr);D[i+1]=Math.min(255,D[i+1]*kg);D[i+2]=Math.min(255,D[i+2]*kb);}}}
+    if(BAKE.ms)await pause();
     const shade=makeShader(S,frame(),(S.skinx||{}).imgs,N,!!H.bakeFull);
     const geo=H.body.geometry,P=geo.attributes.position.array.slice(),Nn=geo.attributes.normal.array.slice(),I=fullIdx(),FB=geo.attributes.faceBase?geo.attributes.faceBase.array:null; /* snapshot: the shape can change while a chunked bake is running */
     const sum=a=>{let t=0;for(let i=0;i<a.length;i+=61)t+=a[i]*(1+(i%7));return t;},sum0=sum(P);
     const soften=base&&base.width?evenTone(D,N,P,I,geo.attributes.uv.array,(S.skinx&&S.skinx.smooth!=null)?S.skinx.smooth:.85):null;
     const rough=new Uint8ClampedArray(N*N*4);for(let i=0;i<N*N;i++){rough[i*4]=255;rough[i*4+1]=255;rough[i*4+2]=255;rough[i*4+3]=255;}
-    const out=[0,0,0,1],UV=geo.attributes.uv.array;let cnt=0,nanTex=0;
+    const tri=texTri;if(BAKE.ms)await pause();
+    const out=[0,0,0,1],UV=geo.attributes.uv.array;let cnt=0,nanTex=0,from=performance.now();
     const filled=new Uint8Array(N*N),lb=[0,0,0,0],LB=geo.attributes.limb&&geo.attributes.limb.array;
     for(let y=0;y<N;y++){
-      for(let x=0;x<N;x++){const t=texTri[y*N+x];if(t<0)continue;const a=I[t*3],b=I[t*3+1],c=I[t*3+2];
+      for(let x=0;x<N;x++){const t=tri[y*N+x];if(t<0)continue;const a=I[t*3],b=I[t*3+1],c=I[t*3+2];
         const ax=UV[a*2]*N,ay=(1-UV[a*2+1])*N,bx=UV[b*2]*N,by=(1-UV[b*2+1])*N,cx=UV[c*2]*N,cy=(1-UV[c*2+1])*N,den=(by-cy)*(ax-cx)+(cx-bx)*(ay-cy);if(Math.abs(den)<1e-9)continue;
         const px=x+.5,py=y+.5;let l1=((by-cy)*(px-cx)+(cx-bx)*(py-cy))/den,l2=((cy-ay)*(px-cx)+(ax-cx)*(py-cy))/den,l3=1-l1-l2;l1=clamp(l1,0,1);l2=clamp(l2,0,1);l3=clamp(l3,0,1);const s=l1+l2+l3;l1/=s;l2/=s;l3/=s;
         const wx=l1*P[a*3]+l2*P[b*3]+l3*P[c*3],wy=l1*P[a*3+1]+l2*P[b*3+1]+l3*P[c*3+1],wz=l1*P[a*3+2]+l2*P[b*3+2]+l3*P[c*3+2];
@@ -247,10 +252,10 @@ export function createSkinLayers({THREE,H,onChange=()=>{},onStart=null}){
         const i4=(y*N+x)*4;const c0=FB?l1*FB[a*3]+l2*FB[b*3]+l3*FB[c*3]:9,c1=FB?l1*FB[a*3+1]+l2*FB[b*3+1]+l3*FB[c*3+1]:9,c2=FB?l1*FB[a*3+2]+l2*FB[b*3+2]+l3*FB[c*3+2]:9;
         if(soften)soften(i4,wx,wy,wz,Math.abs(c0)<.6&&c1>-1.45&&c1<-.8&&c2>-.4?ss(-.09,-.03,lipSD(c0,c1)):0); /* the lips of the photograph are taken back to skin; ours go on top */
         const o0=D[i4],o1=D[i4+1],o2=D[i4+2];out[0]=o0;out[1]=o1;out[2]=o2;out[3]=1;if(LB)for(let q=0;q<4;q++)lb[q]=l1*LB[a*4+q]+l2*LB[b*4+q]+l3*LB[c*4+q];shade(wx,wy,wz,nx,ny,nz,out,c0,c1,c2,lb);if(!(Math.abs(out[0])<1e4&&Math.abs(out[1])<1e4&&Math.abs(out[2])<1e4&&Math.abs(out[3])<1e4)){nanTex++;out[0]=o0;out[1]=o1;out[2]=o2;out[3]=1;}D[i4]=out[0];D[i4+1]=out[1];D[i4+2]=out[2];const rv=Math.round(clamp(out[3],0,1)*255);rough[i4+1]=rv;filled[y*N+x]=1;cnt++;}
-      if((y&31)===31)await new Promise(r=>setTimeout(r,0));
+      if(BAKE.ms?performance.now()-from>BAKE.ms:(y&31)===31){await pause();from=performance.now();}
     }
     /* dilate across seams so mip levels and bilinear taps never pick up empty texels */
-    for(let it=0;it<3;it++){const snap=filled.slice();for(let y=1;y<N-1;y++)for(let x=1;x<N-1;x++){const i=y*N+x;if(snap[i])continue;let k=-1;if(snap[i-1])k=i-1;else if(snap[i+1])k=i+1;else if(snap[i-N])k=i-N;else if(snap[i+N])k=i+N;if(k>=0){D[i*4]=D[k*4];D[i*4+1]=D[k*4+1];D[i*4+2]=D[k*4+2];rough[i*4+1]=rough[k*4+1];filled[i]=1;}}}
+    for(let it=0;it<3;it++){if(BAKE.ms)await pause();const snap=filled.slice();for(let y=1;y<N-1;y++)for(let x=1;x<N-1;x++){const i=y*N+x;if(snap[i])continue;let k=-1;if(snap[i-1])k=i-1;else if(snap[i+1])k=i+1;else if(snap[i-N])k=i-N;else if(snap[i+N])k=i+N;if(k>=0){D[i*4]=D[k*4];D[i*4+1]=D[k*4+1];D[i*4+2]=D[k*4+2];rough[i*4+1]=rough[k*4+1];filled[i]=1;}}}
     // Never publish the old coloured beard after a rapid switch to None or
     // another style during this chunked bake. The scheduled pass will retry.
     if(beardKey!==JSON.stringify(H.S.beard||{})){pend=true;return;}

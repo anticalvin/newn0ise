@@ -11,6 +11,8 @@ import {identityBase} from './identity.js';
 import {createJewel} from './jewel.js';
 import {createChains} from './chain.js';
 import {createExtras,EXTRAS} from './extras.js';
+/* kept on the mesh but out of its copies: copying an object turns its userData into text, and a picture in there was packed as a PNG every time somebody put on a body */
+const hide=(o,k,value)=>(Object.defineProperty(o,k,{value,configurable:true,writable:true,enumerable:false}),value);
 import {ART,artCanvasOf} from './art.js';
 import {printTexture,PRINTS} from './prints.js';
 import {migrateWardrobe,defaultOutfit,WARDROBE_V} from './hx/wardrobe-migrate.js';
@@ -810,13 +812,13 @@ export async function createHuman(c){
       if(dc){
         const rec=dc.img?decalImage(dc.img):{im:artCanvasOf(dc.art),ready:true},panel=chestPanel(m);
         if(rec.ready&&panel){
-          const SZ=1024,cv=m.userData.decalCanvas||(m.userData.decalCanvas=document.createElement('canvas'));cv.width=cv.height=SZ;const g=cv.getContext('2d');
+          const SZ=1024,cv=m.userData.decalCanvas||hide(m.userData,'decalCanvas',document.createElement('canvas'));cv.width=cv.height=SZ;const g=cv.getContext('2d');
           g.fillStyle='#ffffff';g.fillRect(0,0,SZ,SZ);const bi=base&&base.image&&base.image.width?base.image:null;if(bi)g.drawImage(bi,0,0,SZ,SZ);
           g.globalCompositeOperation='multiply';g.fillStyle=col||'#ffffff';g.fillRect(0,0,SZ,SZ);g.globalCompositeOperation='source-over';
           const pw=(panel.u1-panel.u0)*SZ,ph=(panel.v1-panel.v0)*SZ,cx=(panel.u0+(panel.u1-panel.u0)*dc.x)*SZ,cy=(1-(panel.v0+(panel.v1-panel.v0)*(1-dc.y)))*SZ;
           const iw=rec.im.naturalWidth||rec.im.width,ih=rec.im.naturalHeight||rec.im.height,w=pw*dc.scale,hh=w*ih/iw;
           g.save();g.translate(cx,cy);g.rotate(dc.rot*Math.PI/180);g.globalAlpha=dc.opacity;g.drawImage(rec.im,-w/2,-hh/2,w,hh);g.restore();
-          if(!m.userData.decalTex){const t=new THREE.CanvasTexture(cv);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=4;m.userData.decalTex=t;}
+          if(!m.userData.decalTex){const t=new THREE.CanvasTexture(cv);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=4;hide(m.userData,'decalTex',t);}
           m.userData.decalTex.needsUpdate=true;mat.map=m.userData.decalTex;if(mat.cloth&&mat.cloth.clBlk.value){const q=new THREE.Color(col||'#ffffff'),l=q.r*.3+q.g*.59+q.b*.11,B=mat.cloth.clBlkC.value;Object.defineProperty(mat.cloth,'clBlkRaw',{value:B.clone(),configurable:true,enumerable:false});B.multiplyScalar(1/Math.max(.35,Math.min(1,l)));}mat.color.set('#ffffff');mat.needsUpdate=true;continue;
         }
       }

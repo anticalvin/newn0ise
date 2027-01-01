@@ -17,6 +17,10 @@ import {impact,respond} from './contacts.js';
 import { bodies,fleetModel,trafficModel } from './traffic-models.js';
 import * as THREE from 'three';
 import { inShadow } from './ground.js';
+import { VEHICLE_CLASSES } from '../../../src/core/vehclasses.js';
+import { UnderCars } from './under.js';
+import { VEHICLES } from '../../../src/core/carmodel.js';
+import { media, COARSE } from '../../../src/core/media.js';
 import { viewTest } from './lod.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { Signals } from '../../../src/core/city/signals.js';
@@ -453,23 +457,27 @@ export class Sim {
   }
   /* the way a car lies on its road right now: for what is fixed to it (lamps, a livery) */
   lies(a, q) { const g = a.hill, s = Math.sin(a.yaw), c = Math.cos(a.yaw); return q.fromArray(turn(a.yaw, g ? g.gx * s + g.gz * c : 0, g ? g.gx * c - g.gz * s : 0)); }
+  /* the ground under somebody in the crowd: asked again when they have moved as far as you could notice from here, or after a second, not for everybody in every frame */
+  floorFor(a, x, z, away, height) { const k = a.under ||= { x: NaN, z: NaN, y: 0, t: -1 }, near = a.kind === 'car' ? away < 110 ? 0 : .8 : away < 22 ? .03 : away < 60 ? .2 : .7; if (!(Math.abs(k.x - x) <= near && Math.abs(k.z - z) <= near && this.time < k.t)) { k.y = height(x, z, a); k.x = x; k.z = z; k.t = this.time + .7 + a.hue * .5; } return k.y; }
   render(ox, oz, height, camera = null) {
     const M = new THREE.Matrix4(), q = new THREE.Quaternion(), p = new THREE.Vector3(), s = new THREE.Vector3(1, 1, 1), up = new THREE.Vector3(0, 1, 0), c = new THREE.Color();
     let nc=0,np=0,ns=0;this.frame=(this.frame||0)+1;const seen=viewTest(camera);this.sight=(x,z,d)=>seen(x-ox,camera?camera.position.y-1:0,z-oz,d);
     for(const batch of Object.values(this.fleet))batch.count=0; const X=this.extras; if(X){X.tick();X.begin();}
-    const occupancy=this.occupancy ||= new TrafficOccupants(this.group,globalThis.matchMedia?.('(pointer:coarse)').matches?2:4);
-    const ring = { car: new Uint16Array(48), ped: new Uint16Array(48) }, drawn = a => !(a.gone || a.tier === 'far' || a.tier === 'unknown' || (a.x === 0 && a.z === 0)), far = a => Math.hypot(a.x - this.fx, a.z - this.fz); /* only what the camera can see counts against the budget: somebody behind you takes nobody's place */
-    for (const a of this.actors.values()) if (drawn(a) && (!a.rig || a.rig.plain) && seen(a.x - ox, camera ? camera.position.y - 1 : 0, a.z - oz, far(a))) ring[a.kind === 'car' ? 'car' : 'ped'][Math.min(47, Math.floor(far(a) / 20))]++; const cut = { car: reach(ring.car, 320), ped: reach(ring.ped, 640) };
-    occupancy.begin([...this.actors.values()].filter(a=>a.kind==='car'&&drawn(a)&&!a.loose&&far(a)<(occupancy.live.has(a.id)?36:32)&&seen(a.x-ox,camera?camera.position.y-1:0,a.z-oz,far(a))).sort((a,b)=>(far(a)-(occupancy.live.has(a.id)?3:0))-(far(b)-(occupancy.live.has(b.id)?3:0))||String(a.id).localeCompare(String(b.id))).map(a=>a.id));
+    const occupancy=this.occupancy ||= new TrafficOccupants(this.group,media(COARSE).matches?2:4);
+    const ring = { car: new Uint16Array(48), ped: new Uint16Array(48) }, drawn = a => !(a.gone || a.tier === 'far' || a.tier === 'unknown' || (a.x === 0 && a.z === 0)), far = a => a.away;   /* how far off, worked out once a frame for those who are drawn at all */ const cast = this.cast ||= []; cast.length = 0; const eye = camera ? camera.position.y - 1 : 0; for (const a of this.actors.values()) if (drawn(a)) { a.away = Math.hypot(a.x - this.fx, a.z - this.fz); a.insight = seen(a.x - ox, eye, a.z - oz, a.away); cast.push(a); } /* only what the camera can see counts against the budget: somebody behind you takes nobody's place */
+    for (const a of cast) if (a.insight && (!a.rig || a.rig.plain)) ring[a.kind === 'car' ? 'car' : 'ped'][Math.min(47, Math.floor(far(a) / 20))]++; const cut = { car: reach(ring.car, 320), ped: reach(ring.ped, 640) };
+    occupancy.begin(cast.filter(a=>a.kind==='car'&&!a.loose&&far(a)<(occupancy.live.has(a.id)?36:32)&&a.insight).sort((a,b)=>(far(a)-(occupancy.live.has(a.id)?3:0))-(far(b)-(occupancy.live.has(b.id)?3:0))||String(a.id).localeCompare(String(b.id))).map(a=>a.id));
+    const under = this.under ||= new UnderCars(this.group); under.begin(); this.mine?.(under);   /* yours first: there are only so many */
     /* nearest first: the last band only gets the places that are left, always for the same people */
-    for (const last of cut.car < Infinity || cut.ped < Infinity ? [false, true] : [false]) for (const a of this.actors.values()) {
-      const away = far(a), edge = cut[a.kind === 'car' ? 'car' : 'ped']; if (!drawn(a) || (last ? away < edge || away >= edge + 20 : away >= edge)) continue;
+    for (const last of cut.car < Infinity || cut.ped < Infinity ? [false, true] : [false]) for (const a of cast) {
+      const away = far(a), edge = cut[a.kind === 'car' ? 'car' : 'ped']; if (away > 60 && !a.insight || (last ? away < edge || away >= edge + 20 : away >= edge)) continue;
       const R = a.rig?.plain ? a.rig : null; let x = a.x, z = a.z; if (R) { x = R.rpos.x + ox; z = R.rpos.z + oz; } else if (a.tier === 'medium') { const k = Math.min(1, a.acc / 0.25); x = a.px + (a.x - a.px) * k; z = a.pz + (a.z - a.pz) * k; }
-      p.set(x - ox, height(x, z, a) + (a.kind === 'car' ? 0.02 : 0), z - oz); if (!seen(p.x, p.y, p.z, away)) continue; if (a.kind === 'car' && away < 110) this.lean(a, x, z, height, q); else q.setFromAxisAngle(up, a.yaw); const LK = a.kind === 'car' ? this.look(a) : null; M.compose(p,q,s);
+      p.set(x - ox, this.floorFor(a, x, z, away, height) + (a.kind === 'car' ? 0.02 : 0), z - oz); if (!seen(p.x, p.y, p.z, away)) continue; if (a.kind === 'car' && away < 110) this.lean(a, x, z, height, q); else q.setFromAxisAngle(up, a.yaw); const LK = a.kind === 'car' ? this.look(a) : null; M.compose(p,q,s);
       if(LK){
         if(a.loose)continue;
         if(nc++>=320)continue;
         const color=a.vc==='taxi'?c.setHex(0xf3eee1):LK.color?c.setHSL(...LK.color):c.setHSL(a.hue,a.hue>.6?.05:.45,a.hue>.6?.55:.4);
+        if(away<90){const D=VEHICLES[VEHICLE_CLASSES[a.vc]?.model]||VEHICLES.saloon;under.add(p,q,D.W,D.L,away);}
         if(occupancy.use(a,p,q,color))continue;
         const batch=away>110?this.fleet.distant:this.fleet[a.vc];
         batch.setMatrixAt(batch.count,M);
@@ -477,7 +485,7 @@ export class Sim {
       }
       else { if (a.rig && !R || np + ns >= 640) continue; tread(a, x, z, this.time); a.dx = x; a.dy = p.y; a.dz = z; a.drawn = this.frame; const B = X && this.bodyOf(a), lot = B ? X.slot(B.i, away) : null; if (lot) { this.person(0, x - ox, p.y, z - oz, a, M, q, p, s, up, c, { lot, i: B.i }); continue; } const slim = away > 60; this.person(slim ? ns++ : np++, x - ox, p.y, z - oz, a, M, q, p, s, up, c, slim ? this.slim : this.parts); }
     }
-    occupancy.end(); X?.done(); for (const m of Object.values(this.parts)) m.count = np; for (const m of Object.values(this.slim)) m.count = ns; this.renderLamps(ox, oz, height); this.stopSigns.update(this.time, this.fx, this.fz, ox, oz, height); this.kit.update(this.time, this.fx, this.fz, ox, oz, height);
+    under.end(); occupancy.end(); X?.done(); for (const m of Object.values(this.parts)) m.count = np; for (const m of Object.values(this.slim)) m.count = ns; this.renderLamps(ox, oz, height); this.stopSigns.update(this.time, this.fx, this.fz, ox, oz, height); this.kit.update(this.time, this.fx, this.fz, ox, oz, height);
     for (const m of [...Object.values(this.fleet), ...Object.values(this.parts), ...Object.values(this.slim)]) { m.visible = m.count > 0; if (!m.visible) continue; for (const [at, n] of [[m.instanceMatrix, 16], [m.instanceColor, 3]]) if (at) { at.clearUpdateRanges(); at.addUpdateRange(0, m.count * n); at.needsUpdate = true; } }
   }
   renderLamps(ox, oz, height) {
@@ -542,5 +550,5 @@ export class Sim {
   serialize() { return [...this.actors.values()].filter(a => !a.id.startsWith('home#')).map(a => ({ id: a.id, k: a.kind, ak: a.ak, bk: a.bk, t: +a.t.toFixed(4), d: a.dir, s: +a.speed.toFixed(3), r: a.seed, h: +a.hue.toFixed(3), ...(a.purse ? { p: 1 } : 0), ...(a.hp > 0 && a.hp < 100 ? { hp: Math.round(a.hp) } : 0) })); }
   load(list) { for (const a of list || []) this.actors.set(a.id, { id: a.id, kind: a.k, ak: a.ak, bk: a.bk, t: a.t, dir: a.d, speed: a.s, seed: a.r, hue: a.h, x: 0, z: 0, px: 0, pz: 0, yaw: 0, tier: 'far', last: 0, acc: 0, tile: a.id.split('#')[0], ...(a.p ? { purse: true } : 0), ...(a.hp ? { hp: a.hp } : 0) }); }   // whose wallet you already have stays without one
   inspect() { return { ...this.stats, total: this.actors.size, sample: [...this.actors.values()].slice(0, 5).map(a => ({ id: a.id, kind: a.kind, shift:a.shift, tier: a.tier, edge: a.ak + '>' + a.bk })) }; }
-  dispose() { this.occupancy?.dispose(); for (const m of [this.poles, this.cases, this.heads]) { m.geometry.dispose(); m.material.dispose(); } for (const m of [...Object.values(this.fleet),...Object.values(this.parts),...Object.values(this.slim)]) { m.geometry.dispose(); m.material.dispose(); } }
+  dispose() { this.under?.dispose(); this.occupancy?.dispose(); for (const m of [this.poles, this.cases, this.heads]) { m.geometry.dispose(); m.material.dispose(); } for (const m of [...Object.values(this.fleet),...Object.values(this.parts),...Object.values(this.slim)]) { m.geometry.dispose(); m.material.dispose(); } }
 }

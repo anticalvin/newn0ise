@@ -1,3 +1,4 @@
+import { media, COARSE } from './media.js';
 import {checkCreatorBody} from './creator-body.js';
 // Builder characters in Core. The Character page (src/human.js, MakeHuman mesh, 163-bone rig) is the one body system: the player is the character the user sent from the
 // Character page (localStorage "n0.core.character"), and every pedestrian, enemy and fighter gets one of a set of looks made by that same builder (sex, build, age, skin, hair,
@@ -8,6 +9,7 @@ import {checkCreatorBody} from './creator-body.js';
 import * as THREE from 'three';
 import { clone as skClone } from 'three/addons/utils/SkeletonUtils.js';
 import { createHuman, DEFAULT } from '../human.js';
+import { BAKE } from '../skinlayers.js';
 import { alive, SOAK, ACTIVE_WORLD } from './alive.js';
 import { cloneMaterial } from '../matclone.js';
 import { STYLED } from '../styled.js';
@@ -53,7 +55,7 @@ export function makeLook(n, seed = 11, skins = SKIN, part = null) {
   for (const [k, v] of Object.entries(slots)) look[k] = put(v); if (slots.top || slots.bottom) look.suit = { style: 'none', color: '#555555' }; else if (slots.suit) for (const k of ['top', 'bottom']) look[k] = { style: 'none', color: '#555555' }; if (styled && STYLED[styled]) Object.assign(look, structuredClone(STYLED[styled].look), { styled }); if (extras) look.extras = structuredClone(extras); if (chains) look.chains = structuredClone(chains); if (years !== undefined) look.age = years; if (build !== undefined) look.weight = build; void [_s, tag, dyes, also]; return look;
 }
 
-const lowTier = () => typeof matchMedia === 'function' && (matchMedia('(pointer:coarse)').matches || innerWidth < 700);
+const lowTier = () => media(COARSE).matches || typeof innerWidth === 'number' && innerWidth < 700;
 
 const MAPS = ['map', 'alphaMap', 'normalMap', 'roughnessMap'], drawn = t => !t || !!(t.image && (t.image.width || t.image.videoWidth) && t.image.complete !== false);
 /** Wait until every picture on a body has arrived. Clothes are cut out by their picture's alpha, so until it is here they are not drawn at all and the person stands there bare. A picture that never comes leaves plain, solid cloth. */
@@ -173,18 +175,19 @@ export class BuilderChars {
   step(dt) {
     const inWorld=!!this.a.geo?.active; ACTIVE_WORLD.value=inWorld?1:0; if(!inWorld)SOAK.value=0;else SOAK.value += ((this.soak || 0) - SOAK.value) * Math.min(1, dt * .25);   // clothes take a few seconds to soak, and to dry
     if(this.a.creatorBody?.mode==='basic'&&!this.started&&!this.a.combat.actors.some(a=>!a.isPlayer))return;
-    if (!this.on || (window.__N0_PLAYER__ && !window.__N0_FILES__?.['assets/human/human.json'])) return; this.t += dt; const A = this.a, P = A.player; if (!P) return;
+    if (!this.on || (window.__N0_PLAYER__ && !window.__N0_FILES__?.['assets/human/human.json'])) return; this.t += dt; const A = this.a, P = A.player; if (!P) return; BAKE.ms = A.geo && !A.geo.ready ? 0 : this.hurry ? 1.5 : 4;   // while the place loads, as fast as it goes
     if (!this.started) { if (this.t > 1.5) { this.started = true; this.init(); } return; }
     if (!this.h || this.busy) return;
-    if (this.tries < this.want && !this.building && this.t > 3) { this.building = true; const n = this.nextLook() + 1; this.tries++; const part = this.cast?.[n - 1] || null; this.makeTemplate(makeLook(n, 11, this.skins, part), 'npc' + n).then(T => { T.tag = part?.tag || null; T.also = part?.also || null; T.dyes = part?.dyes || null; return T; }).then(T => (this.a.shaderWarm?.prepare(T.root) || Promise.resolve()).then(() => T)).then(T => { this.templates[n - 1] = T; this.stats.built++; }).catch(e => { this.failed = String(e.message || e); }).finally(() => { this.tried.add(n - 1); this.building = false; }); }
+    this.pause = Math.max(0, (this.pause || 0) - dt); const built = this.templates.filter(Boolean).length;   /* making a body is heavy work: never at speed, where nobody can see a face, and with a breath between two */
+    if (this.tries < this.want && !this.building && this.t > 3 && !this.hurry && (!this.pause || built < 2)) { this.building = true; const n = this.nextLook() + 1; this.tries++; const part = this.cast?.[n - 1] || null; this.makeTemplate(makeLook(n, 11, this.skins, part), 'npc' + n).then(T => { T.tag = part?.tag || null; T.also = part?.also || null; T.dyes = part?.dyes || null; return T; }).then(T => (this.a.shaderWarm?.prepare(T.root) || Promise.resolve()).then(() => T)).then(T => { this.templates[n - 1] = T; this.stats.built++; }).catch(e => { this.failed = String(e.message || e); }).finally(() => { this.tried.add(n - 1); this.building = false; this.pause = 1.5; }); }
     if (this.userT && this.a.creatorBody?.mode!=='basic' && !this.a.models?.playerModel && !P.modelAsset && !P.trying) this.attach(P, this.userT, true);
-    this.tick = (this.tick || 0) - dt; if (this.tick > 0) return; this.tick = 0.4;
+    this.tick = (this.tick || 0) - dt; if (this.tick > 0) return; this.tick = 0.4; let fresh = this.hurry ? 0 : 2;   /* so many newly dressed at a time, and nobody from a fast car */
     const near = []; for (const ac of A.combat.actors) { if (ac.isPlayer || !ac.character) continue; if (ac.modelAsset && ac.modelAsset !== 'builder') continue; const d = Math.hypot(ac.pos.x - P.pos.x, ac.pos.z - P.pos.z); if (d < this.range + 4) near.push([d, ac]); }
     for (const q of near) { const ac = q[1]; if (ac.modelAsset === 'builder') q[0] -= 7; if (ac.officer || ac.hp <= 0 || ac.brain?.aggro || ac.state && ac.state !== 'free') q[0] -= 14; }   /* whoever you are fighting, or have just dropped, is who you are looking at */ near.sort((a, b) => a[0] - b[0]);   /* whoever has a body keeps it until somebody is clearly nearer: two people at the same distance do not take turns */
     const keep = new Set(near.slice(0, this.max).filter(x => x[0] < this.range).map(x => x[1]));
     let spare = this.max + Math.ceil(this.max / 3) - keep.size; const held = ac => { if (ac.modelAsset !== 'builder' || spare <= 0 || Math.hypot(ac.pos.x - P.pos.x, ac.pos.z - P.pos.z) > this.range + 16 || !this.inView(ac)) return false; spare--; return true; };   /* nobody turns into the plain figure while you can see them */
     for (const ac of A.combat.actors) if (!ac.isPlayer && (ac.modelAsset === 'builder' || ac.trying) && !keep.has(ac) && !held(ac)) this.detach(ac); else if (ac.trying && this.t - ac.trying.t > 2.5) this.wear(ac, ac.trying.drv);
-    for (const ac of keep) if (ac.modelAsset !== 'builder' && !ac.trying && (ac.root.visible !== false || ac.plain)) { const T = this.templateFor(ac); if (T) this.attach(ac, T); }
+    for (const ac of keep) if (ac.modelAsset !== 'builder' && !ac.trying && (ac.root.visible !== false || ac.plain) && fresh > 0) { const T = this.templateFor(ac); if (T && this.attach(ac, T)) fresh--; }
   }
   inView(ac) { const c = this.a.camera; if (!c) return true; const e = c.matrixWorld.elements, dx = ac.pos.x - e[12], dy = ac.pos.y + 1 - e[13], dz = ac.pos.z - e[14], d = Math.hypot(dx, dy, dz) || 1; return -(dx * e[8] + dy * e[9] + dz * e[10]) / d > .3; }
   worn() { return this.a.combat.actors.filter(a => a.modelAsset === 'builder').length; }

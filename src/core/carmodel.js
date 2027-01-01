@@ -1,3 +1,4 @@
+import { joinCar } from './carjoin.js';
 import {periodSaloon,periodWheelParts} from './period-wheel.js';
 // Procedural car models: three original bodies (coupe, compact, utility) built from a side profile with real wheel arches, a tapered glass greenhouse, lamps,
 // door panels that hinge, an interior with seats and a steering wheel, and wheels with tyre, rim, spokes, disc and caliper. Everything a game needs is returned as
@@ -162,7 +163,7 @@ export function cutDoorOpenings(g, p, rect) {
   b.setAttribute('position', new THREE.BufferAttribute(arr(0), 3)); b.setAttribute('normal', new THREE.BufferAttribute(arr(3), 3)); if (uv) b.setAttribute('uv', new THREE.BufferAttribute(arr(6), 2)); return b;
 }
 
-export function buildCarModel(profile = 'coupe', color) {
+export function buildCarModel(profile = 'coupe', color, join = true) {
   const p = VEHICLES[profile] || VEHICLES.coupe, root = new THREE.Group(), body = new THREE.Group(); root.add(body); root.name = 'car:' + profile;
   const paint = carPaint(color || p.color), glass = new THREE.MeshPhysicalMaterial({ color: 0x0e1a20, roughness: 0.04, metalness: 0.7, transparent: true, opacity: 0.72, side: THREE.DoubleSide, depthWrite: false, envMapIntensity: 1.4 });
   if(periodSaloon(p)||p.modern==='minibus'){glass.opacity=p.modern==='minibus'?.43:.52;glass.metalness=.16;glass.roughness=.085;glass.color.setHex(0x34434a);}
@@ -293,6 +294,7 @@ export function buildCarModel(profile = 'coupe', color) {
       for (const d of doors) { d.open += (d.target - d.open) * (1 - Math.exp(-9 * dt)); d.pivot.rotation.y = -d.side * (d.open + d.hang * 0.55); } },
     dispose() { root.traverse(o => { if (o.geometry && !o.geometry.userData.shared) o.geometry.dispose(); }); [paint, glass, black, chrome, trim,cloth,...periodMats.values()].forEach(m => m.dispose()); },
   };
+  if (join) joinCar(out);
   return out;
 }
 const belt0 = p => p.belt;

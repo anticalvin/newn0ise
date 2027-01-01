@@ -1,3 +1,4 @@
+import { cutAll } from '../../../src/core/pieces.js';
 import {validCargoId} from './cargo-key.js';
 import { scaleFog } from '../../../src/core/atmosphere-profile.js';
 import { FILM } from '../../../src/core/filmtone.js';
@@ -128,6 +129,7 @@ import { Stride, easeOff } from './stride.js';
 import { Wilds } from './wilds.js';
 import { Summit } from './summit.js';
 import { Ranger } from './ranger.js';
+import { leadSpeed, leadPoints, jobBudget } from './lead.js';
 
 const smooth01 = v => { const t = Math.max(0, Math.min(1, v)); return t * t * (3 - 2 * t); };
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -693,22 +695,26 @@ export class GeoWorld {
 
   // ---------- streaming ----------
   rectDist(t, x, z) { const T = this.T, dx = Math.max(t.tx * T - x, 0, x - (t.tx + 1) * T), dz = Math.max(t.tz * T - z, 0, z - (t.tz + 1) * T); return Math.hypot(dx, dz); }
+  /* how near a square is to you, or to where you will be in the next seconds: streets are dressed before you can see them, not when you arrive */
+  /* the shade beneath your own car: it fades as the wheels leave the ground */
+  underMine(u) { const c = this.car; if (!c?.root?.visible || c.bike || !c.mesh) { this.airK = 0; return; } const D = c.mesh.userData.model?.dims; if (!D) return; this.airK = (this.airK || 0) + ((c.air ? .6 : 0) - (this.airK || 0)) * .25; const f = this.focus(); const q = this.underQ ||= new THREE.Quaternion(), e = this.underE ||= new THREE.Euler(), p = this.underP ||= new THREE.Vector3(); q.setFromEuler(e.set(0, c.yaw, 0)).multiply((this.underL ||= new THREE.Quaternion()).setFromEuler(e.set(...c.lean(), 'ZXY'))); e.order = 'XYZ'; p.set(c.x - this.origin.x, c.y, c.z - this.origin.z);   /* where it is now: the drawn car is moved there later in the frame, and at speed a frame is metres */ u.add(p, q, D.W * c.mesh.scale.x, D.L * c.mesh.scale.z, Math.hypot(c.x - f.x, c.z - f.z), this.airK); }
+  nearing(t) { let d = Infinity; for (const p of this.lead || [this.focus()]) d = Math.min(d, this.rectDist(t, p.x, p.z)); return d; }
   stream(first) {
     const f = this.focus(); if (this.god && this.god.high) return;
+    { const v = this.god ? 0 : this.tour.mode ? this.tour.speed || 0 : this.driving ? this.car.speed : 0; this.leadV = leadSpeed(this.leadV || 0, v, .25); this.lead = leadPoints(f.x, f.z, f.yaw, this.leadV); }
     const fill = () => { this.horizon?.update(this); this.wilds.update(f.x, f.z, first ? 60 : 3); if (this.farHole) this.farHole.set(f.x - 4400 - this.origin.x, f.z - 4400 - this.origin.z, f.x + 4400 - this.origin.x, f.z + 4400 - this.origin.z); };
     if (!this.region) { fill(); return; }
-    const ahead = this.tour.mode ? clamp(this.tour.speed * 9,-600,750) : this.driving && !this.god ? clamp(this.car.speed * 10,-600,600) : 0, fx = f.x + Math.sin(f.yaw) * ahead, fz = f.z + Math.cos(f.yaw) * ahead;
-    if (this.land.on && Math.hypot(f.x - (this.landAt?.x ?? 1e9), f.z - (this.landAt?.z ?? 1e9)) > 900) { this.landAt = { x: f.x, z: f.z }; this.land.load(f.x, f.z); const q = this.frame.toLatLon(f.x, f.z); this.provider.relief.load(q.lat, q.lon).then(n => { if (n) { this.coarse.clear(); this.heightGen++; if (this.far) this.buildFar(); } }); }
-    const want = (this.land.on ? this.tileList.concat(this.land.near(f.x, f.z, BUDGET.loadRadius)) : this.tileList).map(t => ({ ...t, d: Math.min(this.rectDist(t, f.x, f.z), this.rectDist(t, fx, fz)) })).filter(t => t.d < BUDGET.loadRadius).sort((a, b) => a.d - b.d);
+        if (this.land.on && Math.hypot(f.x - (this.landAt?.x ?? 1e9), f.z - (this.landAt?.z ?? 1e9)) > 900) { this.landAt = { x: f.x, z: f.z }; this.land.load(f.x, f.z); const q = this.frame.toLatLon(f.x, f.z); this.provider.relief.load(q.lat, q.lon).then(n => { if (n) { this.coarse.clear(); this.heightGen++; if (this.far) this.buildFar(); } }); }
+    const want = (this.land.on ? this.tileList.concat(this.land.near(f.x, f.z, BUDGET.loadRadius)) : this.tileList).map(t => ({ ...t, d: this.nearing(t) })).filter(t => t.d < BUDGET.loadRadius).sort((a, b) => a.d - b.d);
     want.length=Math.min(want.length,BUDGET.maxTiles); const wantKeys = new Set(want.map(t => t.key)); let fetching = 0; for (const t of this.tiles.values()) if (t.state === 'loading') fetching++;
-    for (const t of want) { if (this.tiles.has(t.key)) continue; if (fetching >= BUDGET.maxFetch) break; this.startLoad(t); fetching++; }
+    for (const t of want) { if (this.tiles.has(t.key)) continue; if (fetching >= BUDGET.maxFetch + (Math.abs(this.leadV) > 15 ? 2 : 0)) break; this.startLoad(t); fetching++; }
     for (const [k, t] of [...this.tiles]) {
       const d = this.rectDist(t, f.x, f.z);
       if (t.state === 'loading' && !wantKeys.has(k)) { t.abort.abort(); this.tiles.delete(k); this.surface.removeTile(k); this.stats.cancelled++; continue; }
       if (t.state !== 'loading' && d > BUDGET.unloadRadius) this.unloadTile(k);
     }
     while (this.tiles.size > BUDGET.maxTiles) { let far = null, fd = -1; for (const t of this.tiles.values()) { const d = this.rectDist(t, f.x, f.z); if (!wantKeys.has(t.key) && d > fd) { fd = d; far = t; } } if (!far) break; if (far.state === 'loading') { far.abort.abort(); this.tiles.delete(far.key); this.surface.removeTile(far.key); } else this.unloadTile(far.key); }
-    for (const t of this.tiles.values()) if (t.state === 'ready' || t.state === 'building') this.applyLod(t, this.rectDist(t, f.x, f.z));
+    for (const t of this.tiles.values()) if (t.state === 'ready' || t.state === 'building') this.applyLod(t, this.nearing(t));
     fill();
   }
   startLoad(t) {
@@ -745,7 +751,7 @@ export class GeoWorld {
     data = clearGeneratedPlots(data); yield;
     if (data.quay) data = { ...data, hard: { bands: data.hard?.bands || [], polys: [...(data.hard?.polys || []), data.quay.map(v => v / 10)] } };
     t.mask = landMask(data); yield;
-    this.surface.T = this.T; this.surface.addTile(t.key, { ...data, hard: join(this.venues.hard(t.ox, t.oz, this.T), data.hard) }, t.ox, t.oz); yield;
+    this.surface.T = this.T; yield* this.surface.addSteps(t.key, { ...data, hard: join(this.venues.hard(t.ox, t.oz, this.T), data.hard) }, t.ox, t.oz); yield;
     if (!data.groceries) { const own = tagged(data); data = { ...data, groceries: true, ...(own.length ? { pois: [...(data.pois || []), ...own] } : {}) }; }
     for (const p of data.pois || []) if (p.sourceName===undefined) Object.assign(p, mappedBusinessFields(p.k, p.n || '')); t.data = data; t.hf = hf; t.prep = null; this.heightGen++; t.state = 'building'; t.latency = performance.now() - t.t0; this.stats.loaded++;
     t.group = new THREE.Group(); t.group.position.set(t.ox - this.origin.x, 0, t.oz - this.origin.z); this.group.add(t.group);
@@ -777,7 +783,7 @@ export class GeoWorld {
     for (const m of [waters(d, H, (x, z) => this.wilds.riverY(x + t.ox, z + t.oz) - .45), ...rails(d, H), bridges(d, H, t.decks)]) if (m) { t.group.add(m); t.meshes.push(m); }
     if (d.quay || d.roads.some(r => r.mole)) { for (const m of yield* quays(t, t.decks, (x, z) => !this.bi.inside(x + t.ox, z + t.oz))) { t.group.add(m); t.meshes.push(m); } yield; }
     t.lots=frontages(d,this.regionKey==="capetown");
-    t.glow=(t.stations || []).flatMap(s => Array(5).fill([[-.5, 0], [0, 0], [.5, 0]].map(([a, b]) => spot(s, a * s.hx, b * s.hz)))).flat(); const shops=t.shops=this.shops(d,t.hf,t), all=d.buildings, chunk = 45; t.bld = []; t.bldDetails=[]; yield; d.stepsBack ||= stepsBack(all); yield;
+    t.glow=(t.stations || []).flatMap(s => Array(5).fill([[-.5, 0], [0, 0], [.5, 0]].map(([a, b]) => spot(s, a * s.hx, b * s.hz)))).flat(); const shops=t.shops=this.shops(d,t.hf,t), all=d.buildings, chunk = 9; t.bld = []; t.bldDetails=[]; yield; d.stepsBack ||= stepsBack(all); yield;
     for (let i = 0; i < all.length; i += chunk) {
       const part = { land:d.land ||= working(d.areas),fronts:t.lots.fronts,ways:t.lots.ways,region:this.regionKey, tx:d.tx, tz:d.tz, size:d.size, stepsBack: d.stepsBack, buildings: all.slice(i, i + chunk) }, r = buildGeometry(part, H, b => !shops.has(b.id) && !this.landmarks.has(b.id), { architecture:{maxTriangles:4200}, pave: this.surfaceOn ? (x, z) => this.surface.classAt(x + t.ox, z + t.oz) !== SURF.ROAD && ![SURF.BUILDING, SURF.WATER, SURF.GREEN].includes(this.surface.classAt(x + t.ox, z + t.oz)) : null, street: this.surfaceOn ? (x, z) => [SURF.ROAD, SURF.PAVEMENT, SURF.PLAZA, SURF.APRON, SURF.PATH].includes(this.surface.classAt(x + t.ox, z + t.oz)) : null });
       if (r) { t.glow.push(...r.shops); const m = new THREE.Mesh(r.geometry, t.mBld); m.castShadow = true; m.receiveShadow = true; m.userData.kind = 'bld'; t.group.add(m); t.meshes.push(m); t.bld.push(m); if(r.detailGeometry){const q=new THREE.Mesh(r.detailGeometry,t.mBld);q.name="Near architecture fittings";q.userData.kind="bld-detail";q.receiveShadow=true;q.castShadow=!!this.a.graphicsFine?.()&&!!this.a.fine;q.visible=t.lod==='near';t.group.add(q);t.meshes.push(q);t.bldDetails.push(q);} }
@@ -786,7 +792,9 @@ export class GeoWorld {
     mergeParts(t); this.drawShops(t); for (const q of this.bi.byTile.get(t.key) || []) q.ghost = false;   // one mesh for the shops of a tile, not one each: seventy of them down a street were seventy draws
     yield; t.street = this.streetOf(t); yield; this.lightTile(t, t.street.lamps); yield;
     if(!this.store)this.store=this.nearestStore(this.walker.x,this.walker.z);
-    t.state = 'ready'; t.jobs = null; this.applyLod(t, this.rectDist(t, this.focus().x, this.focus().z), true);
+    t.state = 'ready'; t.jobs = null; this.applyLod(t, this.nearing(t), true);
+    /* what is behind you, and what no shadow map reaches, is left out square by square. The ground itself changes its mesh with distance and stays whole */
+    if (this.pieces !== false) (t.later ||= []).unshift(cutAll(t.group, { skip: m => m === t.terrain || m === t.sky || m === t.shopMesh, live: () => this.tiles.get(t.key) === t }));
   }
   /* the shops of a tile without the one that is open: that one is really there, to walk into. Building them again takes a few milliseconds, on the way through a door. */
   drawShops(t, open = this.storeActive ? this.store.id : null) {
@@ -796,12 +804,13 @@ export class GeoWorld {
     m = t.shopMesh = new THREE.Mesh(r.geometry, t.mBld); m.castShadow = m.receiveShadow = true; m.userData.kind = 'bld'; m.visible = t.lod !== 'far'; t.group.add(m); t.meshes.push(m); t.bld.push(m);
   }
   runJobs(ms = BUDGET.jobMs) {
-    const t0 = performance.now(); const f = this.focus();
-    const pending = [...this.tiles.values()].filter(t => t.prep || t.jobs || t.later).sort((a, b) => this.rectDist(a, f.x, f.z) - this.rectDist(b, f.x, f.z)), left = () => performance.now() - t0 < ms;
-    for (const t of pending) {
-      while (t.prep && left()) try { if (t.prep.next().done) break; } catch (e) { this.tiles.delete(t.key); this.surface.removeTile(t.key); this.say('Tile ' + t.key + ' failed: ' + e.message, 4000); break; }
-      while (t.jobs && left()) if (t.jobs.next().done) break;
-      while (t.later && !t.jobs && left()) if (t.later[0].next().done) { t.later.shift(); if (!t.later.length) t.later = null; }
+    const t0 = performance.now(), left = () => performance.now() - t0 < ms;
+    const pending = [...this.tiles.values()].filter(t => t.prep || t.jobs || t.later).map(t => [this.nearing(t) + (t.later && !t.jobs && !t.prep ? 260 : 0), t]).sort((a, b) => a[0] - b[0]);   // walls and roads anywhere close come before the posters and plants of a street that already stands
+    const go = (t, kind, g) => { const at = performance.now(), d = g.next().done, took = performance.now() - at; t.steps = (t.steps || 0) + 1; if (took > 8) { const L = this.longSteps ||= []; L.push([kind, t.steps, t.key, Math.round(took)]); if (L.length > 40) L.shift(); } return d; };
+    for (const [, t] of pending) {
+      while (t.prep && left()) try { if (go(t, 'prep', t.prep)) break; } catch (e) { this.tiles.delete(t.key); this.surface.removeTile(t.key); this.say('Tile ' + t.key + ' failed: ' + e.message, 4000); break; }
+      while (t.jobs && left()) if (go(t, 'build', t.jobs)) break;
+      while (t.later && !t.jobs && left()) if (go(t, 'dress', t.later[0])) { t.later.shift(); if (!t.later.length) t.later = null; }
       if (!left()) break;
     }
   }
@@ -970,11 +979,11 @@ export class GeoWorld {
       { const n=(1-a.env.day)*(this.town||0), c=a.scene.fog.color; c.r+=.030*n; c.g+=.015*n; c.b+=.004*n; }   // town light hanging in the air
     }
     this.breathe(dt);
-    if (a.bchars) a.bchars.soak = this.home || this.driving || this.inStore?.(.3) ? 0 : Math.max(this.climate.wet || 0, 0); a.bchars?.step(dt);   // the shared realistic people: you and the nearest pedestrians
+    if (a.bchars) a.bchars.soak = this.home || this.driving || this.inStore?.(.3) ? 0 : Math.max(this.climate.wet || 0, 0); { const v = this.driving ? Math.abs(this.car.speed) : 0, perf = a.perfLevel || 0; this.fast = v > (this.fast ? 9 : 12); this.rig.spare(this.fast, perf); if (a.bchars) { a.bchars.hurry = this.fast; a.bchars.max = Math.max(4, Math.round((a.bchars.most ||= a.bchars.max) * (1 - .2 * perf))); } } a.bchars?.step(dt);   // the shared realistic people: you and the nearest pedestrians
     this.clutter?.update(dt); this.stage?.update(dt); this.fences?.update(); this.pylons.update(this.focus()); (this.trains ||= new Trains(this)).update(Math.min(dt, .1));
     if (this.flora.near.parent !== this.group) this.group.add(this.flora.near); this.flora.near.visible = this.floraOn !== false; { const f = this.focus(); this.flora.follow(f.x - this.origin.x, f.z - this.origin.z, this.origin); }
     windU.uTime.value += dt; windU.uWindy.value = 0.35 + a.env.p.wind * 1.6;
-    this.frameN = (this.frameN || 0) + 1; this.runJobs();
+    this.frameN = (this.frameN || 0) + 1; { const g = a.governor, j0 = performance.now(); this.runJobs(jobBudget(g?.cpu || 0, this.jobTook || 0, Math.abs(this.leadV || 0))); this.jobTook = (this.jobTook || 0) * .9 + (performance.now() - j0) * .1; }
     const fade = [...this.tiles.values()]; for (const t of fade) if (t.mats.length) fadeIn(t.mats, Math.max(dt, Math.min(.5, (performance.now() - (this.fadeAt || 0)) / 1000))); this.fadeAt = performance.now(); this.art.update(dt);
     if (this.ready) {
       this.t.stream += dt; if (this.t.stream > 0.25) { this.t.stream = 0; this.stream(); this.storeTick(); }
@@ -1013,7 +1022,7 @@ export class GeoWorld {
       this.placeFar(); this.ramps.update(this.origin); this.doorTick(dt);
       { const tk = a.input.keys.has('t'); if (!this.driving && tk && !this.tDown && !this.ui_blocked) this.spawnItem('ramp', 8); if (!this.driving) this.tDown = tk; }
       this.flair?.update(dt); (this.onlookers ||= new Onlookers(this)).update(dt); (this.wits ||= new Wits(this)).update(Math.min(dt, .1)); (this.lives ||= new Lives(this)).update(Math.min(dt, .1)); this.folk.update(dt); (this.minds ||= new Minds(this)).update(dt); (this.precincts ||= new Precincts(this)).update(dt); this.summit.update(dt, inp); this.ranger.update(dt, inp);
-      this.sim.carsNear??=(x,z)=>this.clutter?.carsNear(x,z)||[];this.sim.origin=this.origin;this.sim.hour=a.env.p.time;this.sim.kit.night=this.dark;this.sim.others??=()=>[...(this.life?.foes||[]).map(f=>f.who),...(this.police?.officers||[]).map(o=>o.who)];this.sim.rain=a.weather?.rain||0;this.sim.doors??=(x,z)=>{const t=this.tileAt(x,z),l=t?.doors;if(!l?.length)return null;if(!t.doorCells){t.doorCells=new Map();for(const d of l){const k=Math.floor(d.x/20)+','+Math.floor(d.z/20);(t.doorCells.get(k)||t.doorCells.set(k,[]).get(k)).push(d);}}const o=[],i=Math.floor(x/20),j=Math.floor(z/20);for(let u=-1;u<2;u++)for(let v=-1;v<2;v++)o.push(...(t.doorCells.get((i+u)+','+(j+v))||[]));return o;};this.sim.actorFloor=(a)=>this.actorFloor(a.x,a.z,a); this.sim.obs = this.driving ? this.car : this.tour.mode === 'bike' ? this.tour.physics : null; this.sim.foot = this.driving || this.tour.mode ? null : this.walker; this.sim.parked = !this.driving && this.car?.root.visible ? this.car : null; this.sim.update(dt, w.x, w.z); (this.sim.crash = this.crash ||= new Crashes(this)).update(Math.min(dt, .05)); this.rig.update(dt); this.trafficHits(); if (this.driving && !this.life.rides.on) { const h = this.sim.hitByVehicle(this.car, this.brawl); h.cars += this.crash.told || 0; this.crash.told = 0; if (h.cars + h.peds) this.say(h.peds ? 'You hit someone.' : 'You hit a car.', 2500); } this.sim.render(this.origin.x, this.origin.z, (x,z,actor)=>this.actorFloor(x,z,actor),a.camera); (this.umbrellas ||= new Umbrellas(this)).update(Math.min(dt, .1));
+      this.sim.carsNear??=(x,z)=>this.clutter?.carsNear(x,z)||[];this.sim.mine??=u=>this.underMine(u);this.sim.origin=this.origin;this.sim.hour=a.env.p.time;this.sim.kit.night=this.dark;this.sim.others??=()=>[...(this.life?.foes||[]).map(f=>f.who),...(this.police?.officers||[]).map(o=>o.who)];this.sim.rain=a.weather?.rain||0;this.sim.doors??=(x,z)=>{const t=this.tileAt(x,z),l=t?.doors;if(!l?.length)return null;if(!t.doorCells){t.doorCells=new Map();for(const d of l){const k=Math.floor(d.x/20)+','+Math.floor(d.z/20);(t.doorCells.get(k)||t.doorCells.set(k,[]).get(k)).push(d);}}const o=[],i=Math.floor(x/20),j=Math.floor(z/20);for(let u=-1;u<2;u++)for(let v=-1;v<2;v++)o.push(...(t.doorCells.get((i+u)+','+(j+v))||[]));return o;};this.sim.actorFloor=(a)=>this.actorFloor(a.x,a.z,a); this.sim.obs = this.driving ? this.car : this.tour.mode === 'bike' ? this.tour.physics : null; this.sim.foot = this.driving || this.tour.mode ? null : this.walker; this.sim.parked = !this.driving && this.car?.root.visible ? this.car : null; this.sim.update(dt, w.x, w.z); (this.sim.crash = this.crash ||= new Crashes(this)).update(Math.min(dt, .05)); this.rig.update(dt); this.trafficHits(); if (this.driving && !this.life.rides.on) { const h = this.sim.hitByVehicle(this.car, this.brawl); h.cars += this.crash.told || 0; this.crash.told = 0; if (h.cars + h.peds) this.say(h.peds ? 'You hit someone.' : 'You hit a car.', 2500); } this.sim.render(this.origin.x, this.origin.z, (x,z,actor)=>this.actorFloor(x,z,actor),a.camera); (this.umbrellas ||= new Umbrellas(this)).update(Math.min(dt, .1));
       (this.audio || (this.audio = new CityAudio(this.a, this))).update(dt);
       (this.law || (this.law = new Law(this))).update(dt); (this.police || (this.police = new Police(this))).update(dt); this.life.update(dt); { const f = this.focus(); (this.hospitals ||= new Hospitals(this)).update(dt, f.x, f.z); }
       if (this.profile) (this.lev || (this.lev = new LeviathanUI(this))).update(dt);

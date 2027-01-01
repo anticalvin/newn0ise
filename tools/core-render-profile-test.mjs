@@ -18,3 +18,9 @@ test('profile is finite and never changes authored route look/exposure or world 
 });
 
 test('temporary renderer profiles restore nested settings and exceptions without modifying preferences',()=>{const renderer={toneMapping:3},post=createPost({renderer,scene:{},camera:{}}),grade={gain:[1,2,1]},air={density:.001};post.set({grade,air,on:true,ao:.38});const snapshot={grade:post.grade,air:post.air,on:post.on,ao:post.ao};post.render=()=>{assert.equal(renderer.toneMapping,7);assert.equal(post.ao,.9);throw Error('fixture stop');};assert.throws(()=>post.renderWith({ao:.9,on:false,air:null},{toneMapping:7}),/fixture stop/);assert.equal(renderer.toneMapping,3);for(const [k,v] of Object.entries(snapshot))assert.equal(post[k],v);});
+
+test('how busy the machine is never changes what a shadow looks like',()=>{
+ for(const quality of ['low','med','high','ultra'])for(const mobile of [false,true]){const calm=renderPolicy({quality,mobile});
+  for(const perf of [0,1,2,3])for(const fine of [true,false])for(const shed of [0,3]){const p=renderPolicy({quality,mobile,perf,fine,shed});assert.equal(p.smallShadows,calm.smallShadows);assert.equal(p.lampShadows,calm.lampShadows);}}
+ assert.equal(renderPolicy({perf:3,fine:false}).lampShadows,2);assert.equal(renderPolicy({perf:3}).smallShadows,false);assert.equal(renderPolicy({quality:'low'}).smallShadows,true);
+});

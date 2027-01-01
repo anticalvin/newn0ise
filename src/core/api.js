@@ -12,7 +12,7 @@ export function createCoreApi(app) {
       case 'batch': { const res = []; for (const op of c.ops || []) { try { res.push(await run(op)); } catch (e) { res.push({ error: String(e.message || e) }); if (c.stopOnError) break; } } return { results: res }; }
       case 'render': {
         const w = Math.min(2400, Math.max(160, +c.width || 960)), r = app.renderer, cv = r.domElement, W = cv.width, H = cv.height, pr = r.getPixelRatio();
-        const h = Math.round(w * innerHeight / innerWidth); r.setPixelRatio(1); r.setSize(w, h, false); app.camera.aspect = w / h; app.camera.updateProjectionMatrix(); r.render(app.scene, app.camera);
+        const h = Math.round(w * innerHeight / innerWidth); r.setPixelRatio(1); r.setSize(w, h, false); app.camera.aspect = w / h; app.camera.updateProjectionMatrix(); if (app.picture) app.picture(); else r.render(app.scene, app.camera);
         const data = cv.toDataURL('image/png').split(',')[1]; r.setPixelRatio(pr); r.setSize(W / pr, H / pr, false); app.camera.aspect = innerWidth / innerHeight; app.camera.updateProjectionMatrix();
         return { base64: data, mime: 'image/png', pass: 'beauty', width: w, height: h };
       }

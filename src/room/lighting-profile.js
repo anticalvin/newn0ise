@@ -1,3 +1,4 @@
+import {RUNGS,scaleFor} from '../core/governor.js';
 import {interiorDiffuseBudget} from '../core/interior-lighting.js';
 // Small, testable quality and lighting policy. No browser/GPU dependencies.
 const clamp=(n,a,b)=>Math.min(b,Math.max(a,n));
@@ -5,14 +6,17 @@ export function roomRenderBudget({width,height,dpr,mobile,quality}){
  const high=quality==='high',native=Math.max(.25,dpr||1),area=Math.max(1,width*height);
  // Cap HDR+AO buffer area, not just DPR (large external screens otherwise
  // allocate several full-resolution half-float render targets).
- const pixels=mobile?(high?1_250_000:850_000):(high?2_800_000:1_800_000);
- const max=Math.min(native,high&&!mobile?1.5:1,Math.sqrt(pixels/area));
- return {max,min:Math.min(max,.6),pixels};
+ // On a computer Cinematic's canvas is the screen itself: how many of its pixels the room is drawn with is the governor's business.
+ const pixels=mobile?(high?1_250_000:850_000):(high?8_400_000:2_800_000);
+ const max=Math.min(native,mobile?1:high?2:1.5,Math.sqrt(pixels/area));
+ return {max,min:Math.min(max,.75),pixels};
 }
-export function roomScale({current,fps,goodSamples,budget}){
- if(fps<35)return {ratio:clamp(current-.15,budget.min,budget.max),goodSamples:0};
- const good=fps>57?goodSamples+1:0;
- return {ratio:clamp(current+(good>=3?.1:0),budget.min,budget.max),goodSamples:good>=3?0:good};
+// What a slow machine gives up, least noticed first. Lights, shadows, colours and the chosen look are never on this list.
+//  canvas: size of the picture on screen   scale: how much of it the room is drawn with before the sharp upscale
+export function roomPicture({rung,budget,width,height,quality}){
+ const k=scaleFor(rung,width*height*budget.max**2),shed=RUNGS[rung].shed;
+ if(quality!=='high')return {canvas:Math.max(budget.min,budget.max*k),scale:1,lens:false,mirror:false,ao:false,samples:0};
+ return {canvas:budget.max,scale:k,lens:shed<1,mirror:shed<2,ao:shed<3,samples:shed>1?2:4};
 }
 export function roomLightingProfile({day,quality,lamp,ceiling}){
  const d=clamp(day,0,1),night=1-d,high=quality==='high';

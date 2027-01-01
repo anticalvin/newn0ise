@@ -48,7 +48,7 @@ export function studs(e, gap = 12) {
 const NEAR = 170, ROWS = 32, STUDS = 1600, KIND = [20, 30, 40, 50, 60, 70, 80, 90, 100, 120, 10, 15, 110, 35, 45, 'hump'];
 const std = o => new THREE.MeshStandardMaterial({ roughness: .5, ...o });
 const canvas = (w, h) => { if (typeof document === 'undefined') return null; const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
-const texture = c => { if (!c) return null; const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; };
+const texture = c => { if (!c) return null; const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 16; return t; };
 function limitFaces() {
   const c = canvas(512, 512); if (!c) return null; const g = c.getContext('2d'); g.textAlign = 'center'; g.textBaseline = 'middle';
   KIND.forEach((k, i) => { const x = i % 4 * 128 + 64, y = Math.floor(i / 4) * 128 + 64; if (k === 'hump') { const tri = (r, f) => { g.fillStyle = f; g.beginPath(); for (let j = 0; j < 3; j++) g.lineTo(x + Math.sin(j * 2.0944) * r, y + 14 - Math.cos(j * 2.0944) * r); g.fill(); }; tri(72, '#b3171c'); tri(48, '#f4f2ec'); g.fillStyle = '#17181a'; g.fillRect(x - 27, y + 26, 54, 5); g.beginPath(); g.arc(x, y + 28, 14, Math.PI, 0); g.fill(); return; }
