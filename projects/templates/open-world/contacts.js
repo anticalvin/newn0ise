@@ -32,16 +32,31 @@ export function impact(car,a,origin){
   }
   return Math.max(0,closing);
 }
+/* The way out for somebody standing where a car is: the shortest step that leaves them beside it, a little further out in front of a moving one. null when they are clear. */
+export function aside(car,a,origin,r=.27){
+  const pos=origin&&a.rig?.pos,dx=(pos?pos.x+origin.x:a.x)-car.x,dz=(pos?pos.z+origin.z:a.z)-car.z;
+  if(Math.abs(dx)>7||Math.abs(dz)>7)return null;
+  const dims=car.mesh?.userData.model.dims,W=(dims?dims.W*car.mesh.scale.x:1.75)/2+r,L=(dims?dims.L*car.mesh.scale.z:4.2)/2+r;
+  const s=Math.sin(car.yaw),c=Math.cos(car.yaw),f=dx*s+dz*c,l=dx*c-dz*s;
+  if(Math.abs(f)>=L||Math.abs(l)>=W)return null;
+  const end=L-Math.abs(f),side=W-Math.abs(l),ahead=f*Math.sign(car.speed||0)>L*.45;
+  const slow=Math.abs(car.speed||0)<2.5;
+  if(slow&&end<side){const k=end*(f<0?-1:1);return {x:s*k,z:c*k,ahead};}
+  const k=side*(l<0?-1:1);return {x:c*k,z:-s*k,ahead};
+}
 /* by: who did it, when it was not you */
 export function respond(p,sp,yaw,time,brawl,by){
   p.hitT=time+1.5;p.panic=time+4;
-  /* a car is a tonne of steel: at walking pace it shoves you aside, above that you go over the bonnet */
+  /* Walking-pace shove and active rig response from heavy-world; cheaper-frames
+     keeps its independently added positional clearance and faster lightweight
+     body travel on high-speed contacts. The two cases have distinct owners. */
   const side=Math.sign((p.x-(by?.x??p.x))*Math.cos(yaw)-(p.z-(by?.z??p.z))*Math.sin(yaw))||1;
   if(sp<3.6){p.stopT=time+.5;p.vx=(p.vx||0)+Math.sin(yaw)*sp*.5+Math.cos(yaw)*side*1.1;p.vz=(p.vz||0)+Math.cos(yaw)*sp*.5-Math.sin(yaw)*side*1.1;return;}
   const push=Math.min(5.4,1.5+sp*.24);
   if(p.rig)brawl?.rigHit(p,{dmg:sp<6.5?sp*1.6:Math.min(70,sp*3),push,fell:1,down:sp<8?1.6:3+sp*.22,yaw,kind:'prop',by});
   else{
     brawl?.fall(p,yaw,Math.min(7,2+sp/5));
-    p.vx=Math.sin(yaw)*push;p.vz=Math.cos(yaw)*push;
+    const travel=sp>=9?Math.min(13,1.5+sp*.62):push;
+    p.vx=Math.sin(yaw)*travel;p.vz=Math.cos(yaw)*travel;
   }
 }

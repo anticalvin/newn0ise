@@ -1,6 +1,6 @@
 // One instanced batch per silhouette. Paint is instance-tinted, trim stays fixed.
 import * as THREE from 'three';
-import { finishCar } from './carfinish.js';
+import {finishCar,bodyOf} from './carfinish.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
 export function trafficModel(bus,lamps=false) {
@@ -48,13 +48,13 @@ export function trafficModel(bus,lamps=false) {
   const geometry=mergeGeometries(pieces);
   return {geometry,material:paintMaterial(lamps)};
 }
-function paintMaterial(lamps=false){
+function paintMaterial(lamps=false,own=null){
   const material=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.56,metalness:.14});
   material.onBeforeCompile=sh=>{
     sh.vertexShader='attribute float paintMask;\n'+sh.vertexShader.replace('#include <color_vertex>',
       '#include <color_vertex>\n#ifdef USE_INSTANCING_COLOR\nvColor.rgb=mix(color.rgb,vColor.rgb,paintMask);\n#endif');
   };
-  return finishCar(material,'fleet',lamps);
+  return finishCar(material,'fleet',lamps,own&&bodyOf(own));
 }
 
 import {trafficGeometry} from '../../../src/core/carmodel.js';
@@ -68,7 +68,7 @@ export const bodies={
 };
 export function fleetModel(id,lamps=false){
   const [name,w,h,l]=bodies[id], own={citi:'citi',cross:'cross',estate:'estate',mpv:'mpv',exec:'exec',dcab:'dcab',courier:'courier',sedan:'saloon',sports:'sports',taxi:'minibus',bakkie:'bakkie',cashvan:'cashvan',police:'police',policevan:'policevan',hatch:'hatch',suv:'suv',metro:'metro',van:'panelvan',truck:'boxtruck',karoogt:'fastback',kewer:'beetle',ouma:'finned'}[id];
-  if(own)return {geometry:trafficGeometry(own),material:paintMaterial(lamps)};
+  if(own)return {geometry:trafficGeometry(own),material:paintMaterial(lamps,own)};
   if(!name)return trafficModel(true,lamps);
   const [v,faces]=kit[name],geometry=new THREE.BufferGeometry();
   const pos=[],colors=[],mask=[],color=new THREE.Color();

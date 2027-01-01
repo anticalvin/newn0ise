@@ -1,0 +1,12 @@
+// A returning player gets today's map: the list of squares is never kept for ever, and a square that is not the one in the list is asked for again.
+import test from 'node:test'; import assert from 'node:assert/strict'; import fs from 'node:fs'; import vm from 'node:vm';
+globalThis.document ||= { baseURI: 'http://x/' }; const { DataProvider } = await import('../projects/templates/open-world/data.js');
+const src = fs.readFileSync(new URL('../projects/templates/open-world/data.js', import.meta.url), 'utf8');
+test('no map file carries a fixed stamp the service worker would keep for ever', () => { assert.deepEqual(src.match(/\.json\?v=[\w.-]+/g), null); });
+test('the service worker asks the network for the list of squares even when it has an old one', async () => {
+  const on = {}, store = new Map(), key = r => typeof r === 'string' ? r : r.url, asked = [], box = { navigator: { userAgent: 'chrome' }, location: { origin: 'http://x' }, self: null, URL, Promise, Headers, Response, RegExp, console, caches: { open: async () => ({ put: async (r, v) => store.set(key(r), v), add: async () => {} }), match: async r => store.get(key(r)), keys: async () => [] }, fetch: async r => { asked.push(key(r)); return new Response('new'); } };
+  box.self = { addEventListener: (n, f) => on[n] = f, navigator: box.navigator, registration: { scope: 'http://x/' } }; vm.runInNewContext(fs.readFileSync(new URL('../sw.js', import.meta.url), 'utf8'), box);
+  const url = 'http://x/data/world/za/manifest.json'; store.set(url, new Response('old')); let out; on.fetch({ request: { url, method: 'GET', mode: 'cors', destination: '', headers: new Headers() }, respondWith: p => out = p }); assert.equal(await (await out).text(), 'new'); assert.deepEqual(asked, [url]); });
+test('a square of another edition is fetched again from the plain address', async () => {
+  const good = JSON.stringify({ roads: [], size: 1000, n: 'today' }), old = JSON.stringify({ roads: [], size: 1000, n: 'an older, longer one' }), asked = [], was = globalThis.fetch; globalThis.fetch = async u => { asked.push(String(u)); return new Response(/\?v=/.test(u) ? old : good); };
+  try { const d = new DataProvider('http://x/'); d.manifest = { regions: { a: { tiles: { '0_0': { file: 'a/t.json', sha256: 'abcdef0123456789', bytes: good.length } } } } }; const t = await d.tile('a', '0_0'); assert.equal(t.n, 'today'); assert.equal(asked.length, 2); } finally { globalThis.fetch = was; } });

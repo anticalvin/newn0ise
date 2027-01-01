@@ -102,6 +102,13 @@ function rosette(x, y, z, count, len, wid, rise, droop, hexes, seed, fold = 0.35
   const parts = []; for (let i = 0; i < count; i++) { const g = new THREE.PlaneGeometry(1, 1, 2, seg), p = g.attributes.position, L = len * (0.82 + h2(i, seed) * 0.3), lift = rise * (0.75 + h2(i, seed + 1) * 0.5), a = i * 2.39996 + seed;
     for (let j = 0; j < p.count; j++) { const t = 0.5 - p.getY(j), s = p.getX(j), w = Math.sin(Math.PI * Math.min(1, t * 0.93 + 0.07)) * wid; p.setXYZ(j, t * L, t * lift - droop * t * t - Math.abs(s) * w * fold, s * w); } g.computeVertexNormals(); const n = g.attributes.normal; for (let j = 0; j < n.count; j++) { const t = p.getX(j) / L; n.setXYZ(j, t * 0.5, 0.86, 0); } g.rotateY(a).translate(x, y, z); g.deleteAttribute('uv'); parts.push(finish(g, hexes[i % hexes.length], 0, 0.7)); } return parts;
 }
+/* the feather leaves of a palm: a bowed rib with narrow blades down both sides, each blade one triangle that hangs a little, so the sky shows between them */
+function feathers(x, y, z, count, len, wid, rise, droop, hexes, seed, pairs = 17) {
+  const parts = []; for (let i = 0; i < count; i++) { const pos = [], L = len * (.84 + h2(i, seed) * .3), lift = rise * (.55 + h2(i, seed + 1) * .7), sag = droop * (.8 + h2(i, seed + 2) * .4), at = t => [t * L * (1 - .1 * t), t * lift - sag * t * t], tri = (...v) => { for (const p of v) pos.push(...p); };
+    for (let j = 0; j < 5; j++) { const [x0, y0] = at(j / 5), [x1, y1] = at((j + 1) / 5), w = .055 * (1 - j / 5.5); tri([x0, y0, -w], [x0, y0, w], [x1, y1, 0]); tri([x0, y0 - .05, 0], [x0, y0 + .03, 0], [x1, y1, 0]); }
+    for (let j = 0; j < pairs; j++) { const t = .13 + .86 * (j + .5) / pairs, [px, py] = at(t), [qx, qy] = at(Math.min(1, t + .052)), w = wid * Math.sin(Math.PI * Math.min(1, t * .8 + .17)) * (.86 + .28 * h2(j, i + seed)); for (const s of [-1, 1]) tri([px, py, 0], [qx, qy, 0], [px + w * (.55 + .5 * t), py - w * (.26 + .3 * h2(j * 2 + s, i + seed + 9)), s * w]); }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); const n = new Float32Array(pos.length); for (let k = 0; k < pos.length; k += 3) { const a = pos[k] / L * .5, b = pos[k + 2] * .35, q = Math.hypot(a, .86, b); n.set([a / q, .86 / q, b / q], k); } g.setAttribute('normal', new THREE.BufferAttribute(n, 3)); g.rotateY(i * 2.39996 + seed).translate(x, y, z); parts.push(finish(g, hexes[i % hexes.length], 0, .7)); } return parts;
+}
 const M = (...p) => { const g = mergeGeometries(p.flat()); g.computeBoundingSphere(); return g; };
 const blob = (r, sy, x, y, z, hex, seed, det = 1) => { const g = new THREE.IcosahedronGeometry(r, det), p = g.attributes.position; g.deleteAttribute('uv'); for (let i = 0; i < p.count; i++) { const f = 1 + (h2(Math.round(p.getX(i) * 97) + seed, Math.round(p.getY(i) * 89 + p.getZ(i) * 71)) - 0.5) * 0.4; p.setXYZ(i, p.getX(i) * f, p.getY(i) * f * sy, p.getZ(i) * f); } g.computeVertexNormals(); return finish(g.translate(x, y, z), hex, 0, -1); };
 /* Cape granite: rounded by weather, split by a joint or two, pale on top and dark where the water and lichen sit */
@@ -144,7 +151,7 @@ function species() {
   add('gum', M(grown(0xcdbfa8, G.gum, 17, { H: 8.6, r: .36, lean: .7, arms: 5, L: 3.9, rise: 1.7, tuft: 1.6, per: 5, cell: 2, drop: .22 })));
   add('oak', M(grown(0x574434, G.broad, 23, { H: 2.9, r: .36, arms: 5, L: 2.9, rise: .95, tuft: 1.5, per: 5 })));
   // the subtropical coast
-  add('palm', M(trunk(0.3, 0.17, 9, 0x8a7862, 1.1, 8), rosette(1.1, 8.95, 0, 15, 3.6, 0.95, 2.1, 4.1, [0x5d8636, 0x6f9840, 0x4c7430], 1), blob(0.32, 0.9, 1.1, 8.75, 0, 0x6d5630, 1)));
+  add('palm', M(trunk(0.3, 0.17, 9, 0x8a7862, 1.1, 8), LITE ? rosette(1.1, 8.95, 0, 15, 3.6, 0.95, 2.1, 4.1, [0x4f7434, 0x5d833b, 0x426630], 1) : [...feathers(1.1, 8.95, 0, 20, 3.7, .78, 2.3, 4.2, [0x4f7434, 0x5d833b, 0x426630], 1), ...feathers(1.1, 8.7, 0, 9, 2.3, .5, -.5, 2.2, [0x8a7448, 0x776340], 4, 9)], blob(0.32, 1.3, 1.1, 8.7, 0, 0x6d5630, 1)));
   add('banana', M(trunk(0.17, 0.12, 2.3, 0x7f8a4e), rosette(0, 2.2, 0, 8, 2.6, 0.95, 2.3, 2.7, [0x4f8a35, 0x62a03f, 0x437a2f], 2, 0.25), trunk(0.14, 0.1, 1.5, 0x7f8a4e, 0.8), rosette(0.8, 1.45, 0, 6, 2, 0.8, 1.9, 2.1, [0x4f8a35, 0x62a03f], 5, 0.25)));
   add('flatcrown', M(grown(0x75685a, [0x4a8038, 0x5a9443, 0x3d6f30], 29, { H: 5.6, r: .34, lean: .4, arms: 6, L: 4, rise: .5, flat: .22, tuft: 1.75, per: 4 })));
   add('mango', M(grown(0x4c4036, G.trop, 31, { H: 2, r: .36, arms: 6, L: 2.7, rise: 1.1, tuft: 1.55, per: 6 })));

@@ -49,7 +49,7 @@ export class Decks {
       const u=((x-A[0])*ez-(z-A[2])*ex)/det,v=(dx*(z-A[2])-dz*(x-A[0]))/det;
       if(u<-.001||v<-.001||u+v>1.001)continue;
       const y=A[1]+u*(B[1]-A[1])+v*(C[1]-A[1]);
-      if(way==null&&y>=ground&&y-ground<.60&&(low===null||y>low)){low=y;lowId=id;}   // nobody stands under a road this low: the ground beneath it is not a choice
+      if(way==null&&y>=ground&&y-ground<=.60&&(low===null||y>low)){low=y;lowId=id;}   // nobody stands under a road this low: the ground beneath it is not a choice
       const d=Math.abs(last-y);
       if(way==null)(ys||=[]).push(y);
       if(d<score){height=y;score=d;selected=way??id;}
@@ -99,6 +99,7 @@ export function level(all,ground,last,way,prefer=null,contact=null){
 // Compact triangle index for pedestrian contact. The baked grid is below the
 // asphalt, and markings and pavements can have separate heights. Reuse the
 // renderer's buffers, retaining only triangle offsets in the occupied cells.
+const SQ=6;   /* metres: every step of everybody asks here, so a square holds few triangles */
 export class StreetFloor {
   constructor(geometry, walkOnly = false){
     this.xyz=geometry.attributes.position.array;
@@ -112,10 +113,10 @@ export class StreetFloor {
         const ux=p[b]-p[a],uy=p[b+1]-p[a+1],uz=p[b+2]-p[a+2],vx=p[c]-p[a],vy=p[c+1]-p[a+1],vz=p[c+2]-p[a+2],nx=uy*vz-uz*vy,ny=uz*vx-ux*vz,nz=ux*vy-uy*vx,L=Math.hypot(nx,ny,nz);
         if(!L || Math.abs(ny)/L<=.8)continue;
       }
-      const x0=Math.floor(Math.min(p[a],p[b],p[c])/12),x1=Math.floor(Math.max(p[a],p[b],p[c])/12);
-      const z0=Math.floor(Math.min(p[a+2],p[b+2],p[c+2])/12),z1=Math.floor(Math.max(p[a+2],p[b+2],p[c+2])/12);
+      const x0=Math.floor(Math.min(p[a],p[b],p[c])/SQ),x1=Math.floor(Math.max(p[a],p[b],p[c])/SQ);
+      const z0=Math.floor(Math.min(p[a+2],p[b+2],p[c+2])/SQ),z1=Math.floor(Math.max(p[a+2],p[b+2],p[c+2])/SQ);
       for(let x=x0;x<=x1;x++)for(let z=z0;z<=z1;z++){
-        const key=x*128+z;
+        const key=x*1024+z;
         if(!this.cells.has(key))this.cells.set(key,[]);
         this.cells.get(key).push(i);
       }
@@ -123,7 +124,7 @@ export class StreetFloor {
   }
   /* base: how high the land is; low: the ground that is drawn there when no strip covers it */
   at(x,z,base,low=base){
-    const cell=this.cells.get(Math.floor(x/12)*128+Math.floor(z/12));
+    const cell=this.cells.get(Math.floor(x/SQ)*1024+Math.floor(z/SQ));
     if(!cell)return low;
     const p=this.xyz,I=this.indices;
     let h=low;

@@ -13,7 +13,7 @@ import { fold } from './seats.js';
 import {updateShift,towardHub} from './shifts.js';
 import { away } from './wits.js';
 import { decide, jogs, poseOf, step as errand } from './habits.js';
-import {impact,respond} from './contacts.js';
+import { aside,impact,respond} from './contacts.js';
 import { bodies,fleetModel,trafficModel } from './traffic-models.js';
 import * as THREE from 'three';
 import { inShadow } from './ground.js';
@@ -76,8 +76,19 @@ const BASE = new THREE.Matrix4(), TMP = new THREE.Matrix4(), ROT = new THREE.Mat
 const tinted = m => { m.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(m.instanceMatrix.count * 3).fill(1), 3); return m; };
 /* metres left of the middle of the road that a car drives */
 export const carSide = r => { const w = laneWidth(r), n = laneInfo(r).lanes, p = n >= 3 ? parkingOffset(r) : null; return Math.min(w * .5 * (1 - 1 / Math.max(1, n)), p != null ? p - 2 : 99); };
-/* how fast a careful driver takes a corner; c is the cosine of the angle */
-export const cornerSpeed = c => c > .93 ? 99 : c > .7 ? 11 : c > .25 ? 7 : 4.6;
+/* how fast a careful driver takes a corner; c is the cosine of the angle. No steps: a slightly sharper bend is taken slightly slower */
+export const cornerSpeed = c => c > .97 ? 99 : 4.4 + 9.5 * Math.max(0, c) ** 1.6 + (c > .9 ? (c - .9) * 120 : 0);
+/* the curve between two lanes, each [x, z, heading x, heading z], as four control points. Round a corner it goes in a little deep, as drivers do, and keeps clear of whoever waits at the line; where the lanes run side by side it is an easy S */
+export function arc(F, T, R) {
+  const x = F[2] * T[3] - F[3] * T[2]; let h = Math.hypot(T[0] - F[0], T[1] - F[1]) * .4, g = h;
+  if (Math.abs(x) > .12) { const k = ((T[0] - F[0]) * T[3] - (T[1] - F[1]) * T[2]) / x, m = ((T[1] - F[1]) * F[2] - (T[0] - F[0]) * F[3]) / x; if (k > 0 && m > 0 && k < R * 3.2 && m < R * 3.2) { h = k * 2 / 3; g = m * 2 / 3; } }
+  return [F[0], F[1], F[0] + F[2] * h, F[1] + F[3] * h, T[0] - T[2] * g, T[1] - T[3] * g, T[0], T[1], F[2], F[3], T[2], T[3]];
+}
+/* where that path is, q metres past the corner (before it: negative); straight on beyond both its ends */
+export function along(P, q, R) {
+  if (q <= -R) return [P[0] + P[8] * (q + R), P[1] + P[9] * (q + R)]; if (q >= R) return [P[6] + P[10] * (q - R), P[7] + P[11] * (q - R)];
+  const u = .5 + q / R * .5, v = 1 - u, a = v * v * v, b = 3 * v * v * u, c = 3 * v * u * u, d = u * u * u; return [a * P[0] + b * P[2] + c * P[4] + d * P[6], a * P[1] + b * P[3] + c * P[5] + d * P[7]];
+}
 /* somebody who was hurt goes slowly, cannot run on a bad leg, and gets over it after a while */
 function hurtPace(a, T) { if (a.healT < T) { a.injured = null; return 1; } const g = gait(a.injured); return a.panic > T && !g.run ? g.k * .75 : g.k; }
 /* did they hear it themselves? age: seconds since the bang; here: seconds they have been in the street */
@@ -197,8 +208,7 @@ export class Sim {
   /* the way a car takes over a junction, as a few points: used to see whether two of them would meet */
   over(from, to, at) {
     const R = Math.min(9, from.len * .42, to.len * .42), k = from.a.k === at ? from.b.k : from.a.k, out = []; for (const s of [R + 3, R]) { const p = this.lane(from, k, from.len - Math.min(s, from.len)); if (!p) return null; out.push(p); } const F = out[1], T = this.lane(to, at, R), X = this.lane(to, at, Math.min(to.len, R + 3)); if (!T || !X) return null;
-    const x = F[2] * T[3] - F[3] * T[2]; let cx = (F[0] + T[0]) / 2, cz = (F[1] + T[1]) / 2; if (Math.abs(x) > .12) { const q = ((T[0] - F[0]) * T[3] - (T[1] - F[1]) * T[2]) / x; if (q > 0 && q < R * 3.2) { cx = F[0] + F[2] * q; cz = F[1] + F[3] * q; } }
-    for (let i = 1; i < 8; i++) { const u = i / 8, v = 1 - u; out.push([v * v * F[0] + 2 * v * u * cx + u * u * T[0], v * v * F[1] + 2 * v * u * cz + u * u * T[1]]); } out.push(T, X); return out;
+    const P = arc(F, T, R); for (let i = 1; i < 8; i++) out.push(along(P, (i / 4 - 1) * R, R)); out.push(T, X); return out;
   }
   /* The circle this driver is on or coming to: the pace it is taken at, and a stop at its edge until there is a gap in what goes round. Looked for across the short pieces of street in front of it. */
   circle(a, e, B) {
@@ -237,11 +247,13 @@ export class Sim {
   }
   /* a point in the driving lane, d metres along a street from one end: [x, z, heading x, heading z]. Null when that street's end has been unloaded behind the traffic */
   lane(e, from, d, dodge = 0) { const A = this.graph.nodes.get(from), B = this.graph.nodes.get(e.a.k === from ? e.b.k : e.a.k), L = A && B ? Math.hypot(B.x - A.x, B.z - A.z) || 1 : 0; if (!L) return null; const hx = (B.x - A.x) / L, hz = (B.z - A.z) / L, s = this.carLane(e, d, L) - dodge; return [A.x + hx * d + hz * s, A.z + hz * d - hx * s, hx, hz]; }
-  /* round the corner instead of a jump from one lane to the next: a curve over the last and first few metres of the two streets */
+  /* Round the corner as a car goes round it: both axles follow an arc laid between the two lanes, and the body points from the back one to the front one, so the nose turns in first and the tail cuts the corner after it. */
   corner(a, e) {
-    const room = (a.dir > 0 ? 1 - a.t : a.t) * e.len, gone = e.len - room, on = a.nx && room < 11, off = !on && a.pv && gone < 11; if (!on && !off) return false; const from = on ? e : a.pv.e, to = on ? a.nx.e : e, at = on ? a.nx.at : a.pv.at; if (off && (a.dir > 0 ? a.ak : a.bk) !== at) return false; const R = Math.min(9, from.len * .42, to.len * .42), d = on ? room : gone; if (d >= R || R < 1) return false;
-    const F = this.lane(from, from.a.k === at ? from.b.k : from.a.k, from.len - R, a.dodge || 0), T = this.lane(to, at, R, a.dodge || 0); if (!F || !T) return false; const x = F[2] * T[3] - F[3] * T[2], u = on ? .5 - d / R * .5 : .5 + d / R * .5; let cx = (F[0] + T[0]) / 2, cz = (F[1] + T[1]) / 2; if (Math.abs(x) > .12) { const k = ((T[0] - F[0]) * T[3] - (T[1] - F[1]) * T[2]) / x; if (k > 0 && k < R * 3.2) { cx = F[0] + F[2] * k; cz = F[1] + F[3] * k; } }
-    const v = 1 - u, dx = 2 * v * (cx - F[0]) + 2 * u * (T[0] - cx), dz = 2 * v * (cz - F[1]) + 2 * u * (T[1] - cz); a.x = v * v * F[0] + 2 * v * u * cx + u * u * T[0] + (a.ox || 0); a.z = v * v * F[1] + 2 * v * u * cz + u * u * T[1] + (a.oz || 0); if (dx || dz) a.yaw = Math.atan2(dx, dz) + (a.twist || 0); return true;
+    const room = (a.dir > 0 ? 1 - a.t : a.t) * e.len, gone = e.len - room, off = a.pv && gone < 20 && (a.dir > 0 ? a.ak : a.bk) === a.pv.at && !(a.nx && room < gone), on = !off && a.nx && room < 20; if (!on && !off) return false;
+    const from = on ? e : a.pv.e, to = on ? a.nx.e : e, at = on ? a.nx.at : a.pv.at, J = on ? a.nx : a.pv, c = J.c ??= this.bend(from, to, at), plain = J.plain ??= c > .8 && this.graph.nodes.get(at)?.edges.size === 2, R = Math.min(plain ? 14 : 9, from.len * .42, to.len * .42), half = this.long(a) * .29, q = on ? -room : gone; if (R < 1 || Math.abs(q) >= R + half) return false;
+    const key = from.a.k === at ? from.b.k : from.a.k, dodge = a.dodge || 0, F = this.lane(from, key, from.len - R, dodge), T = this.lane(to, at, R, dodge); if (!F || !T) return false;
+    const P = arc(F, T, R), A = along(P, q - half, R), B = along(P, q + half, R), dx = B[0] - A[0], dz = B[1] - A[1]; if (dx * dx + dz * dz < .01) return false;
+    a.x = (A[0] + B[0]) / 2 + (a.ox || 0); a.z = (A[1] + B[1]) / 2 + (a.oz || 0); a.yaw = Math.atan2(dx, dz) + (a.twist || 0); a.turning = Math.abs(q) < Math.min(R, 9); return true;
   }
   /* two friends walk side by side: one leads, the other keeps to their shoulder until something frightens either of them */
   /* a place of their own on the pavement; those further off only keep to their side */
@@ -319,9 +331,17 @@ export class Sim {
     }
     return out;
   }
+  /* Nobody on their feet is ever inside your car, at any speed: whoever it reaches is moved to the nearest side of it, and steps back from a slow one. */
+  part(car) {
+    const T = this.time; for (const a of [...this.actors.values(), ...(this.others?.() || [])]) {
+      if (a.kind === 'car' || a.gone || a.tier !== 'near' || a.dead || a.down > T || this.actorFloor && Math.abs(this.actorFloor(a) - car.y) > 1.65) continue;
+      const m = aside(car, a, this.origin); if (!m) continue; a.x += m.x; a.z += m.z; a.ox = (a.ox || 0) + m.x; a.oz = (a.oz || 0) + m.z; if (a.rig?.pos) { a.rig.pos.x += m.x; a.rig.pos.z += m.z; }
+      if (m.ahead && Math.abs(car.speed) > .6) { a.stopT = Math.max(a.stopT || 0, T + .35); if (Math.abs(car.speed) < 6.5) car.speed *= .97; }
+    }
+  }
   /* The player's vehicle hits traffic and pedestrians. Returns what it hit so the caller can add noise or damage. Wreck duration and pedestrian response depend on closing speed. */
   hitByVehicle(car, brawl) {
-    const T = this.time, sp = Math.abs(car.speed), out = { cars: 0, peds: 0 }; if (sp < 2.5) return out;
+    const T = this.time, sp = Math.abs(car.speed), out = { cars: 0, peds: 0 }; if (sp < 2.5) { this.part(car); return out; }
     const hx = Math.sin(car.yaw), hz = Math.cos(car.yaw);
     for (const a of [...this.actors.values(), ...(this.others?.() || [])]) {   /* guards, crews and officers can be run down like anybody */
       if (a.gone || a.tier !== 'near' || a.dead || (a.hitT || 0) > T || a.kind === 'car' && this.crash) continue;
@@ -344,7 +364,7 @@ export class Sim {
       this.events.emit('crash',a.x,a.z,{strength:Math.min(1,force/15),radius:45,ttl:30,by:'player'});
       car.speed *= a.kind === 'car' ? (car.cls ? car.cls.mass / (car.cls.mass + 840) : 0.6) : 0.85;   // a heavier vehicle keeps more of its speed
     }
-    return out;
+    this.part(car); return out;
   }
   /* someone with a place of their own (streetlife.js) stays there; fright sends them off along the nearest street, from where they stood */
   leave(a) { const s = a.still; a.still = null; const x = a.x, z = a.z; a.ox = a.oz = 0; if (!this.place(a)) { a.still = s; return; } a.ox = x - a.x; a.oz = z - a.z; this.place(a); }
@@ -362,7 +382,7 @@ export class Sim {
     const A = this.graph.nodes.get(a.ak), B = this.graph.nodes.get(a.bk); if (!A || !B) return false;
     if (a.kind === 'ped') { const p = stand(this.graph, a, e); if (!p) return false; if (a.buddy) { shoulder(a, p.yaw, this.time); p.x += a.bx; p.z += a.bz; } a.x = p.x + (a.ox || 0) + (a.wx || 0); a.z = p.z + (a.oz || 0) + (a.wz || 0); this.around(a, p.yaw); a.yaw = turned(a, a.gawk > this.time && a.face !== undefined ? a.face : p.yaw, this.time) + (a.twist || 0); return true; }
     const dx = B.x - A.x, dz = B.z - A.z, L = Math.hypot(dx, dz) || 1, hx = dx / L * a.dir, hz = dz / L * a.dir;
-    if (a.kind === 'car') { a.bends = !a.kerb && !!(a.nx || a.pv) && this.corner(a, e); if (a.bends) return true; }
+    if (a.kind === 'car') { const round = !a.kerb && !!(a.nx || a.pv) && this.corner(a, e); a.bends = round && a.turning; if (round) return true; }
     const width=carriageWidth(e.r);
     const side=a.kerb?width/2+a.kerb:a.kind==='car'?this.carLane(e,(a.dir>0?a.t:1-a.t)*L,L)-(a.dodge||0):(e.cls.car?width/2+(bayWidth(e.r)||parkingOffset(e.r)==null?.95:1.42):.3);   // drive on the left, as in South Africa; walk on the pavement
     const lx = hz, lz = -hx;                                                                  // left of the heading (x east, z south)

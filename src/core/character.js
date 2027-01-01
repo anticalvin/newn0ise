@@ -447,6 +447,9 @@ export class Character {
       }
       this.plantY = (this.plantY || 0) + (want - (this.plantY || 0)) * Math.min(1, dt * (s.act === 'dodge' ? 75 : 30)); if (Math.abs(this.plantY) > 1e-4) this.body.position.y -= this.plantY; }
     poseWeapon(this, dt, s);
+    // behind a wheel: back against the seat, chin level, feet out to the pedals. Everything else about sitting stays as it was
+    if (s.drive) { const k = s.drive.w ?? 1, to = (o, x, y = 0, z = 0) => { o.rotation.x += (x - o.rotation.x) * k; o.rotation.y += (y - o.rotation.y) * k; o.rotation.z += (z - o.rotation.z) * k; }, lean = s.drive.lean || 0; to(this.body, 0); to(this.hips, -.16); to(this.spine, -.05, 0, lean * .5); to(this.chest, .03, 0, lean * .5); to(this.headG, .16, s.drive.look || 0, -lean * .6);
+      for (const [L, z] of [[this.legR, -.05], [this.legL, .05]]) { to(L.up, -1.3, 0, z); to(L.lo, .98); to(L.end, .22); } }
     // hands on a ledge, a wall or a rail: s.hands = { w, R, L } in scene metres
     { const h = s.hands, hw = h ? h.w : 0; this.carryGrips = !this.gun && h?.carry || null; this.handW = h ? hw : (this.handW || 0) * Math.exp(-14 * dt); if (h && !this.gun) { if (h.R) reachTo(this, this.armR, h.R, hw); if (h.L) reachTo(this, this.armL, h.L, hw); } }
     if (!this.gun || (this.aimW || 0) < 0.002) armsAvoidTorso(this);   // an arm never passes through the trunk (soma/limbs.js); with a gun the pose solver calls it before the item is oriented
