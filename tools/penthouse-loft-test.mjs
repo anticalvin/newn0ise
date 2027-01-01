@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import {suite} from '../projects/templates/open-world/penthouse.js';
-import {LOFT,loftSupport,loftResolve,stairHeight} from '../projects/templates/open-world/suite-loft.js';
+import {LOFT,TERRACE_BAG,loftSupport,loftResolve,stairHeight} from '../projects/templates/open-world/suite-loft.js';
 import {Walker} from '../projects/templates/open-world/walker.js';
 const w={tiles:new Map([['-2_4',{hf:{at:()=>0},data:{buildings:[{id:1125233758,parts:[{id:1420022504,p:[1,2,3,4,5,6],h:100}]}]}}]]),origin:{x:-1000,z:4000}};
 const h=suite(w); const s=Math.sin(h.angle),c=Math.cos(h.angle);
@@ -44,8 +44,8 @@ for(const dt of [1/30,1/60,1/120]){
 assert.equal(loftSupport(4.2,-4.5,0),null);
 assert.equal(loftSupport(.96,-6.30,0),null);
 assert.equal(loftSupport(4.2,-4.5,LOFT.height),LOFT.height);
-snap(.05,-6.91);
-w.walker.yaw=h.angle+Math.PI/2;
+snap(TERRACE_BAG.approachX,TERRACE_BAG.approachZ,TERRACE_BAG.floor);
+w.walker.yaw=h.angle-Math.PI/2;
 assert.equal(h.trainingBagStrike(w.walker),true);
 for(let i=0;i<30;i++)h.updateTrainingBag(1/60);
 const bag=h.group.getObjectByName('Suite training bag');

@@ -72,7 +72,7 @@ function fallback(id){
 }
 // One load/decode per authored model, instanced static meshes. A failed model
 // never clears its visible fallback or collision. A late result after leaving is disposed.
-function dressRoof(props,loader,isClosed){
+function dressRoof(props,loader,isClosed,style){
   const slots=[...roofFurnishings,...interiorFurnishings].map(({id,size,sites})=>({id,size,groups:(sites||[]).map(([x,z,yaw,ground])=>{const slot=new THREE.Group();slot.position.set(x,ground??ROOF.deck,z);slot.rotation.y=yaw;slot.name=(ground==null?'Roof slot ':'Interior slot ')+id;slot.add(fallback(id));props.add(slot);return slot;})}));
   if(!loader)return;
   for(const slot of slots)if(slot.groups.length)(async()=>{
@@ -93,17 +93,17 @@ function dressRoof(props,loader,isClosed){
         mesh.instanceMatrix.needsUpdate=true;mesh.computeBoundingSphere();mesh.castShadow=mesh.receiveShadow=true;instances.add(mesh);
       });
       if(!instances.children.length)throw Error('Empty roof asset');
-      props.add(instances);
+      style?.(instances);props.add(instances);
       for(const dest of slot.groups){const prev=dest.children[0];prev.removeFromParent();release(prev);}
       // Instances own the shared mesh resources; teardown deduplicates them.
     }catch(error){if(source)release(source);if(!isClosed())console.warn('Suite model unavailable',slot.id,error);}
   })();
 }
-export function dressSuite(group,world) {
+export function dressSuite(group,world,style) {
   const loader=typeof document==='undefined'?null:new GLTFLoader(), queue=furnishings.slice();
   const props=new THREE.Group();props.name='Suite furnishings';group.add(props);
   let closed=false;
-  dressRoof(props,loader,()=>closed);
+  dressRoof(props,loader,()=>closed,style);
   const pantry=dressPantry(group,world?.life?.daily?.goods?.food('fridge')||[]);
   const dispose=()=>{closed=true;pantry.dispose();props.removeFromParent();release(props);};
   dispose.updatePantry=pantry.update;
@@ -120,7 +120,7 @@ export function dressSuite(group,world) {
         bounds.setFromObject(scene);
         const center=bounds.getCenter(new THREE.Vector3());
         scene.position.add(new THREE.Vector3(x-center.x,y-bounds.min.y,z-center.z));
-        scene.name=id;scene.traverse(o=>{if(o.isMesh)o.castShadow=o.receiveShadow=true;});props.add(scene);
+        scene.name=id;scene.traverse(o=>{if(o.isMesh)o.castShadow=o.receiveShadow=true;});style?.(scene);props.add(scene);
       } catch(error){console.warn('Suite model unavailable',id,error);}
     }
   }

@@ -17,7 +17,7 @@ while(todo.length){
     seen.add(k);todo.push([u,v]);assert.ok(seen.size<90000);
   }
 }
-const targets=[['fridge',-5,-6.2,1.1],['wardrobe',2.9,-6.6,.85],['bed',5.27,-3.3,1.4],['desk',5.45,2.2,1.1],['couch',-2.85,1,1],['shelf',3.05,1.25,1],['basin',4.5,-.2,.8],['shower',5,-1.2,.72],['braai',6,5.6,1],['music',.4,2.2,.8],['lift',0,-6.9,.85],['west gallery',-7.45,3.8,.38],['east gallery',7.45,1.95,.38],['front terrace',0,6.5,.38],['pool centre',0,15,.38],['pool near',0,12.8,.38],['pantry',-2.30,-6.18,.68],['training bag',.05,-6.91,.40],['left garden',-5.2,13.5,.40],['right garden',5.2,13.5,.40]];
+const targets=[['fridge',-5,-6.2,1.1],['wardrobe',2.9,-6.6,.85],['bed',5.27,-3.3,1.4],['desk',5.45,2.2,1.1],['couch',-2.85,1,1],['shelf',3.05,1.25,1],['basin',4.5,-.2,.8],['shower',5,-1.2,.72],['braai',6,5.6,1],['music',.4,2.2,.8],['lift',0,-6.9,.85],['west gallery',-7.45,3.8,.38],['east gallery',7.45,1.95,.38],['front terrace',0,6.5,.38],['pool centre',0,15,.38],['pool near',0,12.8,.38],['pantry',-2.30,-6.18,.68],['training bag',-5.35,12.90,.24],['left garden',-5.2,13.5,.40],['right garden',5.2,13.5,.40]];
 const reach=(u,v,r)=>[...seen].some(k=>{const [a,b]=k.split(',').map(n=>+n*step);return Math.hypot(a-u,b-v)<r});
 const rows=targets.map(([n,u,v,r])=>({name:n,reachable:reach(u,v,r)})); console.log(rows,seen.size);
 for(const x of [-6,-3,0,3,6]){const [a,b]=clear(x,7.51,x,7.85);assert.ok(Math.abs(a-x)<.02&&Math.abs(b-7.85)<.02,'broad terrace movement blocked or snapped');}

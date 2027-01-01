@@ -35,6 +35,9 @@ const netFirst=r=>fetch(r,{cache:'no-cache'}).then(res=>put(r,res)).catch(()=>ca
 const shareTarget=async r=>{try{const f=(await r.formData()).get('file');if(f&&f.size){const c=await caches.open('n0-share');await c.put('shared-file',new Response(f,{headers:{'x-name':encodeURIComponent(f.name||'shared.n0world')}}));}}catch(_){}return Response.redirect(new URL('n0world.html?shared=1',self.registration.scope).href,303);};
 self.addEventListener('fetch',e=>{
   const r=e.request;if(r.method==='POST'&&/\/n0world-share$/.test(new URL(r.url).pathname)){e.respondWith(shareTarget(r));return;}if(r.method!=='GET')return;const u=new URL(r.url);
+  // Keep third-party live audio on the browser's direct media network path,
+  // even when a source uses a CDN ordinarily cached for libraries.
+  if(r.destination==='audio'&&u.origin!==location.origin)return;
   if(u.origin===location.origin){
     const w=needsIso(r)?p=>p.then(iso):p=>p;
     if(/[?&]v=\w+/.test(u.search)||/\.(glb|ktx2|woff2?)$/.test(u.pathname))e.respondWith(w(cacheFirst(r).catch(()=>netFirst(r))));

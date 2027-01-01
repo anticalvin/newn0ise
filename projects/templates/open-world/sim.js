@@ -167,8 +167,13 @@ export class Sim {
   }
   edgeOf(a) {
     const A = this.graph.nodes.get(a.ak); if (!A) return null;
-    for (const e of A.edges) if ((e.a.k === a.ak && e.b.k === a.bk) || (e.b.k === a.ak && e.a.k === a.bk)) return e;
-    return null;
+    // Actors ask for their current edge several times per simulated step.
+    // Keep this outside serializable actor state, and verify live membership
+    // so streamed removal/replacement can never leave a stale road reference.
+    const cache=this.edgeCache ||= new WeakMap(),c=cache.get(a);
+    if(c&&c.ak===a.ak&&c.bk===a.bk&&A.edges.has(c.e))return c.e;
+    for (const e of A.edges) if ((e.a.k === a.ak && e.b.k === a.bk) || (e.b.k === a.ak && e.a.k === a.bk)) {cache.set(a,{ak:a.ak,bk:a.bk,e});return e;}
+    cache.delete(a);return null;
   }
   rng(a) { a.seed = (Math.imul(a.seed, 1664525) + 1013904223) >>> 0; return a.seed / 4294967296; }
   /* advance along the graph by dt seconds; false if the actor's edge is not loaded (it stays frozen) */
@@ -463,9 +468,15 @@ export class Sim {
   contacts(cells) {
     const T = this.time; for (const a of this.actors.values()) if (a.kind === 'car') a.yield = undefined;
     for (const list of cells.values()) { const cx = Math.floor(list[0].x / 14), cz = Math.floor(list[0].z / 14); for (const a of list) for (let dx = -1; dx < 2; dx++) for (let dz = -1; dz < 2; dz++) for (const b of cells.get(cellOf(cx + dx, cz + dz)) || []) {
-      if (a.id >= b.id || a.kerb || b.kerb) continue; const rx = b.x - a.x, rz = b.z - a.z, d2 = rx * rx + rz * rz; if (d2 > 260) continue; const cos = Math.cos(a.yaw - b.yaw); if (this.actorFloor && Math.abs(this.actorFloor(a) - this.actorFloor(b)) > 1.65) continue;
-      const ea = this.edgeOf(a), eb = this.edgeOf(b), rings = !!(ea?.ring || eb?.ring || a.nx?.e.ring || b.nx?.e.ring); if (!rings && Math.abs(cos) < 0.8 && a.v > 1 && b.v > 1) { const ax = Math.sin(a.yaw), az = Math.cos(a.yaw), bx = Math.sin(b.yaw), bz = Math.cos(b.yaw), det = ax * bz - az * bx, ta = (rx * bz - rz * bx) / det / a.v, tb = (rx * az - rz * ax) / det / b.v; if (ta > -0.4 && tb > 0.2 && Math.abs(ta - tb) < 1.1 && ta < 2.5) b.yield = Math.min(b.yield ?? 99, tb * b.v - 4.5); }   // both would be at the crossing point together
-      if (d2 > 36 || a.hitC > T || b.hitC > T || a.wreck > T || b.wreck > T) continue; const force = Math.max(impact(a, b), 0); if (force < 1.2) continue; a.hitC = b.hitC = T + 3;
+      if (a.id >= b.id || a.kerb || b.kerb) continue; const rx = b.x - a.x, rz = b.z - a.z, d2 = rx * rx + rz * rz; if (d2 > 260) continue; const cos = Math.cos(a.yaw - b.yaw);
+      const ea=this.edgeOf(a),eb=this.edgeOf(b),rings=!!(ea?.ring||eb?.ring||a.nx?.e.ring||b.nx?.e.ring);let crossing=null;
+      if(!rings&&Math.abs(cos)<.8&&a.v>1&&b.v>1){const ax=Math.sin(a.yaw),az=Math.cos(a.yaw),bx=Math.sin(b.yaw),bz=Math.cos(b.yaw),det=ax*bz-az*bx,ta=(rx*bz-rz*bx)/det/a.v,tb=(rx*az-rz*ax)/det/b.v;if(ta>-.4&&tb>.2&&Math.abs(ta-tb)<1.1&&ta<2.5)crossing=tb*b.v-4.5;}
+      const force=d2>36||a.hitC>T||b.hitC>T||a.wreck>T||b.wreck>T?0:Math.max(impact(a,b),0);
+      // Geometry and timing can reject most neighbors before consulting the
+      // expensive mapped/deck height. Keep that gate for every actual response.
+      if(crossing===null&&force<1.2||this.actorFloor&&Math.abs(this.actorFloor(a)-this.actorFloor(b))>1.65)continue;
+      if(crossing!==null)b.yield=Math.min(b.yield??99,crossing);
+      if(force<1.2)continue;a.hitC=b.hitC=T+3;
       const hard = a.panic > T || b.panic > T ? 5.5 : rings ? 14 : 10;   // a calm driver brakes in time for most of it
       if (force < hard && cos > 0.8) continue;   // same lane: the following distance sorts it out
       if (force < hard) { b.stopT = Math.max(b.stopT || 0, T + 1.1); continue; } const n = Math.sqrt(d2) || 1, p = Math.min(3.2, force * 0.22), av = a.v, bv = b.v; a.vx = -rx / n * p; a.vz = -rz / n * p; b.vx = rx / n * p; b.vz = rz / n * p; a.wreck = b.wreck = T + 9 + this.rng(a) * 9; a.v = b.v = 0; if (this.crash) { a.v = av; b.v = bv; if (this.crash.pair(a, b)) a.vx = a.vz = b.vx = b.vz = 0; a.v = b.v = 0; } this.stats0.pileups = (this.stats0.pileups || 0) + 1; this.events.emit('crash', b.x, b.z, { strength: Math.min(1, force / 15), radius: 45, ttl: 20, by: 'traffic' });
@@ -494,7 +505,7 @@ export class Sim {
     /* nearest first: the last band only gets the places that are left, always for the same people */
     for (const last of cut.car < Infinity || cut.ped < Infinity ? [false, true] : [false]) for (const a of cast) {
       const away = far(a), edge = cut[a.kind === 'car' ? 'car' : 'ped']; if (away > 60 && !a.insight || (last ? away < edge || away >= edge + 20 : away >= edge)) continue;
-      const R = a.rig?.plain ? a.rig : null; let x = a.x, z = a.z; if (R) { x = R.rpos.x + ox; z = R.rpos.z + oz; } else if (a.tier === 'medium') { const k = Math.min(1, a.acc / 0.25); x = a.px + (a.x - a.px) * k; z = a.pz + (a.z - a.pz) * k; }
+      const R = a.rig?.plain ? a.rig : null; if(a.kind!=='car'&&(a.rig&&!R||np+ns>=640))continue; let x = a.x, z = a.z; if (R) { x = R.rpos.x + ox; z = R.rpos.z + oz; } else if (a.tier === 'medium') { const k = Math.min(1, a.acc / 0.25); x = a.px + (a.x - a.px) * k; z = a.pz + (a.z - a.pz) * k; }
       p.set(x - ox, this.floorFor(a, x, z, away, height) + (a.kind === 'car' ? 0.02 : 0), z - oz); if (!seen(p.x, p.y, p.z, away)) continue; if (a.kind === 'car' && away < 110) this.lean(a, x, z, height, q); else q.setFromAxisAngle(up, a.yaw); const LK = a.kind === 'car' ? this.look(a) : null; M.compose(p,q,s.setScalar(1)); // person() mutates s; never inherit a pedestrian's stature
       if(LK){
         if(a.loose)continue;
