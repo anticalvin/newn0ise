@@ -1,14 +1,16 @@
 // Free locomotion clearance, after the animator/retargeter has posed its bones.
-// The authored swing and relative elbow/wrist rotation are not replaced.
-// A minimal upper-arm turn away from the trunk keeps the distal upper arm,
-// entire forearm and relaxed hand outside shape-aware torso capsules.
+// Preserve the authored swing. A bounded local forearm/shoulder adjustment
+// only responds to centreline penetration into the inner trunk.
 // All contact measurements use the capsule's bind/root units. The correction
-// rotates a joint, never changes an arm's lengths or the character's stature.
+// rotates joints, never changes an arm's lengths or the character's stature.
 import * as THREE from 'three';
 const V=THREE.Vector3,Q=THREE.Quaternion,M=THREE.Matrix4;
 const OUT=new V(1,0,0);
-const samples=[[0,.58,1],[0,.8,1],[0,1,.86],[1,.25,.86],[1,.5,.8],[1,.75,.76],[1,1,.8],[2,.5,.86],[2,1,.8]];
-const MAX=.85; // at most 49 degrees of protective abduction, even for malformed poses
+// Test the arm centreline through the protected *inner* trunk, not every
+// sleeve/capsule overlap. The old inflated hull interpreted ordinary nearby
+// shoulders and thick garments as collisions and spread both arms out.
+const samples=[[0,.85,.20],[0,1,.20],[1,.25,.18],[1,.5,.18],[1,.75,.18],[1,1,.18],[2,.5,.15],[2,1,.15]];
+const SHOULDER_MAX=.16, FOREARM_MAX=.22, DEEP=.035, CLEAR=.015;
 
 /** centre/radii/halfLine are in the capsule's neutral root/local units.
  * bind is optional: imported bone-local -> character-root transform at rest.
@@ -19,62 +21,57 @@ export function armVolume(node,centre,radii,halfLine,bind=null){
 export class WalkArmClearance{
  constructor(volumes,armRadius=.059,handLength=0){
   this.volumes=volumes;this.radius=armRadius;this.handLength=handLength;
-  this.shoulder=new V();this.elbow=new V();this.wrist=new V();this.tip=new V();
-  this.samples=samples.map(()=>new V());this.probe=new V();this.local=new V();this.axis=new V();this.out=new V();this.along=new V();this.q=new Q();this.parentQ=new Q();this.rot=new Q();this.rootQ=new Q();
+  this.shoulder=new V();this.elbow=new V();this.wrist=new V();this.tip=new V();this.elbowDelta=new V();
+  this.samples=samples.map(()=>new V());this.probe=new V();this.local=new V();this.axis=new V();this.elbowAxis=new V();this.out=new V();this.along=new V();this.q=new Q();this.qElbow=new Q();this.parentQ=new Q();this.rot=new Q();this.rootQ=new Q();
  }
- prepare(){
-  for(const c of this.volumes){c.node.updateWorldMatrix(true,false);c.inverse.copy(c.node.matrixWorld).invert();if(c.bind)c.inverse.premultiply(c.bind);}
- }
- // Positive = penetration in one of the protected volumes; zero = clear.
- // Exposed for deterministic pose regressions/inspection.
+ prepare(){for(const c of this.volumes){c.node.updateWorldMatrix(true,false);c.inverse.copy(c.node.matrixWorld).invert();if(c.bind)c.inverse.premultiply(c.bind);}}
  capture(arm,root,side){
-  arm.up.getWorldPosition(this.shoulder);arm.lo.getWorldPosition(this.elbow);arm.end.getWorldPosition(this.wrist);
+  arm.up.getWorldPosition(this.shoulder);arm.lo.getWorldPosition(this.elbow);arm.end.getWorldPosition(this.wrist);this.elbowDelta.copy(this.elbow).sub(this.shoulder);
   const rs=root.getWorldScale(this.out).x;
-  // Native hands use their actual relaxed palm axis, not an assumed
-  // continuation of the forearm (T/A-pose bind axes vary).
-  if(arm.tipLocal)this.along.copy(arm.tipLocal).applyQuaternion(arm.end.getWorldQuaternion(this.q)).normalize();
-  else this.along.copy(this.wrist).sub(this.elbow).normalize();
+  if(arm.tipLocal)this.along.copy(arm.tipLocal).applyQuaternion(arm.end.getWorldQuaternion(this.q)).normalize();else this.along.copy(this.wrist).sub(this.elbow).normalize();
   this.tip.copy(this.wrist).addScaledVector(this.along,this.handLength*rs);
   for(let i=0;i<samples.length;i++){const [seg,t]=samples[i],s=seg===0?this.shoulder:seg===1?this.elbow:this.wrist,e=seg===0?this.elbow:seg===1?this.wrist:this.tip;this.samples[i].lerpVectors(s,e,t).sub(this.shoulder);}
   root.getWorldQuaternion(this.rootQ);this.out.copy(OUT).applyQuaternion(this.rootQ).multiplyScalar(side);
-  this.along.copy(this.elbow).sub(this.shoulder).normalize();
-  this.axis.crossVectors(this.along,this.out);
+  this.along.copy(this.elbowDelta).normalize();this.axis.crossVectors(this.along,this.out);
   if(this.axis.lengthSq()<1e-8)this.axis.set(0,0,side).applyQuaternion(this.rootQ);else this.axis.normalize();
+  this.along.copy(this.wrist).sub(this.elbow).normalize();this.elbowAxis.crossVectors(this.along,this.out);
+  if(this.elbowAxis.lengthSq()<1e-8)this.elbowAxis.copy(this.axis);else this.elbowAxis.normalize();
  }
- score(angle=0){
-  this.q.setFromAxisAngle(this.axis,angle);let hit=0;
+ // Centreline penetration into a modest internal torso proxy. Garment
+ // contact at the edge and anatomically attached shoulders are not phasing.
+ score(shoulder=0,elbow=0){
+  this.q.setFromAxisAngle(this.axis,shoulder);this.qElbow.setFromAxisAngle(this.elbowAxis,elbow);let hit=0;
   for(let i=0;i<this.samples.length;i++){
-   this.probe.copy(this.samples[i]).applyQuaternion(this.q).add(this.shoulder);
+   this.probe.copy(this.samples[i]);if(samples[i][0]>0&&elbow)this.probe.sub(this.elbowDelta).applyQuaternion(this.qElbow).add(this.elbowDelta);
+   this.probe.applyQuaternion(this.q).add(this.shoulder);
    const m=this.radius*samples[i][2];
    for(const c of this.volumes){
     this.local.copy(this.probe).applyMatrix4(c.inverse).sub(c.centre);
-    const yd=Math.max(0,Math.abs(this.local.y)-c.halfLine);
-    const x=this.local.x/(c.radii.x+m),y=yd/(c.radii.y+m),z=this.local.z/(c.radii.z+m);
-    const n=x*x+y*y+z*z; if(n<1)hit=Math.max(hit,1-Math.sqrt(n));
+    const yd=Math.max(0,Math.abs(this.local.y)-c.halfLine*.86);
+    const x=this.local.x/(c.radii.x*.83+m),y=yd/(c.radii.y*.86+m),z=this.local.z/(c.radii.z*.86+m);
+    const n=x*x+y*y+z*z;if(n<1)hit=Math.max(hit,1-Math.sqrt(n));
    }
   }
   return hit;
  }
  apply(arm,root,side){
   if(!arm?.up||!arm.lo||!arm.end||!arm.up.parent)return 0;
-  this.capture(arm,root,side);const initial=this.score();if(initial<1e-5)return 0;
-  // Find the least admissible rotation. Searching the bounded arc first also
-  // handles a crossing forearm whose tip is outside the volume at both ends.
-  let low=0,high=0,best=0,bestScore=initial;
-  for(let i=1;i<=13;i++){
-   const a=MAX*i/13,s=this.score(a);
-   if(s<bestScore){best=a;bestScore=s;}
-   if(s<1e-5){low=MAX*(i-1)/13;high=a;break;}
+  this.capture(arm,root,side);const initial=this.score();this.lastShoulder=this.lastElbow=0;if(initial<=DEEP)return 0;
+  // Forearm-first search, with at most 9.2° shoulder correction. A modest
+  // residual on an unusual wide garment is preferable to ruining gait.
+  let bestS=0,bestE=0,bestScore=initial,bestCost=Infinity;
+  for(let i=0;i<=4;i++)for(let j=0;j<=4;j++){
+    if(!i&&!j)continue;const s=i*SHOULDER_MAX/4,e=j*FOREARM_MAX/4,hit=this.score(s,e),cost=s*3+e;
+    if(hit<=CLEAR){if(bestScore>CLEAR||cost<bestCost){bestS=s;bestE=e;bestScore=hit;bestCost=cost;}}
+    else if(bestScore>CLEAR&&hit<bestScore-.004){bestS=s;bestE=e;bestScore=hit;bestCost=cost;}
   }
-  if(high){for(let i=0;i<6;i++){const m=(low+high)*.5;if(this.score(m)<1e-5)high=m;else low=m;}best=high;}
-  if(best<1e-5)return 0;
-  arm.up.parent.getWorldQuaternion(this.parentQ);
-  // world correction -> parent's local frame. Children follow without any
-  // independent wrist twist or length changes.
-  this.axis.applyQuaternion(this.parentQ.invert()).normalize();
-  this.rot.setFromAxisAngle(this.axis,best);
-  arm.up.quaternion.premultiply(this.rot);
-  arm.up.updateWorldMatrix(true,true);return best;
+  if(initial-bestScore<.02)return 0;
+  if(bestS){
+    this.q.setFromAxisAngle(this.axis,bestS);this.elbowAxis.applyQuaternion(this.q);
+    arm.up.parent.getWorldQuaternion(this.parentQ);this.local.copy(this.axis).applyQuaternion(this.parentQ.invert()).normalize();this.rot.setFromAxisAngle(this.local,bestS);arm.up.quaternion.premultiply(this.rot);arm.up.updateWorldMatrix(true,true);
+  }
+  if(bestE){arm.lo.parent.getWorldQuaternion(this.parentQ);this.local.copy(this.elbowAxis).applyQuaternion(this.parentQ.invert()).normalize();this.rot.setFromAxisAngle(this.local,bestE);arm.lo.quaternion.premultiply(this.rot);arm.lo.updateWorldMatrix(true,true);}
+  this.lastShoulder=bestS;this.lastElbow=bestE;return Math.max(bestS,bestE);
  }
 }
 
