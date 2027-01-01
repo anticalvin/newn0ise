@@ -2,6 +2,7 @@
 // how to do things to the world: show, hide and move objects, walk people about, play a sound, spawn, hurt, change the sky, and hold conversations.
 // Nothing here writes an authored record. Everything it touched is put back on Stop.
 import * as THREE from 'three';
+import { blendLook, lookOf } from './looks.js';
 import { MORE_ACT, MORE_COND, WEATHER, ease } from './storydata.js';
 import { Talk } from './talk.js';
 import { playCutscene, isOneShot } from './cutscene.js';
@@ -161,6 +162,7 @@ export class StoryWorld {
     else if (a.heal !== undefined) each(a.heal, id => this.damage(id, -a.by));
     else if (a.give !== undefined) this.give(a.give, a.amount);
     else if (a.time !== undefined) { this.keepSky(); this.sky = { from: A.env.p.time, to: a.time, t: 0, secs: a.over || 0 }; if (!this.sky.secs) { A.env.set({ time: a.time % 24 }); this.sky = null; } }
+    else if (a.look !== undefined) { this.keepSky(); this.look0 ??= { ...A.env.p }; this.sky = null; const to = lookOf(a.look); this.mood = { from: { ...A.env.p }, to, t: 0, secs: a.over || 0 }; if (!this.mood.secs) { A.env.set(to); this.mood = null; } }
     else if (a.weather !== undefined) { this.rain0 ??= A.weather.target ?? 0; A.weather.set(WEATHER[a.weather]); }
     else if (a.shake !== undefined) A.rig.addTrauma(a.shake);
     else if (a.slow !== undefined) Object.assign(A.slow, { s: a.slow, until: performance.now() + a.seconds * 1000 });
@@ -233,6 +235,7 @@ export class StoryWorld {
     for (const t of this.tweens.filter(t => t.done)) this.finish(t);
     if (!this.tweens.length && this.hooked) { const l = this.a.phys.pre, i = l.indexOf(this.pre); if (i >= 0) l.splice(i, 1); this.hooked = false; }
     if (this.dirty) { this.dirty = false; this.a.refreshColliders(); }
+    if (this.mood) { const m = this.mood; m.t += dt; if (m.t >= m.secs) { this.a.env.set(m.to); this.mood = null; } else { const v = blendLook(m.from, m.to, m.t / m.secs); this.a.env.set(v); } }
     if (this.sky) { const s = this.sky; s.t += dt; let d = s.to - s.from; if (d < 0) d += 24; this.a.env.set({ time: (s.from + d * Math.min(1, s.t / s.secs)) % 24 }); if (s.t >= s.secs) this.sky = null; }
     if (this.titleEl && this.titleEl.left > 0 && (this.titleEl.left -= dt) <= 0) { const el = this.titleEl; el.classList.remove('on'); setTimeout(() => el.remove(), 600); this.titleEl = null; }
     this.talk.tick(dt);
@@ -252,6 +255,7 @@ export class StoryWorld {
     for (const h of this.live.values()) { if (h.body) this.a.phys.world.removeRigidBody(h.body); for (const id of this.family(h.id)) { const rt = this.E.rt.get(id); if (rt) delete rt.storyOff; } if (h.loose) { h.loose.body?.setEnabled(true); h.loose.body?.setBodyType(this.a.phys.R.RigidBodyType.Dynamic, true); h.o.visible = h.base.v; continue; } h.o.position.copy(h.base.p); h.o.quaternion.copy(h.base.q); h.o.scale.copy(h.base.s); h.o.visible = h.base.v; h.o.updateMatrixWorld(true); }
     this.live.clear(); for (const w of this.walks.values()) w.act.sentry = w.keep; this.walks.clear(); for (const id of this.made) if (this.E.recs.has(id)) this.E.remove(id); this.made = [];
     if (this.playerHidden !== undefined) this.a.player.character.root.visible = this.playerHidden;
+    if (this.look0) { const { time, ...l } = this.look0; this.a.env.set(l); this.look0 = null; }
     if (this.env0 !== null) { const rt = this.rt(); if (rt && rt.time0 === undefined) this.a.env.set({ time: this.env0 }); } if (this.rain0 !== null) this.a.weather.set(this.rain0);
     this.a.slow.until = 0; this.titleEl?.remove(); this.fadeEl?.remove(); this.titleEl = this.fadeEl = null;
   }

@@ -1,5 +1,6 @@
 import {interiorScales,INTERIOR_LIGHT_DEFAULT} from './interior-lighting.js';
 import { FOG_DEFAULTS, fogSettings } from './atmosphere-profile.js';
+import { LOOK_DEFAULTS, lookSettings, hazeDensity } from './looks.js';
 import { nightSky } from './local-lights.js';
 import {atmosphereState,skyLatitude} from './atmosphere-state.js';
 // EnvironmentSystem: ONE state (time, cloud, wind, sea, tide) drives sun, sky, fog, lighting, water and foliage wind.
@@ -76,10 +77,11 @@ function skyMaterial(shared, disc) {
   });
 }
 
+const HAZE_LOW = new THREE.Color(0xa08a80), HAZE_NIGHT = new THREE.Color(0x0e1218);
 export class Environment {
   constructor(renderer, scene, shared) {
     this.renderer = renderer; this.scene = scene; this.shared = shared;
-    this.p = { time: 17.4, cloud: 0.38, wind: 0.55, windAng: 0, sea: 0.55, tide: 0.0, interiorLight:INTERIOR_LIGHT_DEFAULT, ...FOG_DEFAULTS };
+    this.p = { time: 17.4, cloud: 0.38, wind: 0.55, windAng: 0, sea: 0.55, tide: 0.0, interiorLight:INTERIOR_LIGHT_DEFAULT, ...FOG_DEFAULTS, ...LOOK_DEFAULTS };
     this.sun = new THREE.DirectionalLight(0xffffff, 3);
     this.sun.castShadow = true;
     const sc = this.sun.shadow.camera; sc.left = -80; sc.right = 80; sc.top = 80; sc.bottom = -80; sc.near = 20; sc.far = 520;
@@ -97,7 +99,7 @@ export class Environment {
   }
   setRegionalSky(region,enabled){const lat=skyLatitude(region),on=!!enabled;if(this.skyPhoto===on&&this.skyLat===lat)return;this.skyPhoto=on;this.skyLat=lat;this.set({});}
   set(ch) {
-    Object.assign(this.p, ch); Object.assign(this.p, fogSettings(this.p));
+    Object.assign(this.p, ch); Object.assign(this.p, fogSettings(this.p), lookSettings(this.p)); if ('rain' in ch) this.onRain?.(this.p.rain);
     const p = this.p, a = (p.time - 6) / 12 * Math.PI;
     const photo=!!(this.skyPhoto&&this.sky.material.uniforms.uCape.value),state=photo?atmosphereState(p.time,this.skyLat):null;
     const sun=state?new THREE.Vector3(...state.sun):new THREE.Vector3(Math.cos(a),Math.sin(a)*.9,-.22*Math.sin(a)).normalize();
@@ -123,7 +125,8 @@ export class Environment {
       if (!this.inner && !this.nightInterior) { const n = nightSky(day); this.hemi.intensity *= n.hemi; this.scene.environmentIntensity *= n.env; if (moon) this.sun.intensity *= n.moon; }
     }
     { const g = this.gloom || 0; this.shared.uGloom.value = g; if (g) { const k = 1 - .45 * g * this.day; this.hemi.intensity *= k; this.scene.environmentIntensity *= k; } }   // a thunderstorm overhead: the weather sets it (0..1), it is not part of a saved sky
-    if (!this.fogHeld) this.scene.fog.density = (0.0009 + 0.0007 * p.cloud + 0.0009 * Math.max(0, p.sea - 0.9)) * p.fogAmount;   // the streamed world keeps its own, far thinner haze: this one, for a single frame twice a second, was the strobing over the city
+    if (!this.fogHeld) this.scene.fog.density = (0.0009 + 0.0007 * p.cloud + 0.0009 * Math.max(0, p.sea - 0.9)) * p.fogAmount + hazeDensity(p.haze);   // the streamed world keeps its own, far thinner haze: this one, for a single frame twice a second, was the strobing over the city
+    if (!this.fogHeld) { const c = this.scene.fog.color.setHex(0x9aa5ad); if (p.haze > 0) { c.lerp(HAZE_LOW, .55 * warm * this.day).lerp(HAZE_NIGHT, 1 - this.day); } }   // authored haze takes the light of the hour, or it would shine at night
     const gr = this.grade; if (gr) { this.hemi.intensity *= gr.hemi; this.scene.environmentIntensity *= gr.env; this.sun.intensity *= gr.sun; }   // per-world grade: a city is lit with a little less fill so façades and ground keep their shadows
     if (this.inner) this.hemi.intensity = Math.max(this.hemi.intensity, this.inner); else if (this.glow) this.hemi.intensity += this.glow * (1 - this.day);   // inside a room its lamps light the people in it   // town light bounced off the sky and the streets: nights you can still see in
     // Deliberate authored interior profile. Does not change the streamed city or the

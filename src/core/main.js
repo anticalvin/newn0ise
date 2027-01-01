@@ -82,6 +82,7 @@ import { Assets } from './assets.js';
 import { retailPrefab } from './prefabs/retail.js';
 import { createTelemetry } from './debug.js';
 import { Weather } from './weather.js';
+import { LOOK_DEFAULTS, gradeOf } from './looks.js';
 import { Warm } from './warm.js';
 import { LightPool } from './lightpool.js';
 import { Seats } from './vehicleseat.js';
@@ -249,7 +250,7 @@ const app = {
       this._birds?.dispose(); this._birds = null;
       this.exitArena(); this.grab && this.grab.release(); terrain.generate(seed, preset); this.name = BIOME_ENV[preset] ? preset[0].toUpperCase() + preset.slice(1) : preset === 'blank' ? (island ? 'Blank island' : 'Blank level') : 'COAST_001';
       palms.items = []; palms.rebuild(); [...boulders.items].forEach(b => boulders.remove(b)); this.combat.clearEnemies(); entities.clear(); this.clearWorlds(); this.setPreset(preset);
-      env.set({...FOG_DEFAULTS,interiorLight:0,...(BIOME_ENV[preset] ? BIOME_ENV[preset] : preset === 'blank' ? { time: 11, cloud: 0.3, wind: 0.35, windAng: 0, sea: 0.45, tide: 0 } : { time: 17.4, cloud: 0.38, wind: 0.55, windAng: 0, sea: 0.55, tide: 0 }) });
+      env.set({...FOG_DEFAULTS,...LOOK_DEFAULTS,interiorLight:0,...(BIOME_ENV[preset] ? BIOME_ENV[preset] : preset === 'blank' ? { time: 11, cloud: 0.3, wind: 0.35, windAng: 0, sea: 0.45, tide: 0 } : { time: 17.4, cloud: 0.38, wind: 0.55, windAng: 0, sea: 0.55, tide: 0 }) });
       if (preset === 'blank' && !island) this.enterLevel();
       if (preset === 'coast') this.populateCoast();
       this.spawn = this.defaultSpawn(); player.respawn(this.spawn[0], this.spawn[1], this.spawn[2]); player.inv = 0; if (preset === 'coast') this.populateLife(); sand.clear(); terrain.stamps = 0; terrain.prints.fill(0); terrain.dirtyF = true;
@@ -381,7 +382,7 @@ app.engine = new Engine(app); app.engine.use(templates.openWorld);   // app.geo,
 phys.a = app;
 // ---- the living-world layer: FX, camera rig, grab, combat, HUD. The player is an Actor, the same body every fighter has. ----
 const fx = new FX(scene, camera); app.fx = fx;
-app.weather = new Weather(app); app.streaming = new Streaming(app); app.lightpool = new LightPool(app); app.seats = new Seats(app); app.drivefx = new DriveFx(app); app.nightlook = new NightLook(app); app.intro = new Intro(app); app.save = new GameSave(app); app.events = app.events || new Events(); app.sequence = createSequenceService(app); app.capture = createCapture(app); app.phone = createPhone(app);
+app.weather = new Weather(app); app.env.onRain = r => { if (app.level) app.weather.set(r); }; app.streaming = new Streaming(app); app.lightpool = new LightPool(app); app.seats = new Seats(app); app.drivefx = new DriveFx(app); app.nightlook = new NightLook(app); app.intro = new Intro(app); app.save = new GameSave(app); app.events = app.events || new Events(); app.sequence = createSequenceService(app); app.capture = createCapture(app); app.phone = createPhone(app);
 app.glass = new GlassField(app); app.hitphys = new HitPhysics(app); app.bchars = new BuilderChars(app); app.rig = new CamRig(app); app.grab = new Grab(app); app.combat = new Combat(app); app.hud = new Hud(app, document.getElementById('ui')); app.gamemode = new GameMode(app);
 player = app.combat.addPlayer(0, 0, 0); app.player = player; app.character = player.character; app.tune = TUNE; player.lock = null; app.lab = initLab(app, { arena: false });
 app.cam.target.set(player.pos.x, player.pos.y + 1.45, player.pos.z);
@@ -523,6 +524,8 @@ const renderPolicyFor=route=>renderPolicy({route,mode:app.renderProfile,quality:
 let appliedShadowLevel=null;const applyShadowBudget=p=>{if(appliedShadowLevel!==p.shadowLevel){app.env.shadow.level(p.shadowLevel);appliedShadowLevel=p.shadowLevel;}};
 /* Streamed scenery retains its own weather and grade; the shared finish is a per-frame budget, not a persistent look edit. */
 const drawNativePhoto=p=>{if(p.legacy)return renderer.render(scene,camera);const old=renderer.toneMapping;renderer.toneMapping=THREE.NeutralToneMapping;try{renderer.render(scene,camera);}finally{renderer.toneMapping=old;}};
+// a level's colours on a computer that skips the film finish: the picture as it is, and the grade, nothing else
+const PLAIN=Object.freeze({strength:0,ao:0,mirror:0,air:null,clouds:null,lens:0,vignette:0,grain:0,grade:null,crisp:0,speedCue:0,samples:2,photographic:false});
 const speedOptics=new SpeedOptics();const drawWorld=(dt)=>{
  const p=renderPolicyFor('streamed');applyShadowBudget(p);const post=app.post.on&&p.compose,vol=app.env.sky.material.uniforms.uVol;
  if(vol)vol.value=post&&p.full&&app.post.clouds?1:0;
@@ -619,9 +622,10 @@ function frame(now) {
     // Browser compositing keeps the last canvas frame while paused; redraw
     // only on demand instead of saturating the GPU behind the inspector.
     if(!step&&!redraw){tele.idle(now);return;}
-    const p=renderPolicyFor('blank'); applyShadowBudget(p);
+    const p=renderPolicyFor('blank'); applyShadowBudget(p);const mood=app.post.look=app.level?gradeOf(app.env.p):null;
     if (app.post.on) { if(p.legacy)app.post.renderWith({speedCue:0});else app.post.renderWith({photographic:true,speedCue:0,edgeSafe:true}); }
     else if (app.fine && FINE()) app.post.renderWith({...p.legacy?LOOK:blankLook(p,app.env),speedCue:0},p.legacy?{}:{toneMapping:FILM});
+    else if (mood) app.post.renderWith(PLAIN,{toneMapping:THREE.NeutralToneMapping});
     else drawNativePhoto(p);
     tele.tick(now); return;
   }
@@ -686,7 +690,7 @@ function frame(now) {
   if (app.geo?.switching && app.geo.driving) { app.phone.render(); tele.tick(now); return; }   // the ground is being swapped under a moving car: keep the last picture up instead of an empty world
   app.film.frame(dt, camera);
   if(app.level&&!app.geo?.active)applyInteriorSpotBudget(app,camera,renderPolicyFor('blank'));
-  if (!app.shooter.render()) {const p=renderPolicyFor('blank');applyShadowBudget(p);const speedCue=speedOptics.sample({car:app.driving,route:app.lv.rt,policy:p,dt,blocked:!!app.perfLevel||app.mode!=='explore'||!!(app.phone.open||ui.modalOpen()||ui.xmbPause||app.film.spec)});if (app.post.on) {if(p.legacy||app.film.spec)app.post.renderWith({speedCue:0});else app.post.renderWith({photographic:true,speedCue,edgeSafe:true});} else if (app.fine && FINE()) {app.post.renderWith({...p.legacy?LOOK:blankLook(p,app.env),speedCue},p.legacy?{}:{toneMapping:FILM});} else if(app.film.spec)renderer.render(scene,camera);else drawNativePhoto(p); app.phone.afterRender(); app.capture.afterRender(); } app.phone.render(); if (rust.view) rust.drawView(camera, terrain, grass, water.level, shared.uTime.value); tele.tick(now);
+  if (!app.shooter.render()) {const p=renderPolicyFor('blank');applyShadowBudget(p);const mood=app.post.look=app.level?gradeOf(app.env.p):null;const speedCue=speedOptics.sample({car:app.driving,route:app.lv.rt,policy:p,dt,blocked:!!app.perfLevel||app.mode!=='explore'||!!(app.phone.open||ui.modalOpen()||ui.xmbPause||app.film.spec)});if (app.post.on) {if(p.legacy||app.film.spec)app.post.renderWith({speedCue:0});else app.post.renderWith({photographic:true,speedCue,edgeSafe:true});} else if (app.fine && FINE()) {app.post.renderWith({...p.legacy?LOOK:blankLook(p,app.env),speedCue},p.legacy?{}:{toneMapping:FILM});} else if(app.film.spec&&!mood)renderer.render(scene,camera);else if(mood)app.post.renderWith(PLAIN,{toneMapping:THREE.NeutralToneMapping});else drawNativePhoto(p); app.phone.afterRender(); app.capture.afterRender(); } app.phone.render(); if (rust.view) rust.drawView(camera, terrain, grass, water.level, shared.uTime.value); tele.tick(now);
 }
 requestAnimationFrame(frame);
 { const bq = new URLSearchParams(location.search).get('bench'); if (bq) import('./bench.js').then(m => { app.bench = new m.Bench(app, rust, { seconds: +bq > 1 ? +bq : 20 }); }); }

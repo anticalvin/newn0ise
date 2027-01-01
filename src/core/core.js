@@ -1,3 +1,4 @@
+import { LOOK_DEFAULTS, LOOK_KEYS, LOOKS, lookSettings, lookOf } from './looks.js';
 import {checkMovement,movementCommand} from './movement-profile.js';
 import {localWorkspaceKey,workspaceScope} from './creator-workspace.js';
 import {checkCreatorBody} from './creator-body.js';
@@ -67,7 +68,8 @@ export const COMMANDS = {
   'sand.state': '{} → loose sand volume, active tiles, passes and per-frame milliseconds of the granular sim.',
   'terrain.erode': '{iterations?:1..400, talus?:0.05..3, engine?:"auto"|"cpu"|"gpu"} → thermal erosion: material slides off slopes steeper than talus (metres per cell). cpu = Rust/WASM kernel, gpu = WGSL compute when WebGPU is available (auto picks gpu from 200 iterations). Undoable.',
   'renderer.preview': '{on?:boolean} → show or hide the Rust WebGPU view (terrain, sea, grass drawn by the Rust engine, 3 draw calls) in a corner canvas. Approximated look; needs WebGPU. Returns adapter, draw calls and GPU time.',
-  'environment.set': '{time:0..24, cloud:0..1, wind:0..1, windAng:-3.2..3.2, sea:0..1.2, tide:-0.8..0.9, fogAmount:0..8, fogHeight:0.2..4, fogShafts:0..2, interiorLight:0..1} → any subset. water.set is the same command.',
+  'environment.set': '{time:0..24, cloud:0..1, wind:0..1, windAng:-3.2..3.2, sea:0..1.2, tide:-0.8..0.9, fogAmount:0..8, fogHeight:0.2..4, fogShafts:0..2, interiorLight:0..1, haze:0..1, rain:0..1, bright:-1.5..1.5, warmth:-1..1, tint:-1..1, colour:0..1.6, contrast:0.7..1.5, edges:0..1, clock:0|1} → any subset. clock 0 stops the time of day during Play. water.set is the same command.',
+  'environment.look': `{look:${Object.keys(LOOKS).map(k=>'"'+k+'"').join('|')}} → set the mood of the whole level: time, cloud, haze, rain and colour. One undo step; environment.set fine-tunes it.`,
   'scatter.add': `{type?:"palm", center:[x,z], radius:2..60, count:1..60} → palms on dry land (max ${LIMITS.palms}). Generic prefab scatter is planned.`,
   'scatter.erase': '{center:[x,z], radius:1..60} → remove palms in range.',
   'boulder.drop': `{x, z, kind?:"boulder"|"crate"|"barrel", radius?:0.3..3, height?:1..60} → drop a physics prop (max ${LIMITS.boulders}). Crates and barrels are lighter and can be grabbed, thrown and punched.`,
@@ -287,9 +289,10 @@ export class Core {
           if ((eng === 'gpu' || (eng === 'auto' && it >= 200)) && rust.gpuState === 'ready') return rust.erodeGpu(a.terrain.h, it, talus).then(r => { if (!r) return cpu(); a.terrain.dirtyH = true; a.terrain.rev++; return done(r.ms, 'GPU' + (r.gpuMs >= 0 ? ` (${r.gpuMs.toFixed(2)} ms on the device)` : '')); });
           return cpu();
         }
+        case 'environment.look': { const v = lookOf(c.look); if (!v) return { ok: false, code: 'look.unknown', path: 'look', msg: `Unknown look "${c.look}". Use one of ${Object.keys(LOOKS).join(', ')}` }; const r = this.exec({ cmd: 'environment.set', ...v }); return r.ok ? { ...r, look: c.look, msg: LOOKS[c.look].name } : r; }
         case 'environment.set': case 'water.set': {
-          const keys = ['time', 'cloud', 'wind', 'windAng', 'sea', 'tide','fogAmount','fogHeight','fogShafts','interiorLight'], before = { ...FOG_DEFAULTS, ...a.env.p }, ch = {};
-          const rng = { time: [0, 24], cloud: [0, 1], wind: [0, 1], windAng: [-3.2, 3.2], sea: [0, 1.2], tide: [-0.8, 0.9], fogAmount:[0,8], fogHeight:[.2,4], fogShafts:[0,2],interiorLight:[0,1] };
+          const keys = ['time', 'cloud', 'wind', 'windAng', 'sea', 'tide','fogAmount','fogHeight','fogShafts','interiorLight',...Object.keys(LOOK_KEYS)], before = { ...FOG_DEFAULTS, ...LOOK_DEFAULTS, ...a.env.p }, ch = {};
+          const rng = { time: [0, 24], cloud: [0, 1], wind: [0, 1], windAng: [-3.2, 3.2], sea: [0, 1.2], tide: [-0.8, 0.9], fogAmount:[0,8], fogHeight:[.2,4], fogShafts:[0,2],interiorLight:[0,1], ...Object.fromEntries(Object.entries(LOOK_KEYS).map(([k,v])=>[k,[v[1],v[2]]])) };
           for (const k of keys) if (c[k] != null) ch[k] = num(c[k], before[k], rng[k][0], rng[k][1]);
           if (!Object.keys(ch).length) return { ok: false, msg: 'no valid fields' };
           a.env.set(ch); const after = { ...a.env.p };
@@ -375,7 +378,7 @@ export class Core {
         case 'save.reset': a.save.reset(); return { ok: true, msg: 'Game save cleared' };
         case 'intro.set': return a.intro.set(c.keys);
         case 'intro.play': return a.intro.play();
-        case 'weather.set': { const r = +c.rain; if (!(r >= 0 && r <= 1)) return { ok: false, code: 'weather.invalid', msg: 'rain must be between 0 and 1', path: 'rain' }; a.weather.set(r); return { ok: true, msg: 'Rain ' + r }; }
+        case 'weather.set': { const r = +c.rain; if (!(r >= 0 && r <= 1)) return { ok: false, code: 'weather.invalid', msg: 'rain must be between 0 and 1', path: 'rain' }; a.weather.set(r); if (a.level) a.env.p.rain = r; return { ok: true, msg: 'Rain ' + r }; }
         case 'mission.list': case 'mission.start': case 'rules.emit': {
           const w = a.lv.rt && a.lv.rt.rules; if (!w) return { ok: false, code: 'rules.idle', msg: 'Missions run in Play. Start Play first (level.play).' };
           if (c.cmd === 'mission.list') return { ok: true, msg: '', missions: w.snapshot() };
@@ -467,7 +470,7 @@ export class Core {
           } else if (a.voxelGround?.active) this.exec({cmd:'ground.disable'});
           if (typeof doc.name === 'string' && doc.name.trim()) a.name = doc.name.trim().slice(0,90);
           if (doc.env) {
-            const env = {...fogSettings(doc.env),interiorLight:Number.isFinite(doc.env.interiorLight)?Math.max(0,Math.min(1,doc.env.interiorLight)):0};
+            const env = {...fogSettings(doc.env),...lookSettings(doc.env),interiorLight:Number.isFinite(doc.env.interiorLight)?Math.max(0,Math.min(1,doc.env.interiorLight)):0};
             for (const k of ['time','cloud','wind','windAng','sea','tide']) if (Number.isFinite(doc.env[k])) env[k] = doc.env[k];
             if (a.level) env.tide = -60;
             a.env.set(env);
@@ -657,7 +660,7 @@ export class Core {
     for (const w of d.weapons || []) { try { WDEF.put(w); } catch (e) { console.warn('weapon def skipped', e.message); } }
     a.exitArena && a.exitArena(); const before = a.snapshot(); this.muted = true;   // a failed load puts the current scene back
     try {
-      await a.terrain.unpack(d.terrain); a.env.set({...FOG_DEFAULTS,interiorLight:0,...d.env}); a.worldGen = d.worldGen && Number.isFinite(+d.worldGen.seed) ? { kind: String(d.worldGen.kind || ''), seed: +d.worldGen.seed, size: (d.worldGen.size | 0) || 3 } : null; a.name = d.name || (a.terrain.preset === 'blank' ? 'Blank island' : 'COAST_001');
+      await a.terrain.unpack(d.terrain); a.env.set({...FOG_DEFAULTS,...LOOK_DEFAULTS,interiorLight:0,...d.env}); a.worldGen = d.worldGen && Number.isFinite(+d.worldGen.seed) ? { kind: String(d.worldGen.kind || ''), seed: +d.worldGen.seed, size: (d.worldGen.size | 0) || 3 } : null; a.name = d.name || (a.terrain.preset === 'blank' ? 'Blank island' : 'COAST_001');
       a.palms.items = (d.palms || []).map(([x, z, s, yaw]) => ({ x: +x, z: +z, s: +s, yaw: +yaw })); a.palms.rebuild();
       [...a.boulders.items].forEach(b => a.boulders.remove(b)); (d.boulders || []).forEach(([x, y, z, r, seed, kind]) => a.boulders.add(+x, +y, +z, +r, seed | 0, ['crate', 'barrel'].includes(kind) ? kind : 'boulder'));
       a.combat.clearEnemies(); (d.actors || []).slice(0, LIMITS.fighters).forEach(([k, x, z, yw]) => { if (['brawler', 'heavy', 'dummy'].includes(k) && Number.isFinite(+x) && Number.isFinite(+z)) a.combat.add(k, +x, +z, +yw || 0); });
