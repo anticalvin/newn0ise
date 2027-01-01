@@ -1,3 +1,4 @@
+import {chapterEvent} from './chapter-one.js';
 // Supermarkets you can shop in: every grocery store on the map, corner shop to hyper, has aisles with real packets on the shelves, cold cabinets, a bakery, tills with people at them and other shoppers going about it.
 // Go in at the door, stand at a shelf, fill a basket, pay at a till, or walk out without paying and see how far you get. The layout is grocerplan.js (pure); indoors.js owns the room, the walls and the way in and out.
 import * as THREE from 'three';
@@ -189,7 +190,7 @@ export class Grocers {
   /* from the menu */
   act(cat, name) { const w = this.w, S = this.i.H?.I; if (!S?.grocer) return; if (cat === 'back') { const q = this.basket.pop(); return w.say(q ? q.n + ' goes back on the shelf' : 'The basket is empty', 1800); } if (!FOOD[name]) return; if (this.basket.length >= 24) return w.say('The basket is full. Pay for this lot first', 2400); this.basket.push({ n: name, p: price(FOOD[name][0], cat, S.seed, this.i.day) }); this.stats.bought++; w.a.fx?.play?.('pickup', .6); w.a.hap?.(); w.life.event = 'shop:basket'; this.shelf(cat); }
   settle() {
-    const w = this.w, n = this.total, d = w.life.daily; this.paying = null; if (!this.basket.length) return; if (!d.spend(n)) return w.say('“That is R ' + n + '. You are short, my dear.” Put something back', 3600); let home = 0; for (const q of this.basket) if (!d.goods.add(q.n, { by: 'bought' })) { d.goods.add(q.n, { by: 'bought', at: 'home' }); home++; } this.stats.spent += n; const c = this.basket.length; this.basket = []; w.life.event = 'shop:paid'; w.life.save(); w.say('Paid R ' + n + (home ? ' · ' + home + ' sent home, your bag is full' : c > 6 ? ' · that is a proper shop' : ' · slip is in the bag'), 3600);
+    const w = this.w, n = this.total, d = w.life.daily; this.paying = null; if (!this.basket.length) return; if (!d.spend(n)) return w.say('“That is R ' + n + '. You are short, my dear.” Put something back', 3600); let home = 0; for (const q of this.basket) if (!d.goods.add(q.n, { by: 'bought' })) { d.goods.add(q.n, { by: 'bought', at: 'home' }); home++; } this.stats.spent += n; const c = this.basket.length; this.basket = []; w.life.event = 'shop:paid'; w.life.save(); chapterEvent(w,'food'); w.say('Paid R ' + n + (home ? ' · ' + home + ' sent home, your bag is full' : c > 6 ? ' · that is a proper shop' : ' · slip is in the bag'), 3600);
   }
   /* back on the street, with or without paying */
   out() {

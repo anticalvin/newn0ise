@@ -5,7 +5,7 @@ const selection=()=>validProfile(Object.fromEntries(new FormData(form)));
 const saved=read(sessionStorage,DRAFT)||read(localStorage,DRAFT);if(saved){for(const k of ['mode','city','kind']){const el=Array.from(form.elements[k]).find(x=>x.value===saved[k]);if(el)el.checked=true}name.value=typeof saved.name==='string'?saved.name.slice(0,40):'Sienna'}
 const customLook=()=>read(sessionStorage,CUSTOM)||read(localStorage,CUSTOM);
 const main=document.querySelector('.mz'), modeNote=document.querySelector('#mode-note'), saveNote=document.querySelector('#save-note'), customOptions=document.querySelector('#custom-options'), builder=document.querySelector('#builder');
-const modeNotes=Object.freeze({story:"Follow the story across the cities.",roam:"Explore at your own pace and build your life.",online:"Sign in with your n0ise account. Private game beta."});
+const modeNotes=Object.freeze({story:"First local story begins in Johannesburg. Continue existing progress across the cities.",roam:"Explore at your own pace and build your life.",online:"Sign in with your n0ise account. Private game beta."});
 const coordinates=Object.freeze({joburg:"26°12′ S", "cape-town":"33°55′ S",durban:"29°51′ S"});
 let previousKind=form.elements.kind.value;
 const names={sienna:'Sienna',male:'Jules',custom:''};
