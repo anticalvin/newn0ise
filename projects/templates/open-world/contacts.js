@@ -35,12 +35,13 @@ export function impact(car,a,origin){
 /* by: who did it, when it was not you */
 export function respond(p,sp,yaw,time,brawl,by){
   p.hitT=time+1.5;p.panic=time+4;
-  if(sp<6.5){p.stopT=time+.25;return;}
-  const push=Math.min(3.4,sp*.21);
-  if(p.rig)brawl?.rigHit(p,{dmg:Math.min(38,sp*2.2),push,fell:sp>=12?1:0,soft:sp<12,yaw,kind:'prop',by});
-  else if(sp<9){p.stopT=time+.65;}
+  /* a car is a tonne of steel: at walking pace it shoves you aside, above that you go over the bonnet */
+  const side=Math.sign((p.x-(by?.x??p.x))*Math.cos(yaw)-(p.z-(by?.z??p.z))*Math.sin(yaw))||1;
+  if(sp<3.6){p.stopT=time+.5;p.vx=(p.vx||0)+Math.sin(yaw)*sp*.5+Math.cos(yaw)*side*1.1;p.vz=(p.vz||0)+Math.cos(yaw)*sp*.5-Math.sin(yaw)*side*1.1;return;}
+  const push=Math.min(5.4,1.5+sp*.24);
+  if(p.rig)brawl?.rigHit(p,{dmg:sp<6.5?sp*1.6:Math.min(70,sp*3),push,fell:1,down:sp<8?1.6:3+sp*.22,yaw,kind:'prop',by});
   else{
-    brawl?.fall(p,yaw,Math.min(4,1.5+sp/9));
+    brawl?.fall(p,yaw,Math.min(7,2+sp/5));
     p.vx=Math.sin(yaw)*push;p.vz=Math.cos(yaw)*push;
   }
 }

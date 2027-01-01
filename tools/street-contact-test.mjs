@@ -29,10 +29,10 @@ test('visible rig position wins over the simulation waypoint and ignores overpas
   assert.equal(sim.hitByVehicle({...driver}).peds,1);
   sim.dispose();
 });
-test('bumps stay upright, medium contact staggers and hard impulses are capped',()=>{
+test('a car at walking pace shoves you, anything faster puts you down, and hard impulses are capped',()=>{
   const hits=[],spy={rigHit:(a,o)=>hits.push(o)};
-  for(const v of [4,9,40,90])respond({rig:{}},v,0,0,spy);
-  assert.equal(hits.length,3);assert.ok(hits[0].soft);assert.equal(hits[0].fell,0);
+  for(const v of [2,5,40,90])respond({rig:{}},v,0,0,spy);
+  assert.equal(hits.length,3);assert.equal(hits[0].fell,1);assert.ok(hits[0].push<hits[1].push);
   assert.equal(hits[1].fell,1);assert.equal(hits[1].push,hits[2].push);
 });
 test('traffic hulls match their rendered dimensions',()=>{

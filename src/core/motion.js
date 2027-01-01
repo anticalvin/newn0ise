@@ -52,7 +52,7 @@ export class NaturalMotion {
       add('ftL', -up * 0.8 * L, 0, sR * 0.6); add('ftR', -up * 0.8 * R, 0, sR * 0.6); add('bpos', 0, -up * 0.16 - Math.abs(sF) * 0.04, 0); add('body', 0, 0, sR * 0.15); }
     // arms: abduct for balance (both sides), reach toward the fall, windmill a little in a stumble
     const fl = P.flail * clamp(B - 0.35, 0, 1.4), wm = st * Math.sin(this.t * 13) * 0.35 * P.flail;
-    add('uaR', -cz * 0.9 - wm, 0, -fl * 0.85); add('uaL', -cz * 0.9 + wm, 0, fl * 0.85);
+    add('uaR', -wm, 0, -fl * 0.7); add('uaL', wm, 0, fl * 0.7);   // what setting off and stopping do to the arms is in soma/sway.js
     add('laR', -fl * 0.35, 0, 0); add('laL', -fl * 0.35, 0, 0);
     // legs: soften knees and drop the pelvis in proportion to imbalance; in a stumble widen stance toward the fall (catch step)
     const kn = P.knees * clamp(B, 0, 1.3) + st * 0.25;

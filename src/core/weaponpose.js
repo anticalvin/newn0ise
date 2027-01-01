@@ -37,6 +37,7 @@ const STANCE = {
   hand: { blade: .2, out: [.03, .365, .5], drop: .07, tip: .05, ready: [.27, -.17, .13], point: [.05, -.96, .26], run: [.25, .03, .24], runPoint: [.05, -.25, .96] },
 };
 const up = new THREE.Vector3(), side = new THREE.Vector3(), pt = new THREE.Vector3(), rest = new THREE.Vector3(), cq = new THREE.Quaternion();
+const hangQ = new THREE.Quaternion(), hangX = new THREE.Vector3(1, 0, 0);
 const palm = () => ({ w: 0, p: new THREE.Vector3(), f: new THREE.Vector3(), n: new THREE.Vector3() });
 
 export function poseWeapon(character, dt, state) {
@@ -48,11 +49,17 @@ export function poseWeapon(character, dt, state) {
   const input = state.weaponPose, long = isLongGrip(character.gunKind), Q = STANCE[long ? 'long' : 'hand'], rig = character.gunRig;
   // Both arms and the gun are solved whenever a weapon is held and no action owns the body: carried low while standing or walking, across the body at a run, up in the shoulder or out on both arms on the aim.
   const aiming = !!input?.direction && ['aim', 'fire', 'reload', 'obstructed'].includes(input.mode), damp = THREE.MathUtils.damp;
-  character.aimW = damp(character.aimW || 0, input && !state.act ? 1 : 0, 16, dt);
+  /* Nobody is looking down it: the arm hangs all the way down and swings as it likes (soma/sway.js), the gun in the hand at the end of it. Only a long gun at a run goes across the body, in both hands. */
+  const working = aiming || !!input?.support || input?.mode === 'guard' || long && input?.mode === 'run';
+  character.aimW = damp(character.aimW || 0, input && working && !state.act ? 1 : 0, working ? 15 : 6.5, dt); character.holdK = damp(character.holdK ?? 1, state.act ? 0 : 1, 14, dt);
   character.aimK = damp(character.aimK || 0, aiming ? 1 : 0, aiming ? 15 : 8, dt);
   character.runK = damp(character.runK || 0, input?.mode === 'run' ? 1 : 0, 9, dt);
   const blend = character.aimW, ak = character.aimK, rk = character.runK * (1 - ak);
-  if (blend < .002) { gun.quaternion.identity(); grips.R.w = grips.L.w = 0; character.supW = 0; return; }
+  const G = grips[right ? 'R' : 'L'], H = grips[right ? 'L' : 'R'];
+  const closed = () => { gun.updateWorldMatrix(true, true); (character.gunMount || gun).getWorldPosition(G.p); const barrel = rollU.set(0, -1, 0).applyQuaternion(gun.getWorldQuaternion(orientation)).normalize(), top = up.set(0, 0, -1).applyQuaternion(orientation).normalize(); side.crossVectors(top, barrel); G.w = Math.max(blend, character.holdK); G.f.copy(barrel).addScaledVector(top, -.12).normalize(); G.n.copy(side).multiplyScalar(-sign); return [barrel, top]; };
+  /* at the end of a hanging arm a gun points at the ground a little ahead of you: a pistol nearly along the forearm, a long one tipped further so it clears the road */
+  const bent = Math.max(0, -primary.lo.rotation.x), hang = hangQ.setFromAxisAngle(hangX, -((long ? .62 : .3) - bent * .35));
+  if (blend < .002) { gun.quaternion.copy(hang); character.supW = 0; H.w = 0; closed(); return; }
   const recoil = input?.recoil || 0, obstruction = input?.obstruction || 0, reload = input?.mode === 'reload' ? input.reload : 0;
 
   // ---- the body goes behind the gun: side on, leaning in, the head down to the sights and still looking where you look ----
@@ -105,12 +112,10 @@ export function poseWeapon(character, dt, state) {
   // The mount points down local -Y. Counter-rotate the posed hand so the barrel (-Y) follows the aim and the gun's up (-Z) stays up: it is never upside down.
   { const yb = rollY.copy(direction).negate(), zb = rollZ.copy(up).negate(), roll = ((sp ? reload * .5 : 0) + (input?.move?.roll || 0)) * sign + (1 - ak) * (long ? .28 : 0) * sign; if (roll) zb.applyAxisAngle(direction, roll); rollX.crossVectors(yb, zb); orientation.setFromRotationMatrix(rollM.makeBasis(rollX, yb, zb)); }
   inverse.copy(primary.up.quaternion).multiply(primary.lo.quaternion).invert();
-  gun.quaternion.identity().slerp(inverse.multiply(orientation), blend);
+  gun.quaternion.copy(hang).slerp(inverse.multiply(orientation), blend);
 
   // ---- the palms: a skinned hand (rigimport.js) closes round these, so it holds the gun and not the air beside it ----
-  const G = grips[right ? 'R' : 'L'], H = grips[right ? 'L' : 'R']; gun.updateWorldMatrix(true, true); (character.gunMount || gun).getWorldPosition(G.p);
-  const barrel = rollU.set(0, -1, 0).applyQuaternion(gun.getWorldQuaternion(orientation)).normalize(), top = up.set(0, 0, -1).applyQuaternion(orientation).normalize(); side.crossVectors(top, barrel);
-  G.w = blend; G.f.copy(barrel).addScaledVector(top, -.12).normalize(); G.n.copy(side).multiplyScalar(-sign);
+  const [barrel, top] = closed();
   secondary.end.getWorldPosition(H.p); H.w = sw;
   if (long) { H.f.copy(barrel).multiplyScalar(.62).addScaledVector(side, sign * .72).addScaledVector(top, .16).normalize(); H.n.copy(top); H.p.addScaledVector(top, -.005); }
   else { H.f.copy(barrel).addScaledVector(side, sign * .42).addScaledVector(top, -.1).normalize(); H.n.copy(side).multiplyScalar(sign); if (!sp) H.p.addScaledVector(side, -sign * .028); }

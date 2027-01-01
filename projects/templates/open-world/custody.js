@@ -4,9 +4,12 @@
 // The rules are pure and tested in node; Custody puts them in the street.
 import { Struggle, contact, showGrip } from './struggle.js';
 import { kneel } from './guards.js'; import { Cuffing } from './cuff.js'; import { keyOf } from './wanted.js';
+const STARS2 = 1.7;   // the heat of two stars (police.js)
 export const FINE = [0, 300, 900, 2500, 6000, 12000], HELD = 1, YARD = 450;
 /* the fine for this many stars, for someone with this many earlier fines and arrests */
 export const fineFor = (stars, priors = 0) => Math.round(FINE[Math.max(0, Math.min(5, stars))] * (1 + Math.min(5, priors) * .2) / 10) * 10;
+/* does he put it in his pocket? offer: what you hold out. fair: what he had in mind. Somebody who is known to pay is asked for more, and being careless with a small note is an insult */
+export const taken = (offer, fair, priors = 0, r = Math.random()) => offer > 0 && r < Math.max(.04, Math.min(.96, .96 * Math.min(1.15, offer / Math.max(1, fair)) ** 1.7 - Math.min(5, priors) * .03));
 /* pay what you can now, owe the rest */
 export const settle = (cash, due) => { const paid = Math.max(0, Math.min(cash, due)); return { paid, owed: due - paid }; };
 export const record = l => ({ fines: 0, arrests: 0, owed: 0, yard: null, ...(l || {}) });
@@ -61,7 +64,7 @@ export class Custody {
       }
       return;
     }
-    const w = this.w, P = w.police; if (!P) return; if (!P.stars) { this.close = false; this.refused = this.asked = false; this.grip = 0; return; } let hand = null, door = false, closest = Infinity; if (this.out) { this.grip = 0; this.asked = false; if (this.open) { this.open = false; w.play.close(); } return; } if (w.play.panel || this.busy || w.indoors.stations.on) return; this.open = false;
+    const w = this.w, P = w.police; if (!P) return; if (!P.stars) { this.close = false; this.hailed = this.refused = this.asked = false; this.grip = 0; return; } let hand = null, door = false, closest = Infinity; if (this.out) { this.grip = 0; this.asked = false; if (this.open) { this.open = false; w.play.close(); } return; } if (w.play.panel || this.busy || w.indoors.stations.on) return; this.open = false;
     for (const { o, d } of this.officers()) { const s = stance(P.stars, d, this.refused), ac = o.ac; if (!o.in && P.seen && ac.alive && !ac.fall) closest = Math.min(closest, d);
       if (P.seen && (w.driving ? Math.abs(w.car.speed) : w.walker.speed) > 2.2) this.fledAt = w.sim.time;
       const running = P.stars >= 2 && P.seen && !o.in && w.sim.time - this.fledAt < 4 &&
@@ -72,7 +75,7 @@ export class Custody {
           contact(w, o, w.driving)) { hand = o; door = !!w.driving; }
        if (s === 'fight') { if (ac.sentry && !o.gun && !o.in) { ac.sentry = null; if (ac.brain) ac.brain.aggro = true; } continue; }
       ac.sentry = (dt, p) => { const L = P.seen || !P.last || o.in ? null : P.last, dx = (L ? L.x - w.origin.x : p.pos.x) - ac.pos.x, dz = (L ? L.z - w.origin.z : p.pos.z) - ac.pos.z, k = Math.hypot(dx, dz) || 1, go = k > (s === 'grab' ? .7 : 2.4); ac.yaw = Math.atan2(dx, dz); ac.wantBlock = false; ac.intent.run = s === 'grab' || k > 9; ac.intent.mx = go ? dx / k : 0; ac.intent.mz = go ? dz / k : 0; const q = go && k > 3 && P.way(o); if (q) { const X = q.x - w.origin.x - ac.pos.x, Z = q.z - w.origin.z - ac.pos.z, m = Math.hypot(X, Z) || 1; ac.intent.mx = X / m; ac.intent.mz = Z / m; ac.intent.run = true; ac.yaw = Math.atan2(X, Z); } };
-      if (s === 'talk' && !this.asked && contact(w, o, w.driving) && (!w.home || w.home.visit) && Math.abs(w.driving ? w.car.speed : w.walker.speed || 0) < 8) { this.asked = true; this.stop(); } }
+      if (s === 'walk') this.hail(d); if (s === 'talk' && !this.asked && contact(w, o, w.driving) && (!w.home || w.home.visit) && Math.abs(w.driving ? w.car.speed : w.walker.speed || 0) < 8) { this.asked = true; this.stop(); } }
     if (closest < 9 && !this.close && (P.stars > 1 || this.refused) && !this.cool) {
       this.close = true;
       w.say('Police closing in · ' + Math.ceil(closest) + ' m', 1300);
@@ -85,14 +88,20 @@ export class Custody {
       w.life.holding = w.brawl.held = w.brawl.aiming = w.brawl.guard = false;
       w.a.hap?.(); showGrip(this); }
   }
+  /* he lets you see him coming, and says so, before anybody talks about money */
+  hail(d) { if (this.hailed || d > 13) return; this.hailed = true; this.w.say(['“You. Stay right there.”', '“One moment, my friend. Hands where I can see them.”', '“Don’t walk off. I want a word.”'][Math.floor(this.w.sim.time) % 3], 2800); this.w.a.hap?.(); }
   stop() {
-    this.open = true; const w = this.w, n = this.fine = fineFor(1, this.priors); const hot = this.hot; w.shell.talk('Constable', w.shell.place?.() || 'Police', hot ? 'Engine off, please. This car was reported taken, and you are the one sitting in it. The car goes back either way.' : this.priors > 2 ? 'You again. I keep a page in my book just for you. You know how this goes.' : 'Stay there, please. Someone saw what happened. I can write it up here, or we can do it at the station.', [['life:law:pay', hot ? 'Hand over the car' : 'Take the fine', 'R ' + n], ['life:law:go', 'Go to the station'], ['life:law:run', w.driving ? 'Drive off' : 'Walk away', 'They will come after you']], 'You are being stopped');
+    this.open = true; const w = this.w, n = this.fine = fineFor(1, this.priors); const hot = this.hot; w.shell.talk('Constable', w.shell.place?.() || 'Police', hot ? 'Engine off, please. This car was reported taken, and you are the one sitting in it. The car goes back either way.' : this.priors > 2 ? 'You again. My book is full of you. It is hot, I am tired, and the station is far. What are we going to do about this?' : 'Somebody saw what you did. I can write all of this down, or it can be a warm day and I am a thirsty man. You tell me.', [...(this.d.cash > 0 ? [['life:law:pay', hot ? 'Leave the car and slip him' : 'Slip him', 'R ' + Math.min(n, this.d.cash)], ...(!hot && this.d.cash > n / 2 ? [['life:law:low', 'Offer him less', 'R ' + Math.round(n * .45 / 10) * 10 + ' · he may not like it']] : [])] : []), ['life:law:go', 'Go to the station'], ['life:law:run', w.driving ? 'Drive off' : 'Walk away', 'They will come after you']], 'You are being stopped');
   }
   /* E near an officer or a stopped patrol car, once it has gone past a fine */
   aim() { const w = this.w, P = w.police; if (this.struggle || this.out || !P || !P.stars || P.stars < 2 && !this.refused || w.driving || w.home || this.busy || !(this.officers().some(q => q.d < 14) || P.units.some(u => u.arrived && Math.hypot(u.x - w.walker.x, u.z - w.walker.z) < 16))) return null; return { kind: 'surrender', text: 'Put your hands up' }; }
   act(v) {
     const w = this.w, P = w.police, m = this.me; w.play.close(); if (this.out) return; if (v === 'run') { this.refused = true; P.heat = Math.max(P.heat, 1.1); w.say(w.driving ? 'Put your foot down before they reach the door' : 'Do not let them get a hand on you', 2600); return; } if (v === 'go') return this.arrest(); if (v === 'owed') { const q = settle(this.d.cash, m.owed); if (!q.paid) return w.say('You have no money on you', 2400); this.d.l.pay(-q.paid); m.owed = q.owed; w.say(q.owed ? 'Paid R ' + q.paid + ' · R ' + q.owed + ' to go' : 'All paid up', 3000); return this.d.l.save(); } if (v === 'yard') return this.collect();
-    if (v === 'pay') { const q = settle(this.d.cash, this.fine || fineFor(1, this.priors)); if (q.paid) this.d.l.pay(-q.paid); m.owed += q.owed; m.fines++; const hot = this.hot; this.clear(); if (hot) this.giveUp(); w.say(hot ? `Fined R ${q.paid + q.owed} · the car goes back to its owner` : q.owed ? `Fined · R ${q.owed} still owing at any station` : `Fined R ${q.paid} · go well`, 4000); this.d.l.save(); }
+    if (v === 'pay' || v === 'low') {
+      const fair = this.fine || fineFor(1, this.priors), n = Math.min(this.d.cash, v === 'low' ? Math.round(fair * .45 / 10) * 10 : fair), hot = this.hot;
+      if (!taken(n, fair, m.bribes || 0)) { this.refused = true; P.heat = Math.max(P.heat, STARS2); P.why = 'You tried to buy an officer'; return w.say('“You think I am for sale? For R ' + n + '? Turn around!”', 3600); }
+      this.d.l.pay(-n); m.bribes = (m.bribes || 0) + 1; this.clear(); if (hot) this.giveUp(); w.a.hap?.(); w.say(hot ? '“I never saw you. The car I saw.” · R ' + n : ['“I saw nothing. Go well.”', '“You were never here. Walk.”', '“A cold drink. That is all it was.”'][m.bribes % 3] + ' · R ' + n, 4200); this.d.l.save();
+    }
   }
   /* out of the car; it is driven away while nobody looks */
   giveUp() { const w = this.w, c = w.car; w.shell.fade(() => { if (w.driving) { const x = c.x + Math.cos(c.yaw) * 2.4, z = c.z - Math.sin(c.yaw) * 2.4, f = w.resolve(x, z, .4); w.driving = false; Object.assign(w.walker, { x: f.x, z: f.z, y: w.groundAt(f.x, f.z), yaw: c.yaw, vx: 0, vz: 0, vy: 0 }); } c.speed = 0; c.root.visible = false; w.save?.(); }); }

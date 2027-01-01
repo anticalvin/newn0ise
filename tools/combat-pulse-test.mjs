@@ -56,9 +56,10 @@ test('Mzanzi cues appear over iron sights only when needed', () => {
   const a = Object.assign(Object.create(Aim.prototype),{w:{brawl,walker:{speed:0},eyes:{k:1}},in:[1],out:[1],hitT:0});
   globalThis.innerHeight = 600;
   const draw = () => a.draw(el,{mag:12,spread:.01,steady:1},65);
-  draw(); assert.match(el.innerHTML,/1 LEFT/);
+  draw(); assert.ok(el.hidden,'the rounds are at the edge of the screen');
+  arsenal.reloading = true; arsenal.reloadProgress = .5; draw(); assert.ok(!el.hidden); assert.match(el.innerHTML,/width="22"/); assert.doesNotMatch(el.innerHTML,/<text/); arsenal.reloading = false;
   arsenal.state.mag = 10; draw(); assert.ok(el.hidden);
   arsenal.state = null; brawl.weapon='fists'; brawl.down.open=.4; draw();
-  assert.match(el.innerHTML,/COUNTER/);
+  assert.ok(!el.hidden); assert.doesNotMatch(el.innerHTML,/<text/);
   delete globalThis.innerHeight;
 });
