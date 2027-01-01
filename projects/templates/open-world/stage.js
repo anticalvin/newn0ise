@@ -19,6 +19,7 @@ import { survey } from './lots.js';
 import { counters } from './counters.js';
 import { furnish, groundOf, paths } from './yardkit.js';
 import { on } from './garden.js';
+import { highwayReserve } from './reserve.js';
 import { SCENES, LOTS, DEEP, YARDS, HOMES, SAND, BUSY, FILL, pick, zones, elsewhere } from './scenes.js';
 import { provinceOf } from './daily-rules.js';
 import { MORE, make, coarse, boards, BRICK, PLASTERED } from './kitmore.js';
@@ -79,7 +80,8 @@ export function* layout(tile, region, H, cls, free, columns = [], limit = 3700, 
   /* does a plot fit here? ways: may it stand on a paved way (a pavement scene never does) */
   /* the squares of the raster are two metres wide, so the tar can begin up to a metre before the first one that says road */
   const verge = (x, z) => { for (const [a, b] of [[.9, 0], [-.9, 0], [0, .9], [0, -.9]]) { const k = cls(x + a, z + b); if (k === ROAD || k === APRON) return true; } return false; };
-  const fits = (x, z, yaw, w, d, flat, soft = 0) => {
+  let kept = null; const fits = (x, z, yaw, w, d, flat, soft = 0) => {
+    if (kept?.(x, z)) return null;
     const s = Math.sin(yaw), c = Math.cos(yaw), nx = Math.max(2, Math.ceil(w * 2 / 1.5)), nz = Math.max(2, Math.ceil(d * 2 / 1.5)); let lo = 1e9, hi = -1e9;
     for (let i = 0; i <= nx; i++) for (let j = 0; j <= nz; j++) { const a = -w + i / nx * w * 2, b = -d + j / nz * d * 2, X = x + a * c + b * s, Z = z - a * s + b * c; if (X < PAD || Z < PAD || X > T - PAD || Z > T - PAD) return null; const k = cls(X, Z); if (k === ROAD || k === BUILDING || k === WATER || k === PATH || k === APRON || k === PAVEMENT && !soft || busy(X, Z)) return null; if ((i === 0 || j === 0 || i === nx || j === nz) && verge(X, Z)) return null; const y = H(X, Z); if (y < .7 || lines.length && (i === 0 || j === 0 || i === nx || j === nz) && track(X, Z)) return null; lo = Math.min(lo, y); hi = Math.max(hi, y); if (hi - lo > flat) return null; if ((i & 1) === 0 && (j & 1) === 0 && !free(X, Z)) return null; }
     return [lo, hi];
@@ -96,6 +98,7 @@ export function* layout(tile, region, H, cls, free, columns = [], limit = 3700, 
   const R = tile.roads || []; let n = 0;
   // under the bridges, between the columns
   { const last = []; for (const [x, , z, yaw, h] of columns) { if (h < 3 || last.some(q => Math.hypot(q[0] - x, q[1] - z) < 16)) continue; const r = h1(Math.round(x), Math.round(z), 421); if (r > BUSY.under[1]) continue; const q = pick(SCENES, 'under', h1(Math.round(x), Math.round(z), 423)); for (const side of [1, -1]) { const X = x + Math.sin(yaw) * (q.size[1] + 1.2) * side, Z = z + Math.cos(yaw) * (q.size[1] + 1.2) * side, L = fits(X, Z, yaw + (side < 0 ? PI : 0), ...q.size, .9, 1); if (!L) continue; last.push([x, z]); put(q, X, Z, yaw + (side < 0 ? PI : 0), Math.floor(r * 1e6), 'under', L); break; } } } yield;
+  kept = highwayReserve(tile);   // from here on nothing is set out on a highway's own land
   // the way to every front and back door stays clear, whatever is set out later
   const ways = [], gates = new Map(); if (rear) for (const b of tile.buildings || []) { if (++n % 25 === 0) yield; const d = rear(b); if (!d) continue; gates.set(b, d); for (const D of [d.front, d.back]) if (D) { D.street = D === d.front; ways.push(D); for (const k of [.7, 1.7]) claim(D.x + D.nx * k, D.z + D.nz * k); } }
   // big plots first, on open ground that has a street to face

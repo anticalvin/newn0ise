@@ -1,6 +1,7 @@
 // Who owns the ground. Every bit of open land in a block belongs to the building it is nearest to, as far as a street, a path, water or the next building's land. So there is no leftover ground behind or between buildings: it is somebody's yard, or it is an alley.
 // The line between two pieces of land is one wall, shared. The line along the street is a front wall with a gate at the front door. Where two business buildings stand a few metres apart the line between them is an alley, and nothing is built on it.
 // The boundaries are the game's own guess from the mapped footprints, not surveyed ones. No three.js here: tools/lots-test.mjs walks round them.
+import { highwayReserve } from './reserve.js';
 import { h1 } from './stalls.js';
 import { SURF } from './surface.js';
 import { boundaryIndex, regularizeFenceRun } from './boundary-fit.js';
@@ -35,6 +36,8 @@ export function* survey(tile, cls, at, front = () => null, spots = [], boundaryS
   /* streets keep a couple of metres to themselves where the map has no pavement */
   const M = N >> 1; for (let j = 0; j < M; j++) { if (j % 50 === 49) yield; for (let i = 0; i < M; i++) { const c = cls(i * 2 + 1, j * 2 + 1); let v = c === SURF.ROAD || c === SURF.PAVEMENT || c === SURF.PATH ? 1 : c === SURF.WATER || c === SURF.BEACH ? 2 : 0; if (c === SURF.ROAD) for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const x = i + a, z = j + b; if (x < 0 || z < 0 || x >= M || z >= M) continue; const o = cls(x * 2 + 1, z * 2 + 1); if (o !== SURF.BUILDING) for (const k of [0, 1, N, N + 1]) hard[z * 2 * N + x * 2 + k] ||= 1; } if (v) for (const k of [0, 1, N, N + 1]) hard[j * 2 * N + i * 2 + k] = v; } } yield;
   for (const a of tile.areas || []) if (/^(park|pitch|water|wetland|beach|rock)$/.test(a.k)) fill(a.p, N, k => { hard[k] ||= 2; });
+  /* no garden on a highway's land, nor beyond it inside the loop of a slip road */
+  const kept = highwayReserve(tile); for (let z = 0; z < N; z++) { if (z % 100 === 99) yield; for (let x = 0; x < N; x++) if (!hard[z * N + x] && kept(x + .5, z + .5)) hard[z * N + x] = 2; } yield;
   for (const t of spots) { const c = Math.cos(t.yaw), v = Math.sin(t.yaw), [w, d] = t.size, r = []; for (const [a, b] of [[-w, -d], [w, -d], [w, d], [-w, d]]) r.push((t.x + a * c + b * v) * 10, (t.z - a * v + b * c) * 10); fill(r, N, k => { hard[k] ||= 2; }); } yield;   /* a stall or a workshop that is there already: the yards close round it */
   for (const b of tile.buildings || []) {
     if (++n % 60 === 0) yield; const p = b.p, m = p.length; let A = 0, x = 0, z = 0; for (let i = 0; i < m; i += 2) { const j = (i + 2) % m; A += p[i] * p[j + 1] - p[i + 1] * p[j]; x += p[i] / 5 / m; z += p[i + 1] / 5 / m; } const area = Math.abs(A) / 200; if (x < 0 || z < 0 || x >= N || z >= N) continue;

@@ -46,12 +46,14 @@ export const groundFinish = `
     float stoneL = 1.;
     if (away < 260. && vRoad.z < 5.) {   // the aggregate, near; the cracks and oil of a wider copy, turned so the two never line up
       float gravel = step(2.5,vRoad.z)*step(vRoad.z,3.5), s = gravel>.5 ? 5. : 2.1, layer = gravel>.5 ? 1. : 4., mean = gravel>.5 ? .15 : .07; mat2 turn = mat2(.8,.6,-.6,.8);
-      vec3 near = textureGrad(uSurfC, vec3(rp/s, layer), rx/s, ry/s).rgb, wide = textureLod(uSurfC, vec3(turn*rp/19.+.37, layer), max(3.4, log2(max(length(rx),length(ry))*54.))).rgb;   // no finer than a hand: only its stains and cracks, not its stones
+      bool stones = away < 46.; float other = smoothstep(.38,.62,gn(rp*.43+5.));   /* two copies, one turned, in patches: the same stones never line up in rows. Further off a stone is smaller than a pixel and is not read at all */
+      vec3 near = vec3(mean); if (stones) { near = textureGrad(uSurfC, vec3(rp/s, layer), rx/s, ry/s).rgb; if (other > .01) near = mix(near, textureGrad(uSurfC, vec3(turn*rp/s+.41, layer), turn*rx/s, turn*ry/s).rgb, other); }
+      vec3 wide = textureLod(uSurfC, vec3(turn*rp/19.+.37, layer), max(3.4, log2(max(length(rx),length(ry))*54.))).rgb;   // no finer than a hand: only its stains and cracks, not its stones
       stoneL = clamp(dot(near,vec3(.3,.55,.15))/mean, .3, 2.2); float wideL = clamp(dot(wide,vec3(.3,.55,.15))/mean, .3, 1.7);
       if ((vRoad.y>0. && vRoad.z<.5) || gravel>.5) {
-        float fade = 1.-smoothstep(150.,260.,away); float bite = 1.+.9*smoothstep(2.,16.,away);   // further off a pixel holds many stones and their contrast averages away: give it back, and keep the stains quieter than the stones
-        diffuseColor.rgb *= mix(1., clamp(mix(1.,pow(stoneL,bite),.78),.35,1.9)*mix(1.,wideL,gravel>.5?.62:.2), fade);
-        vec2 n = textureGrad(uSurfR, vec3(rp/s, layer), rx/s, ry/s).rg*2.-1.; bumpW += vec3(n.x,0.,-n.y)*(gravel>.5?.9:.62)*fade;
+        float fade = 1.-smoothstep(150.,260.,away), close = 1.-smoothstep(12.,44.,away); float bite = 1.+.35*smoothstep(2.,12.,away);
+        diffuseColor.rgb *= mix(1., clamp(mix(1.,pow(stoneL,bite),.78*close),.35,1.9)*mix(1.,wideL,gravel>.5?.62:.2), fade);
+        if (stones) { vec2 n = textureGrad(uSurfR, vec3(rp/s, layer), rx/s, ry/s).rg*2.-1.; bumpW += vec3(n.x,0.,-n.y)*(gravel>.5?.9:.62)*(1.-.6*other)*close; }
       }
     }
     diffuseColor.rgb *= 1.0 + (vRoad.y>0. ? wear*.2+grit*.1 : grit*.5+wear*.46);

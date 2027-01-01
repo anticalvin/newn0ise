@@ -46,6 +46,10 @@ export function solve(tiles) {
       const u = ((X[o.a] - X[s.a]) * qz - (Z[o.a] - Z[s.a]) * qx) / det, v = ((X[o.a] - X[s.a]) * rz - (Z[o.a] - Z[s.a]) * rx) / det; if (u < 0 || u > 1 || v < 0 || v > 1) continue;
       let hi = s, lo = o; if (o.w.lyr > s.w.lyr || (o.w.lyr === s.w.lyr && o.w.br && o.w.r.id > s.w.r.id)) [hi, lo] = [o, s]; const key = Math.min(hi.a, hi.b) + '|' + Math.min(lo.a, lo.b); if (done.has(key)) continue; done.add(key);
       crossed.add(hi.w.r.id); cross.push({ hi, lo, u: hi === s ? u : v, v: hi === s ? v : u, lyr: hi.w.lyr }); } }
+  /* a road has width: where two cross at a slant, the edge of the upper one is over the lower one long before and after their middles meet. Every station of it there needs the same air */
+  for (const c of cross.slice()) { const w = c.hi.w, lo = c.lo.w, i0 = w.ns.indexOf(c.hi.a), j0 = lo.ns.indexOf(c.lo.a); for (const dir of [-1, 1]) for (let i = dir < 0 ? i0 : i0 + 1, far = 0; i >= 0 && i < w.ns.length && far < 90; i += dir, far += 5) { const n = w.ns[i]; let best = null, bd = 1e9;
+    for (let j = Math.max(1, j0 - 20); j < Math.min(lo.ns.length, j0 + 22); j++) { const a = lo.ns[j - 1], b = lo.ns[j], ex = X[b] - X[a], ez = Z[b] - Z[a], t = Math.max(0, Math.min(1, ((X[n] - X[a]) * ex + (Z[n] - Z[a]) * ez) / (ex * ex + ez * ez || 1))), d = Math.hypot(X[a] + ex * t - X[n], Z[a] + ez * t - Z[n]); if (d < bd) { bd = d; best = { a, b, w: lo, t }; } }
+    if (!best || bd > w.hw + lo.hw || best.a === n || best.b === n) break; cross.push({ hi: { a: n, b: n, w }, lo: best, u: 0, v: best.t, lyr: c.lyr, edge: true }); } }
   cross.sort((a, b) => a.lyr - b.lyr);
   const y = Float64Array.from(base), floor = Float64Array.from(base);
   // binary heap on height, highest first
@@ -65,8 +69,33 @@ export function solve(tiles) {
     const up = []; for (let n = 0; n < N; n++) if (y[n] > base[n] + 0.02 || bridgeN[n]) up.push(n);
     for (let it = 0; it < 14; it++) for (const n of up) { const l = links[n]; if (l.length !== 6) continue; const avg = (y[l[0]] * l[4] + y[l[3]] * l[1]) / (l[1] + l[4]); y[n] = Math.max(floor[n], y[n] + (avg - y[n]) * 0.5); }
   }
-  lift(); left = cross.filter(c => at(c.lo, c.v) + CLEAR - at(c.hi, c.u) > 0.6).length;
-  return { X, Z, y, G, ways, cross, left, N };
+  lift(); left = cross.filter(c => !c.edge && at(c.lo, c.v) + CLEAR - at(c.hi, c.u) > 0.6).length;
+  const merged = gores({ X, Z, y, G, links, ways, cells, C, floor, base, cross });
+  return { X, Z, y, G, ways, cross, left, N, merged };
+}
+/* Where a slip road leaves or joins, the two carriageways lie on top of one another for up to some hundred metres. There they are one surface: the smaller road takes the height of the bigger one,
+   station by station, for as long as they overlap, and only then eases to where it is going, no steeper than it must be. */
+const RANK = { motorway: 9, trunk: 8, primary: 7, secondary: 6, tertiary: 5, motorway_link: 4, trunk_link: 4, primary_link: 3, secondary_link: 3, tertiary_link: 2 }, rank = w => (RANK[w.r.c] || 0) * 100 + w.hw;
+export function gores({ X, Z, y, G, links, ways, cells, C, floor, cross }) {
+  const over = new Set(); for (const c of cross) over.add(c.hi.w.r.id + '|' + c.lo.w.r.id).add(c.lo.w.r.id + '|' + c.hi.w.r.id);   // a road it passes over or under is never the one it joins
+  const at = new Map(); for (const w of ways) if (w.car && RANK[w.r.c]) for (const n of w.ns) (at.get(n) || at.set(n, []).get(n)).push(w);
+  const tied = new Map(), pass = w => /^(motorway|trunk)/.test(w.r.c);
+  /* the piece of a bigger road this spot lies on, at about this height */
+  const master = (w, n, level) => { let best = null, bd = 1e9; for (let i = -1; i < 2; i++) for (let j = -1; j < 2; j++) for (const s of cells.get((Math.floor(X[n] / C) + i) * 100003 + Math.floor(Z[n] / C) + j) || []) { const o = s.w; if (o === w || !o.car || !RANK[o.r.c] || rank(o) < rank(w) || rank(o) === rank(w) && String(o.r.id) >= String(w.r.id) || s.a === n || s.b === n || over.has(w.r.id + '|' + o.r.id)) continue;
+      const ex = X[s.b] - X[s.a], ez = Z[s.b] - Z[s.a], L2 = ex * ex + ez * ez || 1, raw = ((X[n] - X[s.a]) * ex + (Z[n] - Z[s.a]) * ez) / L2, t = Math.max(0, Math.min(1, raw)), d = Math.hypot(X[s.a] + ex * t - X[n], Z[s.a] + ez * t - Z[n]); if (d > o.hw + w.hw - .5 || d >= bd) continue;
+      const past = (raw < 0 ? -raw : raw > 1 ? raw - 1 : 0) * Math.sqrt(L2); if (past > 1.5 || past > .05 && (raw < 0 ? s.a === o.ns[0] : s.b === o.ns.at(-1))) continue;   /* past its end there is no road to lie on */ const h = y[s.a] + (y[s.b] - y[s.a]) * t; if (Math.abs(h - level) > 1.2) continue; bd = d; best = { s, t, h }; } return best; };
+  /* how high a spot must be for the bridge ahead still to be reached: nothing is tied lower than that */
+  const ramp = .085, need = Float64Array.from(G, () => -1e9); { let wave = []; for (let n = 0; n < G.length; n++) if (floor[n] > G[n] + .3 && at.has(n)) { need[n] = floor[n]; wave.push(n); } while (wave.length) { const next = []; for (const n of wave) { const l = links[n]; for (let k = 0; k < l.length; k += 3) { const v = need[n] - l[k + 1] * ramp; if (v > need[l[k]] + .01 && v > G[l[k]] - 1) { need[l[k]] = v; next.push(l[k]); } } } wave = next; } }
+  const moved = new Set(), fast = ways.filter(w => w.car && RANK[w.r.c]).sort((a, b) => rank(b) - rank(a));
+  for (let turn = 0; turn < 3; turn++) for (const w of fast) for (const e of [0, 1]) {
+    const ns = e ? w.ns.slice().reverse() : w.ns, first = ns[0], others = (at.get(first) || []).filter(o => o !== w); if (!others.some(o => rank(o) > rank(w) || rank(o) === rank(w) && String(o.r.id) < String(w.r.id) || tied.has(first))) continue; if (!pass(w) && !others.some(pass)) continue;
+    let level = y[first]; for (let i = 1; i < ns.length; i++) { const n = ns[i]; if (at.get(n).some(o => rank(o) > rank(w))) { level = y[n]; continue; } const m = master(w, n, level); if (!m || m.h < need[n] - .05) break; tied.set(n, m); moved.add(w); y[n] = level = m.h; }
+  }
+  /* beyond the nose it may climb or fall at no more than this; where a bridge ahead needs its height that wins, and the slope is what is left */
+  const q = [...tied.keys()], far = new Map(q.map(n => [n, 0])), eases = n => { const l = at.get(n) || []; return l.length && l.every(o => /_link$/.test(o.r.c) || moved.has(o)); }; for (let i = 0; i < q.length; i++) { const n = q[i], l = links[n]; for (let k = 0; k < l.length; k += 3) { const m = l[k], d = far.get(n) + l[k + 1]; if (far.has(m) && far.get(m) <= d || d > 260 || !eases(m)) continue; far.set(m, d); const lo = y[n] - l[k + 1] * ramp, hi = y[n] + l[k + 1] * ramp, was = y[m]; y[m] = Math.max(Math.min(was, hi), lo, floor[m] > G[m] + .3 ? Math.min(floor[m], was) : -1e9); if (Math.abs(y[m] - was) > .005) q.push(m); } }
+  /* the climb that is left is shared out evenly along the ramp, not taken in one place */
+  const free = q.filter(n => !tied.has(n) && links[n].length === 6); for (let it = 0; it < 160; it++) { let move = 0; for (const n of it & 1 ? free : free.slice().reverse()) { const l = links[n], v = Math.max((y[l[0]] * l[4] + y[l[3]] * l[1]) / (l[1] + l[4]), floor[n] > G[n] + .3 ? Math.min(floor[n], y[n]) : G[n] - .05); move = Math.max(move, Math.abs(v - y[n])); y[n] += (v - y[n]) * .9; } if (move < .004) break; }
+  return tied.size;
 }
 /** Every place a drivable road simply stops, region-wide: [{tile, way, last (point index), x, z, dx, dz}] with (dx, dz) pointing onwards. */
 export function stubs(tiles) {
@@ -106,8 +135,8 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const mp = path.join(root, 'data/world/za/manifest.json');
   for (const region of (arg('--region') || 'capetown,johannesburg,durban').split(',')) {
     const t0 = Date.now(), tiles = loadRegion(root, region), before = new Map([...tiles.values()].map(t => [t, t.data.ends?.join()])), gap = join(tiles), s = solve(tiles); let decks = 0, wrote = 0; const dirty = new Set(gap.touched), all = [...tiles.values()], withRoads = all.filter(t => t.data.roads.length), box = [Math.min(...withRoads.map(t => t.ox)), Math.max(...withRoads.map(t => t.ox)) + 1000, Math.min(...withRoads.map(t => t.oz)), Math.max(...withRoads.map(t => t.oz)) + 1000], kinds = ends(tiles, box); for (const t of all) if (t.data.ends?.join() !== before.get(t)) dirty.add(t);
-    for (const w of s.ways) { const lifted = w.br || w.ns.some(n => s.y[n] > s.G[n] + 0.06), had = !!w.r.deck; if (lifted) { w.r.deck = w.ns.map(n => Math.round(s.y[n] * 100)); decks++; dirty.add(w.t); } else if (had) { delete w.r.deck; dirty.add(w.t); } }
+    for (const w of s.ways) { if (w.r.mole) continue;   /* a quay's own height comes from quays.mjs */ const lifted = w.br || w.ns.some(n => Math.abs(s.y[n] - s.G[n]) > 0.06), had = !!w.r.deck; if (lifted) { w.r.deck = w.ns.map(n => Math.round(s.y[n] * 100)); decks++; dirty.add(w.t); } else if (had) { delete w.r.deck; dirty.add(w.t); } }
     if (!dry) { const man = JSON.parse(fs.readFileSync(mp, 'utf8')); for (const t of dirty) { const b = Buffer.from(JSON.stringify(t.data)); fs.writeFileSync(t.file, b); wrote++; const e = man.regions[region].tiles[t.tx + '_' + t.tz]; if (e) { e.bytes = b.length; e.sha256 = crypto.createHash('sha256').update(b).digest('hex'); } } fs.writeFileSync(mp, JSON.stringify(man, null, 1)); }
-    console.log(`${region}: ${s.N} stations, ${s.cross.length} crossings, ${s.left} still short, ${decks} ways with a deck, ${gap.n} gaps joined, ends: ${kinds[0]} turning circles, ${kinds[1]} gates, ${kinds[2]} closures, ${wrote} tiles written, ${Date.now() - t0} ms`);
+    console.log(`${region}: ${s.N} stations, ${s.cross.length} crossings, ${s.left} still short, ${decks} ways with a deck, ${s.merged} stations tied to the road they join, ${gap.n} gaps joined, ends: ${kinds[0]} turning circles, ${kinds[1]} gates, ${kinds[2]} closures, ${wrote} tiles written, ${Date.now() - t0} ms`);
   }
 }

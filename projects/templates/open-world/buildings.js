@@ -488,15 +488,19 @@ export class BuildingIndex {
   inside(x, z) { for (const rec of this.near(x, z)) { if (x < rec.x0 || x > rec.x1 || z < rec.z0 || z > rec.z1) continue; const p = rec.pts; let ins = false; for (let i = 0, j = p.length - 2; i < p.length; j = i, i += 2) { if ((p[i + 1] > z) !== (p[j + 1] > z) && x < (p[j] - p[i]) * (z - p[i + 1]) / (p[j + 1] - p[i + 1]) + p[i]) ins = !ins; } if (ins) return rec; } return null; }
 }
 
-/* Overhead sign gantries over one-way motorway carriageways: [x, y, z, yaw (direction of travel), half carriageway width, label]. About one per 650 m of each way, never on bridges or decks. */
+/* Overhead sign gantries over one-way motorway carriageways: [x, y, z, yaw (direction of travel), half carriageway width, label]. About one per 650 m of each way, never on bridges or decks.
+   Every leg stands clear of every lane, and nothing hangs in a road above. Where a slip road or the other carriageway takes one side, the sign is held out on one leg from the other: the last value is 0 for both legs, -1 or 1 for the side it stands on. */
 export function gantries(tile, height) {
-  const out = [];
+  const out = [], ix = roadIndex(tile, height);
   for (const r of tile.roads) {
     if (!/^(motorway|trunk)$/.test(r.c) || r.oneway !== 'yes' || r.tunnel === 'yes' || (r.bridge && r.bridge !== 'no') || r.deck || r.p.length < 4) continue;
     const hw = carriageWidth(r) / 2, label = (r.ref || r.name || '').split(';')[0].slice(0, 9) || 'Exit'; let acc = 120 + hash(r.id) * 500;
     for (let i = 0; i < r.p.length - 2; i += 2) {
       const ax = r.p[i] / 10, az = r.p[i + 1] / 10, bx = r.p[i + 2] / 10, bz = r.p[i + 3] / 10, L = Math.hypot(bx - ax, bz - az); if (L < 2) continue;
-      for (; acc < L; acc += 650) { const x = ax + (bx - ax) * acc / L, z = az + (bz - az) * acc / L; if (x > 12 && x < 988 && z > 12 && z < 988) out.push([x, height(x, z), z, Math.atan2(bx - ax, bz - az), hw, label]); }
+      for (; acc < L; acc += 650) { const x = ax + (bx - ax) * acc / L, z = az + (bz - az) * acc / L; 
+        for (const shift of [0, 24, -24, 48, -48, 80]) { const u = acc + shift; if (u < 4 || u > L - 4) continue; const px = ax + (bx - ax) * u / L, pz = az + (bz - az) * u / L; if (px < 14 || px > 986 || pz < 14 || pz > 986) continue; const y = height(px, pz), ux = (bx - ax) / L, uz = (bz - az) / L, span = hw + 1.3, at = s => [px + uz * span * s, pz - ux * span * s], good = s => { const [q, w] = at(s); return !ix.cover(q, w, .55) && !ix.coverSame(q, w, .55, null, 0, y) && Math.abs(height(q, w) - y) < 1.5; }, a = good(-1), b = good(1); if (!a && !b) continue;
+          if ([-1, -.5, 0, .5, 1].some(s => { const [q, w] = at(s); return ix.between(q, w, 1, y + 1.5, y + 10.5); })) continue; if (out.some(g => Math.hypot(g[0] - px, g[2] - pz) < 60 && g[5] === label && Math.cos(g[3] - Math.atan2(ux, uz)) > .8)) break;
+          out.push([px, y, pz, Math.atan2(ux, uz), hw, label, a && b ? 0 : a ? -1 : 1]); break; } }
       acc -= L;
     }
   }
