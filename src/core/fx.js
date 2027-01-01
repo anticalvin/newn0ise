@@ -7,10 +7,10 @@ const VS = `attribute float aSize; attribute vec4 aCol; varying vec4 vC; uniform
 void main(){ vC=aCol; vec4 mv=modelViewMatrix*vec4(position,1.); gl_Position=projectionMatrix*mv; gl_PointSize=max(1.,aSize*uScale/max(.1,-mv.z)); }`;
 const FS = `varying vec4 vC; void main(){ float d=length(gl_PointCoord-.5)*2.; float a=smoothstep(1.,.15,d)*vC.a; if(a<.01) discard; gl_FragColor=vec4(vC.rgb,a); }`;
 
-class Pool {
+export class Pool {
   constructor(n, additive, grav, drag) {
     this.n = n; this.grav = grav; this.drag = drag; this.p = new Float32Array(n * 3); this.v = new Float32Array(n * 3); this.life = new Float32Array(n); this.max = new Float32Array(n).fill(1);
-    this.size = new Float32Array(n); this.col = new Float32Array(n * 4); this.base = new Float32Array(n * 3); this.grow = new Float32Array(n); this.next = 0;
+    this.size = new Float32Array(n); this.col = new Float32Array(n * 4); this.base = new Float32Array(n * 3); this.grow = new Float32Array(n); this.pull = new Float32Array(n); this.alpha = new Float32Array(n); this.next = 0;
     const g = new THREE.BufferGeometry(); this.pa = new THREE.BufferAttribute(this.p, 3); this.sa = new THREE.BufferAttribute(new Float32Array(n), 1); this.ca = new THREE.BufferAttribute(this.col, 4);
     this.pa.setUsage(THREE.DynamicDrawUsage); this.sa.setUsage(THREE.DynamicDrawUsage); this.ca.setUsage(THREE.DynamicDrawUsage);
     g.setAttribute('position', this.pa); g.setAttribute('aSize', this.sa); g.setAttribute('aCol', this.ca); g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e5);
@@ -18,9 +18,9 @@ class Pool {
     this.mesh = new THREE.Points(g, new THREE.ShaderMaterial({ uniforms: this.u, vertexShader: VS, fragmentShader: FS, transparent: true, depthWrite: false, blending: additive ? THREE.AdditiveBlending : THREE.NormalBlending }));
     this.mesh.frustumCulled = false; this.mesh.renderOrder = 20;
   }
-  emit(x, y, z, vx, vy, vz, life, size, r, g, b, a = 1, grow = 0) {
+  emit(x, y, z, vx, vy, vz, life, size, r, g, b, a = 1, grow = 0, pull) {
     const i = this.next; this.next = (this.next + 1) % this.n; const o = i * 3;
-    this.p[o] = x; this.p[o + 1] = y; this.p[o + 2] = z; this.v[o] = vx; this.v[o + 1] = vy; this.v[o + 2] = vz; this.life[i] = life; this.max[i] = life; this.size[i] = size; this.grow[i] = grow;
+    this.p[o] = x; this.p[o + 1] = y; this.p[o + 2] = z; this.v[o] = vx; this.v[o + 1] = vy; this.v[o + 2] = vz; this.life[i] = life; this.max[i] = life; this.size[i] = size; this.grow[i] = grow; this.pull[i] = pull || 0; this.alpha[i] = pull === undefined ? 1 : a;
     this.base[o] = r; this.base[o + 1] = g; this.base[o + 2] = b; this.col[i * 4 + 3] = a;
   }
   update(dt) {
@@ -28,8 +28,8 @@ class Pool {
     for (let i = 0; i < this.n; i++) {
       if (life[i] <= 0) { col[i * 4 + 3] = 0; this.sa.array[i] = 0; continue; }
       life[i] -= dt; const o = i * 3, t = Math.max(0, life[i] / max[i]);
-      v[o] *= dk; v[o + 1] = v[o + 1] * dk - this.grav * dt; v[o + 2] *= dk; p[o] += v[o] * dt; p[o + 1] += v[o + 1] * dt; p[o + 2] += v[o + 2] * dt;
-      size[i] += this.grow[i] * dt; col[i * 4] = base[o]; col[i * 4 + 1] = base[o + 1]; col[i * 4 + 2] = base[o + 2]; col[i * 4 + 3] = t * t; this.sa.array[i] = size[i] * (0.4 + 0.6 * t);
+      v[o] *= dk; v[o + 1] = v[o + 1] * dk - (this.grav + this.pull[i]) * dt; v[o + 2] *= dk; p[o] += v[o] * dt; p[o + 1] += v[o + 1] * dt; p[o + 2] += v[o + 2] * dt;
+      size[i] += this.grow[i] * dt; col[i * 4] = base[o]; col[i * 4 + 1] = base[o + 1]; col[i * 4 + 2] = base[o + 2]; col[i * 4 + 3] = t * t * this.alpha[i]; this.sa.array[i] = size[i] * (0.4 + 0.6 * t);
     }
     this.pa.needsUpdate = this.sa.needsUpdate = this.ca.needsUpdate = true;
   }

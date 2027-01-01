@@ -1250,3 +1250,8 @@ body .ms-hud{background:rgba(32,32,36,.66)!important;border:1px solid rgba(255,2
 .cu-shot .sy-text{width:100%;margin-bottom:6px}.cu-shot .sy-say{padding:0 4px 8px}.cu-panel>.sy-new{margin-top:12px}body.n0-flying canvas{cursor:grab}
 .cu-view .sy-chip{display:inline-flex;align-items:center;gap:5px}#ui :is(.ws-sidebar,.ws-details,.top){transition:opacity .25s}#ui.ws-film :is(.ws-sidebar,.ws-details,.top){opacity:0;pointer-events:none}#ui.ws-film .cu-cap{left:50%}
 body.n0-film :is(#hud,#ammo,#cross,#dh-speed,#dh-clock,#dh-wallet,#phone-btn,.ws-filebar,#ui>.top){visibility:hidden!important}
+
+/* ---- Bring it to life ---- */
+.lf p{margin:10px 0 6px;font-size:12.5px;color:var(--ws-muted)}.lf-row{display:grid;grid-template-columns:repeat(auto-fill,minmax(76px,1fr));gap:6px}
+#ui[data-workspace] .lf-t{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-height:60px;padding:6px 4px;border-radius:12px;background:var(--ws-fill);font-size:11.5px;line-height:1.15;color:var(--ws-text);text-align:center}#ui[data-workspace] .lf-t:hover{background:var(--ws-fill2)}#ui[data-workspace] .lf-t[aria-pressed=true]{background:var(--ws-accent);color:#fff}
+.ws-details summary{cursor:pointer;font-size:13px;color:var(--ws-muted);padding:8px 0}

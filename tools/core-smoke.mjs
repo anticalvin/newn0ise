@@ -33,6 +33,7 @@ ws.addEventListener('message',e=>{const m=JSON.parse(e.data);if(m.id&&wait.has(m
 const send=(method,params={})=>new Promise(ok=>{const i=++id;wait.set(i,ok);ws.send(JSON.stringify({id:i,method,params}));});
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 // a page that runs out of memory never answers: say so and go on, instead of hanging the whole run
+let ended=false;ws.addEventListener('close',()=>{if(!ended){console.error('core-smoke: Chrome went away before the tests ended');process.exit(1);}});
 const crashed=()=>{for(const [i,f] of [...wait]){wait.delete(i);f({exceptionDetails:{text:'the page crashed (out of memory?)'}});}};
 ws.addEventListener('message',e=>{if(e.data.includes('"Inspector.targetCrashed"'))crashed();});
 await send('Inspector.enable');await send('Runtime.enable');await send('Page.enable');
@@ -174,6 +175,7 @@ try{const fl=await import('./core-smoke-firstlight.mjs');extra=extra.concat(fl.t
 try{const ch=await import('./core-smoke-character.mjs');extra=extra.concat(ch.tests||[]);}catch(e){}
 try{const ix=await import('./core-smoke-interact.mjs');extra=extra.concat(ix.tests||[]);}catch(e){console.error('interact tests failed to load:',e.message);}
 try{const sy=await import('./core-smoke-story.mjs');extra=extra.concat(sy.tests||[]);}catch(e){console.error('story tests failed to load:',e.message);}
+try{const lf=await import('./core-smoke-life.mjs');extra=extra.concat(lf.LIFE_TESTS);}catch(e){console.error('life tests failed to load:',e.message);}
 try{const st=await import('./core-smoke-starters.mjs');extra=extra.concat(st.tests||[]);}catch(e){console.error('starter tests failed to load:',e.message);}
 try{const cp=await import('./core-smoke-components.mjs');extra=extra.concat(cp.tests||[]);}catch(e){console.error('component tests failed to load:',e.message);}
 try{const sd=await import('./core-smoke-sdf.mjs');extra=extra.concat(sd.tests||[]);}catch(e){console.error('sdf tests failed to load:',e.message);}
@@ -255,11 +257,12 @@ if(process.argv.includes('--shots-models')){
 }
 {const sw=process.argv.find(a=>a.startsWith('--shots-weapons'));if(sw){const m=await import('./weapon-shots.mjs');await m.shots(sw.split('=')[1]||'game',{ev,send,open,sleep,writeFile,mkdir,join,root});}}
 /* performance baseline */
+if(only.length){ended=true;ws.close();proc.kill();srv.close();if(fail){console.error('core-smoke: '+fail+' failed');process.exit(1);}console.log('core-smoke: ok');process.exit(0);}   // a named run is only after its own tests
 for(const [label,url] of [['blank','/core.html?start=island'],['coast','/core.html?start=coast']]){
   await open(url);await sleep(2500);const tl=await ev('n0.telemetry()');base0[label]=tl;console.log('  base',label.padEnd(6),JSON.stringify(tl));
 }
 await mkdir(join(root,'tools','out'),{recursive:true});
 await writeFile(join(root,'tools','out','core-baseline.json'),JSON.stringify({when:new Date().toISOString(),note:'headless Chrome, software GL (SwiftShader), 1280x800. Frame rates are a floor for CI, not a device target.',chrome:await ev('navigator.userAgent'),baseline:base0},null,1));
-ws.close();proc.kill();srv.close();
+ended=true;ws.close();proc.kill();srv.close();
 if(fail){console.error('core-smoke: '+fail+' failed');process.exit(1);}
 console.log('core-smoke: ok');

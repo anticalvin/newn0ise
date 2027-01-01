@@ -71,6 +71,8 @@ export const THEN = [
 
   { id: 'show', key: 'show', cat: 'Objects', icon: 'eye', name: 'Show', say: 'Show {show}', slots: { show: thing() } },
   { id: 'hide', key: 'hide', cat: 'Objects', icon: 'eyeoff', name: 'Hide', say: 'Hide {hide}', slots: { hide: thing() } },
+  { id: 'poweron', key: 'power', cat: 'Objects', icon: 'play', name: 'Turn on', say: 'Turn on {power}', slots: { power: thing() }, fix: { on: true }, when: a => a.on === true, hint: 'Starts its movement, particles and sound.' },
+  { id: 'poweroff', key: 'power', cat: 'Objects', icon: 'pause', name: 'Turn off', say: 'Turn off {power}', slots: { power: thing() }, fix: { on: false }, when: a => a.on === false, hint: 'Stops its movement, particles and sound.' },
   { id: 'move', key: 'move', cat: 'Objects', icon: 'move', name: 'Move', say: 'Move {move} {by} over {over}', slots: { move: thing(), by: { type: 'offset', def: [0, 3, 0] }, over: over() }, more: { ease }, when: a => !!a.by },
   { id: 'moveto', key: 'move', cat: 'Objects', icon: 'move', name: 'Move to a place', say: 'Move {move} to {to} over {over}', slots: { move: thing(), to: thing(), over: over() }, more: { ease }, when: a => a.to !== undefined },
   { id: 'turn', key: 'turn', cat: 'Objects', icon: 'turn', name: 'Turn', say: 'Turn {turn} {by} over {over}', slots: { turn: thing(), by: { type: 'angles', def: [0, 90, 0] }, over: over() }, more: { ease } },

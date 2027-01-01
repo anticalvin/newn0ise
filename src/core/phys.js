@@ -169,7 +169,8 @@ export class Phys {
       if (cheap && a.body) a.body.setNextKinematicTranslation({ x: a.pos.x, y: a.pos.y + a.footY, z: a.pos.z });
       return;
     }
-    const want = { x: a.vel.x * dt, y: a.vel.y * dt, z: a.vel.z * dt };
+    const want = { x: a.vel.x * dt, y: a.vel.y * dt, z: a.vel.z * dt }, ride = a.onGround && a.vel.y <= 0 && this.pre.length && this.a.lv?.rt && !this.a.geo?.active ? this.rideOn(a) : null;
+    if (ride) this.carry(a, want, ride, dt);
     const carried = a.soma?.move(this.cc, want, dt);
     if (!carried) {
       this.cc.computeColliderMovement(a.col, want, SOLID(this.R), WALKS);
@@ -188,6 +189,17 @@ export class Phys {
     const vg = this.a.voxelGround; if (vg && vg.active) { if (a.pos.y < -30) { a.pos.y = vg.service.heightAt(a.pos.x, a.pos.z) + 1; a.vel.y = 0; } }   // voxel ground has real colliders (tunnels and caves: no floor clamp), only a fall out of the world is caught
     else { const f = a.streetFloor?.(a.pos.x, a.pos.z), g = Number.isFinite(f) ? f : T.hAt(a.pos.x, a.pos.z);   /* somebody in a house has the floor of that house, not the hill over it */ if (a.pos.y < g - 0.6) { a.pos.y = g; a.vel.y = 0; } else if (Number.isFinite(f) && !a.isPlayer && !a.fall && !(a.swim > .01) && a.vel.y <= 0 && a.pos.y < g - 0.05) { a.pos.y = Math.min(g, a.pos.y + dt * 2.4); a.vel.y = 0; a.onGround = true; } }   // onto a kerb or a slab that has no collider of its own; and a safety net while the heightfield is rebuilding
     a.body.setNextKinematicTranslation({ x: a.pos.x, y: a.pos.y + a.footY, z: a.pos.z });
+  }
+  // the moving thing under somebody's feet (a platform, a lift, a block a story moves), or null
+  rideOn(a) {
+    const R = this.R, hit = this.world.castRay(new R.Ray({ x: a.pos.x, y: a.pos.y + 0.3, z: a.pos.z }, { x: 0, y: -1, z: 0 }), 0.75, true, undefined, undefined, a.col, a.body), b = hit && hit.collider.parent();
+    return b && b.isKinematic() && !hit.collider.userData?.actor ? b : null;
+  }
+  // go where it goes: along with it, round with it, and up with it before it can push through the feet
+  carry(a, want, b, dt) {
+    const v = b.linvel(), w = b.angvel(), c = b.translation(), x = a.pos.x - c.x, y = a.pos.y - c.y, z = a.pos.z - c.z, dx = (v.x + w.y * z - w.z * y) * dt, dy = (v.y + w.z * x - w.x * z) * dt, dz = (v.z + w.x * y - w.y * x) * dt;
+    want.x += dx; want.z += dz; if (Math.abs(w.y) > 1e-4) a.yaw += w.y * dt;
+    if (dy > 0) { a.pos.y += dy; a.body.setTranslation({ x: a.pos.x, y: a.pos.y + a.footY, z: a.pos.z }, true); this.world.propagateModifiedBodyPositionsToColliders(); } else want.y += dy;
   }
   teleport(a) { if (a && a.body) a.body.setTranslation({ x: a.pos.x, y: a.pos.y + a.footY, z: a.pos.z }, true); }
   // Vehicles are stiff, so they want 2 sub-steps; but only while one is awake near the player, being driven or under power (on one step the tyres of a car pulling away only spin). Parked cars do fine on one (checked every 15 steps).
