@@ -338,7 +338,7 @@ export class GeoWorld {
   // Tires need the actual rendered tar, gravel and cobble top, not only
   // the pedestrian kerb strips. Keep ownership of raised decks from groundAt.
   wheelGroundAt(x,z,last,prefer=null,contact=null){
-    const h=this.groundAt(x,z,last,prefer,contact),raw=this.heightAt(x,z);
+    const base=this.groundAt(x,z,last,prefer,contact),h=this.raisedPavementTop(x,z,last,base),raw=this.heightAt(x,z);
     if(this.home||this.storeActive||!Number.isFinite(last)||last<raw-.3||Math.abs(h-raw)>.02)return h;
     const t=this.tileAt(x,z);if(!t?.hf)return h;
     // Terrain is triangulated rather than bilinear. A bounded difference
@@ -353,7 +353,13 @@ export class GeoWorld {
     }
     return top;
   }
+  raisedPavementTop(x,z,last,h){
+    if(this.home||this.storeActive||!Number.isFinite(last))return h;
+    for(const t of nearbyDeckTiles(this.tiles,this.T||1000,x,z))if(roadTileReady(t))h=t.decks.pavementTop(x-t.ox,z-t.oz,last,h);
+    return h;
+  }
   shallowRoadTop(x,z,last,h){
+    h=this.raisedPavementTop(x,z,last,h);
     const raw=this.heightAt(x,z); if(this.home||this.storeActive||!Number.isFinite(last)||last<raw-.3||Math.abs(h-raw)>.02)return h;
     const t=this.tileAt(x,z); if(!t?.hf||!Array.isArray(t.roadMeshes))return h;
     const near=nearbyDeckTiles(this.tiles,this.T||1000,x,z); if(!near.includes(t))near.push(t); let top=h;
