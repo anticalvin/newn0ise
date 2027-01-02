@@ -45,6 +45,19 @@ node tools/n0.mjs film render world.json --out world.mp4
 
 ![Nine places from the same tool: an autumn forest, a downtown, snowy mountains, a harbour, a coast, desert dunes, a moon base, a living room and a meadow.](docs/media/film/places.jpg)
 
+### Material and world detail
+
+| Autumn forest · bark, mushrooms & leaf litter | Meadow · dense grass geometry |
+| --- | --- |
+| [![Orange autumn foliage, textured trunks, small mushrooms, leaf litter, grass and rocks on the earth.](render-files/forest.png)](render-files/forest.png) | [![Dense individually modelled grass blades across a sunlit meadow.](render-files/meadow.png)](render-files/meadow.png) |
+
+| Rocky coast · weathered stone & sand | Harbour · docks, water & working buildings |
+| --- | --- |
+| [![Weathered coastal rocks, rippled sand, sparse beach grass and the ocean.](render-files/coast.png)](render-files/coast.png) | [![Working harbour with concrete docks, boats, timber railings, warehouses and freight containers.](render-files/harbour.png)](render-files/harbour.png) |
+
+These four are **original Film path-tracer outputs**, not screenshots of MZANZI gameplay. Each is made from an editable [world scene file](render-files/README.md) and the existing Film geometry/material kit; the full-size pictures are linked. The same authored material and geometry families can be used in the live Core/3D workflow where the real-time budget permits.
+
+
 | A cutscene, shot 1 | The same cutscene, shot 2 |
 | --- | --- |
 | ![A police car follows a red car down a wet brick street at night, seen from above.](docs/media/film/rain-chase-opening.jpg) | ![The red sports car close up, headlights on, neon signs blurred behind it.](docs/media/film/rain-chase-hero.jpg) |
