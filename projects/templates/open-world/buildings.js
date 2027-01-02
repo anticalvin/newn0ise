@@ -12,7 +12,9 @@ import { wearOf, working, landOf, pack } from './wear.js';
 import { roadIndexSteps, carriageWidth, deckVerts, CLASSES } from './roads.js';
 import { CAR } from './carfinish.js';
 import { LAMPS, lampKind } from './lighting.js';
-import { WET, wetSurface, leftWater, wetNormal, wetLamps } from './climate.js';
+import { wingsOf, wingRoof } from './houseroofs.js';
+import { relief, porch } from './facaderelief.js';
+import { WET, wetSurface, leftWater, wetEdge, wetNormal, wetLamps } from './climate.js';
 import { GROUND, FIELD_GLSL, SURFACE_GLSL, ROAD_GLSL, CITY_GLSL, BUMP, gateSun } from './ground.js';
 import * as THREE from 'three';
 
@@ -65,11 +67,11 @@ const parseCol = (c, fallback) => { if (c) { try { return mapped(c); } catch {} 
 /* Roof form for a footprint: flat, pyramidal/hipped (apex at centroid), gabled (ridge along the long axis of the oriented box), skillion (one slope). Tags win; otherwise a guess for small houses only. */
 function roofForm(b, area, n, top, xs, zs, cx, cz, hTotal) {
   let shape = b.rs; if (shape === 'gable') shape = 'gabled'; if (shape === 'pyramid') shape = 'pyramidal';
-  if (!shape) shape = PITCHED.has(b.k) && area < 260 && n <= 10 && hTotal < 11 ? 'pyramidal' : 'flat';   // the old inferred rule, kept as the explicit fallback
+  const shed = /^(industrial|warehouse|shed|garages?|hangar)$/.test(b.k || ''); if (!shape) shape = PITCHED.has(b.k) && area < (b.k === 'yes' ? 320 : 460) && n <= 16 && hTotal < 11 ? 'pyramidal' : shed && area > 12 && area < 5000 && n <= 12 && hTotal < 15 ? 'wings' : 'flat';
   if (!b.rs && /^(church|chapel)$/.test(b.k) && area < 900 && n === 4) shape = 'gabled';
   if (shape === 'flat') return { shape };
-  const rh = b.rh != null ? b.rh : Math.min(3.2, 0.32 * Math.max(3, Math.sqrt(area)));
-  return { shape, rh: Math.max(0.5, rh) };
+  const rh = b.rh != null ? b.rh : Math.min(3.2, 0.32 * Math.max(3, Math.sqrt(area))), wings = !b.rs || shape === 'hipped' || shape === 'gabled' ? wingsOf(xs, zs, shed ? 2 : 4) : null; if (shape === 'wings' && !wings) return { shape: 'flat' };
+  return { shape, rh: Math.max(0.5, rh), wings, shed };
 }
 
 /* Bays of a wall whose shop is open after dark, as [x, z] just outside the glass. The same rule the facade shader uses for its shutters (finish.js), so light falls only where a window is lit. */
@@ -101,6 +103,7 @@ function pushWalls(S, xs, zs, bottom, top, wc, gmin, sign, height = null, front,
     // plaster/brick/paint UV into one column stretched across the face.
     // Preserve the exact window-bay coordinates on all populated walls.
     const uvSpan=bays||L/2.95;
+    S.walls?.push({ ax: xs[i], az: zs[i], tx: dx / L, tz: dz / L, nx, nz, L, bays, gb, h, flag });
     S.facade.push(0,bottom-gb,h,flag, uvSpan,bottom-gb,h,flag, uvSpan,h,h,flag, 0,h,h,flag);
     S.pos.push(xs[i], bottom, zs[i], xs[j], bottom, zs[j], xs[j], top, zs[j], xs[i], top, zs[i]);
     for (let k = 0; k < 4; k++) { S.nor.push(nx, 0, nz); S.col.push(wc.r, wc.g, wc.b); S.base.push(gb); }
@@ -310,6 +313,12 @@ export function stepsBack(buildings) {
 export function inset(xs, zs, d, sign) {
   const n = xs.length, X = [], Z = [], N = xs.map((x, i) => { const j = (i + 1) % n, l = Math.hypot(xs[j] - x, zs[j] - zs[i]) || 1; return [-(zs[j] - zs[i]) / l * sign, (xs[j] - x) / l * sign]; }); for (let i = 0; i < n; i++) { const a = N[(i + n - 1) % n], b = N[i], k = d / Math.max(.35, 1 + a[0] * b[0] + a[1] * b[1]); X.push(xs[i] + (a[0] + b[0]) * k); Z.push(zs[i] + (a[1] + b[1]) * k); } return [X, Z];
 }
+/* the ring of an upper floor, or null where the outline is too thin or too crooked to stand back from */
+export function setBack(xs, zs, d, sign) {
+  const [X, Z] = inset(xs, zs, d, sign), n = xs.length, A = Math.abs(ringArea(xs, zs)), B = ringArea(X, Z); if (Math.sign(B) !== sign || Math.abs(B) < .34 * A || Math.abs(B) < 80) return null;
+  for (let i = 0; i < n; i++) { const j = (i + 1) % n, ex = xs[j] - xs[i], ez = zs[j] - zs[i], fx = X[j] - X[i], fz = Z[j] - Z[i]; if (ex * fx + ez * fz < .2 * (ex * ex + ez * ez)) return null; let q = false; for (let a = 0, b = n - 1; a < n; b = a++) if ((zs[a] > Z[i]) !== (zs[b] > Z[i]) && X[i] < (xs[b] - xs[a]) * (Z[i] - zs[a]) / (zs[b] - zs[a]) + xs[a]) q = !q; if (!q) return null; }
+  return [X, Z];
+}
 export function buildGeometry(tile, height, filter, opt = {}) {
   /* the wall this ring has its door in: the one that looks on the street (yards.js ways), and none when the door is in another part */
   const door = (b, p, style, sd, isPart) => { const W = tile.ways?.get(b.id); if (!W) return undefined; if (W.part !== p) return isPart ? { i: -1 } : undefined; return { i: W.i, grand: !opt.mid && style < 6 ? { sd } : null }; };
@@ -354,16 +363,23 @@ export function buildGeometry(tile, height, filter, opt = {}) {
       for(let k=q0;k<S.base.length;k++){S.facade[k*4]=S.facade[k*4+1]=S.facade[k*4+2]=0;S.facade[k*4+3]=FIXTURE.METAL;}
       const kept=pack(style,wearOf(owner,style,owner.h,landOf(land,cx*10,cz*10))*lookedAfter(tile.region,east,south));while(S.style.length<S.base.length*2)S.style.push(kept,sd);if(isPart)parts++;return;
     }
-    const sells = opt.street && !mh ? (...w) => trades(owner, opt.street, ...w) : null; S.quiet = null; pushWalls(S, xs, zs, bottom, top, wc, gmin, sign, height,owner.compactMassing ? {i:-1} : lot?.front || door(owner, p, style, sd, isPart), !isPart && !opt.mid ? { style, sd } : null, sells, detail&&!isPart&&!mh?{builder:detail,id:owner.id,style,sd,street:opt.street}:null);
+    const sells = opt.street && !mh ? (...w) => trades(owner, opt.street, ...w) : null; S.quiet = null; S.walls = !opt.mid && !(isPart && b.h < 9) ? [] : null; pushWalls(S, xs, zs, bottom, top, wc, gmin, sign, height,owner.compactMassing ? {i:-1} : lot?.front || door(owner, p, style, sd, isPart), !isPart && !opt.mid ? { style, sd } : null, sells, detail&&!isPart&&!mh?{builder:detail,id:owner.id,style,sd,street:opt.street}:null);
     const from = S.idx.length, form = opt.mid ? { shape: 'flat' } : roofForm(b, Math.abs(A), n, top, xs, zs, cx, cz, b.h);
-    if (b.box && form.shape !== 'flat') {   // an L or T shaped house under one roof: the roof covers its whole box, so the notch becomes a covered stoep; too open a shape stays flat
+    if (form.wings) {
+      const home = !form.shed, join = /^(terrace|semidetached_house)$/.test(owner.k), board = new THREE.Color([0xe9e6dd, 0x3a2c22, 0x4b5054, 0xd9d2c2][Math.floor(sd * 83) % 4]); pushRoof(S, xs, zs, top, { shape: 'flat' }, b, rc, gmin, sign, cx, cz);   // whatever the wings leave open is closed underneath
+      wingRoof(S, form.wings, { top, pitch: home ? .44 + .2 * (sd * 7 % 1) : .22, rise: b.rh, eave: join ? .06 : home ? .38 + .2 * (sd * 11 % 1) : .25, gable: b.rs === 'gabled' ? 1 : b.rs === 'hipped' ? 0 : home ? .42 : 1, seed: sd, roof: rc, wall: wc, board, gmin, marks: { wall: style === 7 ? FIXTURE.METAL : FIXTURE.PLASTER, board: FIXTURE.PAINT } });
+    } else if (b.box && form.shape !== 'flat') {   // an L or T shaped house under one roof: the roof covers its whole box, so the notch becomes a covered stoep; too open a shape stays flat
       const bx = [], bz = []; for (let i = 0; i < 8; i += 2) { bx.push(b.box[i] / 10); bz.push(b.box[i + 1] / 10); } const BA = ringArea(bx, bz);
       if (Math.abs(A) > .68 * Math.abs(BA)) pushRoof(S, bx, bz, top, form, b, rc, gmin, BA > 0 ? 1 : -1, (bx[0] + bx[2]) / 2, (bz[0] + bz[2]) / 2); else { form.shape = 'flat'; pushRoof(S, xs, zs, top, form, b, rc, gmin, sign, cx, cz); }
     } else pushRoof(S, xs, zs, top, form, b, rc, gmin, sign, cx, cz);
     if (mh > 0) under(S, xs, zs, bottom, wc, gmin);
     while (S.facade.length < S.base.length*4) S.facade.push(0,0,0,0);
     if (!opt.mid && !isPart && !mh && style === 6 && form.shape !== 'flat' && b.h < 9) gear(S, from, gmin, owner.id % 100003);
-    if (!opt.mid) { if (!isPart && form.shape === 'flat') { crown(S, xs, zs, top, wc, gmin, sign, style, sd, b.h, bottom); const occupied=plant(S, xs, zs, top, gmin, sd, Math.abs(A), b.h, style,detail); if (!mh && b.h > 2.8 && b.h < 70 && xs.length < 60) rooftop(S, xs, zs, top, gmin, owner.id % 100003, Math.abs(A), style === 6 ? 'home' : /^(apartments|residential|dormitory)$/.test(owner.k) || style === 5 ? 'flats' : 'work',occupied); } if (style === 5 && b.h < 60) balconies(S, xs, zs, gmin, top, wc, sign, sd, bottom); if (!isPart && !mh && opt.pave && style < 6 && b.h > 6.4 && sd < .78 && !/^(hospital|clinic|police)$/.test(b.am || '')) veranda(S, xs, zs, gmin, sign, sd, opt.pave, height, b.h > 17 || style < 2 || style > 3, sells); }
+    if (S.walls && !isPart && !mh && form.wings && style === 6 && b.h < 9) porch(S, ledge, S.walls, { sd, roof: rc, board: new THREE.Color(sd * 47 % 1 > .5 ? 0xe4e0d6 : 0x4a3b30), gmin, ground: height, street: opt.street });
+    if (S.walls && opt.street && form.shape === 'flat') relief(S, ledge, S.walls, { style, sd, wc, gmin, street: opt.street, tower: b.h > 24, low: bottom, cap: isPart ? 340 : 620 });
+    /* the top floor of a bigger building steps back from the street behind a terrace */
+    const outX = xs, outZ = zs, upper = S.walls && !isPart && !mh && form.shape === 'flat' && b.h > 14 && b.h < 90 && style < 6 && Math.abs(A) > 210 && n <= 14 && sd * 53 % 1 < .6 ? setBack(xs, zs, 2.3 + sd, sign) : null, roofTop = top; if (upper) { const q0 = S.base.length, keep = S.walls; S.walls = null; while (S.facade.length < S.base.length * 4) S.facade.push(0, 0, 0, 0); pushWalls(S, ...upper, top, top + 3.15, wc.clone().multiplyScalar(.93), top, sign, null, { i: -1 }); pushRoof(S, ...upper, top + 3.15, { shape: 'flat' }, b, rc, top, sign, cx, cz); for (let k = q0; k < S.base.length; k++) S.base[k] = gmin; while (S.facade.length < S.base.length * 4) S.facade.push(0, 0, 0, 0); S.walls = keep; }
+    if (!opt.mid) { if (!isPart && form.shape === 'flat') { crown(S, xs, zs, top, wc, gmin, sign, style, sd, b.h, bottom); if (upper) { [xs, zs] = upper; edges(xs, zs, sign, (ax, az, bx, bz, nx, nz, L, tx, tz) => ledge(S, ax - nx * .2 - tx * .5, az - nz * .2 - tz * .5, bx - nx * .2 + tx * .5, bz - nz * .2 + tz * .5, nx, nz, .75, roofTop + 3.0, roofTop + 3.28, wc.clone().multiplyScalar(1.06), gmin, FIXTURE.MASONRY, true)); } const up = upper ? roofTop + 3.16 : top, occupied=plant(S, xs, zs, up, gmin, sd, Math.abs(A), b.h, style,detail); if (!mh && b.h > 2.8 && b.h < 70 && xs.length < 60) rooftop(S, xs, zs, up, gmin, owner.id % 100003, Math.abs(A), style === 6 ? 'home' : /^(apartments|residential|dormitory)$/.test(owner.k) || style === 5 ? 'flats' : 'work',occupied); } if (style === 5 && b.h < 60) balconies(S, outX, outZ, gmin, top, wc, sign, sd, bottom); if (!isPart && !mh && opt.pave && style < 6 && b.h > 6.4 && sd < .78 && !/^(hospital|clinic|police)$/.test(b.am || '')) veranda(S, outX, outZ, gmin, sign, sd, opt.pave, height, b.h > 17 || style < 2 || style > 3, sells); }
     { const kept = pack(style, wearOf(owner, style, owner.h, landOf(land, cx * 10, cz * 10)) * lookedAfter(tile.region, east, south)); while (S.style.length < S.base.length*2) S.style.push(kept, sd); for (const q of S.quiet || []) for (let k = 0; k < 4; k++) S.style[(q + k) * 2 + 1] = sd - 2; }   /* a number below zero: no shops in this wall (finish.js) */
     if (isPart) parts++;
   };
@@ -412,7 +428,7 @@ export function tileMaterial({ windows = false, side = THREE.FrontSide, rough = 
   const u = { uGrain:{ value:grain() }, uGround: { value: noLamps() }, uFade: { value: 0 }, uDetail: { value: 0 }, uNight: { value: 0 }, uPhoto: PHOTO_SURFACE, ...(windows ? {uWindowOptics:WINDOW_OPTICS} : {}), uLamp: { value: noLamps() }, uSoil, ...GROUND, ...WET, ...(windows ? CRACKS : {}) }; m.userData.u = u;
   if (pit) Object.assign(u, pit); if (hole) Object.assign(u, hole);
   if (org) Object.assign(u, org);   // terrain only: shared uOrg (floating origin) so the world-space grain stays put when the world rebases
-  m.customProgramCacheKey = () => (windows ? 'geo-tile-windows-16' : road ? 'geo-road-9' : 'geo-tile-8') + (pit ? '-pit' : '') + (hole ? '-hole' : '') + (org ? '-grain' : '');   // the closure differs but its source text does not, so say so explicitly
+  m.customProgramCacheKey = () => (windows ? 'geo-tile-windows-16' : road ? 'geo-road-10' : 'geo-tile-8') + (pit ? '-pit' : '') + (hole ? '-hole' : '') + (org ? '-grain' : '');   // the closure differs but its source text does not, so say so explicitly
   m.onBeforeCompile = sh => {
     Object.assign(sh.uniforms, u);
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute float aBase;\nvarying vec3 vWP;\nvarying vec3 vWN;\nvarying float vBase;')
@@ -430,6 +446,7 @@ export function tileMaterial({ windows = false, side = THREE.FrontSide, rough = 
     sh.fragmentShader = 'uniform sampler2D uGrain;'+vary+sh.fragmentShader.replace('#include <color_fragment>',
       '#include <color_fragment>\n'+(org ? '' : windows ? facadeFinish : groundFinish));
     if (windows) sh.fragmentShader = sh.fragmentShader.replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor=mix(mix(roughnessFactor,mix(.07,.18,uPhoto),glz),fixR,fixK); roughnessFactor=mix(roughnessFactor,paneR,paneMask);').replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\nmetalnessFactor=mix(max(metalnessFactor,glzMetal*(1.-uPhoto)),fixM,fixK);');
+    if (road) sh.fragmentShader=sh.fragmentShader.replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\n'+wetEdge);
     if (windows) sh.fragmentShader=sh.fragmentShader.replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\nmaterial.specularColor=mix(material.specularColor,vec3(paneF0),paneMask); material.specularColorBlended=mix(material.specularColorBlended,vec3(paneF0),paneMask);').replace('#include <opaque_fragment>', 'outgoingLight=mix(outgoingLight,paneRoom+reflectedLight.directSpecular+reflectedLight.indirectSpecular*paneSky,paneMask);\n#include <opaque_fragment>');
     if (road) { Object.assign(sh.uniforms, { uCarHi: CAR.uCarHi, uCarLo: CAR.uCarLo }); sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nuniform vec3 uCarHi,uCarLo; float tarGloss=0.;').replace('#include <opaque_fragment>','if(vRoad.z<.5){ vec3 tv=normalize(vWP-cameraPosition),tn=inverseTransformDirection(normal,viewMatrix),tr=reflect(tv,tn); float tf=pow(1.-clamp(-dot(tv,tn),0.,1.),5.); vec3 ts=mix(uCarLo,uCarHi,pow(clamp(tr.y,0.,1.),.55)); ts=mix(ts,vec3(dot(ts,vec3(.3,.55,.15))),.55); outgoingLight+=ts*(tf*(.07+.45*tarGloss)+tarGloss*.012); }\n#include <opaque_fragment>'); }
     if (road) sh.fragmentShader=sh.fragmentShader.replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nroughnessFactor=mix(roughnessFactor,fixR,fixK)-tarGloss*.42; if(vRoad.z>6.5&&uWet>.01){diffuseColor.rgb*=1.-.14*uWet;roughnessFactor*=1.-.15*uWet;}').replace('#include <metalnessmap_fragment>','#include <metalnessmap_fragment>\nmetalnessFactor=mix(metalnessFactor,fixM,fixK);');
