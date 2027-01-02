@@ -111,7 +111,10 @@ test('real stations work on foot and stay selected across vehicles; disconnect n
   const r=new Radio(w);
   assert.equal(STATIONS.length,6);assert.equal(DIAL.length,3);
   assert.ok(LIVE_STATIONS.length>=25&&new Set(LIVE_STATIONS.map(x=>x.url)).size===LIVE_STATIONS.length);
-  for(const x of LIVE_STATIONS)assert.match(x.url,/^https:\/\/iframe\.iono\.fm\/s\/\d+$/);
+  for(const x of LIVE_STATIONS) {
+    if(x.linkOnly){assert.equal(x.id,'947');assert.equal(x.url,'https://www.primediaplus.com/station/947');}
+    else assert.match(x.url,/^https:\/\/iframe\.iono\.fm\/s\/\d+$/);
+  }
   assert.equal(liveFor('durban')[0].id,'ecr');
   assert.equal(r.has(),true);assert.equal(r.maybeAutoLive(host),false);assert.equal(opened,0);assert.equal(r.activeStation(),null);
   assert.equal(r.connectLive('uct',host),true);assert.equal(r.liveFrame.src,LIVE_STATIONS[0].url+'?layout=mini');
@@ -208,17 +211,17 @@ test('unavailable or stale recording never silences procedural fallback, or star
   assert.equal(stale.state, 'idle'); assert.equal(stale.source, null);
 });
 
-test('four packaged recordings have exact verified bytes, documented provenance and bounded cabin mix', async () => {
+test('eight packaged recordings have exact verified bytes, documented provenance and bounded cabin mix', async () => {
   const { RECORDING_FILES, cabinRecording, cabinWeather } = await import('../src/core/city/recorded-loop.js');
   const { readFileSync } = await import('node:fs');
   const { createHash } = await import('node:crypto');
   const credits = readFileSync('assets/core/recordings/README.md', 'utf8');
   let total = 0;
   for (const file of RECORDING_FILES) {
-    const data = readFileSync(file); total += data.length; assert(data.length > 30000);
+    const data = readFileSync(file); total += data.length; assert(data.length > (file.includes('/accel-')?10000:30000));
     assert(credits.includes(createHash('sha256').update(data).digest('hex')), file + ' provenance hash');
   }
-  assert.equal(RECORDING_FILES.length, 4); assert.ok(total < 1.2e6);
+  assert.equal(RECORDING_FILES.length, 8); assert.ok(total < 1.35e6);
   assert(cabinRecording(0).level > cabinRecording(1).level);
   assert(cabinRecording(0).rate < cabinRecording(1).rate); assert.equal(cabinRecording(.3, 0).level, 0);
   assert.equal(cabinWeather(false), 1); assert(cabinWeather(true) < 1);

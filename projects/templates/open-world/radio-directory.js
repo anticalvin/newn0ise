@@ -6,7 +6,7 @@ const UUID=/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i;
 const normalize=s=>String(s??'').toLowerCase().normalize('NFKC').replace(/[^a-z0-9]/g,'');
 // Exact aliases for the existing dial only; never use fuzzy or substring matches
 // (e.g. HOT Club and HOT Rock are not HOT 102.7FM).
-const ALIASES=Object.freeze({kaya:['Kaya FM','Kaya FM 95.9'],ecr:['ECR - East Coast Radio -KwaZulu Natal'],vuma:['Vuma FM'],tuks:['Tuks FM 107.2'],atlantis:['Radio Atlantis 107.9FM'],rosestad:['Radio Rosestad 100.6 FM'],ofm:['OFM 94 & 97 FM Bloemfontein'],jozi:['Jozi FM (HiFi aac)']});
+const ALIASES=Object.freeze({'947':['947','94.7','947 FM','94.7 FM','947 Johannesburg','94.7 Highveld Stereo'],kaya:['Kaya FM','Kaya FM 95.9'],ecr:['ECR - East Coast Radio -KwaZulu Natal'],vuma:['Vuma FM'],tuks:['Tuks FM 107.2'],atlantis:['Radio Atlantis 107.9FM'],rosestad:['Radio Rosestad 100.6 FM'],ofm:['OFM 94 & 97 FM Bloemfontein'],jozi:['Jozi FM (HiFi aac)']});
 export function matchDirectory(stations, rows) {
  const out=new Map();if(!Array.isArray(rows))return out;
  for(const s of stations){const names=new Set([s.name,...(ALIASES[s.id]||[])].map(normalize)),hits=new Map();

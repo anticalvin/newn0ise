@@ -73,3 +73,35 @@ export function suiteBed(mix, shelter) {
 export function rainBed(rain, shelter, sound = true) {
   return sound ? rain * rain * 0.09 * (1 - shelter) ** 2 : 0;
 }
+
+// Audio families are artistic vehicle classes, not claimed brand-exact engines.
+// The local attenuation still belongs to the existing radio/master bus.
+export const ENGINE_FAMILIES = Object.freeze({
+  saloon: { pitch:1, cylinders:4, base:.78, range:1.06, strength:.43 },
+  sports: { pitch:1.18, cylinders:8, base:.70, range:.72, strength:.48 },
+  bakkie: { pitch:.88, cylinders:6, base:.75, range:.83, strength:.46 },
+  van: { pitch:.78, cylinders:4, base:.72, range:.82, strength:.39 }
+});
+export function engineFamily(cls) {
+  if(/^(sports|karoogt|super|coupe)$/.test(cls))return 'sports';
+  if(/^(taxi|van|courier|cashvan)$/.test(cls))return 'van';
+  if(/^(bakkie|dcab|truck|suv|policevan)$/.test(cls))return 'bakkie';
+  return 'saloon';
+}
+export function engineLoad(car) {
+  if(car.off||car.pedal)return 0;
+  const clamp=x=>Math.max(0,Math.min(1,Number(x)||0));
+  // Actual drive input retains load at high speed, on slopes and when the
+  // vehicle's acceleration approaches zero. Measured aLong remains a small
+  // contribution and is the compatibility fallback for legacy callers.
+  const acc=clamp(car.aLong/5);
+  return Number.isFinite(car.audioThrottle)?clamp(car.audioThrottle)*(.8+.2*acc):acc;
+}
+export function accelerationRecording(cls,rpm,load,priority=1) {
+  const family=engineFamily(cls),p=ENGINE_FAMILIES[family],clamp=x=>Math.max(0,Math.min(1,Number(x)||0)),x=clamp(rpm),l=clamp(load),v=clamp(priority);
+  // Real sample is a steady loaded texture, not a prerecorded shift cycle.
+  // Synthetic RPM carries the complete band; loaded texture eases away at
+  // idle and coast, and follows RPM without extreme resampling.
+  const envelope=clamp((x-.10)/.32)*l**1.35;
+  return {family,pitch:p.pitch,cylinders:p.cylinders,rate:p.base+x*p.range,level:p.strength*envelope*v,envelope};
+}

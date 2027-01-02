@@ -1,0 +1,26 @@
+// Actual RotOS Settings glyph, home screen and gamepad/touch navigation in native Chromium.
+import {build} from 'esbuild';import {launch} from './cdp.mjs';import assert from 'node:assert/strict';
+const entry=`
+import * as THREE from 'three';
+import {createPhone} from './src/core/phone.js';
+import {geoPad} from './src/core/geo-pad.mjs';
+import {Kit,THEMES} from './src/core/phone/kit.js';
+const vals=new Map([['wallet',5000]]),listeners=new Map(),items=['play','geo'],pad={active:true,family:'sony'},keys=new Set();
+const a={save:{get:k=>vals.get(k),set:(k,v)=>vals.set(k,v),push(k,v,max){vals.set(k,[...(vals.get(k)||[]),v].slice(-max));},add(k,v){vals.set(k,(vals.get(k)||0)+v);}},events:{on(k,f){const a=listeners.get(k)||[];a.push(f);listeners.set(k,a);},emit(k,v){for(const f of listeners.get(k)||[])f(v);}},player:{alive:true,pos:new THREE.Vector3(),scale:1,ryaw:0,yaw:0},scene:new THREE.Scene(),camera:new THREE.PerspectiveCamera(50,1,.05,100),canvas:document.querySelector('#world'),mode:'explore',session:{input:{items},enter(k){items.push(k);},leave(k){const i=items.lastIndexOf(k);if(i>=0)items.splice(i,1);},owner(){return items.at(-1);}},input:{pad,keys,clearEdges(){}},ui:{modalOpen:()=>false},fx:{sound:false,audio:null},env:{p:{time:11}},geo:null};
+const w=a.geo={active:true,ready:true,mode:'play',a,walker:{x:10,z:20},origin:{x:0,z:0},play:{panel:null,record:{credits:5000,completed:0}},shell:{place:()=> 'Cape Town'},brawl:{weapon:'fists',canAttack:()=>true},say(){},life:{daily:{}}};w.life.w=w;
+const d=a.phone=createPhone(a);d.store.setting('sound',false);
+function frame(n=1){for(let i=0;i<n;i++)d.update(1/60);if(d.open){d.draw();if(!d.canvas.parentNode){d.canvas.id='phone-screen';document.body.append(d.canvas);}d.canvas.hidden=false;}else d.canvas.hidden=true;}
+let held={};window.press=i=>{const cur={[i]:true};geoPad(w,pad,cur,j=>j===i&&!held[i]);held=cur;frame(24);held={};geoPad(w,pad,{},()=>false);frame(3);};
+window.state=()=>({open:d.open,locked:d.os.locked,page:d.os.pageId,focus:d.os.page.focus,targets:d.os.k.items.map(i=>({id:i.id,x:i.x+i.w/2,y:i.y+i.h/2})),owner:a.session.owner()});
+window.touch=id=>{const i=d.os.k.items.find(i=>i.id===id);if(!i)throw Error('missing '+id);d.os.pointer('down',i.x+i.w/2,i.y+i.h/2);d.os.pointer('up',i.x+i.w/2,i.y+i.h/2);frame(30);};
+window.home=()=>{d.os.home();frame(30);};window.frame=frame;
+const old='M12 3l2 2 3-.2 1 3 3 1v4l-3 1-1 3-3-.2-2 3-2-3-3 .2-1-3-3-1V9l3-1 1-3 3 .2Z M12 8a4 4 0 1 0 0 8 4 4 0 1 0 0-8';
+function measure(candidate){const cv=document.createElement('canvas');cv.width=cv.height=128;const g=cv.getContext('2d');if(candidate){const k=new Kit();k.begin(g,THEMES.dark);k.glyph('settings',64,64,96,'#fff',1.7);}else{g.translate(16,16);g.scale(4,4);g.strokeStyle='#fff';g.lineWidth=1.7;g.lineCap=g.lineJoin='round';g.stroke(new Path2D(old));}const p=g.getImageData(0,0,128,128).data;let sum=0,h=0,v=0;for(let y=0;y<128;y++)for(let x=0;x<128;x++){const a=p[(y*128+x)*4+3];sum+=a;h+=Math.abs(a-p[(y*128+127-x)*4+3]);v+=Math.abs(a-p[((127-y)*128+x)*4+3]);}return {horizontal:h/sum,vertical:v/sum,coverage:sum/(255*128*128)};}
+window.compare=()=>({before:measure(false),after:measure(true)});window.ready=true;
+`;
+const js=await build({stdin:{contents:entry,resolveDir:process.cwd()},bundle:true,format:'esm',write:false});
+const b=await launch({width:390,height:844,mobile:true,request(q,r){if(q.url==='/fixture'){r.end('<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1"><style>body{margin:0;background:#273440;color:white}#world{position:absolute;inset:0;width:100%;height:100%}#phone-screen{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(360px,96vw);height:auto;max-height:95vh;border-radius:30px}#phone-screen[hidden]{display:none}</style><canvas id="world"></canvas><script type="module" src="/fixture.js"></script>');return true;}if(q.url==='/fixture.js'){r.setHeader('content-type','text/javascript');r.end(js.outputFiles[0].contents);return true;}}});
+try{assert(await b.open('/fixture','window.ready===true'),b.errors.join('\n'));const m=await b.eval('compare()');console.log('gear alpha mirror deviation',m);assert(m.before.vertical>.15);assert(m.after.vertical<.04&&m.after.horizontal<.04);assert(m.after.coverage>.04);
+await b.eval('press(12);press(0)');let s=await b.eval('state()');assert.equal(s.open,true);assert.equal(s.locked,false);assert.equal(s.page,'home');assert(s.targets.some(x=>x.id==='app-settings'));await b.shot('/tmp/n0-phone-settings-home.png');
+await b.eval('touch("app-settings")');s=await b.eval('state()');assert.equal(s.page,'settings');assert(s.targets.some(x=>x.id==='appearance'));await b.shot('/tmp/n0-phone-settings-page.png');
+await b.eval('home()');s=await b.eval('state()');for(let n=0;n<5&&s.focus!=='app-settings';n++){const it=s.targets.find(i=>i.id===s.focus),to=s.targets.find(i=>i.id==='app-settings');assert(it&&to);const axis=Math.abs(it.y-to.y)>45?(it.y>to.y?12:13):(it.x>to.x?14:15);await b.eval('press('+axis+')');s=await b.eval('state()');}assert.equal(s.focus,'app-settings');await b.eval('press(0)');s=await b.eval('state()');assert.equal(s.page,'settings');assert.equal(s.owner,'phone');assert.deepEqual(b.errors,[]);console.log('PASS native symmetric settings glyph and actual touch + controller Settings entry');}finally{b.close();}

@@ -18,6 +18,8 @@ export const STATIONS = [
 export const LIVE_STATIONS = Object.freeze([
   { id: 'uct', name: 'UCT Radio', url: 'https://iframe.iono.fm/s/36', near: 'capetown' },
   { id: 'kaya', name: 'Kaya 959', url: 'https://iframe.iono.fm/s/82', near: 'johannesburg' },
+  // Official Primedia listening page; no public third-party embed/stream authorization verified.
+  { id: '947', name: '947 (94.7 FM)', url: 'https://www.primediaplus.com/station/947', near: 'johannesburg', linkOnly: true },
   { id: 'ecr', name: 'East Coast Radio', url: 'https://iframe.iono.fm/s/13', near: 'durban' },
   { id: 'jacaranda', name: 'Jacaranda FM', url: 'https://iframe.iono.fm/s/17', near: 'johannesburg' },
   { id: 'hot', name: 'HOT 102.7FM', url: 'https://iframe.iono.fm/s/57', near: 'johannesburg' },
@@ -48,10 +50,11 @@ export const LIVE_STATIONS = Object.freeze([
 /* Original n0ise dial tiles, not publisher artwork or claims of official branding.
    Distinct abbreviations remain legible without colour or remote logos. */
 const STATION_BADGES = {
-  uct:['UCT','#247291'],kaya:['959','#7c427f'],ecr:['ECR','#267050'],jacaranda:['JAC','#976139'],hot:['HOT','#a63d44'],power:['98.7','#53438e'],jozi:['JOZI','#26658e'],vow:['VOW','#327f7d'],ujfm:['UJ','#a85f2e'],tuks:['TUKS','#3b6199'],tshwane:['93.6','#655ba4'],fmr:['FMR','#9a615a'],ccfm:['107.5','#8b552d'],zibonele:['ZIB','#306547'],mfm:['92.6','#4c7998'],atlantis:['ATL','#476f93'],paarl:['PFL','#86548b'],vuma:['VUMA','#7e5b28'],hindvani:['HIN','#8b4558'],ecgold:['GOLD','#8d721f'],algoa:['ALGO','#367075'],ofm:['OFM','#426d48'],capricorn:['CAP','#883e78'],rise:['RISE','#ae5735'],kovsie:['KX','#6c4a92'],rmr:['RMR','#33706c'],vukani:['VUK','#92704a'],rosestad:['ROSE','#94486b']
+  uct:['UCT','#247291'],kaya:['959','#7c427f'],'947':['947','#ab4932'],ecr:['ECR','#267050'],jacaranda:['JAC','#976139'],hot:['HOT','#a63d44'],power:['98.7','#53438e'],jozi:['JOZI','#26658e'],vow:['VOW','#327f7d'],ujfm:['UJ','#a85f2e'],tuks:['TUKS','#3b6199'],tshwane:['93.6','#655ba4'],fmr:['FMR','#9a615a'],ccfm:['107.5','#8b552d'],zibonele:['ZIB','#306547'],mfm:['92.6','#4c7998'],atlantis:['ATL','#476f93'],paarl:['PFL','#86548b'],vuma:['VUMA','#7e5b28'],hindvani:['HIN','#8b4558'],ecgold:['GOLD','#8d721f'],algoa:['ALGO','#367075'],ofm:['OFM','#426d48'],capricorn:['CAP','#883e78'],rise:['RISE','#ae5735'],kovsie:['KX','#6c4a92'],rmr:['RMR','#33706c'],vukani:['VUK','#92704a'],rosestad:['ROSE','#94486b']
 };
 export function stationBadge(id) { const [mark, color] = STATION_BADGES[id] || ['FM','#52606e']; return {mark,color}; }
 /* the stations you would pick up from here first, then the rest of the country */
+export const officialPlayerURL = station => station?.linkOnly ? station.url : station ? station.url+'?layout=mini' : '';
 export const liveFor = region => [...LIVE_STATIONS].sort((a, b) => (b.near === region) - (a.near === region));
 /* the invented stations on the dial: real ones matter more, so only three */
 export const DIAL = [0, 3, 5];
@@ -166,6 +169,9 @@ export class Radio {
   }
   syncDirectVolume(){const a=this.liveAudio;if(!a)return;const v=this.w.shell?.score?.vol||{},clamp=n=>Math.max(0,Math.min(1,Number.isFinite(n)?n:1)),gain=clamp(v.master)*clamp(v.radio);if(this.directGain!==gain){this.directGain=gain;a.volume=gain;a.muted=gain===0;}}
   connectEmbed(host,s) {
+    // A link-only broadcaster is selected without requesting remote media.
+    // The explicit official-site link is the only listening route.
+    if(s.linkOnly)return true;
     const frame = host.ownerDocument.createElement('iframe');
     frame.title = s.name + ' · official iono.fm player';
     frame.width = '100%'; frame.height = '100';
@@ -179,7 +185,7 @@ export class Radio {
     }
     frame.style.cssText = 'display:block;width:100%;height:100px;border:0;border-radius:8px';
     frame.addEventListener?.('error', () => { if (this.liveFrame === frame) { this.disconnectLive(); this.liveFallback = true; } }, { once: true });
-    frame.src = s.url + '?layout=mini'; host.append(frame); this.liveFrame = frame;
+    frame.src = officialPlayerURL(s); host.append(frame); this.liveFrame = frame;
     this.openOfflineGuard();
     return true;
   }
@@ -200,6 +206,7 @@ export class Radio {
     if (!this.has()) return '';
     if(this.liveAudio && this.liveChoice)return this.liveChoice.name+' · '+this.directLabel().toLowerCase();
     if (this.liveFrame && this.liveChoice) return this.liveChoice.name + (this.heard ? ' · online player' : ' · press Play');
+    if(this.liveChoice?.linkOnly)return this.liveChoice.name+' · official site';
     if (this.liveChoice && this.liveFallback) return this.liveChoice.name + ' · disconnected';
     const s = this.activeStation(); if (!s) return 'Radio off · press ;';
     const a = onAir(s, this.now()); return s.name + ' · ' + (a.talk ? s.host : a.title + ', ' + a.artist);

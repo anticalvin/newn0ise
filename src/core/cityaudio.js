@@ -2,9 +2,9 @@
 // a distant-traffic / wind / birds-by-day / crickets-by-night bed that follows the hour, the weather and how many cars are around, crash sounds from
 // world events, the player's own engine and tyre squeal, and an indoor low-pass for interiors. Recorded ambience and cabin detail layer over the pooled dynamic, positional engine voices; procedural fallbacks remain available.
 // What the numbers should be lives in city/audiomap.js (tested in node); this file only wires them to Web Audio. Needs a user gesture to start, like all browser audio.
-import { assignVoices, engineHz, voiceGain, ambience, indoorFilter, gearRpm, IDLE_HZ, cabinMix, suiteShelter, storeShelter, suiteBed } from './city/audiomap.js';
+import { assignVoices, engineHz, voiceGain, ambience, indoorFilter, gearRpm, cabinMix, suiteShelter, storeShelter, suiteBed, engineLoad, accelerationRecording } from './city/audiomap.js';
 import { EngineVoice } from './city/engine-voice.js';
-import { RecordedLoop, RECORDINGS, cabinRecording, cabinWeather } from './city/recorded-loop.js';
+import { RecordedLoop, RECORDINGS, ENGINE_RECORDINGS, cabinRecording, cabinWeather } from './city/recorded-loop.js';
 import { HANDLING } from './handling.js';
 
 export class CityAudio {
@@ -79,17 +79,27 @@ export class CityAudio {
     this.chirpT -= dt; if (am.birds > 0.12 && this.chirpT <= 0) { this.chirp(c, t + 0.01); this.chirpT = 2.5 + Math.random() * 4 / am.birds; }
     // the player's own engine and tyres
     const car = geo.car, fx = this.a.fx;
-    if (geo.driving) {
+    if (geo.driving && !car.off && !car.pedal) {
       const hv = car.handling(), top = 46 * hv.topSpeed, gr = gearRpm(car.speed, top), cls = car.clsId; this.stats.gear = gr.gear;
       const detail = cabinRecording(gr.rpm, mix.engine);
       rec?.engine.mix(c, fx.out, detail.level, detail.rate);
-      (this.motor ||= new EngineVoice()).set(c, fx.out, gr.rpm, Math.max(0, Math.min(1, car.aLong / 5)), Math.max(.7, Math.min(1.25, (IDLE_HZ[cls] || 26) / 26)), mix.engine, /sport|super|coupe/.test(cls) ? 8 : /bakkie|suv|van|police|truck/.test(cls) ? 6 : 4);
+      const load=engineLoad(car), texture=accelerationRecording(cls,gr.rpm,load,mix.engine);
+      const bank=this.acceleration ||= new Map();
+      // No fetch or audio allocation for an unloaded class until the player
+      // accelerates. A failed decode keeps the full procedural engine.
+      let sample=bank.get(texture.family);
+      if(texture.level>.001&&!sample){sample=new RecordedLoop(ENGINE_RECORDINGS[texture.family]);bank.set(texture.family,sample);}
+      for(const [family,layer] of bank)if(family!==texture.family)layer.mute(.09);
+      if(sample)sample.mix(c,fx.out,texture.level,texture.rate,.09);
+      const recorded=sample?.state==='ready'?texture.envelope:0;
+      (this.motor ||= new EngineVoice()).set(c,fx.out,gr.rpm,load,texture.pitch,mix.engine*(1-.30*recorded),texture.cylinders);
+      this.stats.acceleration={family:texture.family,load,recorded:sample?.state||'idle',rate:texture.rate};
       const sq = Math.min(0.5, Math.max(0, car.slip - 0.1) * 1.4) * (Math.abs(car.speed) > 3 ? 1 : 0); this.squeal.g.gain.setTargetAtTime(sq * 0.16 * mix.tyres, t, 0.05); this.squeal.fl.frequency.setTargetAtTime(1500 + Math.abs(car.speed) * 18, t, 0.1);
-    } else { this.motor?.off(); rec?.engine.mute(); this.squeal.g.gain.setTargetAtTime(0, t, 0.1); }
+    } else { this.motor?.off(); rec?.engine.mute(); for(const layer of this.acceleration?.values()||[])layer.mute(); this.squeal.g.gain.setTargetAtTime(0, t, 0.1); }
     if (rec) { const R = this.stats.recorded ||= {}; R.street = rec.street.state; R.wind = rec.wind.state; R.engine = rec.engine.state; }
   }
   // Called even while simulation is paused/muted. Do not require fx.sound to
   // be true: otherwise a previously created looping graph would never fade.
-  pause() { const fx = this.a.fx, c = fx?.audio; if (!c) return; const t = c.currentTime; if (this.built) { this.out.gain.setTargetAtTime(0, t, 0.08); this.squeal.g.gain.setTargetAtTime(0, t, 0.08); } this.motor?.off(); if (this.recorded) for (const rec of Object.values(this.recorded)) rec.mute(); if (fx.eng) fx.engine(false); }
-  stop() { if (this.off) this.off(); this.off = null; this.bound = null; this.pause(); if (this.recorded) for (const rec of Object.values(this.recorded)) rec.drop(); }
+  pause() { const fx = this.a.fx, c = fx?.audio; if (!c) return; const t = c.currentTime; if (this.built) { this.out.gain.setTargetAtTime(0, t, 0.08); this.squeal.g.gain.setTargetAtTime(0, t, 0.08); } this.motor?.off(); for(const layer of this.acceleration?.values()||[])layer.mute(); if (this.recorded) for (const rec of Object.values(this.recorded)) rec.mute(); if (fx.eng) fx.engine(false); }
+  stop() { if (this.off) this.off(); this.off = null; this.bound = null; this.pause(); if (this.recorded) for (const rec of Object.values(this.recorded)) rec.drop(); for(const layer of this.acceleration?.values()||[])layer.drop();this.acceleration?.clear();this.motor?.drop(); }
 }

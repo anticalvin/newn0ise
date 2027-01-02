@@ -58,8 +58,8 @@ export function fold(x, y, z) { const a = Math.sin(x * 5.3 + 1.7 * Math.sin(z * 
 /* corners that shared a smooth normal before the hit keep sharing one after it */
 function weld(g) { const P = g.userData.rest, N = g.attributes.normal?.array, ids = new Map(), out = new Int32Array(P.length / 3); for (let i = 0; i < out.length; i++) { const o = i * 3, k = Math.round(P[o] * 500) + ',' + Math.round(P[o + 1] * 500) + ',' + Math.round(P[o + 2] * 500) + (N ? ',' + Math.round(N[o] * 3) + ',' + Math.round(N[o + 1] * 3) + ',' + Math.round(N[o + 2] * 3) : ''); let id = ids.get(k); if (id === undefined) ids.set(k, id = ids.size); out[i] = id; } g.userData.sum = new Float32Array(ids.size * 3); return out; }
 /* push the skin near p along d (both in the shape's own space; `to` takes that space to the car's). Never more than .5 m from where it began */
-export function dent(g, p, d, depth, r, scale = 1, to = null) {
-  const P = g.attributes.position, A = P.array, N = g.attributes.normal?.array, B = g.userData.rest, hit = new Set(), V = new THREE.Vector3(); let top = 0; for (let i = 0; i < A.length; i += 3) { const x = B[i] - p.x, y = (B[i + 1] - p.y) * .8, z = B[i + 2] - p.z, q = (x * x + y * y + z * z) / (r * r); if (q >= 1) continue; V.set(B[i], B[i + 1], B[i + 2]); if (to) V.applyMatrix4(to); const n = fold(V.x, V.y, V.z), w = (1 - q) ** 1.3 * depth * (.45 + .9 * n); let X = A[i] - B[i] + d.x * w, Y = A[i + 1] - B[i + 1] + d.y * w + (n - .42) * w * .4, Z = A[i + 2] - B[i + 2] + d.z * w; const L = Math.hypot(X, Y, Z), cap = .5 / scale; if (L > cap) { X *= cap / L; Y *= cap / L; Z *= cap / L; } A[i] = B[i] + X; A[i + 1] = B[i + 1] + Y; A[i + 2] = B[i + 2] + Z; top = Math.max(top, Math.min(L, cap)); hit.add(Math.floor(i / 9)); }
+export function dent(g, p, d, depth, r, scale = 1, to = null, guard = null) {
+  const P = g.attributes.position, A = P.array, N = g.attributes.normal?.array, B = g.userData.rest, hit = new Set(), V = new THREE.Vector3(); let top = 0; for (let i = 0; i < A.length; i += 3) { const x = B[i] - p.x, y = (B[i + 1] - p.y) * .8, z = B[i + 2] - p.z, q = (x * x + y * y + z * z) / (r * r); if (q >= 1) continue; V.set(B[i], B[i + 1], B[i + 2]); if (to) V.applyMatrix4(to); const n = fold(V.x, V.y, V.z), w = (1 - q) ** 1.3 * depth * (.45 + .9 * n); let X = A[i] - B[i] + d.x * w, Y = A[i + 1] - B[i + 1] + d.y * w + (n - .42) * w * .4, Z = A[i + 2] - B[i + 2] + d.z * w; const L = Math.hypot(X, Y, Z), cap = .5 / scale; if (L > cap) { X *= cap / L; Y *= cap / L; Z *= cap / L; } A[i] = B[i] + X; A[i + 1] = B[i + 1] + Y; A[i + 2] = B[i + 2] + Z; if(guard)guard(A,B,i);top = Math.max(top, Math.hypot(A[i]-B[i],A[i+1]-B[i+1],A[i+2]-B[i+2])); hit.add(Math.floor(i / 9)); }
   if (N && hit.size) { const W = g.userData.weld ||= weld(g), S = g.userData.sum; S.fill(0); const face = t => { const o = t * 9, ax = A[o + 3] - A[o], ay = A[o + 4] - A[o + 1], az = A[o + 5] - A[o + 2], bx = A[o + 6] - A[o], by = A[o + 7] - A[o + 1], bz = A[o + 8] - A[o + 2], x = ay * bz - az * by, y = az * bx - ax * bz, z = ax * by - ay * bx; for (let k = 0; k < 3; k++) { const w = W[t * 3 + k] * 3; S[w] += x; S[w + 1] += y; S[w + 2] += z; } }; for (let t = 0; t < A.length / 9; t++) face(t);
     for (const t of hit) for (let k = 0; k < 3; k++) { const o = t * 9 + k * 3, w = W[t * 3 + k] * 3, L = Math.hypot(S[w], S[w + 1], S[w + 2]); if (L < 1e-12) continue; N[o] = S[w] / L; N[o + 1] = S[w + 1] / L; N[o + 2] = S[w + 2] / L; } }
   if (hit.size) { P.needsUpdate = true; if (N) g.attributes.normal.needsUpdate = true; } return top;
@@ -113,12 +113,36 @@ export class Crashes {
     const w = this.w, x = h.px - w.origin.x, z = h.pz - w.origin.z, y = (b.y ?? b.car?.y ?? 0) + .55, U = () => Math.random() - .5; for (let i = 0; i < Math.min(26, dv * 2.2); i++) this.puff.emit(0, x, y, z, U() * 7 + b.vx * .4, Math.random() * 3.4, U() * 7 + b.vz * .4, .25 + Math.random() * .5, .035, 1, .72, .34); if (dv > 5) for (let i = 0; i < Math.min(24, dv * 1.6); i++) this.puff.emit(2, x + U(), y + .35, z + U(), U() * 5 + b.vx * .5, Math.random() * 3, U() * 5 + b.vz * .5, 1 + Math.random(), .05, .78, .88, .9);
     if (dv > 6) w.smash.burst(h.px, y - .4, h.pz, Math.min(9, dv * .6 | 0), .16, [0x1b1d1f, 0x2a2d30, 0xb9bcbd], b.vx * .5 + nx * 3, b.vz * .5 + nz * 3, 2.2, true);
   }
-  skin(car) { const D = car.harm ||= { hp: 100, toe: 0 }, m = car.mesh; if (D.skin) return D.skin; D.skin = []; m.updateMatrixWorld(true); const inv = m.parent.matrixWorld.clone().invert(), wheels = new Set(car.wheels), walk = o => { if (wheels.has(o)) return; if (o.isMesh && o.geometry?.attributes.position && !o.isInstancedMesh && !o.material?.isShaderMaterial) D.skin.push({ m: o, to: inv.clone().multiply(o.matrixWorld) }); for (const c of o.children) walk(c); }; walk(m); return D.skin; }
+  skin(car) {
+    const D = car.harm ||= { hp: 100, toe: 0 }, m = car.mesh; if (D.skin) return D.skin; D.skin = []; m.updateWorldMatrix(true,true);
+    const inv = m.parent.matrixWorld.clone().invert(), model=m.userData.model,modelInv=m.matrixWorld.clone().invert(), wheels=new Set(car.wheels);
+    // The stock model already declares its deformable exterior. Never bend
+    // the wheel, seat, upholstery, footwell, dashboard or mixed static trim
+    // while their game/animation anchors remain stationary.
+    const exterior=model?.cabinTub?new Set([...model.dentMeshes,...model.glassMeshes,...model.lights.heads,...model.lights.tails]):null;
+    if(exterior)model.trunk?.pivot?.traverse(o=>{if(o.isMesh)exterior.add(o);});
+    const walk=o=>{if(wheels.has(o))return;
+      if(o.isMesh&&(!exterior||exterior.has(o))&&o.geometry?.attributes.position&&!o.isInstancedMesh&&!o.material?.isShaderMaterial){
+        const S={m:o,to:inv.clone().multiply(o.matrixWorld)};
+        if(exterior){const M=modelInv.clone().multiply(o.matrixWorld),back=M.clone().invert(),p=model.dims,A=new THREE.Vector3(),B=new THREE.Vector3();const door=model.doors.find(d=>{let q=o;while(q&&q!==m){if(q===d.pivot)return true;q=q.parent;}return false;});
+          // Preserve room for the seated character. Only the near-side
+          // stock cabin skin has a local inward limit; longitudinal crumple,
+          // detached/open door movement, bonnet/boot and engine damage remain.
+          S.guard=(v,rest,i)=>{if(door&&(Math.abs(door.pivot.rotation.y)>.25||door.hang))return;A.fromArray(rest,i).applyMatrix4(M);
+            const edge=Math.min(A.z-p.cabin[0],p.cabin[1]-A.z),side=Math.sign(A.x);if(Math.abs(A.x)<p.W*.31||edge<=0||A.y<-.57||A.y>p.H-.73)return;
+            B.fromArray(v,i).applyMatrix4(M);const min=Math.min(Math.abs(A.x),p.W*.5-.12),amount=clamp(edge/.22,0,1),limit=Math.min(Math.abs(A.x),min)*amount;
+            if(side*B.x>=limit)return;B.x=side*limit;B.applyMatrix4(back).toArray(v,i);
+          };}
+        D.skin.push(S);
+      }
+      for(const c of o.children)walk(c);
+    };walk(m);return D.skin;
+  }
   cut(S) { const old = S.m.geometry, sc = S.to.getMaxScaleOnAxis(); if (old.userData.own) return false; const g = S.m.geometry = finer(old, .3 / sc, 4000); if (!old.userData.shared) old.dispose(); g.userData.weld = weld(g); g.computeBoundingSphere(); g.boundingSphere.radius += .5 / sc; return true; }
   /* the car you drive is many meshes: each is cut once, the first time it is bent */
   bend(car, p, d, H) { const m = car.mesh; if (!m || !H.depth) return; const D = car.harm ||= { hp: 100, toe: 0 }; D.hp = Math.max(0, D.hp - H.car); if (p.z > .8 && H.car > 14) D.toe = clamp(D.toe + Math.sign(p.x || .1) * -.006 * H.car / 14, -.035, .035); car.power = D.hp > 60 ? 1 : .35 + .65 * D.hp / 60; car.toe = D.toe;
     this.skin(car);
-    for (const S of D.skin) { S.inv ||= S.to.clone().invert(); const q = p.clone().applyMatrix4(S.inv), v = d.clone().transformDirection(S.inv), sc = S.to.getMaxScaleOnAxis(); if (!S.m.geometry.boundingSphere) S.m.geometry.computeBoundingSphere(); const bs = S.m.geometry.boundingSphere; if (bs.center.distanceTo(q) > bs.radius + H.r / sc) continue; this.cut(S); dent(S.m.geometry, q, v, H.depth / sc, H.r / sc, sc, S.to); } }
+    for (const S of D.skin) { S.inv ||= S.to.clone().invert(); const q = p.clone().applyMatrix4(S.inv), v = d.clone().transformDirection(S.inv), sc = S.to.getMaxScaleOnAxis(); if (!S.m.geometry.boundingSphere) S.m.geometry.computeBoundingSphere(); const bs = S.m.geometry.boundingSphere; if (bs.center.distanceTo(q) > bs.radius + H.r / sc) continue; this.cut(S); dent(S.m.geometry, q, v, H.depth / sc, H.r / sc, sc, S.to,S.guard); } }
   /* a wall, a pole or a hard landing (manager.onImpact): n is the face you met */
   wall(car, into, nx, nz) { const b = this.mine(); b.car = car; const s = Math.sin(b.yaw), k = Math.cos(b.yaw), f = -(nx * s + nz * k), l = -(nx * k - nz * s), t = Math.min(b.L / 2 / Math.max(1e-3, Math.abs(f)), b.W / 2 / Math.max(1e-3, Math.abs(l))); this.mark(b, { px: b.x + (s * f + k * l) * t, pz: b.z + (k * f - s * l) * t, nx, nz }, into, 1); this.hurt(into); }
   hurt(dv) { const n = harm(dv).you, P = this.w.a.player; if (!n || !P || this.w.god || this.w.carCoasting) return; P.hp = Math.max(1, (P.hp || 120) - n); this.w.a.camera.userData.shake = Math.min(1.2, (this.w.a.camera.userData.shake || 0) + dv * .05); }
