@@ -27,7 +27,7 @@ export const lampMaterial = new THREE.MeshStandardMaterial({ vertexColors: true,
 /* Light on the ground from every lamp of a tile, one texel per 2 m: red holds the warm light, green the white light, blue what spills out of open shops. The tile materials read it, so a whole city is lit for one texture lookup. */
 export function lampMap(...args) { const g=lampMapSteps(...args);let r;while(!(r=g.next()).done){}return r.value; }
 /* Complete the identical irradiance map off to the side before publishing it. */
-export function* lampMapSteps(lamps, size = 1000, shops = []) {
+export function* lampMapSteps(lamps, size = 1000, shops = [], facades = []) {
   const n = 500, k = n / size, f = new Float32Array(n * n * 2), d = new Uint8Array(n * n * 4);
   let work=0;for (const l of lamps) {
     if(++work%4===0)yield;
@@ -36,6 +36,11 @@ export function* lampMapSteps(lamps, size = 1000, shops = []) {
       const e = ((i + .5) / k - x) ** 2 + ((j + .5) / k - z) ** 2, q = e / (R * R); if (q >= 1) continue;
       const v = L.power * (1 - q) ** 2 / (1 + e / (L.head * L.head * 1.6)), p = (j * n + i) * 2; f[p] += v * (1 - L.white); f[p + 1] += v * L.white;
     }
+  }
+  // Wall-mounted lamps illuminate street-facing surfaces, not the entire
+  // building. Their fixed nightly exterior spill is independent of shop hours.
+  for(const {x,z,nx,nz,white,reach:R,power} of facades){if(++work%4===0)yield;
+    for(let j=Math.max(0,Math.floor((z-R)*k));j<=Math.min(n-1,Math.ceil((z+R)*k));j++)for(let i=Math.max(0,Math.floor((x-R)*k));i<=Math.min(n-1,Math.ceil((x+R)*k));i++){const dx=(i+.5)/k-x,dz=(j+.5)/k-z,q=(dx*dx+dz*dz)/(R*R),out=dx*nx+dz*nz;if(q>=1||out<-.85)continue;const v=power*(1-q)**2*(.75+.25*Math.max(0,out)/R),p=(j*n+i)*2;f[p]+=v*(1-white);f[p+1]+=v*white;}
   }
   for (let i=0;i<n*n;i++) {
     if(i && i%4096===0)yield;

@@ -30,6 +30,7 @@ import { lightCars } from './carfinish.js';
 import {board,finishDoor,poseDoor,beginMovingExit,coastAbandoned,MOVING_EXIT_SPEED} from './boarding.js';
 import {posePlayerInCar,releasePlayerCar} from './vehicle-occupants.js';
 import {tendPorches,frontages,yards} from './yards.js';
+import {FRONTAGE_CLOCK,planFrontages,frontageLights,makeFrontage,disposeFrontage} from './mixed-use-frontage.js';
 import {StreetPlay} from './streetplay.js';
 import {CapeLife} from './cape.js';
 import {ICONS,landmark} from './landmarks.js';
@@ -951,13 +952,18 @@ export class GeoWorld {
     t.street=yield* this.streetSteps(t,lamps=>this.lightTileSteps(t,lamps)); yield;
     t.lots=frontages(d,this.regionKey==="capetown");
     const shops=t.shops=this.shops(d,t.hf,t), all=d.buildings, chunk = 9; t.bld = []; t.bldDetails=[]; yield; d.stepsBack ||= stepsBack(all); yield;
+    t.frontages=this.surfaceOn&&this.placesOn!==false?planFrontages({...d,region:this.regionKey},H,(x,z)=>[SURF.ROAD,SURF.PAVEMENT,SURF.PLAZA,SURF.APRON,SURF.PATH].includes(this.surface.classAt(x+t.ox,z+t.oz)),(x,z)=>!this.bi.inside(x+t.ox,z+t.oz),(id,p)=>shops.has(id)||this.landmarks.has(id)||!!d.stepsBack?.get(p)||d.stepsBack?.hidden?.has(p)):[];yield;
     for (let i = 0; i < all.length; i += chunk) {
       const part = { land:d.land ||= working(d.areas),fronts:t.lots.fronts,ways:t.lots.ways,region:this.regionKey, tx:d.tx, tz:d.tz, size:d.size, stepsBack: d.stepsBack, buildings: all.slice(i, i + chunk) }, r = buildGeometry(part, H, b => !shops.has(b.id) && !this.landmarks.has(b.id), { architecture:{maxTriangles:4200}, foundationUnder:(xs,zs)=>t.hf.foundationUnder(xs,zs), pave: this.surfaceOn ? (x, z) => this.surface.classAt(x + t.ox, z + t.oz) !== SURF.ROAD && ![SURF.BUILDING, SURF.WATER, SURF.GREEN].includes(this.surface.classAt(x + t.ox, z + t.oz)) : null, street: this.surfaceOn ? (x, z) => [SURF.ROAD, SURF.PAVEMENT, SURF.PLAZA, SURF.APRON, SURF.PATH].includes(this.surface.classAt(x + t.ox, z + t.oz)) : null });
       if (r) { t.glow.push(...r.shops); const m = new THREE.Mesh(r.geometry, t.mBld); m.castShadow = true; m.receiveShadow = true; m.userData.kind = 'bld'; m.visible = detailedBuildingsVisible(t, this.horizon?.blocks); t.group.add(m); t.meshes.push(m); t.bld.push(m); if(r.detailGeometry){const q=new THREE.Mesh(r.detailGeometry,t.mBld);q.name="Near architecture fittings";q.userData.kind="bld-detail";q.receiveShadow=true;q.castShadow=!!this.a.graphicsFine?.()&&!!this.a.fine;q.visible=t.lod==='near'&&detailedBuildingsVisible(t,this.horizon?.blocks);t.group.add(q);t.meshes.push(q);t.bldDetails.push(q);} }
       yield;
     }
-    mergeParts(t); this.drawShops(t); for (const q of this.bi.byTile.get(t.key) || []) q.ghost = false;   // one mesh for the shops of a tile, not one each: seventy of them down a street were seventy draws
-    yield; if(t.lampTex)yield* shopLampMapSteps(t.lampTex,t.glow,this.T);
+    mergeParts(t); this.drawShops(t);if(t.frontages?.length){t.frontage=makeFrontage(t.frontages,this.homes?.hole);if(t.frontage){t.frontage.visible=false;t.group.add(t.frontage);}} for (const q of this.bi.byTile.get(t.key) || []) q.ghost = false;   // one mesh for the shops of a tile, not one each: seventy of them down a street were seventy draws
+    yield;
+    // Early road lamps already own the published texture. Once mapped tenant
+    // facades are known, prepare their combined map off-screen and swap once.
+    if(t.frontages?.length&&!t.facadeLightsReady){const previous=t.lampTex,combined=yield* lampMapSteps(t.street.lamps,this.T,t.glow,frontageLights(t.frontages));t.lampTex=combined;t.facadeLightsReady=true;for(const m of t.mats)m.userData.u.uLamp.value=combined;previous?.dispose();}
+    if(t.lampTex)yield* shopLampMapSteps(t.lampTex,t.glow,this.T);
     // Every opaque shell and its shop lightmap are complete. Swap the
     // skyline owner now; do not wait on unrelated population jobs.
     this.publishShell(t);
@@ -970,9 +976,10 @@ export class GeoWorld {
     /* what is behind you, and what no shadow map reaches, is left out square by square. The ground itself changes its mesh with distance and stays whole */
     if (this.pieces !== false) { const staticParts=new Set(t.meshes); (t.later ||= []).push(cutAll(t.group, { skip: m => !staticParts.has(m) || m === t.terrain || m === t.sky || m === t.shopMesh, live: () => this.tiles.get(t.key) === t })); }
   }
+  syncFrontage(t){t.frontage?.userData?.setCovered?.(t.props?.visible!==false&&t.places?t.places.userData.signIds:null);}
   publishShell(t){
     t.shellReady=true;
-    for(const m of t.bld||[])m.visible=detailedBuildingsVisible(t,this.horizon?.blocks);
+    for(const m of t.bld||[])m.visible=detailedBuildingsVisible(t,this.horizon?.blocks);if(t.frontage)t.frontage.visible=detailedBuildingsVisible(t,this.horizon?.blocks);this.syncFrontage(t);
     for(const m of t.bldDetails||[])m.visible=t.lod==='near'&&detailedBuildingsVisible(t,this.horizon?.blocks);
     this.horizon?.blocks?.update(this);
   }
@@ -1016,7 +1023,7 @@ export class GeoWorld {
     const warm=()=>{const want=streetWarm(!!t.props,next,dr,this.leadV||0);
       if(want&&!t.props&&t.street&&t.state==='ready')this.addProps(t);
       else if(!want&&t.props)this.dropProps(t);
-      if(t.props){const f=this.focus();t.props.visible=next==='near'||!!f&&this.rectDist(t,f.x,f.z)<540;}};
+      if(t.props){const f=this.focus();t.props.visible=next==='near'||!!f&&this.rectDist(t,f.x,f.z)<540;}this.syncFrontage(t);};
     if (next === cur && !force) {warm();return;}
     t.lod = next; this.stats.lodSwaps++;
     const stride = lodStride(t.data.grid, next === 'near' ? 1 : next === 'mid' ? 3 : 8);
@@ -1027,7 +1034,7 @@ export class GeoWorld {
     // far tiles show only the skyline: tall or large buildings (built once, on demand)
     if (next === 'far' && !t.sky && t.data && !this.horizon?.blocks) { const T = this.T, H = (x, z) => t.hf.at(clamp(x, 0, T), clamp(z, 0, T)), id = this.store && this.store.id;
       const r = buildGeometry(t.data, H, b => b.id !== id && !this.landmarks.has(b.id) && (b.h >= 16 || b.p.length > 16), { mid: true, foundationUnder:(xs,zs)=>t.hf.foundationUnder(xs,zs,[8]) }); if (r) { t.sky = new THREE.Mesh(r.geometry, t.mBld); t.sky.receiveShadow = true; t.group.add(t.sky); t.meshes.push(t.sky); } else t.sky = null; t.skyTried = true; }
-    for (const m of t.bld || []) m.visible = detailedBuildingsVisible(t, this.horizon?.blocks);
+    for (const m of t.bld || []) m.visible = detailedBuildingsVisible(t, this.horizon?.blocks);if(t.frontage)t.frontage.visible=detailedBuildingsVisible(t,this.horizon?.blocks);
     for (const m of t.bldDetails || []) {m.visible=next==='near'&&detailedBuildingsVisible(t,this.horizon?.blocks);m.castShadow=!!this.a.graphicsFine?.()&&!!this.a.fine;}
     if (t.sky) t.sky.visible = next === 'far';
     // Finish/hide the old representation in the same tick, rather than waiting
@@ -1074,19 +1081,19 @@ export class GeoWorld {
     // real places: named storefronts and fuel forecourts from the tile's OSM POIs (places.js)
     if (this.placesOn !== false) { const ox = t.ox, oz = t.oz, roadNear = (x, z) => { const r = this.graph.nearest(x + ox, z + oz, 70, true); return r ? { x: r.x - ox, z: r.z - oz, yaw: Math.atan2(r.edge.b.x - r.edge.a.x, r.edge.b.z - r.edge.a.z) } : null; };
       const G = this.places.open(t, F, roadNear, (x, z) => !this.bi.inside(x + ox, z + oz),
-        (x,z)=>this.surface.classAt(x+ox,z+oz)===SURF.PAVEMENT && this.graph.clearOfRoads(x+ox,z+oz,.28),this.a.env.p.time,this.activeShopVisit()); let r; while (!(r = G.next()).done) { yield; if (t.props !== g) return; } t.places = r.value; if (t.places) g.add(t.places); }
+        (x,z)=>this.surface.classAt(x+ox,z+oz)===SURF.PAVEMENT && this.graph.clearOfRoads(x+ox,z+oz,.28),this.a.env.p.time,this.activeShopVisit()); let r; while (!(r = G.next()).done) { yield; if (t.props !== g) return; } t.places = r.value; if (t.places) g.add(t.places);this.syncFrontage(t); }
     yield; if (t.props !== g) return;
     (this.steeples ||= new Steeples(this)).build(t, H); yield; if (t.props !== g) return;
     if (this.surfaceOn && this.clutterOn !== false) { yield* (this.stage ||= new Stage(this, new URL('data/world/za/', document.baseURI).href)).plan(t, F); if (t.props !== g) return; for (const _ of (this.clutter ||= new Clutter(this)).lay(t, F)) { yield; if (t.props !== g) return; } yield; if (t.props !== g) return; this.graffiti.build(t, H); this.papers.build(t, F); } t.lived = g; yield; if (t.props !== g) return; if (this.surfaceOn && t.data.country && !t.data.town) (this.fences ||= new Fences(this)).build(t, H);
   }
   /* walls, roads and ground all read the same darkness, so lamps light every one of them */
   get dark() { return Math.max(1 - this.a.env.day, .78 * (this.a.env.gloom || 0)); }
-  nightfall(options) { const n = this.dark; NIGHT_OCCUPANCY.value=(this.windowNight ||= new WindowNightClock(0,this.a.env.p.time)).observe(this.a.env.p.time,options); GROUND.uNight.value = n; for (const t of this.tiles.values()) for (const m of t.mats || []) m.userData.u.uNight.value = n; this.updateShopShutters(); }
+  nightfall(options) { const n = this.dark; NIGHT_OCCUPANCY.value=(this.windowNight ||= new WindowNightClock(0,this.a.env.p.time)).observe(this.a.env.p.time,options); GROUND.uNight.value = n; FRONTAGE_CLOCK.value=this.a.env.p.time;for (const t of this.tiles.values()) for (const m of t.mats || []) m.userData.u.uNight.value = n; this.updateShopShutters(); }
   updateShopShutters(){const h=this.a.env.p.time,v=this.activeShopVisit();for(const t of this.tiles.values())t.places?.userData.shutters?.update(h,v);}
   /* every street lamp of a tile: the light map its materials read, and a glowing bulb you can see from across the city */
   lightTile(t, lamps) {const g=this.lightTileSteps(t,lamps);let r;while(!(r=g.next()).done){}return r.value;}
   *lightTileSteps(t, lamps) {
-    if (t.lampsReady) return; if(!lamps.length){t.lampPoints=lamps;t.lampsReady=true;return;} t.lampTex = yield* lampMapSteps(lamps, this.T, t.glow); for (const m of t.mats) m.userData.u.uLamp.value = t.lampTex;
+    if (t.lampsReady) return; if(!lamps.length&&!t.frontages?.length){t.lampPoints=lamps;t.lampsReady=true;return;} t.lampTex = yield* lampMapSteps(lamps,this.T,t.glow,frontageLights(t.frontages||[]));t.facadeLightsReady=!!t.frontages?.length;for(const m of t.mats)m.userData.u.uLamp.value=t.lampTex; if(!lamps.length){t.lampPoints=lamps;t.lampsReady=true;return;}
     this.bulbMat ||= bulbMaterial();const n=clamp((this.dark-.5)*3,0,1);this.bulbMat.uniforms.uNight.value=n;this.bulbMat.uniforms.uPx.value=(this.a.renderer?.domElement.height||900)*1.3;
     t.bulbs=bulbCloud(lamps,this.bulbMat);t.bulbs.visible=n>.02;t.group.add(t.bulbs);t.beams=(this.beams ||= new Beams(this)).lamps(t,lamps);
     const g=t.lampPosts=new THREE.Group();g.name='Streamed streetlamp standards';g.visible=t.lod!=='far'&&lampPostVisible(false,this.nearing(t));t.group.add(g);
@@ -1094,14 +1101,14 @@ export class GeoWorld {
     t.lampPoints=lamps;t.lampsReady=true;this.lampRevision=(this.lampRevision||0)+1;
 
   }
-  dropProps(t) { if (!t.props) return; this.stage?.drop(t); this.clutter?.drop(t); this.graffiti?.drop(t); this.papers?.drop(t); this.fences?.drop(t); if (t.places) { this.places.drop(t.places); t.places = null; } t.lived = null; t.porch=null;t.stoeps=null;t.group.remove(t.props); t.props.traverse(o => { if (o.isInstancedMesh) { o.dispose(); if (!o.userData.shared) o.geometry.dispose(); } }); t.props = null; }
+  dropProps(t) { if (!t.props) return; this.stage?.drop(t); this.clutter?.drop(t); this.graffiti?.drop(t); this.papers?.drop(t); this.fences?.drop(t); if (t.places) { this.places.drop(t.places); t.places = null; } this.syncFrontage(t);t.lived = null; t.porch=null;t.stoeps=null;t.group.remove(t.props); t.props.traverse(o => { if (o.isInstancedMesh) { o.dispose(); if (!o.userData.shared) o.geometry.dispose(); } }); t.props = null; }
   unloadTile(k) {
     const t = this.tiles.get(k); if (!t) return; this.tiles.delete(k); if (t.hf) this.heightGen++;
     if (t.abort && t.state === 'loading') { t.abort.abort(); this.surface.removeTile(k); return; }
     // Reclaim only dormant procedural actors. Edited actors and live travellers survive.
     for(const [id,a] of this.sim.actors)if(a.tile===k && a.tier==='far' && !id.startsWith('edit#'))this.sim.actors.delete(id);
     this.graph.removeTile(k); this.surface.removeTile(k); this.bi.removeTile(k); this.dropProps(t); this.art.drop(t); this.flora.drop(t.flora); t.flora = null;
-    t.lampTex?.dispose(); t.groundTex?.dispose(); t.bulbs?.geometry.dispose(); t.beams?.geometry.dispose();
+    if(t.frontage)disposeFrontage(t.frontage);t.lampTex?.dispose(); t.groundTex?.dispose(); t.bulbs?.geometry.dispose(); t.beams?.geometry.dispose();
     if(t.lampPosts){for(const m of t.lampPosts.children)m.dispose();t.lampPosts.removeFromParent();}
     if(t.gantries){const geometries=new Set();t.gantries.traverse(m=>{if(m.isMesh)geometries.add(m.geometry);});for(const g of geometries)g.dispose();t.gantries.removeFromParent();}
     if (t.group) { this.group.remove(t.group); for (const m of t.meshes) m.geometry && m.geometry.dispose(); Object.values(t.terr).forEach(g => g.dispose()); t.mats.forEach(m => m.dispose()); t.iconMats?.forEach(m=>m.dispose()); }
