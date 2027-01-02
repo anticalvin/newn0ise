@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { GROUND, shadeFragment } from './ground.js';
 import { VEHICLES } from '../../../src/core/carmodel.js';
-export const CAR = { uCarHi: { value: new THREE.Color(.25, .45, .8) }, uCarLo: { value: new THREE.Color(.8, .86, .95) }, uCarLand: { value: new THREE.Color(.2, .18, .16) }, uCarSun: { value: new THREE.Vector3(0, 1, 0) }, uCarSunC: { value: new THREE.Color(1, 1, 1) }, uCarTown: { value: 1 }, uCarNight: { value: 0 }, uCarWet: { value: 0 } };
+export const CAR = { uCarHi: { value: new THREE.Color(.25, .45, .8) }, uCarLo: { value: new THREE.Color(.8, .86, .95) }, uCarLand: { value: new THREE.Color(.2, .18, .16) }, uCarSun: { value: new THREE.Vector3(0, 1, 0) }, uCarSunC: { value: new THREE.Color(1, 1, 1) }, uCarTown: { value: 1 }, uCarNight: { value: 0 }, uCarWet: { value: 0 }, uCarCube: { value: null }, uCarCubeK: { value: 0 } };
 const lerp = (a, b, t) => a + (b - a) * t, set = (c, a, b, t, k) => c.setRGB(lerp(a[0], b[0], t) * k, lerp(a[1], b[1], t) * k, lerp(a[2], b[2], t) * k);
 /* once a frame is plenty: follows the sun, the clouds, the rain and whether there are buildings about */
 export function lightCars(env, wet, town, dt = 1) {
@@ -12,12 +12,14 @@ export function lightCars(env, wet, town, dt = 1) {
   CAR.uCarSun.value.copy(env.lightDir); CAR.uCarSunC.value.copy(env.sun.color).multiplyScalar(env.sun.intensity * (1 - .9 * over)); CAR.uCarNight.value = 1 - d; CAR.uCarWet.value = wet; CAR.uCarTown.value += (town - CAR.uCarTown.value) * Math.min(1, dt);
 }
 const FN = `
-varying vec3 vCarW, vCarO; uniform vec3 uCarHi,uCarLo,uCarLand,uCarSun,uCarSunC; uniform float uCarTown,uCarNight,uCarWet;
+varying vec3 vCarW, vCarO; uniform vec3 uCarHi,uCarLo,uCarLand,uCarSun,uCarSunC; uniform float uCarTown,uCarNight,uCarWet,uCarCubeK; uniform samplerCube uCarCube;
 float carHash(float n){return fract(sin(n*91.345)*47453.5453);}
 vec3 carStreet(vec3 r,float blur){
   float az=atan(r.z,r.x)*7.00282+(vCarW.x+vCarW.z*1.37)*.09, i=mod(floor(az),44.), j=mod(i+1.,44.), f=smoothstep(.5-.5*min(1.,blur*2.4)-.02,.5+.5*min(1.,blur*2.4)+.02,fract(az)), h=mix(carHash(i),carHash(j),f), top=mix(.02+.03*h,.1+.42*h,uCarTown);
   vec3 sky=mix(uCarLo,uCarHi,pow(clamp(r.y,0.,1.),.55)), land=uCarLand*mix(.55+.7*h,.8,1.-uCarTown); land+=uCarNight*uCarTown*vec3(.5,.34,.16)*step(.55,carHash(i+floor(r.y*18.)*7.))*.5*step(0.,r.y);
-  vec3 c=mix(land,sky,smoothstep(top-.02-.3*blur,top+.02+.3*blur,r.y)); return mix(uCarLand*.42,c,smoothstep(-.03-.1*blur,.02+.1*blur,r.y));
+  vec3 c=mix(land,sky,smoothstep(top-.02-.3*blur,top+.02+.3*blur,r.y)); c=mix(uCarLand*.42,c,smoothstep(-.03-.1*blur,.02+.1*blur,r.y));
+  if(uCarCubeK>.001) c=mix(c,min(textureLod(uCarCube,r,blur*4.2).rgb,vec3(6.)),uCarCubeK);   // the real street, where there is a picture of it (streetcube.js)
+  return c;
 }`;
 // Fleet vertex colours are an authored palette, stored in linear RGB. Do
 // not infer glazing from "dark and blue": black tyres, grilles and mirrors
@@ -79,26 +81,25 @@ export function finishCar(m, kind = 'fleet', lamps = false, dims = null, age = .
         vec3 cp=vCarP3,co=normalize(cross(dFdx(cp),dFdy(cp))); if(dot(normalize(cross(dFdx(vCarW),dFdy(vCarW))),cn)<0.)co=-co; float away=length(vCarW-cameraPosition),px=max(length(dFdx(cp)),length(dFdy(cp))),age=${fleet ? 'vCarAge' : 'uCarAge'};
         co.y=mix(co.y,cn.y,.9); vec4 old=(paint>.5&&away<90.)?aged(cp,co,age,px):vec4(smoothstep(.5,.1,cp.y)*.5*paint,0.,0.,1.); old.xy*=1.-uCarWet*.85; vec2 gap=(paint>.5&&away<45.)?panels(cp,co,px):vec2(0.);
         if(paint>.5){
-          float lumi=dot(outgoingLight,vec3(.3,.55,.15)); vec3 soil=vec3(1.1,.93,.72),base=outgoingLight*mix(1.,.56+.62*nv,1.-old.x);   // colour lies under lacquer: full where you look straight in, deep where you look along it
+          float lumi=dot(outgoingLight,vec3(.3,.55,.15)); vec3 soil=vec3(1.1,.93,.72),base=outgoingLight*mix(1.,mix(.56+.62*nv,.40+.74*nv,uCarCubeK),1.-old.x);   // colour lies under lacquer: full where you look straight in, deep where you look along it
           base=mix(base,base*.82+lumi*.3,smoothstep(.55,1.,age)*smoothstep(.2,.9,cn.y)*.7);   // years of sun on the roof and the bonnet
           base=mix(base,lumi*soil*.62+uCarLand*.05,old.x*.8); base=mix(base,lumi*soil*.95+uCarLand*.035,old.y*.34); base=mix(base,(lumi+.02)*vec3(1.05,.46,.19)*(.55+.7*cn3(cp*61.)),old.z);
           outgoingLight=base*old.w*(1.-.86*gap.x)+lumi*.1*gap.y; }
         float gloss=paint>.5?(1.-.88*old.x)*(1.-.45*old.y)*(1.-old.z)*(1.-gap.x)*mix(.62,1.,old.w):1.;
         if(paint+pane>.5&&away<14.){ float ok=1.-smoothstep(5.,14.,away); cn=normalize(cn+ok*(paint>.5?.011:.004)*(vec3(cn3(cp*31.),cn3(cp*31.+7.),cn3(cp*31.+19.))-.5)); cr=reflect(cv,cn); }   // lacquer is never quite flat
-        // The actual HDR sky/physical BRDF above already reflects the environment.
-        // Keep the inexpensive implied street as a restrained secondary
-        // reflection, never replace the directly-lit body at grazing angle.
-        float f0=.04+.96*pow(1.-nv,5.);
-        float fr=paint*f0*.34*gloss*(1.+.22*uCarWet)+pane*(.035+.62*pow(1.-nv,5.))+bright*.08; fr=min(fr,.68);
-        vec3 seen=carStreet(cr,clamp(.16+length(fwidth(cr))*2.+smoothstep(.45,.9,cn.y)*.45+(1.-gloss)*.6,0.,1.)); float sd=max(dot(cr,uCarSun),0.); seen+=uCarSunC*mtnSun*(pow(sd,900.)*.5+pow(sd,60.)*.08)*(paint+pane)*gloss;
-        if(paint>.5&&away<9.){ float fl=CH(floor(cp*420.)); outgoingLight+=uCarSunC*mtnSun*step(.985,fl)*pow(sd,6.)*.05*gloss*(1.-smoothstep(3.,9.,away)); }   // flakes in the colour, close up
+        // With the formula street this stays a restrained second reflection on top of the sky the BRDF already mirrors.
+        // With a true picture of the street it is the lacquer's own reflection, as strong as lacquer and glass really are; the lit body always keeps a third.
+        float f0=.04+.96*pow(1.-nv,5.), real=uCarCubeK;
+        float fr=paint*mix(f0*.34,.085+.72*pow(1.-nv,3.4),real)*gloss*(1.+.22*uCarWet)+pane*mix(.035+.62*pow(1.-nv,5.),.10+.70*pow(1.-nv,3.4),real)+bright*mix(.08,.42,real); fr=min(fr,.68);
+        vec3 seen=carStreet(cr,clamp(.16+length(fwidth(cr))*2.+smoothstep(.45,.9,cn.y)*.45+(1.-gloss)*.6,0.,1.)); float sd=max(dot(cr,uCarSun),0.); seen+=uCarSunC*mtnSun*(pow(sd,900.)*.5+pow(sd,90.)*.1)*(paint+pane)*gloss;
+        if(paint>.5&&away<9.){ float fl=CH(floor(cp*520.)); outgoingLight+=uCarSunC*mtnSun*step(.985,fl)*pow(sd,6.)*.04*gloss*(1.-smoothstep(1.,3.,px*520.))*(1.-smoothstep(3.,9.,away)); } if(paint>.5) outgoingLight+=outgoingLight*uCarSunC*mtnSun*pow(sd,7.)*.11*gloss;   // flakes in the colour, close up
         outgoingLight=outgoingLight*(1.-fr)+seen*fr;
         ${fleet && lamps ? 'float hot=(1.-paint)*step(.8,vCarC.r)*step(.8,vCarC.g)*step(.45,vCarC.b), red=(1.-paint)*step(.35,vCarC.r)*step(vCarC.g,.05); outgoingLight+=uCarNight*(hot*vec3(1.4,1.18,.92)+red*vec3(.75,.035,.02));' : ''}
-        ${kind === 'glass' ? 'diffuseColor.a=max(diffuseColor.a,fr);' : ''}
+        ${kind === 'glass' ? 'diffuseColor.a=max(diffuseColor.a,max(fr,.5*uCarCubeK*smoothstep(1.5,2.6,away)));' : ''}
       }
       #include <opaque_fragment>`);
   };
-  m.customProgramCacheKey = () => (key ? key() : '') + 'car-7-' + kind + lamps + (before ? before.toString().length : 0); m.needsUpdate = true; return m;
+  m.customProgramCacheKey = () => (key ? key() : '') + 'car-8-' + kind + lamps + (before ? before.toString().length : 0); m.needsUpdate = true; return m;
 }
 /* the car you drive is built from many meshes: its paint and its glass change. Every painted part learns where on the car it sits, so a door line or the dirt behind a wheel runs on from one part to the next. */
 export function finishOwnCar(root, age) {

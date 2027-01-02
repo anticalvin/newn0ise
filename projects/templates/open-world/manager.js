@@ -1,4 +1,6 @@
 import {MZ_DAY_RATE,MZ_EDIT_DAY_RATE,tickDayClock} from './day-clock.js';
+import { StreetCube } from './streetcube.js';
+import { Drift } from './drift.js';
 import { Squares } from './nearby.js';
 import { MOTION } from '../../../src/core/charmotion.js';
 import { cutAll } from '../../../src/core/pieces.js';
@@ -526,10 +528,21 @@ export class GeoWorld {
     const A = this.air ||= { sun: new THREE.Vector3(), light: [0, 0, 0], haze: [0, 0, 0], density: 0, floor: 0, height: 120, shafts: 0 }, e = this.a.env, up = e.shared.uSun.value.y, day = e.day, f = this.focus(), t = e.p.time, wet = this.climate.fog(), tint = this.look?.air?.color || [1, 1, 1];
     A.sun.copy(e.shared.uSun.value).normalize(); const gold = Math.exp(-((up / .24) ** 2)) * smooth01((up + .1) / .12), dawn = t > 4.5 && t < 9.5 ? Math.sin((t - 4.5) / 5 * Math.PI) : 0, clear = clamp(1.6 - wet * .6, 0, 1);
     const g = this.groundAt(f.x, f.z); if (Number.isFinite(g)) { const want = Math.max(0, g - 12); A.floor += Math.abs(want - A.floor) > 400 ? want - A.floor : (want - A.floor) * Math.min(1, dt * .25); }
-    A.density = (.000165 + .00062 * gold + .00041 * dawn) * (.55 + .45 * wet) * (this.look?.air?.density ?? 1); A.height = 170 - 70 * gold - 60 * dawn;
+    A.density = (.00021 + .00105 * gold + .00055 * dawn) * (.55 + .45 * wet) * (this.look?.air?.density ?? 1); A.height = 170 - 70 * gold - 60 * dawn;
     const k = day * (1 - gold * .55), L = [1.3 * gold + .34 * k, .56 * gold + .33 * k, .15 * gold + .3 * k], H = [.02 + .25 * k + .25 * gold, .028 + .38 * k + .16 * gold, .05 + .56 * k + .12 * gold]; for (let i = 0; i < 3; i++) { A.light[i] = L[i] * tint[i] * clear; A.haze[i] = H[i] * tint[i] * (1 - .42 * (e.gloom || 0) * day); }
     { const t2 = 1.05 + .75 * day * (1 - gold); if (Math.abs(t2 - P.threshold) > .02) P.set({ threshold: t2 }); }   // at noon a white wall is white, not a lamp
-    A.shafts = clear * (.25 * day + .75 * gold) * smooth01((up + .04) / .1); P.air = interior ? null : scaleFog(A); P.mirror = this.mirrorOff ? 0 : Math.max(this.climate.wet || 0, smooth01((.35 - day) / .3)) > .03 ? 1 : 0;
+    A.shafts = clear * (.25 * day + .75 * gold) * smooth01((up + .04) / .1); P.air = interior ? null : scaleFog(A); P.mirror = this.mirrorOff || interior ? 0 : 1;   // by day too: water left in the hollows of the road, and the sheen of worn tar seen along it
+    /* dust and sea air the sun shows up in (src/core/sunbeampass.js): thickest when it is low, next to nothing at noon, gone under cloud */
+    { const B = this.beam ||= { light: [0, 0, 0], density: 0, reach: 74, sun: e.sun, dir: new THREE.Vector3() }, over = 1 - smooth01((e.p.cloud - .5) / .35), low = smooth01((up - .015) / .07), k = over * low * (1 - clamp((e.gloom || 0) * 2, 0, 1)); B.dir.copy(e.lightDir); B.density = k * (.0009 * day + .0042 * gold + .0016 * dawn) * (this.look?.air?.density ?? 1) * (e.p.fogAmount ?? 1); const S = e.sun.color, q = .085 * e.sun.intensity; B.light[0] = S.r * q; B.light[1] = S.g * q; B.light[2] = S.b * q; P.beam = interior || B.density < 1e-4 || !e.sun.castShadow ? null : B; }
+    (this.drift ||= new Drift(this)).update(dt, !interior && !this.god && this.floraOn !== false && e.day > .02 && this.a.renderProfile !== 'legacy' && !!this.a.graphicsFine?.() && !!this.a.fine && this.shell.filmMotion);
+  }
+  /* the street in the paint of the cars, drawn just before the picture (main.js) */
+  mirrorStreet(p) { (this.streetCube ||= new StreetCube(this)).update(p.full && !p.shed && !this.god && !this.home && !this.indoors?.H && !this.storeActive && !!this.ready && !this.switching, this.a.perfLevel || 0); }
+  /* what moves by itself, for the motion blur (src/core/motionpass.js): your car, you, and the traffic round you, each a box standing on the ground */
+  movers() {
+    const L = this.moverList ||= []; L.length = 0; const c = this.car, D = c?.mesh?.userData.model?.dims; if (c?.root?.visible && D) { const s = c.mesh.scale, h = D.H * s.y * .5; L.push({ key: 'mine', m: c.root.matrixWorld, c: [0, h + .05, 0], h: [D.W * s.x * .5 + .16, h, D.L * s.z * .5 + .14] }); }
+    const r = this.a.character?.root; if (r?.visible && !this.driving) L.push({ key: 'me', m: r.matrixWorld, c: [0, .98, 0], h: [.6, .94, .6] });
+    const T = this.sim?.moving; if (T?.length) { T.sort((a, b) => a.d - b.d); for (const t of T) { if (L.length >= 10) break; L.push(t); } } return L;
   }
   applyGrade() { const P = this.a.post; if (!P) return; P.set({ on: true, strength: 0.3, threshold: 1.05, radius: 0.72, vignette: 0.2, grain: 0.01, bounce: 1, crisp: .45, grade: gradeAt(this.look, this.a.env.day, this.film ||= {}), ao: 0.85 }); }
   /* how much grass belongs here: 0 none, under 0.5 a mown lawn, 1 veld */
@@ -613,7 +626,7 @@ export class GeoWorld {
     this.say('16 on Bree · ' + this.a.input.geoLabels().secondary + ' or Street to take the lift down',3500);
     if(!this.startupPending)this.coverRoomReveal(h);
   }
-  leave() { this.skate.leave(); const incomplete=!!this.startupPending; this.endStartup(true); this.life.daily.law.endGrip(); this.aim.give(); if (this.fov0) { this.a.camera.fov = this.fov0; this.a.camera.updateProjectionMatrix(); } this.ko.clear(); this.indoors.stations.clear(); finishDoor(this); this.abandonedCar=false; this.radio.dispose(); this.life.leave(); this.shell.leave(); this.play.leave(); if (this.reticle) this.reticle.hidden = true; this.tour.stop(); if (this.police) { this.police.dispose(); this.police = null; } if (this.law) { this.law.dispose(); this.law = null; } if (this.kickBtn) { this.kickBtn.remove(); this.kickBtn = null; } this.rig.leave(); this.brawl.holster(); if (this.audio) this.audio.stop(); if (this.lev) { this.lev.dispose(); this.lev = null; }
+  leave() { this.streetCube?.dispose(); this.streetCube = null; this.drift?.dispose(); this.drift = null; this.skate.leave(); const incomplete=!!this.startupPending; this.endStartup(true); this.life.daily.law.endGrip(); this.aim.give(); if (this.fov0) { this.a.camera.fov = this.fov0; this.a.camera.updateProjectionMatrix(); } this.ko.clear(); this.indoors.stations.clear(); finishDoor(this); this.abandonedCar=false; this.radio.dispose(); this.life.leave(); this.shell.leave(); this.play.leave(); if (this.reticle) this.reticle.hidden = true; this.tour.stop(); if (this.police) { this.police.dispose(); this.police = null; } if (this.law) { this.law.dispose(); this.law = null; } if (this.kickBtn) { this.kickBtn.remove(); this.kickBtn = null; } this.rig.leave(); this.brawl.holster(); if (this.audio) this.audio.stop(); if (this.lev) { this.lev.dispose(); this.lev = null; }
     const a = this.a; this.eyes?.bare(false); a.viewGesture?.cancel(); a.shaderWarm?.stop(); if(!incomplete)this.save(); this.street(); this.homes.leave(); this.exitGod(true); this.climate?.leave(); this.climate = null; this.umbrellas?.leave(); this.umbrellas = null; this.unloadAll(); this.wilds.reset(); if (this.prompting) this.closePrompt(); if (this.prevName) a.name = this.prevName; this.group.visible = false; a.session && a.session.leave('geo'); this.ready = false;
     for (const [c, v] of this.hidden) c.visible = v; this.hidden = []; for (const [o, v] of this.entHidden || []) o.visible = v; this.entHidden = [];
     this.daylight?.leave(); this.skies?.leave(); if(a.bchars)a.bchars.soak=0; if (a.post) a.post.air = null;

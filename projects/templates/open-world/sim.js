@@ -544,7 +544,7 @@ export class Sim {
     let nc=0,np=0,ns=0;this.frame=(this.frame||0)+1;const seen=viewTest(camera);this.sight=(x,z,d)=>seen(x-ox,camera?camera.position.y-1:0,z-oz,d);
     for(const batch of Object.values(this.fleet))batch.count=0; const X=this.extras; if(X){X.tick();X.begin();}
     const occupancy=this.occupancy ||= new TrafficOccupants(this.group,media(COARSE).matches?2:4);
-    const ring = { car: new Uint16Array(48), ped: new Uint16Array(48) }, drawn = a => !(a.gone || a.loose || a.tier === 'far' || a.tier === 'unknown' || (a.x === 0 && a.z === 0)), far = a => a.away;   /* how far off, worked out once a frame for those who are drawn at all */ const cast = this.cast ||= []; cast.length = 0; const eye = camera ? camera.position.y - 1 : 0; for (const a of this.actors.values()) if (drawn(a)) { a.away = Math.hypot(a.x - this.fx, a.z - this.fz); a.insight = seen(a.x - ox, eye, a.z - oz, a.away); cast.push(a); } /* only what the camera can see counts against the budget: somebody behind you takes nobody's place */
+    const ring = { car: new Uint16Array(48), ped: new Uint16Array(48) }, drawn = a => !(a.gone || a.loose || a.tier === 'far' || a.tier === 'unknown' || (a.x === 0 && a.z === 0)), far = a => a.away;   /* how far off, worked out once a frame for those who are drawn at all */ const cast = this.cast ||= []; cast.length = 0; const moving = this.moving ||= []; moving.length = 0; const eye = camera ? camera.position.y - 1 : 0; for (const a of this.actors.values()) if (drawn(a)) { a.away = Math.hypot(a.x - this.fx, a.z - this.fz); a.insight = seen(a.x - ox, eye, a.z - oz, a.away); cast.push(a); } /* only what the camera can see counts against the budget: somebody behind you takes nobody's place */
     for (const a of cast) if (a.insight && (!a.rig || a.rig.plain)) ring[a.kind === 'car' ? 'car' : 'ped'][Math.min(47, Math.floor(far(a) / 20))]++; const cut = { car: reach(ring.car, 320), ped: reach(ring.ped, 640) };
     // A still-visible detailed car keeps its actual body through a fast pass. Do not swap it for a different exterior merely because another actor became closer.
     occupancy.begin(cast.filter(a=>a.kind==='car'&&!a.loose&&far(a)<(occupancy.live.has(a.id)?64:32)&&a.insight).sort((a,b)=>Number(occupancy.live.has(b.id))-Number(occupancy.live.has(a.id))||far(a)-far(b)||String(a.id).localeCompare(String(b.id))).map(a=>a.id));
@@ -558,7 +558,7 @@ export class Sim {
         if(a.loose)continue;
         if(nc++>=320)continue;
         const color=a.vc==='taxi'?c.setHex(0xf3eee1):LK.color?c.setHSL(...LK.color):c.setHSL(a.hue,a.hue>.6?.05:.45,a.hue>.6?.55:.4);
-        if(away<90){const D=VEHICLES[VEHICLE_CLASSES[a.vc]?.model]||VEHICLES.saloon;under.add(p,q,D.W,D.L,away);}
+        if(away<90){const D=VEHICLES[VEHICLE_CLASSES[a.vc]?.model]||VEHICLES.saloon;under.add(p,q,D.W,D.L,away);if(away<70&&Math.abs(a.v||0)>.5){const h=(D.H||1.5)*.5;moving.push({key:a.id,d:away,m:M.clone(),c:[0,h+.05,0],h:[D.W*.5+.16,h,D.L*.5+.14]});}}
         if(occupancy.use(a,p,q,color))continue;
         // Hysteresis belongs to the stable actor, not the recycled instance slot.
         a.distantCar = a.distantCar ? away > 100 : away > 120;

@@ -94,6 +94,7 @@ import { Seats } from './vehicleseat.js';
 import { createVehicleLab } from './vlab.js';
 import { createMechPanel } from './mechpanel.js';
 import { SpeedOptics } from './speed-optics.js';
+import { cinemaGrade } from './filmcurve.js';
 import { DriveFx } from './drivefx.js';
 import { NightLook } from './nightlook.js';
 import { Intro } from './intro.js';
@@ -542,11 +543,15 @@ let appliedShadowLevel=null;const applyShadowBudget=p=>{const k=p.shadowLevel+(p
 const drawNativePhoto=p=>{if(p.legacy)return renderer.render(scene,camera);const old=renderer.toneMapping;renderer.toneMapping=THREE.NeutralToneMapping;try{renderer.render(scene,camera);}finally{renderer.toneMapping=old;}};
 // a level's colours on a computer that skips the film finish: the picture as it is, and the grade, nothing else
 const PLAIN=Object.freeze({strength:0,ao:0,mirror:0,air:null,clouds:null,lens:0,vignette:0,grain:0,grade:null,crisp:0,speedCue:0,samples:2,photographic:false});
-const speedOptics=new SpeedOptics();const drawWorld=(dt)=>{
+const speedOptics=new SpeedOptics(),motion={frame:0,dt:0,origin:null,boxes:[],amount:1};const drawWorld=(dt)=>{
  const p=renderPolicyFor('streamed');applyShadowBudget(p);app.post.look=null;const post=app.post.on&&p.compose,vol=app.env.sky.material.uniforms.uVol;
  if(vol)vol.value=post&&streamedClouds(app.post,p)?1:0;
  PHOTO_SURFACE.value=p.legacy?0:1;
- if(!post){speedOptics.clear();drawNativePhoto(p);}else {const settings=streamedLook(app.post,p,{region:app.geo?.regionKey,day:app.env.day,interior:app.env.nightInterior});settings.speedCue=speedOptics.sample({car:app.geo?.driving?app.geo.car:null,route:app.geo,position:app.geo?.car,policy:p,dt,blocked:!!(app.perfLevel||app.geo?.switching||app.geo?.shell?.paused||app.geo?.play?.panel||app.phone.open||ui.modalOpen())});if(p.legacy&&p.full)app.post.renderWith({speedCue:0});else app.post.renderWith(settings);}
+ if(!post){speedOptics.clear();drawNativePhoto(p);}else {const settings=streamedLook(app.post,p,{region:app.geo?.regionKey,day:app.env.day,interior:app.env.nightInterior});{const up=app.env.lightDir.y;settings.grade=cinemaGrade(settings.grade,{gold:Math.exp(-((up/.3)**2))*app.env.day,day:app.env.day,interior:app.env.nightInterior});}
+  /* real motion blur: shutter-true smear of whatever moved. It costs the graphics card and not the processor, so it goes with that budget (shed), not with perfLevel */
+  const moved=p.full&&(app.geo?.shell?.filmMotion??!p.reduced)&&p.shed<2&&!app.geo?.switching;if(dt>0)motion.frame++;if(moved){motion.dt=dt||motion.dt;motion.origin=app.geo?.origin;motion.boxes=app.geo?.movers?.()||[];}settings.motion=moved?motion:null;
+  app.geo?.mirrorStreet?.(p);
+  settings.speedCue=moved?0:speedOptics.sample({car:app.geo?.driving?app.geo.car:null,route:app.geo,position:app.geo?.car,policy:p,dt,blocked:!!(app.perfLevel||app.geo?.switching||app.geo?.shell?.paused||app.geo?.play?.panel||app.phone.open||ui.modalOpen())});if(p.legacy&&p.full)app.post.renderWith({speedCue:0});else app.post.renderWith(settings);}
 };
 const drawBlank=(p,speedCue=0)=>{
   const mood=app.post.look=app.level?gradeOf(app.env.p):null;
