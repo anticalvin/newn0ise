@@ -36,7 +36,7 @@ export class Nemesis {
   come(n) {
     const w = this.w, m = w.walker, K = meet(n.lvl), yaw = w.a.cam.yaw, fx = -Math.sin(yaw), fz = -Math.cos(yaw); for (let i = 0; i < 14; i++) {
       const a = Math.random() * 6.283, d = 34 + Math.random() * 26, q = w.graph?.nearest(m.x + Math.cos(a) * d, m.z + Math.sin(a) * d, 20, true); if (!q || q.edge.r.deck || /motorway|trunk/.test(q.edge.c)) continue; const p = this.l.spot(q.edge, Math.max(.12, Math.min(.88, q.t)), i % 2 ? 1 : -1, 1.8), dx = p.x - m.x, dz = p.z - m.z, L = Math.hypot(dx, dz); if (L < 26 || L > 70 || w.bi.inside(p.x, p.z) || w.tilePending(p.x, p.z)) continue; if ((dx * fx + dz * fz) / L > .3 && !this.l.incidents.behind(m, p)) continue;
-      const from = this.l.foes.length; this.l.foesAt(p, K.men, n.crew || 'Chancers', 'nemesis', true); const men = this.l.foes.slice(from), B = men[0]; if (!B) return; for (const f of men) if (f === B ? K.gun : f.gun) { f.gun = new Shooter(w, f.ac, f === B ? K.gun : 'pistol'); } else if (f === B && f.gun) { f.gun = null; f.ac.sentry = null; f.ac.character.setGun(null); }
+      const from = this.l.foes.length; this.l.foesAt(p, K.men, n.crew || 'Chancers', 'nemesis', true); const men = this.l.foes.slice(from), B = men[0]; if (!B) continue; for (const f of men) if (f === B ? K.gun : f.gun) { f.gun = new Shooter(w, f.ac, f === B ? K.gun : 'pistol'); } else if (f === B && f.gun) { f.gun = null; f.ac.sentry = null; f.ac.character.setGun(null); }
       B.ac.name = n.name; B.ac.hp = B.ac.maxHp = K.hp; B.boss = true; this.on = { n, men, B, t: 0, said: false, hp: K.hp }; this.stats.came++; this.l.event = 'nemesis:came'; return; }
   }
   fight(dt) {

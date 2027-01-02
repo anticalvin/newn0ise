@@ -1,3 +1,4 @@
+import {holdSeatAnchor,releaseSeatAnchor} from '../../../src/core/soma/seat-anchor.js';
 // Going inside. insides.js works out the rooms of the building you stand at from its real footprint; this draws them, cuts the street wall open round them, and runs what happens there:
 // knocking, forcing a lock, windows, stairs and lifts, the people who live or work there, alarms, drawers, pictures and safes. One building is drawn at a time, only while you are in it.
 // Everything here is arcade fiction: invented people, rings and dials that say nothing about real locks, and no building is singled out by where it stands.
@@ -8,6 +9,7 @@ import { apply } from './arrange.js';
 import * as THREE from 'three';
 import { FIXTURE } from './fixture-surface.js';
 import { Room, plate } from './homes.js';
+import {settleRoomKits} from './room-readiness.js';
 import { Kit } from './stage.js';
 import { HOMES, clear, crosses, toWorld, toHome } from './homeplan.js';
 import { Cage, round } from './cage.js';
@@ -192,7 +194,7 @@ export class Indoors {
   }
   /* a real piece of furniture from the home kit in place of a plain one, the same one every visit. False when there is none of its kind, or the kit is still on its way */
   model(R, T, wide, y = 0) {
-    if (!this.furn.ok) { this.furnish(); return false; } const l = T.worn && this.sorts['w' + T.k] || this.sorts[T.k]; if (!l) return false; const m = T.bare ? 'deskbare~' + (T.bare - 1) : l[Math.floor(h1(Math.round(T.tone * 9973), 3, 853) * l.length)], k = wide && T.w ? T.w / wide : 1; if (k < .7 || k > 1.35) return false;
+    if (this.H?.furnFallback) return false; if (!this.furn.ok) { this.furnish(); return false; } const l = T.worn && this.sorts['w' + T.k] || this.sorts[T.k]; if (!l) return false; const m = T.bare ? 'deskbare~' + (T.bare - 1) : l[Math.floor(h1(Math.round(T.tone * 9973), 3, 853) * l.length)], k = wide && T.w ? T.w / wide : 1; if (k < .7 || k > 1.35) return false;
     this.kit.extra[m] ||= this.furn.m[m]; if (T.k === 'art') y -= (this.furn.m[m].b[4] + this.furn.m[m].b[1]) / 2; R.list.push([m, T.x, y + (this.lift || 0), T.z, T.yaw, 0xffffff, 0, k === 1 ? undefined : k]); return true;
   }
   furnish() { return this.asked ||= this.furn.load().then(K => { const s = {}; for (const m in K.m) (s[m.split('~')[0]] ||= []).push(m); this.sorts = s; }).catch(() => { this.asked = null; }); }
@@ -217,9 +219,25 @@ export class Indoors {
   slab(off) { const P = this.w.a.phys, H = this.H; if (off || !H) this.shell?.clear(); else (this.shell ||= new Cage(this.w)).set(this.shells()); for (const c of this.floors || []) try { P.world.removeCollider(c, false); } catch (e) { void e; } this.floors = []; if (off || !P?.ready || !P.world) return; const F = H.I.F, o = this.w.origin, q = { x: 0, y: Math.sin(F.yaw / 2), z: 0, w: Math.cos(F.yaw / 2) }; for (let i = 0; i < H.plans.length; i++) this.floors.push(P.world.createCollider(P.R.ColliderDesc.cuboid(F.w / 2, .1, F.d / 2).setTranslation(F.x - o.x, H.base + i * RISE - .1, F.z - o.z).setRotation(q).setFriction(.9))); }
 
   // ---------- in and out ----------
-  enter(I, o = {}) { const w = this.w; if (o.u === undefined && this.for?.back && this.for.I.id === I.id && I.F.back !== undefined) o = { ...o, u: I.F.back, v: -I.F.d / 2 + .55 }; if (this.H || w.home || this.busy) return; this.busy = true; w.shell.fade(() => { this.busy = false; if (w.home || w.driving || !w.ready) return; if (!this.furn.ok && !this.late) { this.late = true; Promise.race([this.furnish(), new Promise(r => setTimeout(r, 2500))]).then(() => this.enter(I, o)); return; } const K = I.post ? this.stations : this.wards; if (I.ward && !K.ok && !K.late) { K.late = true; Promise.race([K.load().catch(() => {}), new Promise(r => setTimeout(r, 6000))]).then(() => { K.late = false; if (!K.ok) return w.say('The doors are not opening. Try again in a moment', 2600); this.enter(I, o); }); return; } if (!this.kit.ok) { this.kit.load().then(() => this.enter(I, o)).catch(() => w.say('The door is stuck', 2000)); return; } this.go(I, o); }); }
+  enter(I, o = {}) { const w = this.w; if (o.u === undefined && this.for?.back && this.for.I.id === I.id && I.F.back !== undefined) o = { ...o, u: I.F.back, v: -I.F.d / 2 + .55 }; if (this.H || w.home || this.busy) return; if((I.kind==='house'||I.kind==='flats')&&this.deeds.owns(I))return this.enterOwned(I,o); this.busy = true; w.shell.fade(() => { this.busy = false; if (w.home || w.driving || !w.ready) return; if (!this.furn.ok && !this.late) { this.late = true; Promise.race([this.furnish(), new Promise(r => setTimeout(r, 2500))]).then(() => this.enter(I, o)); return; } const K = I.post ? this.stations : this.wards; if (I.ward && !K.ok && !K.late) { K.late = true; Promise.race([K.load().catch(() => {}), new Promise(r => setTimeout(r, 6000))]).then(() => { K.late = false; if (!K.ok) return w.say('The doors are not opening. Try again in a moment', 2600); this.enter(I, o); }); return; } if (!this.kit.ok) { this.kit.load().then(() => this.enter(I, o)).catch(() => w.say('The door is stuck', 2000)); return; } this.go(I, o); }); }
+  async enterOwned(I,o){
+    const w=this.w;if(w.startupPending||!w.active||!w.ready||this.H||w.home||w.driving)return;
+    this.busy=true;const walker={...w.walker},cam={...w.a.cam},near=w.a.camera?.near;const gate=w.startupPending={apartment:null,storyHome:false,started:performance.now()};
+    w.curtain(true,'Preparing your home…');w.a.input?.releaseWalk?.();
+    const valid=()=>w.active&&w.ready&&w.startupPending===gate&&!w.home&&!w.driving;
+    try{
+      await settleRoomKits([this.kit.load(),this.furnish()]);
+      if(!valid())return;
+      if(!this.kit.ok){w.say('The room could not be prepared. Your home is safe; try again.',3500);return;}
+      if(!this.furn.ok)w.say('Some furnishings are unavailable. Your room will use its complete fallback.',3500);
+      this.go(I,{...o,furnFallback:!this.furn.ok});
+      await w.waitStartup();
+    }catch(error){
+      if(w.startupPending===gate){const h=this.H;if(h&&w.home===h){try{this.shut();}catch{h.group?.removeFromParent();this.H=null;}w.home=null;Object.assign(w.walker,walker);Object.assign(w.a.cam,cam);if(w.a.camera&&near!=null){w.a.camera.near=near;w.a.camera.updateProjectionMatrix();}w.hud?.querySelector('#ghome')&&(w.hud.querySelector('#ghome').textContent='Home');}w.say('The room could not be prepared. Your home is safe; try again.',3500);console.warn('Owned room preparation failed',error);}
+    }finally{this.busy=false;if(w.startupPending===gate)w.endStartup();}
+  }
   go(I, o = {}) {
-    const w = this.w, F = I.F, f = I.f, A = { x: f.x + f.nx * .75, z: f.z + f.nz * .75 }, y0 = I.y ?? w.groundAt(A.x, A.z) + .06, me = this, H = this.H = { I, woke: o.woke || null, x: F.x, z: F.z, y0, y: y0, base: y0, angle: F.yaw, yaw: F.yaw, name: this.name(I), small: true, visit: true, forced: !!o.forced, level: 0, returnTo: { ...A, y: w.groundAt(A.x, A.z), vx: 0, vy: 0, vz: 0, yaw: F.yaw }, get spots() { return me.spots(); }, groundAt: (x, z) => me.floor(x, z), resolve: (x, z) => me.push(x, z), dispose() { me.shut(); } }; if (w.storeActive) w.deactivateStore(); this.stats.entered++; if (I.grocer) this.grocers.stats.visits++; else if (!I.den && !I.ward && !this.deeds.owns(I) && !this.log(I.id).room) w.life.haul.open(I);
+    const w = this.w, F = I.F, f = I.f, A = { x: f.x + f.nx * .75, z: f.z + f.nz * .75 }, y0 = I.y ?? w.groundAt(A.x, A.z) + .06, me = this, H = this.H = { I, woke: o.woke || null, furnFallback:!!o.furnFallback, x: F.x, z: F.z, y0, y: y0, base: y0, angle: F.yaw, yaw: F.yaw, name: this.name(I), small: true, visit: true, forced: !!o.forced, level: 0, returnTo: { ...A, y: w.groundAt(A.x, A.z), vx: 0, vy: 0, vz: 0, yaw: F.yaw }, get spots() { return me.spots(); }, groundAt: (x, z) => me.floor(x, z), resolve: (x, z) => me.push(x, z), dispose() { me.shut(); } }; if (w.storeActive) w.deactivateStore(); this.stats.entered++; if (I.grocer) this.grocers.stats.visits++; else if (!I.den && !I.ward && !this.deeds.owns(I) && !this.log(I.id).room) w.life.haul.open(I);
     const c = w.a.cam; H.camera = { pitch: c.pitch, yaw: c.yaw, dist: c.dist }; w.home = H; this.build(0); if (I.back) w.stage?.leaf(I.back.x, I.back.z, true); w.a.camera.near = .06; w.a.camera.updateProjectionMatrix(); w.hud.querySelector('#ghome').textContent = 'Street'; w.life.event = 'in:enter';
     let u = F.door, v = F.d / 2 - .55, face = PI; if (o.u !== undefined) { [u, v] = clear(Math.max(-F.w / 2 + .5, Math.min(F.w / 2 - .5, o.u)), Math.max(-F.d / 2 + .5, Math.min(F.d / 2 - .5, o.v)), H.plans[0].solid, .3); face = Math.atan2(-u, -v); } this.stand(u, v, face); const p = this.who(I); if (o.forced && p.alarm && !p.home) { H.siren = 26; w.say('An alarm panel is counting down', 3000); } else if (I.post !== 'cell') w.say(H.name + (I.floors > 1 ? ' · ' + I.floors + ' floors' : '') + ' · ' + w.a.input.geoLabels().secondary + ' to leave', 3200);
   }
@@ -300,8 +318,8 @@ export class Indoors {
     const beam = this.house.lit(), unlit = !beam && this.dark && !this.house.lamp(u, v);
     for (const q of this.people) {
       if (q.ac) { q.who ||= { kind: 'ped', tier: 'near', foe: true, seed: q.seed }; q.who.rig = q.ac; q.who.x = q.ac.pos.x + w.origin.x; q.who.z = q.ac.pos.z + w.origin.z; q.who.dead = q.ac.hp <= 0; if (q.hp0 !== undefined && q.ac.hp < q.hp0 && q.ac.hp > 0 && !q.up && !q.role) this.alert(q); q.hp0 = q.ac.hp; }
-      const same = q.l === this.L, dx = me.x - q.x, dz = me.z - q.z, d = Math.hypot(dx, dz); if (q.seat && q.ac && q.ac.hp > 0 && !q.ac.fall) { const p = toWorld(H, q.u, q.v); q.ac.pos.x = p.x - w.origin.x; q.ac.pos.z = p.z - w.origin.z; q.ac.vel?.set(0, 0, 0); q.ac.frozen = true; continue; }   /* on a chair: the chair may not push them off it */
-      if (q.ac) { if (q.ac.frozen && q.seat) { q.ac.frozen = false; q.ac.character.poser = null; } if (same && !q.fights && q.role !== 'cop' && q.ac.hp > 0 && !q.ac.fall && d < .68 && d > .01) { const k = (.68 - d) / d * Math.min(1, dt * 12); q.ac.pos.x -= dx * k; q.ac.pos.z -= dz * k; }   /* nobody stands inside you */
+      const same = q.l === this.L, dx = me.x - q.x, dz = me.z - q.z, d = Math.hypot(dx, dz); if(q.seat&&q.ac&&(q.ac.fall||q.ac.state!=='free'))q.seatReleased=true;if(q.seat&&!q.seatReleased&&q.ac&&q.ac.hp>0&&!q.ac.fall&&q.ac.state==='free'){const p=toWorld(H,q.u,q.v);holdSeatAnchor(q.ac,p.x-w.origin.x,H.base+q.l*RISE+.01,p.z-w.origin.z,H.yaw+(q.yaw||0),w.a.phys,true);continue;}   /* on a chair: the chair may not push them off it */
+      if (q.ac) { if(q.ac.seatAnchor||q.ac.frozen&&q.seat){releaseSeatAnchor(q.ac);q.ac.frozen=false;q.ac.character.poser=null;} if (same && !q.fights && q.role !== 'cop' && q.ac.hp > 0 && !q.ac.fall && d < .68 && d > .01) { const k = (.68 - d) / d * Math.min(1, dt * 12); q.ac.pos.x -= dx * k; q.ac.pos.z -= dz * k; }   /* nobody stands inside you */
         const X = q.ac.pos.x + w.origin.x, Z = q.ac.pos.z + w.origin.z, K = q.kept ||= { x: X, z: Z, l: q.l }; let r = q.climb ? null : this.hold(X, Z, q.l);
         /* knocked or shoved through a wall between one look and the next: back to the side they came from, thrown body and all */
         if (!q.climb && K.l === q.l && Math.hypot(X - K.x, Z - K.z) < 2.5 && this.split(q.l, K.x, K.z, r ? r.x : X, r ? r.z : Z)) r = this.hold(K.x, K.z, q.l) || { x: K.x, z: K.z }; else { K.x = r ? r.x : X; K.z = r ? r.z : Z; } K.l = q.l;

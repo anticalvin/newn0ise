@@ -35,7 +35,7 @@ import {CapeLife} from './cape.js';
 import {ICONS,landmark} from './landmarks.js';
 import { KEEP, toWorld } from './homeplan.js';
 import { resumeApartment, startupStatus } from './startup.js';
-import {roomAssetStatus} from './room-readiness.js';
+import {roomAssetStatus,roomDrawStatus,cancelRoomDraw,ROOM_ASSET_LIMIT} from './room-readiness.js';
 import { Flair } from './flair.js';
 import { Onlookers } from './onlookers.js';
 import { Wits } from './wits.js';
@@ -523,9 +523,9 @@ export class GeoWorld {
     while(this.active&&this.startupPending===gate){
       this.wakeAtHome(0);
       const home=gate.storyHome?!!(this.home&&this.indoors.H?.I.id===CHAPTER_HOME.id):!gate.apartment||!!(this.home&&!this.home.lobby&&!this.home.visit&&!this.home.parking&&this.regionKey===gate.apartment.region),state=startupStatus(this.a,home,gate.started,performance.now());
-      const room=home?roomAssetStatus(this.home):{ready:true};
-      this.curtain(true,!home?(gate.storyHome?'Preparing your family home…':'Preparing your apartment…'):!room.ready?'Furnishing your room… ('+(room.total-room.pending)+'/'+room.total+')':!state.human?'Preparing your character…':state.waiting.length?'Preparing nearby people…':'Finishing the scene…');
-      if(room.ready&&(state.ready||state.expired||state.failed&&home)){
+      const room=home?roomAssetStatus(this.home):{ready:true}; const draw=home&&room.ready?roomDrawStatus(this.home,this):{ready:room.ready};
+      this.curtain(true,!home?(gate.storyHome?'Preparing your family home…':'Preparing your apartment…'):!room.ready?'Furnishing your room… ('+(room.total-room.pending)+'/'+room.total+')':!draw.ready?'Rendering your room…':!state.human?'Preparing your character…':state.waiting.length?'Preparing nearby people…':'Finishing the scene…');
+      if(room.ready&&draw.ready&&(state.ready||state.expired||state.failed&&home)){
         if(room.timedOut||room.failed)this.say("Some room furnishings are unavailable right now. Your room is safe to use.",5000);
         if(!home)this.say((gate.storyHome?'Your family home':'Your apartment')+' could not load in time. You can enter when the assets are ready; your save is intact.',6000);
         if(!state.human||state.fallbackWaiting.length)this.a.bchars?.finishStartup?.(state);
@@ -535,8 +535,9 @@ export class GeoWorld {
       await new Promise(r=>setTimeout(r,50));
     }
   }
+  coverRoomReveal(room){if(!this.active||this.home!==room||this.startupPending)return;this.startupPending={apartment:null,storyHome:false,started:0};this.curtain(true,'Preparing your room…');return this.waitStartup();}
   endStartup(cancel=false){
-    if(this.startupPending){if(this.startupPending.apartment&&(!this.home||this.home.lobby))this.lift=0;this.startupPending=null;this.waking=0;this.toBed=0;this.a.input?.releaseWalk?.();}
+    if(this.startupPending){if(cancel)cancelRoomDraw(this.home);if(this.startupPending.apartment&&(!this.home||this.home.lobby))this.lift=0;this.startupPending=null;this.waking=0;this.toBed=0;this.a.input?.releaseWalk?.();}
     this.curtain(false);if(cancel)this.toKerb=false;
   }
   wakeAtHome(dt) {
@@ -544,7 +545,7 @@ export class GeoWorld {
     if(g?.storyHome&&!this.home&&!this.driving){
       const I=ownedStoryHouse(this);
       if(I&&this.indoors.deeds.owns(I)){
-        if(this.indoors.kit.ok&&this.indoors.furn.ok)this.indoors.go(I,{woke:true});
+        if(this.indoors.kit.ok&&(this.indoors.furn.ok||g.started>0&&performance.now()-g.started>=ROOM_ASSET_LIMIT))this.indoors.go(I,{woke:true,furnFallback:!this.indoors.furn.ok});
         else if(!g.houseWarm){g.houseWarm=true;this.indoors.kit.load().catch(()=>{});this.indoors.furnish().catch(()=>{});}
       }
     }
@@ -567,7 +568,7 @@ export class GeoWorld {
     Object.assign(this.walker,{x:h.x-3*Math.sin(h.angle),z:h.z-3*Math.cos(h.angle),y:h.y,vx:0,vy:0,vz:0});
     this.hud.querySelector('#ghome').textContent='Street';
     this.say('16 on Bree · ' + this.a.input.geoLabels().secondary + ' or Street to take the lift down',3500);
-    if(!this.startupPending&&!roomAssetStatus(h).ready){this.startupPending={apartment:null,storyHome:false,started:0};this.curtain(true,'Furnishing your room…');this.waitStartup();}
+    if(!this.startupPending)this.coverRoomReveal(h);
   }
   leave() { this.skate.leave(); const incomplete=!!this.startupPending; this.endStartup(true); this.life.daily.law.endGrip(); this.aim.give(); if (this.fov0) { this.a.camera.fov = this.fov0; this.a.camera.updateProjectionMatrix(); } this.ko.clear(); this.indoors.stations.clear(); finishDoor(this); this.abandonedCar=false; this.radio.dispose(); this.life.leave(); this.shell.leave(); this.play.leave(); if (this.reticle) this.reticle.hidden = true; this.tour.stop(); if (this.police) { this.police.dispose(); this.police = null; } if (this.law) { this.law.dispose(); this.law = null; } if (this.kickBtn) { this.kickBtn.remove(); this.kickBtn = null; } this.rig.leave(); this.brawl.holster(); if (this.audio) this.audio.stop(); if (this.lev) { this.lev.dispose(); this.lev = null; }
     const a = this.a; this.eyes?.bare(false); a.viewGesture?.cancel(); a.shaderWarm?.stop(); if(!incomplete)this.save(); this.street(); this.homes.leave(); this.exitGod(true); this.climate?.leave(); this.climate = null; this.umbrellas?.leave(); this.umbrellas = null; this.unloadAll(); this.wilds.reset(); if (this.prompting) this.closePrompt(); if (this.prevName) a.name = this.prevName; this.group.visible = false; a.session && a.session.leave('geo'); this.ready = false;
@@ -1170,7 +1171,7 @@ export class GeoWorld {
       this.placeFar(); this.ramps.update(this.origin); this.doorTick(dt);
       { const tk = a.input.keys.has('t'); if (!this.startupPending && !this.skate.active && !this.driving && tk && !this.tDown && !this.ui_blocked) this.spawnItem('ramp', 8); if (!this.driving) this.tDown = tk; }
       this.flair?.update(dt); (this.onlookers ||= new Onlookers(this)).update(dt); (this.wits ||= new Wits(this)).update(Math.min(dt, .1)); (this.lives ||= new Lives(this)).update(Math.min(dt, .1)); this.folk.update(dt); (this.minds ||= new Minds(this)).update(dt); (this.precincts ||= new Precincts(this)).update(dt); this.summit.update(dt, inp); this.ranger.update(dt, inp);
-      this.sim.carsNear??=(x,z)=>this.clutter?.carsNear(x,z)||[];this.sim.mine??=u=>this.underMine(u);this.sim.origin=this.origin;this.sim.hour=a.env.p.time;this.sim.kit.night=this.dark;this.sim.others??=()=>[...(this.life?.foes||[]).map(f=>f.who),...(this.police?.officers||[]).map(o=>o.who)];this.sim.rain=a.weather?.rain||0;this.sim.doors??=(x,z)=>{const t=this.tileAt(x,z),l=t?.doors;if(!l?.length)return null;if(!t.doorCells){t.doorCells=new Map();for(const d of l){const k=Math.floor(d.x/20)+','+Math.floor(d.z/20);(t.doorCells.get(k)||t.doorCells.set(k,[]).get(k)).push(d);}}const o=[],i=Math.floor(x/20),j=Math.floor(z/20);for(let u=-1;u<2;u++)for(let v=-1;v<2;v++)o.push(...(t.doorCells.get((i+u)+','+(j+v))||[]));return o;};this.sim.actorFloor=(a)=>this.actorFloor(a.x,a.z,a); this.sim.obs = this.driving ? this.car : this.tour.mode === 'bike' ? this.tour.physics : null; this.sim.foot = this.driving || this.tour.mode ? null : this.walker; this.sim.parked = !this.driving && this.car?.root.visible ? this.car : null; this.sim.update(dt, w.x, w.z); (this.umbrellas ||= new Umbrellas(this)).prepare(Math.min(dt, .1)); (this.sim.crash = this.crash ||= new Crashes(this)).update(Math.min(dt, .05)); this.rig.update(dt); this.sim.promoteImpact??=s=>this.rig.impact(s); this.trafficHits(); if ((this.driving || this.abandonedCar) && !this.life.rides.on) { const h = this.sim.hitByVehicle(this.car, this.brawl); h.cars += this.crash.told || 0; this.crash.told = 0; if (h.cars + h.peds) this.say(!this.driving ? 'Your unattended car collided.' : h.peds ? 'You hit someone.' : 'You hit a car.', 2500); } this.sim.render(this.origin.x, this.origin.z, (x,z,actor)=>this.actorFloor(x,z,actor),a.camera); this.umbrellas.render(); this.minds.render();
+      this.sim.carsNear??=(x,z)=>this.clutter?.carsNear(x,z)||[];this.sim.mine??=u=>this.underMine(u);this.sim.origin=this.origin;this.sim.hour=a.env.p.time;this.sim.kit.night=this.dark;this.sim.others??=()=>[...(this.life?.foes||[]).map(f=>f.who),...(this.police?.officers||[]).map(o=>o.who)];this.sim.rain=a.weather?.rain||0;this.sim.doors??=(x,z)=>{const t=this.tileAt(x,z),l=t?.doors;if(!l?.length)return null;if(!t.doorCells){t.doorCells=new Map();for(const d of l){const k=Math.floor(d.x/20)+','+Math.floor(d.z/20);(t.doorCells.get(k)||t.doorCells.set(k,[]).get(k)).push(d);}}const o=[],i=Math.floor(x/20),j=Math.floor(z/20);for(let u=-1;u<2;u++)for(let v=-1;v<2;v++)o.push(...(t.doorCells.get((i+u)+','+(j+v))||[]));return o;};this.sim.actorFloor=(a)=>this.actorFloor(a.x,a.z,a); this.sim.obs = this.driving ? this.car : this.tour.mode === 'bike' ? this.tour.physics : null; this.sim.foot = this.driving || this.tour.mode ? null : this.walker; this.sim.parked = !this.driving && this.car?.root.visible ? this.car : null; this.sim.populationReady??=(x,z)=>!this.tilePending(x,z);this.sim.admissionOpen=!!this.startupPending||this.waking>0;this.sim.update(dt, w.x, w.z,a.camera); (this.umbrellas ||= new Umbrellas(this)).prepare(Math.min(dt, .1)); (this.sim.crash = this.crash ||= new Crashes(this)).update(Math.min(dt, .05)); this.rig.update(dt); this.sim.promoteImpact??=s=>this.rig.impact(s); this.trafficHits(); if ((this.driving || this.abandonedCar) && !this.life.rides.on) { const h = this.sim.hitByVehicle(this.car, this.brawl); h.cars += this.crash.told || 0; this.crash.told = 0; if (h.cars + h.peds) this.say(!this.driving ? 'Your unattended car collided.' : h.peds ? 'You hit someone.' : 'You hit a car.', 2500); } this.sim.render(this.origin.x, this.origin.z, (x,z,actor)=>this.actorFloor(x,z,actor),a.camera); this.umbrellas.render(); this.minds.render();
       (this.audio || (this.audio = new CityAudio(this.a, this))).update(dt);
       (this.law || (this.law = new Law(this))).update(dt); (this.police || (this.police = new Police(this))).update(dt); if(!this.startupPending){this.life.update(dt);if(chapterHere(this)){chapterCycle(this);if(this.skate.active||this.tour.item?.chapterOne&&this.tour.mode==='bike'){const p=this.walker,prior=this.chapterRideAt;this.chapterRideAt={x:p.x,z:p.z};if(prior){const d=Math.hypot(p.x-prior.x,p.z-prior.z);if(d<6)this.chapterRide=(this.chapterRide||0)+d;}if(this.chapterRide>30)chapterEvent(this,'rode');}else this.chapterRideAt=null;}} { const f = this.focus(); (this.hospitals ||= new Hospitals(this)).update(dt, f.x, f.z); }
       if (this.profile) (this.lev || (this.lev = new LeviathanUI(this))).update(dt);

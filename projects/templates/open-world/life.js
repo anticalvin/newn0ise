@@ -179,9 +179,15 @@ export class Life {
     for (let r = .8; r < 14; r += .8) for (let i = 0; i < 12; i++) { const X = x + Math.cos(i * .5236 + r) * r, Z = z + Math.sin(i * .5236 + r) * r; if (!ok(X, Z)) continue; spare ||= [X, Z]; if (!w.bi.inside((X + at.x) / 2, (Z + at.z) / 2)) return [X, Z]; }
     if (spare) return spare; const o = w.bi.resolve(x, z, .5); return [o.x, o.z];
   }
-  foesAt(at, n, crew, owner, angry = false) {
-    const w = this.w; for (let i = 0; i < n; i++) { const a = i / n * 6.28 + 0.6, r = n > 1 ? 2.4 : 0.6; let x = at.x + Math.cos(a) * r, z = at.z + Math.sin(a) * r; [x, z] = this.room(x, z, at); const ac = w.a.combat.add('brawler', x - w.origin.x, z - w.origin.z, a, { y: w.groundAt(x, z), palette: { ...palette(crew + i), jacket: CREW[crew] || 0x3d3a36 } });
+  foesAt(at,n,crew,owner,angry=false,offscreen=owner==='street'||owner==='nemesis') {
+    const w=this.w,spots=[];
+    // Validate the resolved visual placement of the whole scheduled group,
+    // not its initial waypoint: room() can relocate someone around a wall.
+    // No partial group or visible late-arriving actor is created on failure.
+    for(let i=0;i<n;i++){const a=i/n*6.28+.6,r=n>1?2.4:.6,[x,z]=this.room(at.x+Math.cos(a)*r,at.z+Math.sin(a)*r,at);if(offscreen&&(w.tilePending(x,z)||!w.lives?.unseen(x,z)))return 0;spots.push({x,z,a});}
+    for(const [i,{x,z,a}] of spots.entries()) { const ac = w.a.combat.add('brawler', x - w.origin.x, z - w.origin.z, a, { y: w.groundAt(x, z), palette: { ...palette(crew + i), jacket: CREW[crew] || 0x3d3a36 } });
       ac.name = crew; ac.metOnce = ac.noRespawn = true; this.floor(ac); ac.lookTag = crew === 'Guards' ? 'law' : 'crew'; if (crew !== 'Guards') dress(ac, { ...lookOf(crew + i + at.x), hat: i % 3 === 1 ? null : i % 2 ? 'cap' : 'beanie', bag: null }); if (ac.brain) ac.brain.aggro = angry; if (angry) ac.target = w.a.player; this.foes.push({ ac, owner, t: 0, who: { kind: 'ped', tier: 'near', foe: true, rig: ac, seed: i, x, z } }); if (crew !== 'Keeper' && (n === 1 ? angry : angry ? i % 3 !== 2 : i % 2 === 1)) this.foes[this.foes.length - 1].gun = new Shooter(w, ac, n >= 4 && i === 0 ? 'rifle' : n >= 3 && i === 1 && Math.random() < .4 ? 'shotgun' : 'pistol'); }
+    return spots.length;
   }
   stepFoes(dt) {
     const w = this.w, me = w.walker; for (const f of [...this.foes]) { const ac = f.ac, me2 = f.who; me2.x = ac.pos.x + w.origin.x; me2.z = ac.pos.z + w.origin.z; me2.dead = ac.hp <= 0 || ac.state === 'dead'; const d = Math.hypot(ac.pos.x + w.origin.x - me.x, ac.pos.z + w.origin.z - me.z); f.out = ac.hp <= 0 || ac.state === 'dead'; if (f.left && !f.out) { this.nemesis.slipped(f); w.a.combat.remove(ac); this.foes.splice(this.foes.indexOf(f), 1); continue; } if (f.out && f.gun && !f.dropped) { f.dropped = true; w.brawl.lay(f.gun.kind || 'pistol', me2.x, me2.z, 0, 4 + Math.floor(Math.random() * 9), f.gun.model); ac.character.setGun(null); } if (f.out) f.t += dt; else if (ac.brain && d < 17 && !f.calm) { ac.brain.aggro = true; ac.target = w.a.player; } if (d > 170 || f.t > 25) { if (!f.out) this.nemesis.slipped(f); w.a.combat.remove(ac); this.foes.splice(this.foes.indexOf(f), 1); } }

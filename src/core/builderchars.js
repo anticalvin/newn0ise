@@ -195,8 +195,24 @@ export class BuilderChars {
     const near = []; for (const ac of A.combat.actors) { if (ac.isPlayer || !ac.character) continue; if(this.startupBasic?.has(ac)&&Math.hypot(ac.pos.x-P.pos.x,ac.pos.z-P.pos.z)>this.range+16&&!this.inView(ac))this.startupBasic.delete(ac); if (ac.modelAsset && ac.modelAsset !== 'builder') continue; const d = Math.hypot(ac.pos.x - P.pos.x, ac.pos.z - P.pos.z); if (d < this.range + 4) near.push([d, ac]); }
     for (const q of near) { const ac = q[1]; if (ac.modelAsset === 'builder') q[0] -= 7; if (ac.officer || ac.hp <= 0 || ac.brain?.aggro || ac.state && ac.state !== 'free') q[0] -= 14; }   /* whoever you are fighting, or have just dropped, is who you are looking at */ near.sort((a, b) => a[0] - b[0]);   /* whoever has a body keeps it until somebody is clearly nearer: two people at the same distance do not take turns */
     if (inWorld) this.cover(near);
-    const keep = new Set(near.slice(0, this.max).filter(x => x[0] < this.range).map(x => x[1]));
-    let spare = this.max + Math.ceil(this.max / 3) - keep.size; const held = ac => { if (ac.modelAsset !== 'builder' || spare <= 0 || Math.hypot(ac.pos.x - P.pos.x, ac.pos.z - P.pos.z) > this.range + 16 || !this.inView(ac)) return false; spare--; return true; };   /* nobody turns into the plain figure while you can see them */
+    const cap=this.max+Math.ceil(this.max/3), keep=new Set();
+    // Existing fitted bodies that are reacting or getting up retain their exact
+    // mesh and materials before the ordinary nearest-body budget is filled.
+    // The grace interval straddles the falling->free transition, and never
+    // grows the pool beyond the existing visible-body reserve.
+    if(inWorld){
+      const hold=this.reactionLooks ||= new WeakMap(), protectedLooks=[];
+      for(const ac of A.combat.actors){
+        if(ac.isPlayer||ac.modelAsset!=='builder')continue;
+        if(ac.fall||/^(hit|down|getup)$/.test(ac.state))hold.set(ac,this.t+1.1);
+        const d=Math.hypot(ac.pos.x-P.pos.x,ac.pos.z-P.pos.z);
+        if((hold.get(ac)||0)>this.t&&d<=this.range+16&&this.inView(ac))protectedLooks.push([d,ac]);
+      }
+      protectedLooks.sort((a,b)=>a[0]-b[0]);
+      for(const [,ac] of protectedLooks.slice(0,cap))keep.add(ac);
+    }
+    for(const [d,ac] of near){if(keep.size>=this.max)break;if(d<this.range)keep.add(ac);}
+    let spare = cap - keep.size; const held = ac => { if (ac.modelAsset !== 'builder' || spare <= 0 || Math.hypot(ac.pos.x - P.pos.x, ac.pos.z - P.pos.z) > this.range + 16 || !this.inView(ac)) return false; spare--; return true; };   /* nobody turns into the plain figure while you can see them */
     for (const ac of A.combat.actors) if (!ac.isPlayer && (ac.modelAsset === 'builder' || ac.trying) && !keep.has(ac) && !held(ac)) this.detach(ac); else if (ac.trying && this.t - ac.trying.t > 2.5) this.wear(ac, ac.trying.drv);
     for (const ac of keep) if (ac.modelAsset !== 'builder' && !ac.trying && (ac.root.visible !== false || ac.plain) && fresh > 0) { const T = this.templateFor(ac); if (T && this.attach(ac, T)) fresh--; }
   }

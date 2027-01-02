@@ -2,6 +2,8 @@
 // is thirteen loose parts, and without these an arm goes through the wall, or a whole person through a door. Only falling bodies feel them (the groups of cage.js), and they are there only while somebody is down.
 import { CAGE } from './cage.js';
 import { cellOf } from './sim.js';
+import { toWorld } from './homeplan.js';
+import { RISE, THINGS } from './insides.js';
 const REACH = 5, THICK = .7;
 /* the coarse floor (rig.keepFloor) is in group 16. A body with a piece of real street under it (ground()) does not feel it: between two of its points, four metres apart, it runs over kerbs and under humps */
 export const COARSE = (17 << 16) | 0xffff, ON_STREET = (4 << 16) | (0xffff & ~17 | 8), CARS = (8 << 16) | 4;
@@ -20,16 +22,45 @@ export class Solids {
   get size() { return this.map.size; }
   update() {
     const w = this.w, P = w.a.phys; if (!P?.ready || !P.world) return; const falls = P.falls, o = w.origin, at = o.x + ',' + o.z; if (this.of !== P.world || this.at !== at) { this.clear(); this.of = P.world; this.at = at; }
-    if (!falls.size) { if (this.map.size || this.streets.size || this.cars.size) this.clear(); this.t = 0; return; } this.ground(P, falls); this.traffic(P, falls); let k = ''; for (const ac of falls) { const p = ac.fall.rig.parts.pelvis.translation(); k += Math.round(p.x / 1.5) + ',' + Math.round(p.z / 1.5) + ';'; } if (k === this.key && w.frameN < this.t) return; this.key = k; this.t = w.frameN + 20;
+    if (!falls.size) { if (this.map.size || this.streets.size || this.cars.size) this.clear(); this.t = 0; return; } this.ground(P, falls); this.traffic(P, falls); let k = ''; for (const ac of falls) { const p = ac.fall.rig.parts.pelvis.translation(); k += Math.round(p.x / 1.5) + ',' + Math.round(p.y/.8) + ','+Math.round(p.z / 1.5) + ';'; } const plans=w.indoors?.H?.plans;if (k === this.key && this.plans===plans && w.frameN < this.t) return; this.key = k; this.plans=plans;this.t = w.frameN + 20;
     const want = new Map(); for (const ac of falls) this.round(ac, want);
     for (const [q, c] of this.map) if (!want.has(q)) { try { P.world.removeCollider(c, false); } catch { /* the world was rebuilt */ } this.map.delete(q); }
     for (const [q, b] of want) if (!this.map.has(q)) this.map.set(q, P.world.createCollider(P.R.ColliderDesc.cuboid(b.hx, b.hy, b.hz).setTranslation(b.x - o.x, b.y, b.z - o.z).setRotation(b.q || { x: 0, y: Math.sin(b.yaw / 2), z: 0, w: Math.cos(b.yaw / 2) }).setFriction(.6).setRestitution(.05).setCollisionGroups(CAGE)));
   }
-  round(ac, want) {
-    const w = this.w, o = w.origin, p = ac.fall.rig.parts.pelvis.translation(), x = p.x + o.x, z = p.z + o.z; if (ac.housed || ac.isPlayer && w.home) return;   /* rooms have walls of their own (indoors.js) */
-    const inn = w.bi.inside(x, z), box = b => { if (b.gone || Math.hypot(b.h[0], b.h[2]) < .06 || b.c[1] + b.h[1] < p.y - 1.5) return; const g = v => Math.round(v * 20); want.set('b' + g(b.c[0]) + ',' + g(b.c[1]) + ',' + g(b.c[2]) + ',' + g(b.h[0]) + ',' + g(b.q[1] * 4), { x: b.c[0], y: b.c[1], z: b.c[2], hx: Math.max(.04, b.h[0]), hy: Math.max(.04, b.h[1]), hz: Math.max(.04, b.h[2]), q: { x: b.q[0], y: b.q[1], z: b.q[2], w: b.q[3] } }); };
-    for (const rec of w.bi.near(x, z, REACH)) { if (rec === inn || x < rec.x0 - REACH || x > rec.x1 + REACH || z < rec.z0 - REACH || z > rec.z1 + REACH || rec.top < p.y - .5 || rec.low < p.y - .5 || w.storeActive && rec.id === w.store?.id) continue; const y = p.y - 2; wallSlabs(rec.pts, x, z, y, Math.min(rec.top, y + 8)).forEach((b, i) => want.set('w' + rec.id + '_' + i + '_' + Math.round(b.x) + '_' + Math.round(b.z) + '_' + Math.round(b.hx * 2) + '_' + Math.round(y), b)); }
-    for (const b of w.life.boxes(x, z)) box(b); for (const b of w.shopWalls?.(x, z, REACH) || []) box(b);
+  round(ac,want) {
+    const w=this.w,o=w.origin,p=ac.fall.rig.parts.pelvis.translation(),x=p.x+o.x,z=p.z+o.z;const indoors=w.indoors?.H;
+    const g=v=>Math.round(v*100),low=p.y-2,high=p.y+2.8;
+    const box=b=>{if(!b||b.gone||!b.c?.every(Number.isFinite)||!b.h?.every(Number.isFinite)||!b.q?.every(Number.isFinite)||Math.hypot(b.h[0],b.h[2])<.06||b.c[1]+b.h[1]<low||b.c[1]-b.h[1]>high||Math.hypot(b.c[0]-x,b.c[2]-z)>REACH+Math.hypot(b.h[0],b.h[2]))return;
+      const key='b'+[...b.c,...b.h,...b.q].map(g).join(',');want.set(key,{x:b.c[0],y:b.c[1],z:b.c[2],hx:Math.max(.04,b.h[0]),hy:Math.max(.04,b.h[1]),hz:Math.max(.04,b.h[2]),q:{x:b.q[0],y:b.q[1],z:b.q[2],w:b.q[3]}});};
+    if(indoors&&(ac.housed||ac.isPlayer)){
+      // Indoor Cage already owns the walls/floors. Its soft flag omits
+      // furniture, so resolve only nearby declared-solid furniture from the
+      // active, editable room plan at actual height and rotation.
+      for(const [i,P] of indoors.plans.entries()){
+        const base=indoors.base+i*RISE;if(base>high||base+P.high<low)continue;
+        for(const T of [...P.things,...P.isles]){
+          if(T.gone||!(T.h>.06&&T.w>.04&&T.d>.04)||!P.solid.some(s=>s[4]===1&&Math.hypot(s[0]-T.x,s[1]-T.z)<.04))continue;
+          const h=Math.min(T.h,THINGS[T.k]?.[2]??T.h),at=toWorld(indoors,T.x,T.z),yaw=(indoors.yaw??indoors.angle)+(T.yaw||0);
+          box({c:[at.x,base+(T.up||0)+h/2,at.z],h:[T.w/2,h/2,T.d/2],q:[0,Math.sin(yaw/2),0,Math.cos(yaw/2)]});
+        }
+      }
+      return;
+    }
+    if(ac.housed||ac.isPlayer&&w.home)return;
+    const inn=w.bi.inside(x,z);
+    for(const rec of w.bi.near(x,z,REACH)){
+      if(rec.ghost||rec===inn&&!ac.outside||x<rec.x0-REACH||x>rec.x1+REACH||z<rec.z0-REACH||z>rec.z1+REACH||rec.top<low||w.storeActive&&rec.id===w.store?.id)continue;
+      // The footprint's low field is a climb/roof limit, not an exterior
+      // vertical collision test. Use the actual exterior top and a local
+      // vertical envelope around the falling body (including limbs).
+      const y1=Math.min(rec.top??high,high);if(y1<=low)continue;
+      wallSlabs(rec.pts,x,z,low,y1).forEach(b=>want.set('w'+rec.id+'_'+[b.x,b.z,b.hx,b.hz,b.y,b.hy,b.yaw].map(g).join(','),b));
+    }
+    // Same declared solid-object registry as walking/navigation. Include
+    // adjacent tile owners when the bounded fall envelope crosses a seam.
+    const queried=new Set(),sample=(X,Z)=>{const tile=w.tileAt?.(X,Z);if(queried.has(tile))return;queried.add(tile);for(const b of w.life.boxes(X,Z))box(b);};
+    sample(x,z);if(w.tileAt)for(const [dx,dz] of [[-REACH,0],[REACH,0],[0,-REACH],[0,REACH],[-REACH,-REACH],[-REACH,REACH],[REACH,-REACH],[REACH,REACH]])sample(x+dx,z+dz);
+    for(const b of w.shopWalls?.(x,z,REACH)||[])box(b);
   }
   /* the street itself under everybody who is down, every half metre of it: kerbs, steps, ramps and bridge decks as you see them */
   ground(P, falls) {
@@ -95,9 +126,17 @@ export function supportDeficit(k,b,floor) {
   }
   return Number.isFinite(max)?max:0;
 }
-export function above(parts, floor) {
+export function above(parts, floor, groundedDragDt=0) {
   const whole=supportDeficit('pelvis',parts.pelvis,floor);let n=0;
   if (whole > .25) for (const b of Object.values(parts)) { const t = b.translation(), v = b.linvel(); b.setTranslation({ x: t.x, y: t.y + whole, z: t.z }, true); if (v.y < 0) b.setLinvel({ x: v.x, y: 0, z: v.z }, true); n++; }
-  for (const [k, b] of Object.entries(parts)) { const t=b.translation(),up=supportDeficit(k,b,floor); if (up < .004 || up > 1.4) continue; const v = b.linvel(); b.setTranslation({ x: t.x, y: t.y + up, z: t.z }, up > .02); if (v.y < 0) b.setLinvel({ x: v.x * .92, y: 0, z: v.z * .92 }, up > .02); n++; }
+  for (const [k,b] of Object.entries(parts)) {
+    const t=b.translation(),up=supportDeficit(k,b,floor),v=b.linvel();
+    if(up>=.004&&up<=1.4){b.setTranslation({x:t.x,y:t.y+up,z:t.z},up>.02);if(v.y<0)b.setLinvel({x:v.x*.92,y:0,z:v.z*.92},up>.02);n++;}
+    // An analytic street support correction can hold a part millimetres above
+    // the triangle collider, so its contact friction is never generated. Only
+    // a settled NPC part actually touching the mapped floor receives equivalent
+    // tangential drag; airborne/fresh falls keep their own physical momentum.
+    if(groundedDragDt>0&&up>=-.025&&up<=.20&&Math.abs(v.y)<.65){const k=Math.exp(-4.5*groundedDragDt),now=b.linvel();if(Math.hypot(now.x,now.z)>.025)b.setLinvel({x:now.x*k,y:now.y,z:now.z*k},false);}
+  }
   return n;
 }

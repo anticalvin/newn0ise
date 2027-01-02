@@ -129,7 +129,7 @@ export class Homes {
   prepare(R) { R.asked = true; const w = this.w, h = R.next = this.room(this.L); if (h) try { w.a.renderer.compileAsync?.(h.group, w.a.camera, w.a.scene)?.catch?.(() => {}); } catch {} }
   up() {
     const w = this.w, L = this.L, ride=this.ride; w.shell.fade(() => { if(w.home!==L||this.ride!==ride)return; const h=ride?.next; this.ride = null; if (!h) { this.open = 0; w.say('The lift is out of breath. Try again in a moment', 3000); return; }
-      h.returnTo = L.returnTo; w.home = h; w.group.add(h.group); if (h.enter) this.stand(h, ...h.enter, h.face); else this.stand(h, 0, -6.2, 0); w.hud.querySelector('#ghome').textContent = 'Street'; const a=roomAssetStatus(h);w.say(a.timedOut||a.failed?'Some room furnishings are unavailable right now. Your room is safe to use.':h.name+' · floor '+L.h.floor,3000); this.welcome.upstairs(h); });
+      h.returnTo = L.returnTo; w.home = h; w.group.add(h.group); if (h.enter) this.stand(h, ...h.enter, h.face); else this.stand(h, 0, -6.2, 0); w.hud.querySelector('#ghome').textContent = 'Street'; const a=roomAssetStatus(h);w.say(a.timedOut||a.failed?'Some room furnishings are unavailable right now. Your room is safe to use.':h.name+' · floor '+L.h.floor,3000); const ready=w.coverRoomReveal?.(h);if(ready)ready.then(()=>{if(w.home===h)this.welcome.upstairs(h);});else this.welcome.upstairs(h); });
   }
   // Resume is not a lift cutscene, and must not advance or replay the
   // optional arrival quest. Use the same authored flat and return point.

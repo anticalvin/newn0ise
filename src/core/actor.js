@@ -1,3 +1,4 @@
+import {releaseSeatAnchor} from './soma/seat-anchor.js';
 import {playerMovement,authoredMovement} from './movement-profile.js';
 import { ride } from './soma/board.js';
 import { clearPhysicalFall, renderPhysicalFall, tickPhysicalFall } from './soma/fall.js';
@@ -157,7 +158,9 @@ export class Actor {
     if (!(fin(this.pos.x + this.pos.y + this.pos.z) && fin(this.vel.x + this.vel.y + this.vel.z) && fin(this.yaw))) this.repair();
     this.prev.copy(this.pos); this.prevYaw = this.yaw; const A = this.app, T = A.terrain;
     this.inv = Math.max(0, this.inv - dt); this.flinchT = Math.max(0, this.flinchT - dt); this.hurtT = Math.max(0, this.hurtT - dt); this.combatT = Math.max(0, this.combatT - dt);
+    if(this.seatAnchor&&this.state!=='free')releaseSeatAnchor(this);
     if (this.fall) { tickPhysicalFall(this, dt); return; }
+    if(this.seatAnchor){this.vel.set(0,0,0);this.speed=this.vf=this.vs=0;this.onGround=true;this.stateT+=dt;return;}
     if (this.freeze > 0) { this.freeze -= dt; return; }
     this.queuedT -= dt; if (this.queuedT <= 0) this.queued = null;
     this.stateT += dt; this.blockT += this.blocking ? dt : 0; if (this.state !== 'attack') this.comboT += dt; if (this.comboT > 1.4) this.comboN = 0;
