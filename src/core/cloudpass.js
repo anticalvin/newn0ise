@@ -16,7 +16,7 @@ const NOISE = `varying vec2 vUv; uniform float uZ;
     return .5 + .62 * mix(mix(mix(grad(i, f, n), grad(i + e.yxx, f - e.yxx, n), u.x), mix(grad(i + e.xyx, f - e.xyx, n), grad(i + e.yyx, f - e.yyx, n), u.x), u.y), mix(mix(grad(i + e.xxy, f - e.xxy, n), grad(i + e.yxy, f - e.yxy, n), u.x), mix(grad(i + e.xyy, f - e.xyy, n), grad(i + e.yyy, f - e.yyy, n), u.x), u.y), u.z); }
   void main(){ vec3 p = vec3(vUv, uZ); float w = cells(p, 4.) * .625 + cells(p, 8.) * .25 + cells(p, 16.) * .125, s = smoothn(p, 4.) * .55 + smoothn(p, 8.) * .3 + smoothn(p, 16.) * .15;
     gl_FragColor = vec4(clamp((s - (1. - w) * .45) / .62, 0., 1.), cells(p, 8.) * .625 + cells(p, 16.) * .375, cells(p, 16.) * .7 + smoothn(p, 32.) * .3, s); }`;
-const COMMON = DEPTH_GLSL + `precision highp sampler3D; varying vec2 vUv; uniform sampler2D tDepth; uniform sampler3D tNoise; uniform float near, far, base, top; uniform vec2 view, px; uniform vec3 eye; uniform mat3 turn;
+const COMMON = DEPTH_GLSL + `precision highp sampler3D; varying vec2 vUv; uniform sampler2D tDepth; uniform sampler3D tNoise; uniform float near, far, base, top, stablePhase; uniform vec2 view, px; uniform vec3 eye; uniform mat3 turn;
   const float ROUND = 6.371e6;
   /* how far along the ray the air is h metres higher than the eye, on a round earth: clouds sink to the horizon instead of running on for ever. -1 when never */
   float reach(float h, float dy){ float q = dy * dy + 2. * h / ROUND; if (q < 0.) return -1.; if (h >= 0.) return 2. * h / (dy + sqrt(q) + 1e-7); return dy < 0. ? 2. * h / (dy - sqrt(q)) : -1.; }
@@ -24,6 +24,15 @@ const COMMON = DEPTH_GLSL + `precision highp sampler3D; varying vec2 vUv; unifor
   vec3 ray(vec2 uv, out float len){ vec3 r = vec3((uv * 2. - 1.) * view, -1.); len = length(r); return turn * (r / len); }
   float deep(vec2 uv, float len){ float z = texture2D(tDepth, uv).x; return n0sky(z) ? 1e9 : n0metres(z, near, far) * len; }
   float dither(vec2 p){ return fract(52.9829189 * fract(dot(p, vec2(.06711056, .00583715)))); }
+  // Fix the stratified ray phase to the actual absolute cloud field rather
+  // than a random per-screen-pixel hash. Camera rotations, rebasing and
+  // adaptive target sizes must not exchange the samples on the same ray.
+  // The original density/erosion textures, step count and filter are intact.
+  float cloudPhase(vec3 p,vec2 origin,float jit){
+    if(stablePhase<.5)return fract(dither(gl_FragCoord.xy)+jit);
+    vec3 q=vec3(p.xz+origin,p.y);
+    return .08+.84*texture(tNoise,q/4200.+vec3(.37,.19,.63)).a;
+  }
 `;
 const LIGHT = `uniform vec3 sun, lit, shade; uniform float storm, flash;
   float hg(float m, float g){ return (1. - g * g) / pow(1. + g * g - 2. * g * m, 1.5) * .0796; }
@@ -45,9 +54,9 @@ export function cloudSampling(requested = 2, worldScale = 1, photographic = fals
 }
 export class CloudPass extends Pass {
   constructor() {
-    super(); this.sky = null; this.camera = null; this.depth = null; this.scale = 2; this.filter = .9; this.tick = 0; const T = () => new THREE.WebGLRenderTarget(4, 4, { depthBuffer: false, type: THREE.HalfFloatType }); this.rt = T(); this.rtCloth = T();
+    super(); this.sky = null; this.camera = null; this.depth = null; this.scale = 2; this.filter = .9; this.stablePhase=false; this.tick = 0; const T = () => new THREE.WebGLRenderTarget(4, 4, { depthBuffer: false, type: THREE.HalfFloatType }); this.rt = T(); this.rtCloth = T();
     const one = () => ({ value: 0 }), three = () => ({ value: new THREE.Vector3() }), two = () => ({ value: new THREE.Vector2() });
-    this.U = { tDepth: { value: null }, tNoise: { value: null }, near: one(), far: one(), base: one(), top: one(), view: two(), px: two(), eye: three(), turn: { value: new THREE.Matrix3() }, sun: three(), lit: three(), shade: three(), storm: one(), flash: one(), cover: one(), shift: two(), place: two(), hole: three(), tCloth: { value: null }, box: { value: new THREE.Vector4() }, tall: two(), pour: one(), clock: one(), jit: one() };
+    this.U = { tDepth: { value: null }, tNoise: { value: null }, near: one(), far: one(), base: one(), top: one(), view: two(), px: two(), eye: three(), turn: { value: new THREE.Matrix3() }, sun: three(), lit: three(), shade: three(), storm: one(), flash: one(), cover: one(), shift: two(), place: two(), hole: three(), tCloth: { value: null }, box: { value: new THREE.Vector4() }, tall: two(), pour: one(), clock: one(), jit: one(), stablePhase: one() };
     const mat = fragmentShader => new THREE.ShaderMaterial({ depthTest: false, depthWrite: false, blending: THREE.NoBlending, uniforms: this.U, vertexShader: VERT, fragmentShader });
     this.march = mat(COMMON + LIGHT + `uniform float cover, jit; uniform vec2 shift; uniform vec3 hole;
       /* p: metres, xz already moved with the wind. fine: also carve the edges */
@@ -60,7 +69,7 @@ export class CloudPass extends Pass {
       void main(){
         gl_FragColor = vec4(0., 0., 0., 1.); float len; vec3 dir = ray(vUv, len); vec2 seg = layer(dir.y); if (seg.x < 0. || seg.y <= seg.x || seg.x > 62000.) return;
         float wall = max(max(deep(vUv + px * vec2(-1.5), len), deep(vUv + px * vec2(1.5), len)), max(max(deep(vUv + px * vec2(1.5, -1.5), len), deep(vUv + px * vec2(-1.5, 1.5), len)), deep(vUv, len))); if (wall < seg.x) return;
-        float span = min(min(seg.y, wall) - seg.x, 14000.), stepL = span / 34., t = seg.x + stepL * fract(dither(gl_FragCoord.xy) + jit), T = 1., m = dot(dir, sun), at = 0.; vec3 sum = vec3(0.);
+        float span = min(min(seg.y, wall) - seg.x, 14000.), stepL = span / 34., t = seg.x + stepL * cloudPhase(eye+dir*seg.x,shift,jit), T = 1., m = dot(dir, sun), at = 0.; vec3 sum = vec3(0.);
         for (int i = 0; i < 34; i++) {
           if (T < .02) break; vec3 p = eye + dir * t; float y = p.y + t * t / (2. * ROUND) * (1. - dir.y * dir.y), h = (y - base) / (top - base); vec3 q = vec3(p.x + shift.x, y, p.z + shift.y); float open = hole.z > 0. ? smoothstep(hole.z * .75, hole.z * 1.5, length(p.xz - hole.xy)) : 1.;
           float d = h < 0. || h > 1. || open <= 0. ? 0. : cloud(q, h, true) * open;
@@ -76,7 +85,7 @@ export class CloudPass extends Pass {
         float d = c.g * (1. - smoothstep(.25, 1., h)) * smoothstep(-.6, -.2, h) - (1. - n) * .72 * (1.15 - .6 * c.g) - (1. - e) * .42; return clamp(d * 2.2, 0., 1.) * smoothstep(0., .06, min(min(uv.x, 1. - uv.x), min(uv.y, 1. - uv.y))); }
       void main(){
         gl_FragColor = vec4(0., 0., 0., 1.); float len; vec3 dir = ray(vUv, len), lo = (vec3(box.x - place.x, tall.x, box.y - place.y) - eye) / dir, hi = (vec3(box.z - place.x, tall.y, box.w - place.y) - eye) / dir, a3 = min(lo, hi), b3 = max(lo, hi); float t0 = max(max(a3.x, a3.y), max(a3.z, 0.)), t1 = min(min(b3.x, b3.y), min(b3.z, deep(vUv, len))); if (t1 <= t0) return;
-        float stepL = (t1 - t0) / 56., t = t0 + stepL * fract(dither(gl_FragCoord.xy) + jit), T = 1., m = dot(dir, sun), at = 0.; vec3 sum = vec3(0.);
+        float stepL = (t1 - t0) / 56., t = t0 + stepL * cloudPhase(eye+dir*t0,place,jit), T = 1., m = dot(dir, sun), at = 0.; vec3 sum = vec3(0.);
         for (int i = 0; i < 56; i++) { if (T < .02) break; vec3 p = eye + dir * t; float d = drape(p); if (d > .004) { float up = drape(p + sun * 45.) * 45. + drape(p + sun * 130.) * 90., a = 1. - exp(-d * .03 * stepL); sum += T * a * lightIn(up * .014, m, .75, d); at += T * a * t; T *= 1. - a; } t += stepL; }
         float a = (1. - T) * pour; if (a < .003) return; sum *= pour; at /= max(1. - T, .001); float thin = exp(-max(0., at - 6000.) / 26000.); gl_FragColor = vec4(sum * thin, 1. - a * thin);
       }`);
@@ -96,7 +105,7 @@ export class CloudPass extends Pass {
   }
   render(renderer, write, read) {
     if (!this.vol) this.noise(renderer); const c = this.camera, S = this.sky, U = this.U, t = Math.tan(c.fov * Math.PI / 360) / c.zoom, e = c.matrixWorld.elements; U.tDepth.value = this.depth || read.depthTexture; U.near.value = c.near; U.far.value = c.far; U.view.value.set(t * c.aspect, t); U.turn.value.setFromMatrix4(c.matrixWorld); U.eye.value.set(e[12], e[13], e[14]);
-    U.base.value = S.base; U.top.value = S.top; U.sun.value.copy(S.sun); U.lit.value.fromArray(S.lit); U.shade.value.fromArray(S.shade); U.storm.value = S.storm; U.flash.value = S.flash; U.cover.value = S.cover; U.place.value.fromArray(S.origin); U.shift.value.set(S.origin[0] + S.drift[0], S.origin[1] + S.drift[1]); if (S.hole) U.hole.value.fromArray(S.hole); else U.hole.value.z = 0; U.clock.value = S.clock || 0;
+    U.base.value = S.base; U.top.value = S.top; U.sun.value.copy(S.sun); U.lit.value.fromArray(S.lit); U.shade.value.fromArray(S.shade); U.storm.value = S.storm; U.flash.value = S.flash; U.cover.value = S.cover; U.place.value.fromArray(S.origin); U.shift.value.set(S.origin[0] + S.drift[0], S.origin[1] + S.drift[1]); if (S.hole) U.hole.value.fromArray(S.hole); else U.hole.value.z = 0; U.clock.value = S.clock || 0; U.stablePhase.value=this.stablePhase?1:0;
     const on = S.cover > .02, C = S.cloth && S.cloth.amount > .02 ? S.cloth : null;
     if (on) { this.quad.material = this.march; renderer.setRenderTarget(this.rt); this.quad.render(renderer); } else { renderer.setRenderTarget(this.rt); renderer.getClearColor(this.was ||= new THREE.Color()); const a = renderer.getClearAlpha(); renderer.setClearColor(0, 1); renderer.clear(); renderer.setClearColor(this.was, a); }
     if (C) { U.tCloth.value = C.tex; U.box.value.fromArray(C.box); U.tall.value.set(C.y0, C.y1); U.pour.value = C.amount; this.quad.material = this.cloth; renderer.setRenderTarget(this.rtCloth); this.quad.render(renderer); }

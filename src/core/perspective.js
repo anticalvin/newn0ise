@@ -34,11 +34,12 @@ export class CameraGesture {
 export function cameraRoute(a) {
   if(a?.geo?.active){
     const w=a.geo;
-    if(!w.ready||w.mode!=='play'||w.god||w.knocked||w.tour?.mode||w.launch?.root?.visible||w.walker?.swimming||w.shell?.tv?.seated||w.sitting?.on||w.walker?.c||w.walker?.m||w.ko?.scene||w.indoors?.stations?.on)return null;
+    if(!w.ready||w.mode!=='play'||w.god||w.knocked||w.tour?.mode||w.launch?.root?.visible||w.walker?.swimming||w.shell?.tv?.seated||w.sitting?.on||w.ko?.scene||w.indoors?.stations?.on)return null;
     // Boarding is a presentation route, never an input route. An explicit
     // first-person choice must not flash to chase view every time the door
     // animation takes ownership.
     if(w.boarding)return 'geo:board';
+    if(w.walker?.c||w.walker?.m)return 'geo:climb';
     return w.driving?'geo:car':'geo:foot';
   }
   if(a?.mode!=='explore'||!a.level||a.terrain?.preset!=='blank'||a.worldGen||a.shooter?.active||a.lv?.rt?.soma)return null;
@@ -80,6 +81,15 @@ export function boardingView(cam,ch,yaw,pitch){
   if(![P.x,P.y,P.z].every(Number.isFinite))return false;
   cam.position.copy(P).addScaledVector(D.set(-Math.sin(yaw),0,-Math.cos(yaw)),.05);
   faceEye(cam,yaw,pitch);cameraNear(cam,.045);return true;
+}
+// Follow the traversal head within the collision-tested walker eye envelope.
+// A big animation tilt cannot drive the camera into the obstacle or turn
+// the camera away from input. Caller clears the short eye offset.
+export function traversalView(cam,ch,base,yaw,pitch,clear){
+  const x=base.x,y=base.y,z=base.z;
+  if(!boardingView(cam,ch,yaw,pitch))return false;
+  cam.position.set(clamp(cam.position.x,x-.12,x+.12),clamp(cam.position.y,y-.25,y+.25),clamp(cam.position.z,z-.12,z+.12));
+  clear?.(base,cam.position);faceEye(cam,yaw,pitch);return true;
 }
 // Actual driver's (or passenger's) cushion follows the interpolated mesh,
 // including suspension, floating origin and vehicle scale. Limit the eye to
