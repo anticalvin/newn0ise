@@ -6,6 +6,7 @@
 import * as THREE from 'three';
 import { rockMaterial } from './ground.js';
 import {TreeDetails} from './tree-detail.js';
+import {canopyClear,crownRadius} from './flora-clearance.js';
 import { plants, foliageMaterial, PLANTING, choose, veld, windU, LOW_NEAR } from './foliage.js';
 
 /* how far from its middle a stone of size 1 reaches: measured from the models, checked in the test */
@@ -138,7 +139,8 @@ export class Flora {
       const stone = pick === 'rock' || pick === 'granite', tint = 0.84 + r1 * 0.32, sc = stone ? 0.5 + r1 * r1 * 2.2 : small ? 0.6 + r2 * 0.9 : s;
       if (stone) rad = sc * REACH[pick];   // the whole stone has to be off the road, not only its middle
       if (ok && !ok(x, z, small ? 0.6 : rad, stone)) continue;
-      push(pick, x, h - (pick === 'rock' || pick === 'granite' ? (0.15 + Math.min(1, sl)) * sc : 0.05 + sl * .25), z, sc, yaw, tint);
+      const y=h-(stone?(0.15+Math.min(1,sl))*sc:0.05+sl*.25);
+      if(!ok?.crown||ok.crown(pick,x,y,z,sc,sc*(.85+(tint-.85)*.6),sc,yaw))push(pick,x,y,z,sc,yaw,tint);
       /* fynbos and veld grow in company: a bush on open ground has smaller ones round it, so a hillside reads as covered and not as dots on a lawn */
       if (dense >= 1 && P.low.some(e => e[0] === pick) && kind !== KIND.residential && kind !== KIND.park && (mountain || kind === KIND.scrub || kind === KIND.open)) for (let j = 0, m = 1 + Math.floor(r1 * 3); j < m; j++) {
         const a = yaw + j * 2.1, d = 1.1 + h2(gx + seedX + j * 31, gz + seedZ + 7) * 1.9, u = x + Math.cos(a) * d, v = z + Math.sin(a) * d, k = sc * (.45 + h2(gx + j, gz + seedZ + 53) * .4); if (u < 0 || v < 0 || u >= T || v >= T || ok && !ok(u, v, .6)) continue;
@@ -155,6 +157,22 @@ export class Flora {
     }
     this.stats.tiles++; this.stats.instances += n; g.userData.count = n; g.userData.lists = Object.fromEntries(Object.entries(lists).map(([k, v]) => [k, v.length]));
     return n ? g : null;
+  }
+  clearCrown(w,sp,x,y,z,sx,sy,sz,yaw){
+    return canopyClear(w.bi,(X,Z)=>w.heightAt(X,Z),sp,this.S[sp]?.geo,x,y,z,sx,sy,sz,yaw);
+  }
+  // A neighbouring square can register its buildings after this vegetation
+  // batch. Recheck only crowns that reach its newly indexed bounds.
+  pruneCrowns(w,t,neighbor){
+    let cut=0;const M=new THREE.Matrix4(),p=new THREE.Vector3(),q=new THREE.Quaternion(),s=new THREE.Vector3(),zero=new THREE.Matrix4().makeScale(0,0,0),T=w.T||1000;
+    for(const g of [t.flora,t.props])g?.traverse(m=>{
+      const sp=m.userData.species,reach=crownRadius(sp,this.S[sp]?.geo);if(!m.isInstancedMesh||!reach)return;let changed=false;
+      for(let i=0;i<m.count;i++){m.getMatrixAt(i,M);M.decompose(p,q,s);if(!(s.y>.001))continue;const x=t.ox+p.x,z=t.oz+p.z,r=reach*Math.max(s.x,s.z);if(neighbor&&(x+r<neighbor.ox||x-r>neighbor.ox+T||z+r<neighbor.oz||z-r>neighbor.oz+T))continue;
+        if(!this.clearCrown(w,sp,x,p.y,z,s.x,s.y,s.z,2*Math.atan2(q.y,q.w))){m.setMatrixAt(i,zero);cut++;changed=true;}
+      }
+      if(changed)m.instanceMatrix.needsUpdate=true;
+    });
+    if(cut)this.at=null;return cut;
   }
   /* plants that something was built or set down on go: hit(x, z, species) in tile metres */
   weed(g, hit) { let n = 0; const none = new THREE.Matrix4().makeScale(0, 0, 0); g?.traverse(m => { if (!m.isInstancedMesh || !m.userData.species) return; const e = m.instanceMatrix.array; let k = 0; for (let i = 0; i < m.instanceMatrix.count; i++) if (e[i * 16 + 5] && hit(e[i * 16 + 12], e[i * 16 + 14], m.userData.species)) { m.setMatrixAt(i, none); k++; } if (k) { m.instanceMatrix.needsUpdate = true; n += k; } }); if (n) this.at = null; return n; }

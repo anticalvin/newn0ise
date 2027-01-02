@@ -68,6 +68,13 @@ function skin(p, shape, fn, distant = false) {
   for (const [z, s] of [[Z[0], 1], [Z.at(-1), -1]]) { const r = ring(z), pts = [...r, ...r.slice(0, 9).reverse().map(flip)], c = [0, (r[0][1] + r[9][1]) / 2, z]; pts.forEach((a, i) => { const b = pts[(i + 1) % pts.length]; s > 0 ? fn(c, a, b, null, 0) : fn(c, b, a, null, M.tub ? 2 : 0); }); }
 }
 const widthOf = p => z => { const hl = p.L / 2, e = sat((hl - Math.abs(z)) / (z > 0 ? .62 : .46)), t = z / hl; return p.W / 2 * (1 - (z > 0 ? .2 : .13) * (1 - Math.sqrt(1 - (1 - e) ** 2)) - .02 * t * t); };
+// Mirrors are an extremal silhouette landmark, not a decorative detail. If
+// omitted at distance, bounding-box alignment inflates the whole body to their
+// former width. Preserve the same stem and shell; skip only the tiny mirror glass.
+function mirrorFittings(p,M,box,s,distant=false){const W2=p.W/2,hl=p.L/2,tall=M.taxi||M.canopy?.1:0;
+  box(.2,.03,.05,s*(W2-.01),M.waist[0]+.035,M.side[0]*hl-.2,BLACK,0,'mirror');
+  box(.17,.11+tall,.09,s*(W2+.05),M.waist[0]+.085+tall/2,M.side[0]*hl-.2,tall?BLACK:null,0,'mirror');
+  if(!distant)box(.13,.08+tall,.012,s*(W2+.055),M.waist[0]+.085+tall/2,M.side[0]*hl-.25,0x8f989c,0,'mirror');}
 /* what sits on the skin: box(w, h, d, x, y, z, colour or null, yaw, role). Roles 'door' and 'mirror' belong to the front doors. */
 function fittings(p, shape, box, put) {
   const M = styleFor(p,shape), hl = p.L / 2, W2 = p.W / 2, low = lowOf(M), R = p.wr + .05, width = widthOf(p), gz = M.posts.map(f => f * hl);
@@ -78,7 +85,7 @@ function fittings(p, shape, box, put) {
     if (!M.retro && !M.taxi && !M.canopy) { box(.36, .075, .1, s * (wn - .2), yl, hl - .115, BLACK, s * .42); box(.33, .026, .105, s * (wn - .195), yl + .022, hl - .105, LAMP, s * .42); box(.1, .042, .105, s * (wn - .27), yl - .017, hl - .085, LAMP, s * .42); box(.2, .1, .05, s * (wn - .2), .4 + high, hl - .075, BLACK, s * .3); box(.05, .03, .06, s * (wn - .22), .4 + high, hl - .06, LAMP);
     box(.34, .08, .07, s * (wt - .2), yt, -hl + .085, RED, -s * .34); box(.05, .05, .075, s * (wt - .24), yt, -hl + .065, 0xe3e1d2, -s * .34);
     }
-    box(.2, .03, .05, s * (W2 - .01), M.waist[0] + .035, M.side[0] * hl - .2, BLACK, 0, 'mirror'); const tall = M.taxi || M.canopy ? .1 : 0; box(.17, .11 + tall, .09, s * (W2 + .05), M.waist[0] + .085 + tall / 2, M.side[0] * hl - .2, tall ? BLACK : null, 0, 'mirror'); box(.13, .08 + tall, .012, s * (W2 + .055), M.waist[0] + .085 + tall / 2, M.side[0] * hl - .25, 0x8f989c, 0, 'mirror'); /* Articulated panel already meets the shared skin when closed. Do not float a second black shut line at the nominal maximum width. */ for (const q of M.bed || M.two ? [gz[0] + .1] : [gz[0] + .1, gz[0] - .7]) box(.02, .024, .17, s * (W2 + .004), M.waist[0] - .13, q, null, 0, q > gz[0] ? 'door' : '');
+    mirrorFittings(p,M,box,s); /* Articulated panel already meets the shared skin when closed. Do not float a second black shut line at the nominal maximum width. */ for (const q of M.bed || M.two ? [gz[0] + .1] : [gz[0] + .1, gz[0] - .7]) box(.02, .024, .17, s * (W2 + .004), M.waist[0] - .13, q, null, 0, q > gz[0] ? 'door' : '');
     if (M.rack) box(.035, .035, hl * .95, s * W2 * .62, curve(M.top, -.35) - .015, -.36 * hl, BLACK);
   }
   if (M.bed) { const a = M.bed * hl - .12, b = -hl + .04, m = (a + b) / 2, h = M.cargo - 1.06; box(p.W + .04, h, a - b, 0, 1.06 + h / 2, m, 0xe9e7df); for (const s of [-1, 1]) { box(.03, .1, a - b + .02, s * (W2 + .015), 1.1, m, 0x8d9294); box(.03, .08, a - b + .02, s * (W2 + .015), M.cargo - .05, m, 0x8d9294); box(.05, .42, p.wb - 1.3, s * (W2 - .06), .72, 0, 0x8d9294); for (const q of [a, b]) box(.06, h, .06, s * (W2 + .01), 1.06 + h / 2, q, 0x8d9294); box(.05, h - .2, .03, s * .05, 1.06 + h / 2, b - .015, 0x6d7274); } }
@@ -150,6 +157,7 @@ export function modernGeometry(p, shape, distant = false) {
     // blocks, not every screw, spoke and grille slat. Near geometry is unchanged.
     const hl=p.L/2,L=curve(M.top,.955)-.075,T=M.tail??curve(M.top,-.985)-.1;
     for(const d of [-1,1]){
+      mirrorFittings(p,M,box,d,true);
       const x=p.W*.34;
       box(.25,.1,.04,d*x,L,hl-.065,LAMP);
       box(M.taxi?.12:.25,M.taxi?.35:.1,.04,d*x,T,-hl+.065,RED);
