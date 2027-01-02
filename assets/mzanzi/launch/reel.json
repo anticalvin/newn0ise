@@ -68,6 +68,156 @@
       "width": 1280,
       "height": 720,
       "provenance": "Original native WebGL renderer, staged camera on exact mapped world assets; not live gameplay."
+    },
+    {
+      "file": "cinema-strand.jpg",
+      "location": "Strand Street · Cape Town",
+      "road": 424981975,
+      "hour": 6.65,
+      "tile": "-2_4",
+      "car": "sports",
+      "people": [],
+      "camera": [
+        844.0977346498512,
+        18.26776336971191,
+        562.7655512910791
+      ],
+      "triangles": 1,
+      "draws": 1,
+      "gl": 0,
+      "captureFile": "strand.jpg",
+      "title": "Ocean blue",
+      "focus": "72% 55%",
+      "width": 1280,
+      "height": 720,
+      "sha256": "b1f2a9e3b414d7bba1de7778234119fd106a72582580beb867cebf2d0b9c5160",
+      "sourceRevision": "1f9c6b4c18c404ede9aec29187b20525ae8cdb62",
+      "provenance": "Native Core WebGL staged camera, exact packed map and actual game assets. Original cinematic launch art, not gameplay.",
+      "captureVersion": "cinematic-native-composer",
+      "renderStats": "Final native fullscreen compositor pass; not the world triangle or draw-call count."
+    },
+    {
+      "file": "cinema-darling.jpg",
+      "location": "Darling Street · Cape Town",
+      "road": 740507203,
+      "hour": 17.65,
+      "tile": "-2_4",
+      "car": "taxi",
+      "people": [
+        {
+          "name": "Sienna",
+          "bones": 18
+        }
+      ],
+      "camera": [
+        878.6760316789783,
+        18.159742110883784,
+        852.0069184424203
+      ],
+      "triangles": 1,
+      "draws": 1,
+      "gl": 0,
+      "captureFile": "darling.jpg",
+      "title": "Taxi shift",
+      "focus": "72% 50%",
+      "width": 1280,
+      "height": 720,
+      "sha256": "24afad3f8cd215abf9fa28dde0ddf7d140a65b5ebf47bce9a2590a144371f02b",
+      "sourceRevision": "1f9c6b4c18c404ede9aec29187b20525ae8cdb62",
+      "provenance": "Native Core WebGL staged camera, exact packed map and actual game assets. Original cinematic launch art, not gameplay.",
+      "captureVersion": "cinematic-native-composer",
+      "renderStats": "Final native fullscreen compositor pass; not the world triangle or draw-call count."
+    },
+    {
+      "file": "cinema-durban.jpg",
+      "location": "Doctor Pixley Kaseme Street · Durban",
+      "road": 752016956,
+      "hour": 18.6,
+      "tile": "0_0",
+      "car": "taxi",
+      "people": [],
+      "camera": [
+        802.0241861310418,
+        12.747119977695311,
+        589.5298220756691
+      ],
+      "triangles": 1,
+      "draws": 1,
+      "gl": 0,
+      "captureFile": "durban.jpg",
+      "title": "Coastal commute",
+      "focus": "72% 55%",
+      "width": 1280,
+      "height": 720,
+      "sha256": "d213028ea10393498258d43a95e1576c9e8ee3628ac5ccd0c5b7f62cd9a88d60",
+      "sourceRevision": "1f9c6b4c18c404ede9aec29187b20525ae8cdb62",
+      "provenance": "Native Core WebGL staged camera, exact packed map and actual game assets. Original cinematic launch art, not gameplay.",
+      "captureVersion": "cinematic-native-composer",
+      "renderStats": "Final native fullscreen compositor pass; not the world triangle or draw-call count."
+    },
+    {
+      "file": "cinema-barry.jpg",
+      "location": "Lilian Ngoyi Street · Johannesburg",
+      "road": 623182292,
+      "hour": 7.15,
+      "tile": "-1_-1",
+      "car": "karoogt",
+      "people": [
+        {
+          "name": "Jules",
+          "bones": 18
+        }
+      ],
+      "camera": [
+        818.262626285568,
+        1717.084068171875,
+        493.96550828389127
+      ],
+      "triangles": 1,
+      "draws": 1,
+      "gl": 0,
+      "captureFile": "barry.jpg",
+      "title": "City of gold",
+      "focus": "76% 50%",
+      "width": 1280,
+      "height": 720,
+      "sha256": "d6d9bfff4bde318641ac4ffe2744345cfbbf972f2c94ffbf659899e319863f94",
+      "sourceRevision": "1f9c6b4c18c404ede9aec29187b20525ae8cdb62",
+      "provenance": "Native Core WebGL staged camera, exact packed map, actual fitted Human and game vehicles; original art, not live gameplay.",
+      "captureVersion": "cinematic-native-composer",
+      "renderStats": "Final native fullscreen compositor pass; not the world triangle or draw-call count."
+    },
+    {
+      "file": "cinema-florida.jpg",
+      "location": "Florence Nzama Street · Durban",
+      "road": 754040691,
+      "hour": 7.35,
+      "tile": "0_0",
+      "car": "citi",
+      "people": [
+        {
+          "name": "Sienna",
+          "bones": 18
+        }
+      ],
+      "camera": [
+        965.3040476038346,
+        12.122767985534669,
+        624.3355633281582
+      ],
+      "triangles": 1,
+      "draws": 1,
+      "gl": 0,
+      "captureFile": "florida.jpg",
+      "title": "First light",
+      "focus": "76% 50%",
+      "width": 1280,
+      "height": 720,
+      "sha256": "9fa8d890f51279367cd269a0cccc0f8d64cd530628a9457488a064a228ac99a6",
+      "sourceRevision": "1f9c6b4c18c404ede9aec29187b20525ae8cdb62",
+      "provenance": "Native Core WebGL staged camera, exact packed map, actual fitted Human and game vehicles; original art, not live gameplay.",
+      "captureVersion": "cinematic-native-composer",
+      "renderStats": "Final native fullscreen compositor pass; not the world triangle or draw-call count."
     }
   ]
 }
