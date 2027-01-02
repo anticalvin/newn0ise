@@ -48,6 +48,7 @@ import { Decks, level, StreetFloor, nearbyDeckTiles, roadTileReady, barrierSuppo
 import {CurbIndex} from './curbs.js';
 import { quays } from './quays.js';
 import { Ramps } from './ramps.js';
+import {parkSite,buildSocialPark,PARK_HALF} from './social-parks.js';
 import { Horizon } from './horizon.js';
 import { Homes } from './homes.js';
 import { Sitting } from './sitting.js';
@@ -319,6 +320,7 @@ export class GeoWorld {
     if (!this.tileAt(x, z)) { const rs = this.wilds.surface(x, z); if (rs !== undefined && rs > h - 1.5) h = rs; }   // on a national road: the ribbon's own profile, so wheels sit on the asphalt
     if (f && this.storeActive) { const dx = x - f.cx, dz = z - f.cz, c = Math.cos(f.yaw), s = Math.sin(f.yaw), lx = dx * c - dz * s, lz = dx * s + dz * c; if (Math.abs(lx) < f.w / 2 && Math.abs(lz) < f.d / 2 && f.y > h) h = f.up ? f.y + upstairs(f.up, lx, lz, (last ?? this.walker.y) - f.y) : f.y; }
     const sf = this.life?.stalls.inside(x, z); if (sf && sf.y > h) h = sf.y; const mf = this.clutter?.floorAt(x, z); if (mf != null && mf > h) h = mf;
+    const park=this.tileAt(x,z)?.skatePark?.sample(x,z);if(park&&park.y>h)h=park.y;
     const dk = Number.isFinite(last) ? this.deckAt(x,z,h,last,undefined,prefer,contact) : h, rp = this.ramps.list.length ? this.ramps.at(x, z, Number.isFinite(last) ? last : h) : null;
     const vd = this.venues.deckAt(x, z, Number.isFinite(last) ? last : undefined), top = rp != null && rp > dk ? rp : dk, best = vd != null && vd > top ? vd : top; if (this.roofs.map.size && last > best + 1) { const r = this.roofs.at(x, z, last); if (r > best){if(contact)contact.way=null;return r;} } if(contact&&best>dk+.16)contact.way=null;return best;
   }
@@ -357,7 +359,19 @@ export class GeoWorld {
     for(const q of near){if(!q.roadMeshes?.length||(q!==t&&!roadTileReady(q)))continue;if(q.walkFloorSource!==q.roadMeshes){q.walkFloorSource=q.roadMeshes;q.walkFloors=q.roadMeshes.map(m=>new StreetFloor(m.geometry,true));}for(const f of q.walkFloors)top=Math.max(top,f.at(x-q.ox,z-q.oz,raw,h));}
     return top;
   }
-  curbGrinds(x,z,y,radius=8){if(this.home||this.storeActive||![x,z,y,radius].every(Number.isFinite)||radius<=0)return [];radius=Math.min(20,radius);const region=this.regionKey||'world',out=new Map();for(const t of nearbyDeckTiles(this.tiles,this.T||1000,x,z,radius+16)){if(!roadTileReady(t))continue;if(t.curbSource!==t.roadMeshes){t.curbSource=t.roadMeshes;t.curbIndex=new CurbIndex(t.roadMeshes,t.ox,t.oz,region);}for(const hit of [...t.curbIndex.near(x,z,y,radius),...t.decks.grindNear(x-t.ox,z-t.oz,y,radius,t.ox,t.oz,region)]){const old=out.get(hit.rail.id);if(!old||old.d2>hit.d2)out.set(hit.rail.id,hit);}}return [...out.values()].sort((a,b)=>a.d2-b.d2).slice(0,24).map(h=>h.rail);}
+  skateParkNormal(x,z){return this.tileAt(x,z)?.skatePark?.sample(x,z)?.normal||null;}
+  curbGrinds(x,z,y,radius=8){
+    if(this.home||this.storeActive||![x,z,y,radius].every(Number.isFinite)||radius<=0)return [];
+    radius=Math.min(20,radius);const region=this.regionKey||'world',out=new Map();
+    const add=hit=>{const old=out.get(hit.rail.id);if(!old||old.d2>hit.d2)out.set(hit.rail.id,hit);};
+    for(const t of nearbyDeckTiles(this.tiles,this.T||1000,x,z,radius+16)){
+      if(!roadTileReady(t))continue;
+      if(t.curbSource!==t.roadMeshes){t.curbSource=t.roadMeshes;t.curbIndex=new CurbIndex(t.roadMeshes,t.ox,t.oz,region);}
+      for(const hit of [...t.curbIndex.near(x,z,y,radius),...t.decks.grindNear(x-t.ox,z-t.oz,y,radius,t.ox,t.oz,region)])add(hit);
+      for(const rail of t.skatePark?.near(x,z,y,radius)||[])add({rail,d2:Math.min(...rail.pts.map(p=>(p[0]-x)**2+(p[1]-z)**2))});
+    }
+    return [...out.values()].sort((a,b)=>a.d2-b.d2).slice(0,24).map(h=>h.rail);
+  }
   roadAt(x, z) { return this.graph.nearest(x, z, 30, true) || this.wilds.roadAt(x, z, 30); }
   /* the solid things round a spot, asked for many times a frame: kept until you have moved */
   near(x, z) { const k = this.nearK; if (k && k.n === this.nearN && Math.abs(k.x - x) < 1.5 && Math.abs(k.z - z) < 1.5) return k.list; return (this.nearK = { x, z, n: this.nearN, list: this.life.boxes(x, z) }).list; }
@@ -887,10 +901,12 @@ export class GeoWorld {
     if (data.quay) data = { ...data, hard: { bands: data.hard?.bands || [], polys: [...(data.hard?.polys || []), data.quay.map(v => v / 10)] } };
     t.mask = landMask(data); yield; t.land=landRaster(data,this.T);yield;
     this.surface.T = this.T; yield* this.surface.addSteps(t.key, { ...data, hard: join(this.venues.hard(t.ox, t.oz, this.T), data.hard) }, t.ox, t.oz,(x,z)=>at(x,z)>.35); yield;
+    const parkSpec=this.surfaceOn&&!this.profile?parkSite(this.regionKey,t.key,data,at,(x,z)=>this.surface.classAt(t.ox+x,t.oz+z)):null;if(parkSpec){this.surface.pave(t.key,parkSpec.x,parkSpec.z,0,...PARK_HALF,SURF.APRON);data={...data,pois:[...(data.pois||[]),{x:parkSpec.x*10,z:parkSpec.z*10,k:'leisure:skatepark',n:parkSpec.name,fictional:true}]};}
     if (!data.groceries) { const own = tagged(data); data = { ...data, groceries: true, ...(own.length ? { pois: [...(data.pois || []), ...own] } : {}) }; }
     for (const p of data.pois || []) if (p.sourceName===undefined) Object.assign(p, mappedBusinessFields(p.k, p.n || '')); t.data = data; t.hf = hf; t.prep = null; this.heightGen++; t.state = 'building'; t.latency = performance.now() - t.t0; this.stats.loaded++;
     t.group = new THREE.Group(); t.group.position.set(t.ox - this.origin.x, 0, t.oz - this.origin.z); this.group.add(t.group);
     this.graph.addTile(t.key, data, t.ox, t.oz);
+    if(parkSpec){t.skatePark=buildSocialPark(parkSpec,at,t.ox,t.oz);for(const m of t.skatePark.meshes){m.userData.kind='skate-park';t.group.add(m);t.meshes.push(m);}t.iconMats=(t.iconMats||[]).concat(t.skatePark.mats);}
     if(this.rectDist(t,this.walker.x,this.walker.z)<135)this.rig.fc=null;
     // The central station is a canopy over the tracks. Do not extrude it
     // as a solid city block or give the platform a solid wall.
