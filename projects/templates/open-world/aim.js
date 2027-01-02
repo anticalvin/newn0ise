@@ -137,14 +137,16 @@ export class Aim {
   }
   /* the view: how far it sits to the right, how far back, how high, and the lens */
   place(dist) { const o = this.out[0], i = this.in[0], F = FEEL[this.w.brawl.weapon] || FEEL.pistol; const can = this.w.brawl.weapon === 'spray' || this.w.brawl.weapon === 'ball'; return { side: (can ? .36 : .5) * o + (can ? 0 : .1) * i, dist: lerp(lerp(dist, Math.min(dist, 3.5), o), can ? 2.7 : 1.95, i), up: (can ? .3 : .1) * o + (can ? 0 : .06) * i, zoom: (can ? F.zoom : this.w.brawl.def(this.w.brawl.weapon)?.zoom ?? F.zoom) * i }; }
-  draw(el, D, fov) {
+  draw(el, D, fov, sightBlend = 0) {
     const w = this.w, B = w.brawl, fists = B.weapon === 'fists';
     const loading = B.arsenal.reloading;
         /* under the cross there are no words: a hair line while you load, and nothing else. The rounds are at the edge of the screen (shell.js) */
     const text = loading || fists && B.down.open > 0 ? 'line' : '';
     const fill = fists ? B.down.open / OPEN : B.arsenal.reloadProgress;
-    const bare = fists || this.out[0] < .3 || (w.eyes.k > .6 && this.hitT <= 0);
-    el.hidden = !B.canAttack() || (bare && !text);
+    const bare = fists || this.out[0] < .3;
+    // The existing model artwork owns the centre once its view settles.
+    const fade=1-clamp((sightBlend-.18)/.72,0,1); if(el.style)el.style.opacity=String(fade);
+    el.hidden = !B.canAttack() || (bare && !text) || fade<=.001;
     if (el.hidden) return;
     const F = FEEL[B.weapon] || FEEL.pistol, i = this.in[0];
     const gap = D ? Math.tan(spreadOf(D, { aim: i, speed: w.walker.speed, bloom: B.recoil * D.steady })) * innerHeight / 2 / Math.tan(fov * Math.PI / 360) : 4, hit = this.hitT > 0 ? this.hit : null; if (B.weapon === 'spray' || B.weapon === 'ball') { const p = (B.weapon === 'ball' ? w.ball : w.graffiti).nib(fov), k = 'can' + p.key; if (k !== this.drawn) { this.drawn = k; el.innerHTML = p.svg(); } return; }

@@ -89,7 +89,7 @@ export class RoadKit {
     });
   }
   update(T, fx, fz, ox, oz, height) {
-    this.eyes.material.color.setScalar(.34 + this.night * 1.3); const key = [ox, oz, this.g.nodes.size, Math.round(fx / 30), Math.round(fz / 30)].join(); if (key === this.key || T - this.t < .7 && T >= this.t && ox===this.ox && oz===this.oz) { this.fallen(T,ox,oz,height);return; } this.ox=ox;this.oz=oz; this.key = key; this.t = T; this.humps = [];
+    this.eyes.material.color.setScalar(.34 + this.night * 1.3); const key = [ox, oz, this.g.nodes.size, Math.round(fx / 30), Math.round(fz / 30)].join(); if (key === this.key || T - this.t < .7 && T >= this.t && ox===this.ox && oz===this.oz && Math.hypot(fx-this.fx,fz-this.fz)<24) { this.fallen(T,ox,oz,height);return; } this.ox=ox;this.oz=oz; this.key = key; this.t = T;this.fx=fx;this.fz=fz; this.humps = [];
     const near = []; for (const n of this.g.nodes.values()) if (Math.abs(n.x - fx) < NEAR + 130 && Math.abs(n.z - fz) < NEAR + 130) near.push(n);
     const inR = p => Math.abs(p.x - fx) < NEAR && Math.abs(p.z - fz) < NEAR, G = this.g, free = (x, z) => G.clearOfRoads(x, z, .3) && !G.wall?.(x, z), M = new THREE.Matrix4(), N = { p: [], n: [], u: [], i: [] }, L = { p: [], n: [], u: [], i: [] }, B = { p: [], c: [], i: [] }, posts = [];
     const face = (o, x, y, z, rx, rz, w, h, [u0, v0, u1, v1]) => { const b = o.p.length / 3; for (const [a, c, u, v] of [[-1, 0, u0, v0], [1, 0, u1, v0], [1, 1, u1, v1], [-1, 1, u0, v1]]) { o.p.push(x + rx * w / 2 * a - ox, y + h * c, z + rz * w / 2 * a - oz); o.n.push(-rz, 0, rx); o.u.push(u, v); } o.i.push(b, b + 1, b + 2, b, b + 2, b + 3); };

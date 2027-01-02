@@ -146,14 +146,16 @@ export class Sim {
   }
   populate(...a) { for (const _ of this.filling(...a)); }
   /* the same a few at a time, for the loader */
-  *filling(tk, density = 1, focus=null) {
+  *filling(tk, density = 1, focus=null, carCan=null) {
     const edges = this.graph.byTile.get(tk) || [], drive = edges.filter(e => e.cls.car && e.len > 12 && e.c !== 'service'), walk = edges.filter(e => e.len > 8 && onFoot(e));
     let km = 0; for (const e of drive) km += e.len;
     const cap = this.caps || { car: 14, ped: 18 }, nc = Math.min(cap.car, Math.floor(km / 260 * density)), np = Math.min(cap.ped, Math.floor(walk.length / 14 * density));
     const put = (kind, i, pool) => {
       const id = tk + '#' + kind + i; if (this.actors.has(id) || this.actors.size >= this.maxActors || !pool.length) return;
       let r = hash(id), e = pool[Math.floor(r * pool.length) % pool.length]; if (kind === 'p') for (let g = 1; g < 6 && hash(id + 'w' + g) > .04 + (e.pull || 0); g++) e = pool[Math.floor(hash(id + 'q' + g) * pool.length)]; if (kind === 'p') for (let g = 1; g < 9 && !walkable(this.graph, e); g++) e = pool[Math.floor(hash(id + 'v' + g) * pool.length)]; if (kind !== 'p') for (let g = 1; g < 7 && hash(id + 'w' + g) > busy(e) * Math.min(1, e.len / 110); g++) e = pool[Math.floor(hash(id + 'q' + g) * pool.length)];
-      this.actors.set(id, { id, kind: kind === 'c' ? 'car' : 'ped', ak: e.a.k, bk: e.b.k, t: hash(id + 't'), dir: (kind==='c'&&direction(e.r)) || (hash(id+'d')>.5 ? 1 : -1), speed: kind === 'car' ? 0.75 + hash(id + 's') * 0.5 : 1.1 + hash(id + 's') * 0.5, seed: Math.floor(r * 2 ** 31), x: 0, z: 0, px: 0, pz: 0, yaw: 0, tier: 'far', last: this.time, acc: 0, hue: hash(id + 'c'), tile: tk, fresh: true });
+      const a = { id, kind: kind === 'c' ? 'car' : 'ped', ak: e.a.k, bk: e.b.k, t: hash(id + 't'), dir: (kind==='c'&&direction(e.r)) || (hash(id+'d')>.5 ? 1 : -1), speed: kind === 'car' ? 0.75 + hash(id + 's') * 0.5 : 1.1 + hash(id + 's') * 0.5, seed: Math.floor(r * 2 ** 31), x: 0, z: 0, px: 0, pz: 0, yaw: 0, tier: 'far', last: this.time, acc: 0, hue: hash(id + 'c'), tile: tk, fresh: true };
+      if(kind==='c'&&carCan){if(!this.place(a)||!carCan(a))return;a.px=a.x;a.pz=a.z;a.pyaw=a.yaw;}
+      this.actors.set(id,a);
     };
     // Reserve a few of the normal population slots for streets around the
     // arrival point, before the first simulation tick. Keep stable tile IDs.

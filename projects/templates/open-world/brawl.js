@@ -6,6 +6,7 @@ import { shotOffset } from '../../../src/core/shot-pattern.js';
 // Controls (on foot): 1 fists, 2 pistol, J or a left click to punch / fire, hold the right mouse button to aim (pistol), R to reload.
 import { Takedown } from './takedown.js';
 import * as THREE from 'three';
+import {softPointMap} from './soft-point.js';
 import { Arsenal } from '../../../src/core/arsenal.js';
 import { ALL_WEAPON_STATS } from '../../../src/core/weapondata.js';
 import { STRIKES, choose, vary, MAX_CHAIN } from '../../../src/core/moves.js';
@@ -43,7 +44,7 @@ export class Brawl {
     const tg = new THREE.BufferGeometry(); tg.setAttribute('position', new THREE.BufferAttribute(new Float32Array(6 * 8), 3)); this.tracerGeo = tg;
     this.tracers = new THREE.LineSegments(tg, new THREE.LineBasicMaterial({ color: 0xffe2a0, transparent: true, opacity: .62, depthWrite: false, vertexColors: true })); this.tracers.frustumCulled = false; this.tracerLife = new Float32Array(8); this.tn = 0;
     tg.setAttribute('color', new THREE.Float32BufferAttribute(new Float32Array(48), 3));
-    this.sparks = new THREE.Points(new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(new Float32Array(3 * 96), 3)), new THREE.PointsMaterial({ vertexColors: true, size: .085, transparent: true, depthWrite: false })); this.sparks.frustumCulled = false;
+    this.sparks = new THREE.Points(new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(new Float32Array(3 * 96), 3)), new THREE.PointsMaterial({ map:softPointMap(), vertexColors: true, size: .085, transparent: true, depthWrite: false })); this.sparks.frustumCulled = false;
     this.sparks.geometry.setAttribute('color', new THREE.Float32BufferAttribute(new Float32Array(96 * 4), 4));
     this.sparkColor = new THREE.Color();
     this.sparks.visible = this.tracers.visible = false;

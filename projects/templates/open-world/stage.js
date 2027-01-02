@@ -388,9 +388,23 @@ export class Stage {
   free(c, k) { const m = c[k]; if (!m) return; m.removeFromParent(); m.geometry.dispose(); c[k] = null; }
   update(dt) {
     if ((this.t += dt) < .05 || !this.kit.ok) return; this.t = 0; const f = this.w.focus(); let cells = 0, next = null, nd = 1e9;
-    for (const S of this.sets.values()) for (const c of S.cells.values()) { const h = c.half, d = Math.hypot(Math.max(0, Math.abs(f.x - c.x - S.t.ox) - h), Math.max(0, Math.abs(f.z - c.z - S.t.oz) - h)), full = d < c.near, far = d < c.far;
-      if ((full && !c.fullM || far && !full && !c.farM) && d < nd) { nd = d; next = [S, c, !full]; } if (d > c.near + 40) this.free(c, 'fullM'); if (d > c.far + 80) this.free(c, 'farM');
-      if (c.fullM) c.fullM.visible = full || !c.farM && far; if (c.farM) c.farM.visible = far && !(full && c.fullM); if (c.fullM || c.farM) cells++; } if (next) { const t0 = performance.now(); this.build(...next); if (performance.now() - t0 < 1.5) this.t = .05; }   /* the nearest first; quick ones follow each other frame by frame, so a street fills in before you get there */
+    // Use a short, bounded part of the same signed vehicle prediction as tile streaming.
+    // Warm meshes before their original visibility boundary without building extra far worlds.
+    const p=this.w.lead?.[1], speed=Math.abs(this.w.leadV||0), L=p?Math.hypot(p.x-f.x,p.z-f.z):0;
+    const length=speed>12?Math.min(L,speed*2.5,125):0, aim=length&&L?{x:f.x+(p.x-f.x)*length/L,z:f.z+(p.z-f.z)*length/L}:f;
+    for (const S of this.sets.values()) for (const c of S.cells.values()) {
+      const h=c.half, x=c.x+S.t.ox,z=c.z+S.t.oz, dist=q=>Math.hypot(Math.max(0,Math.abs(q.x-x)-h),Math.max(0,Math.abs(q.z-z)-h));
+      const d=dist(f), ahead=Math.min(d,dist(aim)), full=d<c.near, far=d<c.far;
+      // An absent currently visible cell outranks every speculative cell. For a
+      // warmed cell retain the already-ready proxy while the full mesh is built.
+      const wantFull=full||ahead<c.near, wantFar=far||ahead<c.far;
+      const needFull=wantFull&&!c.fullM, needFar=wantFar&&!c.farM&&!wantFull;
+      const priority=needFull&&full||far&&!c.fullM&&!c.farM?d:Math.max(0,ahead)+700;
+      if((needFull||needFar)&&priority<nd){nd=priority;next=[S,c,!wantFull];}
+      if (ahead > c.near + 40 && (!wantFar || c.farM)) this.free(c, 'fullM'); if (ahead > c.far + 80) this.free(c, 'farM');
+      if (c.fullM) c.fullM.visible = full || !c.farM && far; if (c.farM) c.farM.visible = far && !(full && c.fullM); if (c.fullM || c.farM) cells++;
+    }
+    if(next){const t0=performance.now();this.build(...next);const [S,c,isFar]=next,h=c.half,d=Math.hypot(Math.max(0,Math.abs(f.x-c.x-S.t.ox)-h),Math.max(0,Math.abs(f.z-c.z-S.t.oz)-h));c[isFar?'farM':'fullM'].visible=isFar?d<c.far&&!(d<c.near&&c.fullM):d<c.near||!c.farM&&d<c.far;if(!isFar&&c.farM)c.farM.visible=d<c.far&&!c.fullM.visible;if(performance.now()-t0<1.5)this.t=.05;}
     this.stats.cells = cells;
   }
   drop(t) { const S = this.sets.get(t.key); if (!S) return; this.sets.delete(t.key); for (const c of S.cells.values()) { this.free(c, 'fullM'); this.free(c, 'farM'); } S.strips?.geometry.dispose(); S.group.getObjectByName('fires')?.geometry.dispose(); S.group.removeFromParent(); this.count(); }

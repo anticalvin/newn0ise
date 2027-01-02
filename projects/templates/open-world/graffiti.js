@@ -3,6 +3,7 @@ import {gameStorage} from '../../../src/core/game-storage.js';
 // Letters are strokes, not a typeface: a word is a set of hand movements, drawn thin for a tag, fat and outlined for a throw-up. Every name on a wall is invented.
 // walls(), wallHit() and cellsOf() are pure, so node can test them.
 import * as THREE from 'three';
+import {softPointMap} from './soft-point.js';
 import { h1 } from './stalls.js';
 import { glassOf } from './buildings.js';
 import { clipWallArt } from './wallart.js';
@@ -185,7 +186,7 @@ export class Graffiti {
   undo() { const n = this.stroke; if (!n) return true; let hit = false; for (const [k, s] of Object.entries(this.saved)) { const k0 = s.o.length; s.o = s.o.filter(o => o.n !== n); if (s.o.length !== k0) { hit = true; const q = this.live.get(k); if (q) this.redraw(q); if (!s.o.length) delete this.saved[k]; } } this.stroke = hit ? n - 1 : 0; this.last = null; this.dirty = true; return true; }
   save() { if (!this.dirty) return; this.dirty = false; const ks = Object.keys(this.saved); let n = ks.reduce((a, k) => a + this.saved[k].o.reduce((b, o) => b + o.length, 0), 0); for (const k of ks) { if (n < LIMIT) break; if (this.live.has(k)) continue; n -= this.saved[k].o.reduce((b, o) => b + o.length, 0); delete this.saved[k]; } try { gameStorage.setItem(KEY, JSON.stringify(this.saved)); } catch { /* full or private: the paint stays for this visit */ } }
   mist(a, b) {
-    if (!this.dots) { this.dl = new Float32Array(120); this.dv = new Float32Array(360); const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(360).fill(-9999), 3)); this.dots = new THREE.Points(g, new THREE.PointsMaterial({ size: .014, transparent: true, opacity: .55, depthWrite: false })); this.dots.frustumCulled = false; this.di = 0; this.group.add(this.dots); }
+    if (!this.dots) { this.dl = new Float32Array(120); this.dv = new Float32Array(360); const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(360).fill(-9999), 3)); this.dots = new THREE.Points(g, new THREE.PointsMaterial({ map:softPointMap(), size: .014, transparent: true, opacity: .55, depthWrite: false })); this.dots.frustumCulled = false; this.di = 0; this.group.add(this.dots); }
     this.dots.material.color.set(PAINT[this.colour]); const P = this.dots.geometry.attributes.position; for (let k = 0; k < 5; k++) { const i = this.di++ % 120, T = .1 + Math.random() * .07; P.setXYZ(i, a.x, a.y, a.z); this.dl[i] = T; for (const [j, e] of ['x', 'y', 'z'].entries()) this.dv[i * 3 + j] = (b[e] - a[e] + (Math.random() - .5) * .12) / T; }
   }
   update(dt) {

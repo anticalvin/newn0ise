@@ -1,6 +1,6 @@
 // Through your own eyes. Indoors you have a body: look down and there are your chest, your legs and the hands that hold what you carry. And with a gun out, the right stick pressed in (or the middle mouse button, or T)
 // puts your eye behind the sights, wherever you are: the real gun in your real hands, brought up in front of you. Press again, run, or put it away, and you are back over the shoulder.
-import {cameraFirst} from '../../../src/core/perspective.js';
+import {cameraFirst,cameraRoute} from '../../../src/core/perspective.js';
 import * as THREE from 'three';
 const S = new THREE.Vector3(), D = new THREE.Vector3(), Q = new THREE.Vector3();
 const L = new THREE.Vector3(), G = new THREE.Vector3(), K = new THREE.Vector3(), q0 = new THREE.Quaternion(), q1 = new THREE.Quaternion(), HELD = [new THREE.Vector3(0, -.028, .004), new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), -Math.PI / 2)];
@@ -17,7 +17,7 @@ export class Eyes {
   constructor(world) { this.w = world; this.on = false; this.k = 0; this.head = null; this.hid = false; }
   get can() { const w = this.w; return w.brawl.gunOut && w.brawl.canAttack() && !w.walker.c && !w.walker.m && !w.shell?.tv?.seated && !w.sitting?.on; }
   toggle(on = !this.on) { if (on && !this.can) return false; if (on === this.on) return true; this.on = on; if (!on) this.w.brawl.aiming = false; this.w.a.fx?.play?.('click', on ? .55 : .35); this.w.a.hap?.(); return true; }
-  update(dt) { const w = this.w; if (this.on && (!this.can || w.walker.running && !w.brawl.held)) this.toggle(false); if (this.on) w.brawl.aiming = true; const t = this.on ? 1 : 0; this.k += (t - this.k) * (1 - Math.exp(-(this.on ? 16 : 13) * dt)); if (Math.abs(t - this.k) < .004) this.k = t; }
+  update(dt) { const w = this.w; if (this.on && (!this.can || w.walker.running && !w.brawl.held)) this.toggle(false); if (this.on) w.brawl.aiming = true; const preview=cameraRoute(w.a)==='geo:foot'&&cameraFirst(w.a)&&!w.a.viewGesture?.back&&this.can&&w.brawl.aiming; const t = this.on || preview ? 1 : 0; this.k += (t - this.k) * (1 - Math.exp(-(t ? 16 : 13) * dt)); if (Math.abs(t - this.k) < .004) this.k = t; }
   /* seen from inside: your own head is out of the way, the rest of you is there */
   bare(hide) { const ch = this.w.a.character, b = ch.model?.boneOf?.('head') || null; if (b !== this.head) { this.head?.scale.setScalar(1); this.head = b; this.hid = false; } if (hide === this.hid) return; this.hid = hide; if (b) b.scale.setScalar(hide ? .001 : 1); else ch.headG.visible = !hide; ch.root.updateMatrixWorld(true); }
   /* the body faces where you look, or you would see your own shoulder come round */

@@ -9,7 +9,7 @@ import { grain, groundFinish, facadeFinish } from './finish.js';
 import { kept as lookedAfter } from './precincts.js';
 import { CRACKS, CRACK_GLSL } from './cracks.js';
 import { wearOf, working, landOf, pack } from './wear.js';
-import { roadIndex, roadIndexSteps, carriageWidth, deckVerts, CLASSES } from './roads.js';
+import { roadIndexSteps, carriageWidth, deckVerts, CLASSES } from './roads.js';
 import { CAR } from './carfinish.js';
 import { LAMPS, lampKind } from './lighting.js';
 import { WET, wetSurface, wetNormal, wetLamps } from './climate.js';
@@ -534,10 +534,13 @@ export class BuildingIndex {
 
 /* Overhead sign gantries over one-way motorway carriageways: [x, y, z, yaw (direction of travel), half carriageway width, label]. About one per 650 m of each way, never on bridges or decks.
    Every leg stands clear of every lane, and nothing hangs in a road above. Where a slip road or the other carriageway takes one side, the sign is held out on one leg from the other: the last value is 0 for both legs, -1 or 1 for the side it stands on. */
-export function gantries(tile, height) {
-  const out = [], ix = roadIndex(tile, height);
-  for (const r of tile.roads) {
-    if (!/^(motorway|trunk)$/.test(r.c) || r.oneway !== 'yes' || r.tunnel === 'yes' || (r.bridge && r.bridge !== 'no') || r.deck || r.p.length < 4) continue;
+export function gantries(tile,height){const g=gantrySteps(tile,height);let r;while(!(r=g.next()).done){}return r.value;}
+export function* gantrySteps(tile, height) {
+  const eligible=tile.roads.filter(r=>/^(motorway|trunk)$/.test(r.c)&&r.oneway==='yes'&&r.tunnel!=='yes'&&!(r.bridge&&r.bridge!=='no')&&!r.deck&&r.p.length>=4);
+  if(!eligible.length)return [];
+  const out = [], ix = yield* roadIndexSteps(tile, height);let work=0;
+  for (const r of eligible) {
+    if(++work%24===0)yield;
     const hw = carriageWidth(r) / 2, label = (r.ref || r.name || '').split(';')[0].slice(0, 9) || 'Exit'; let acc = 120 + hash(r.id) * 500;
     for (let i = 0; i < r.p.length - 2; i += 2) {
       const ax = r.p[i] / 10, az = r.p[i + 1] / 10, bx = r.p[i + 2] / 10, bz = r.p[i + 3] / 10, L = Math.hypot(bx - ax, bz - az); if (L < 2) continue;

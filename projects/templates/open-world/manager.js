@@ -52,7 +52,7 @@ import { Horizon } from './horizon.js';
 import { Homes } from './homes.js';
 import { Sitting } from './sitting.js';
 import { Indoors } from './indoors.js';
-import { Flow } from './flow.js';
+import { Flow,carBirthGate } from './flow.js';
 import { BREE, suite, suiteReady } from './penthouse.js';
 // GeoWorld: one Core, many streamed regions. Owns the active region frame, the floating origin, tile streaming (async, cancellable, budgeted), LOD, the road graph,
 // the player, the car, the living-world simulation, persistence, and the `world.*` commands. Core's renderer, sky, character, entity registry and command boundary are reused as is.
@@ -93,7 +93,7 @@ import { Hug } from './hug.js';
 import { Trespass } from './trespass.js';
 import { Brawl } from './brawl.js';
 import { normalizeMassing } from './massing.js';
-import { buildGeometry, stepsBack, tileMaterial, fadeIn, BuildingIndex, streetPropSteps, streetPropRoad, gantries, truthOf, uSoil } from './buildings.js';
+import { buildGeometry, stepsBack, tileMaterial, fadeIn, BuildingIndex, streetPropSteps, streetPropRoad, gantrySteps, truthOf, uSoil } from './buildings.js';
 import { Venues } from './venues.js';
 import { isGrocery } from './grocerplan.js';
 import { Precincts } from './precincts.js';
@@ -898,6 +898,7 @@ export class GeoWorld {
     for (const [name, a] of Object.entries(roads)) { const g = toGeometry(a); if (!g) continue; const m = new THREE.Mesh(g, t.mRoad); t.roadMeshes.push(m); m.receiveShadow = true; m.userData.kind = 'road-' + name; t.group.add(m); t.meshes.push(m); }
     this.stats.built++; yield;
     for (const m of [waters(d, H, (x, z) => this.wilds.riverY(x + t.ox, z + t.oz) - .45), ...rails(d, H), bridges(d, H, t.decks)]) if (m) { t.group.add(m); t.meshes.push(m); }
+    yield* this.buildGantries(t,H); yield;
     if (d.quay || d.roads.some(r => r.mole)) { for (const m of yield* quays(t, t.decks, (x, z) => !this.bi.inside(x + t.ox, z + t.oz))) { t.group.add(m); t.meshes.push(m); } yield; }
     t.lots=frontages(d,this.regionKey==="capetown");
     t.glow=(t.stations || []).flatMap(s => Array(5).fill([[-.5, 0], [0, 0], [.5, 0]].map(([a, b]) => spot(s, a * s.hx, b * s.hz)))).flat();
@@ -910,7 +911,8 @@ export class GeoWorld {
     }
     mergeParts(t); this.drawShops(t); for (const q of this.bi.byTile.get(t.key) || []) q.ghost = false;   // one mesh for the shops of a tile, not one each: seventy of them down a street were seventy draws
     yield; if(t.lampTex)yield* shopLampMapSteps(t.lampTex,t.glow,this.T); yield;
-    if (t.data?.pois) this.sim.draw(t.key, t.data.pois.filter(p => /^(shop|tourism|amenity:(cafe|restaurant|bar|pub|fast_food|taxi|bus_station|marketplace|bank|theatre|cinema|nightclub|post_office)|railway:station)/.test(p.k)).map(p => [t.ox + p.x / 10, t.oz + p.z / 10])); yield* this.sim.filling(t.key, this.profile ? this.profile.population.density : this.sim.scheduled?9:this.regionKey?8:3.8, this.profile ? null : this.walker); yield;
+    let birthGate,birthTick;const carCan=p=>{if(!this.driving)return true;if(birthTick!==this.sim.time){birthTick=this.sim.time;birthGate=carBirthGate(this,this.focus(),false);}return birthGate(p);};
+    if (t.data?.pois) this.sim.draw(t.key, t.data.pois.filter(p => /^(shop|tourism|amenity:(cafe|restaurant|bar|pub|fast_food|taxi|bus_station|marketplace|bank|theatre|cinema|nightclub|post_office)|railway:station)/.test(p.k)).map(p => [t.ox + p.x / 10, t.oz + p.z / 10])); yield* this.sim.filling(t.key, this.profile ? this.profile.population.density : this.sim.scheduled?9:this.regionKey?8:3.8, this.profile ? null : this.walker, this.profile||!this.driving?null:carCan); yield;
     if(!this.store)this.store=this.nearestStore(this.walker.x,this.walker.z);
     t.state = 'ready'; t.jobs = null; this.applyLod(t, this.nearing(t), true);
     for (const q of this.bi.byTile.get(t.key) || []) q.ghost = false;
@@ -947,6 +949,7 @@ export class GeoWorld {
     else if (cur === 'mid') { if (dr < BUDGET.nearIn) next = 'near'; else if (dr > BUDGET.midOut) next = 'far'; }
     else if (dr < BUDGET.midIn) next = dr < BUDGET.nearIn ? 'near' : 'mid';
     if(t.lampPosts)t.lampPosts.visible=next!=='far'&&lampPostVisible(t.lampPosts.visible,dr);
+    if(t.gantries)t.gantries.visible=next!=='far';
     if (next === cur && !force) return;
     t.lod = next; this.stats.lodSwaps++;
     const stride = lodStride(t.data.grid, next === 'near' ? 1 : next === 'mid' ? 3 : 8);
@@ -974,6 +977,21 @@ export class GeoWorld {
   }
   streetOf(t) {const g=this.streetSteps(t);let r;while(!(r=g.next()).done){}return r.value;}
   *streetSteps(t) { const T = this.T, H = (x, z) => t.hf.at(clamp(x, 0, T), clamp(z, 0, T)); return yield* streetPropSteps(t.data, H, streetPropRoad, this.surfaceOn ? (x, z, rad) => this.surface.vegetationOk(t.ox + x, t.oz + z, rad) : null, this.surfaceOn ? (x, z) => { const c = this.surface.classAt(t.ox + x, t.oz + z); return c !== SURF.BUILDING && c !== SURF.WATER; } : null, t.decks ? (x, z, y, h) => { for (const [a, b] of [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]]) for (let d = 2.5; d <= h; d += 2) if (t.decks.at(x + a, z + b, y, y + d) > y + 1.6) return true; return false; } : null); }
+  /* Highway identification is part of the road, not the late street dress.
+     Keep the exact original sign meshes through near/mid handoffs. */
+  *buildGantries(t,H) {
+    if(t.gantries)return;
+    const g=t.gantries=new THREE.Group();g.name='Mapped highway gantries';g.visible=t.lod!=='far';t.group.add(g);
+    // overhead gantries on one-way motorways: two legs, a beam and a green panel facing oncoming traffic
+    let built=0;for (const [x, y, z, yaw, hw, label, arm] of (yield* gantrySteps(t.data,H))) {
+      const gr = new THREE.Group(), span = hw + 1.3, mid = arm ? arm * span * .46 : 0, steel = this.gantryMat ||= new THREE.MeshStandardMaterial({ color: 0x8c8f93, roughness: 0.55, metalness: 0.5 });
+      const wide = arm ? .52 : .34, leg = new THREE.BoxGeometry(wide, 6.6, wide); for (const sd of arm ? [arm] : [-1, 1]) { const m = new THREE.Mesh(leg, steel); m.position.set(sd * span, 3.3, 0); gr.add(m); }
+      const beam = new THREE.Mesh(new THREE.BoxGeometry(arm ? span * 1.08 : span * 2 + 0.4, 0.5, 0.45), steel); beam.position.set(mid, 6.5, 0); gr.add(beam);
+      const panel = new THREE.Mesh(new THREE.PlaneGeometry(Math.min(7, hw * 1.5), 1.9), this.wilds.signMat(label)); panel.position.set(mid, 7.45, -0.3); panel.rotation.y = Math.PI; gr.add(panel);
+      const back = new THREE.Mesh(new THREE.BoxGeometry(Math.min(7, hw * 1.5), 1.9, 0.08), steel); back.position.set(mid, 7.45, -0.22); gr.add(back);
+      gr.position.set(x, y, z); gr.rotation.y = yaw; gr.traverse(o => { o.castShadow = true; }); g.add(gr);if(++built%4===0)yield;
+    }
+  }
   /* the first part stands at once, the rest follows a step a frame */
   addProps(t) { const g = this.propSteps(t); if (!g.next().done) (t.later ||= []).push(g); }
   *propSteps(t) {
@@ -986,16 +1004,6 @@ export class GeoWorld {
     if (p.trees.length) { const street = PLANTING[this.look?.trees || 'cape'].street, by = {}, M = new THREE.Matrix4(), s = new THREE.Vector3(), q = new THREE.Quaternion(), pp = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0), white = new THREE.Color(); const accepted=[];p.trees.forEach((v,i)=>{const sp=street[i%street.length],[x,y,z,k]=v,f=.62*k;if(this.flora.clearCrown(this,sp,t.ox+x,y,t.oz+z,f,f,f,x*7.3+z)){(by[sp]||=[]).push(v);accepted.push(v);}});t.propTrees=accepted;
       for (const [sp, list] of Object.entries(by)) { const m = new THREE.InstancedMesh(this.flora.S[sp].geo, this.flora.mat, list.length); m.userData.shared = true; m.userData.trees = list; list.forEach(([x, y, z, k], i) => { const f = 0.62 * k; m.setMatrixAt(i, M.compose(pp.set(x, y, z), q.setFromAxisAngle(up, x * 7.3 + z), s.set(f, f, f))); const v = 0.86 + (i * 0.37 % 1) * 0.28; m.setColorAt(i, white.setRGB(v, v, v)); }); m.castShadow = true; this.flora.light(m, sp); g.add(m); } }
     t.propCount = p.lamps.length + (t.propTrees?.length||0);
-    yield; if (t.props !== g) return;
-    // overhead gantries on one-way motorways: two legs, a beam and a green panel facing oncoming traffic
-    for (const [x, y, z, yaw, hw, label, arm] of gantries(t.data, H)) {
-      const gr = new THREE.Group(), span = hw + 1.3, mid = arm ? arm * span * .46 : 0, steel = this.gantryMat ||= new THREE.MeshStandardMaterial({ color: 0x8c8f93, roughness: 0.55, metalness: 0.5 });
-      const wide = arm ? .52 : .34, leg = new THREE.BoxGeometry(wide, 6.6, wide); for (const sd of arm ? [arm] : [-1, 1]) { const m = new THREE.Mesh(leg, steel); m.position.set(sd * span, 3.3, 0); gr.add(m); }
-      const beam = new THREE.Mesh(new THREE.BoxGeometry(arm ? span * 1.08 : span * 2 + 0.4, 0.5, 0.45), steel); beam.position.set(mid, 6.5, 0); gr.add(beam);
-      const panel = new THREE.Mesh(new THREE.PlaneGeometry(Math.min(7, hw * 1.5), 1.9), this.wilds.signMat(label)); panel.position.set(mid, 7.45, -0.3); panel.rotation.y = Math.PI; gr.add(panel);
-      const back = new THREE.Mesh(new THREE.BoxGeometry(Math.min(7, hw * 1.5), 1.9, 0.08), steel); back.position.set(mid, 7.45, -0.22); gr.add(back);
-      gr.position.set(x, y, z); gr.rotation.y = yaw; gr.traverse(o => { o.castShadow = true; }); g.add(gr);
-    }
     yield; if (t.props !== g) return;
     // real places: named storefronts and fuel forecourts from the tile's OSM POIs (places.js)
     if (this.placesOn !== false) { const ox = t.ox, oz = t.oz, roadNear = (x, z) => { const r = this.graph.nearest(x + ox, z + oz, 70, true); return r ? { x: r.x - ox, z: r.z - oz, yaw: Math.atan2(r.edge.b.x - r.edge.a.x, r.edge.b.z - r.edge.a.z) } : null; };
@@ -1028,6 +1036,7 @@ export class GeoWorld {
     this.graph.removeTile(k); this.surface.removeTile(k); this.bi.removeTile(k); this.dropProps(t); this.art.drop(t); this.flora.drop(t.flora); t.flora = null;
     t.lampTex?.dispose(); t.groundTex?.dispose(); t.bulbs?.geometry.dispose(); t.beams?.geometry.dispose();
     if(t.lampPosts){for(const m of t.lampPosts.children)m.dispose();t.lampPosts.removeFromParent();}
+    if(t.gantries){const geometries=new Set();t.gantries.traverse(m=>{if(m.isMesh)geometries.add(m.geometry);});for(const g of geometries)g.dispose();t.gantries.removeFromParent();}
     if (t.group) { this.group.remove(t.group); for (const m of t.meshes) m.geometry && m.geometry.dispose(); Object.values(t.terr).forEach(g => g.dispose()); t.mats.forEach(m => m.dispose()); t.iconMats?.forEach(m=>m.dispose()); }
     this.stats.unloaded++;
   }
@@ -1251,7 +1260,7 @@ export class GeoWorld {
     this.traversalArm(eye,cam.position,dt);
     if(w.swimming || this.launch.root.visible){const sea=this.waterTop(cam.position.x+this.origin.x,cam.position.z+this.origin.z);cam.position.y=w.swimming&&w.dive>.6?Math.min(cam.position.y,sea-.25):Math.max(cam.position.y,sea+.45);}
     const fl = this.heightAt(cam.position.x + this.origin.x, cam.position.z + this.origin.z) + (w.dive > .6 ? .35 : 0.9); { const low = this.driving || this.god || this.tour.mode || w.swimming ? fl : fl - .6; if (cam.position.y < low) { if (eye.y > low + .1 && c.pitch < .1) cam.position.lerp(eye, clamp((low - cam.position.y) / (eye.y - cam.position.y), 0, .92)); else cam.position.y = Math.max(cam.position.y, low); } }   /* looking up from low down: come closer, never into the ground */
-    if (this.up > .004) { const k = Math.min(1, this.up); eye.x -= Math.sin(c.yaw) * 1.05 * k; eye.z -= Math.cos(c.yaw) * 1.05 * k; eye.y -= .5 * k; } cam.lookAt(eye); if (!this.god) { const f = (this.fov0 ||= cam.fov) - V.zoom + (this.flair?.zoom || 0) * 9 - (this.brawl?.down.zoom || 0) * 7 + DC.zoom(wheelsCam ? Math.abs(this.car.speed) : 0, this.car.push || 0, dt, this.calmView ??= matchMedia('(prefers-reduced-motion:reduce)').matches); if (Math.abs(cam.fov - f) > .02) { cam.fov = f; cam.updateProjectionMatrix(); } } this.aim.draw(this.reticle, this.brawl.def(this.brawl.weapon), cam.fov); if (this.god) this.godCam(); else if (cam.far !== 140000) { cam.far = 140000; cam.near = 0.4; cam.updateProjectionMatrix(); }
+    if (this.up > .004) { const k = Math.min(1, this.up); eye.x -= Math.sin(c.yaw) * 1.05 * k; eye.z -= Math.cos(c.yaw) * 1.05 * k; eye.y -= .5 * k; } cam.lookAt(eye); if (!this.god) { const f = (this.fov0 ||= cam.fov) - V.zoom + (this.flair?.zoom || 0) * 9 - (this.brawl?.down.zoom || 0) * 7 + DC.zoom(wheelsCam ? Math.abs(this.car.speed) : 0, this.car.push || 0, dt, this.calmView ??= matchMedia('(prefers-reduced-motion:reduce)').matches); if (Math.abs(cam.fov - f) > .02) { cam.fov = f; cam.updateProjectionMatrix(); } } if (this.god) this.godCam(); else if (cam.far !== 140000) { cam.far = 140000; cam.near = 0.4; cam.updateProjectionMatrix(); }
     const viewRoute=cameraRoute(a),first=cameraFirst(a),manualThird=viewRoute==='geo:foot'&&a.viewGesture?.choice==='third',back=!!a.viewGesture?.back&&!!viewRoute&&!viewRoute.endsWith(':board');
     let own=false,cabin=false;if(this.indoors.stations.frame(cam)){
       // after an arrest: station.js holds the camera
@@ -1283,10 +1292,10 @@ export class GeoWorld {
       this.eyes.look(cam,c.target); own=true;
     }
     else if (!this.driving && !this.god && Math.hypot(cam.position.x - px, cam.position.z - pz) < .72 && cam.position.y < w.y + 2.1) a.character.root.visible = false;   // backed against a wall: look past yourself, not through yourself
-    if(!this.driving&&!this.god&&this.eyes.place(cam))own=this.eyes.k>.35;
+    let sightBlend=0; if(!this.driving&&!this.god&&this.eyes.place(cam)){own=this.eyes.k>.35;sightBlend=back?0:this.eyes.k;}
     if(viewRoute&&!cabin)cameraNear(cam,own ? .045 : (shop||this.home?.visit) ? .06 : .4);
     this.eyes.bare(own);
-    if (this.talkcam.place(cam, dt)) { own = false; this.eyes.bare(false); }
+    if (this.talkcam.place(cam, dt)) { sightBlend=0; own = false; this.eyes.bare(false); }
     else {
       if(back&&!cabin){
         if(own)faceEye(cam,c.yaw,c.pitch,true);
@@ -1300,6 +1309,7 @@ export class GeoWorld {
       }
       this.life.night.lean(cam);
     }
+    this.aim.draw(this.reticle,this.brawl.def(this.brawl.weapon),cam.fov,sightBlend);
     this.life.daily.inFront();
     if(!this.shell.tv.focused)this.play.camera(cam,dt,inp);
     this.life.haul.late();
