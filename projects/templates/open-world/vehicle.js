@@ -1,6 +1,6 @@
 // Player on foot and one drivable car. Both are kinematic controllers on the streamed terrain: they sample the tile heightfields, collide with building footprints and
 // store colliders, and carry on across tile edges because they live in region metres, not in a tile. (A Rapier raycast vehicle was not benchmarked; see docs/WORLD.md.)
-import { lie } from './stand.js';
+import { parkPose,CAR_BASE,CAR_SIDE } from './stand.js';
 import { finishOwnCar } from './carfinish.js';
 import { carry } from './style.js';
 import * as THREE from 'three';
@@ -107,7 +107,7 @@ export class Car {
     }
     this.x = nx; this.z = nz;
     // suspension: four wheel samples give ride height, pitch and roll, smoothed so kerbs and hills feel like springs
-    const half=this.pedal?C.wb/2:1.35,side=this.pedal?0:.95;
+    const half=this.pedal?C.wb/2:CAR_BASE,side=this.pedal?0:CAR_SIDE;
     const fx = hx * half, fz = hz * half, rx = hz * side, rz = -hx * side;
     const E=road?.edge,aligned=E?.a&&E?.b&&Math.abs((E.b.x-E.a.x)*hx+(E.b.z-E.a.z)*hz)/(Math.hypot(E.b.x-E.a.x,E.b.z-E.a.z)||1)>.78;
     const contact={candidate:!this.air&&aligned&&road.d<Math.max(1.2,E.cls.w*.45)?E.r?.id??E.way:null},hc=ground(this.x,this.z,this.y,contact);this.roadWay=contact.way??null;const wheel = (x, z, d) => { const h = ground(this.x + x, this.z + z, this.y); return Math.abs(h - hc) > d * 1.15 ? hc : h; };   // a wheel over the edge of a wall or a high road hangs level: it does not tip the car after it
@@ -130,8 +130,8 @@ export class Car {
     }
     if(!this.air&&this.pedal){this.pitch=Math.atan2(hb-hf,C.wb);this.roll=0;}
     else if (!this.air) {   // squat under power, dive under braking; lean into the bend
-      this.pitch += (Math.atan2(hb - hf, 2.7) - this.aLong * 0.0032 * (C.mass / 1500) ** 0.5 - this.pitch) * tilt(this.pitch, Math.atan2(hb - hf, 2.7), dt);
-      this.roll += (Math.atan2(hl - hr, 1.9) - this.roll) * tilt(this.roll, Math.atan2(hl - hr, 1.9), dt);   // positive: up on the left
+      this.pitch += (Math.atan2(hb - hf, 2*CAR_BASE) - this.aLong * 0.0032 * (C.mass / 1500) ** 0.5 - this.pitch) * tilt(this.pitch, Math.atan2(hb - hf, 2*CAR_BASE), dt);
+      this.roll += (Math.atan2(hl - hr, 2*CAR_SIDE) - this.roll) * tilt(this.roll, Math.atan2(hl - hr, 2*CAR_SIDE), dt);   // positive: up on the left
     } else this.roll += (0 - this.roll) * (1 - Math.exp(-3 * dt));
     /* the wheels follow every ripple; the body does not. What the road does over a second goes through, what it does in a tenth of one stays in the springs. */
     const climb = (this.y - py) / Math.max(dt, 1e-3); this.trend = this.air ? climb : (this.trend || 0) + (climb - (this.trend || 0)) * (1 - Math.exp(-5 * dt)); this.soft = this.air ? (this.soft || 0) * Math.exp(-6 * dt) : clamp(((this.soft || 0) - (climb - this.trend) * dt) * Math.exp(-6 * dt), -.1, .1);
@@ -152,12 +152,20 @@ export class Car {
   }
   /* the body's turn about its own axes, so that it lies along the ground */
   /* set down somewhere: it stands on the ground there at once */
-  rest(ground) { const p = lie((x, z) => ground(x, z, this.y + .6), this.x, this.z, this.yaw); this.pitch = -Math.atan(p.f); this.roll = Math.atan(p.r); return this; }
+  rest(ground,pose=null) {
+    const p=pose??parkPose((x,z)=>ground(x,z,this.y),this.x,this.z,this.yaw);
+    this.y=p.y;this.pitch=p.pitch;this.roll=p.roll;
+    // This is an explicit stationary placement, not a running suspension
+    // reset: a new parked car must not inherit the previous car's momentum
+    // or visual spring offset.
+    this.sway=this.swayV=this.squat=this.squatV=this.sus=this.susV=this.soft=this.aLong=this.trend=this.rise=0;
+    return this;
+  }
   lean() { return [this.pitch, 0, -this.roll]; }
   apply(ox, oz) {
     this.root.position.set(this.x - ox, this.y, this.z - oz); this.root.rotation.set(0, this.yaw, 0);
     this.model.rotation.set(...this.lean(), 'ZXY'); this.mesh.rotation.z = this.sway || 0; this.mesh.rotation.x = this.squat || 0; const hang = (this.sus || 0) + (this.bike ? 0 : (this.soft || 0)); this.mesh.position.y = this.rideY + hang; carry(this);
-    if (hang) this.wheels.forEach(m => { m.userData.y0 ??= m.position.y; m.position.y = m.userData.y0 - hang / (this.mesh.scale.y || 1); });
+    this.wheels.forEach(m => { if(hang||m.userData.y0!==undefined){m.userData.y0 ??= m.position.y; m.position.y = m.userData.y0 - hang / (this.mesh.scale.y || 1);} });
     this.mesh.userData.model?.setSteering?.(this.steer);
     this.wheels.forEach((m, i) => { m.children[0].rotation.x = this.wheelSpin; m.children[1].rotation.x = this.wheelSpin; if (i < 2) m.rotation.y = this.steer; });
   }

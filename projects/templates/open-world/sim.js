@@ -52,6 +52,7 @@ export const LIVELY = {
 const BUSY = { motorway: 1, trunk: 1, primary: .9, secondary: .7, tertiary: .45 }, busy = e => BUSY[(e.c || '').replace('_link', '')] || .14;
 export { onFoot as pedestrianRoad };
 export const NEAR = 155, MEDIUM = 820;
+import {trafficLaneCount,trafficLaneIndex,trafficLaneOffset} from './traffic-lanes.js';
 import { direction,carriageWidth,laneWidth,bayWidth,laneInfo,parkingOffset } from './roads.js';
 import { StopRule, StopSigns, lineAt } from './stops.js';
 import { RoadKit } from './roadkit.js';
@@ -214,8 +215,8 @@ export class Sim {
     return towardHub(a,opts,node) || (continuation && this.rng(a)<.84 ? continuation : opts.length ? this.wander(a, opts) : e);
   }
   /* the way a car takes over a junction, as a few points: used to see whether two of them would meet */
-  over(from, to, at) {
-    const R = Math.min(9, from.len * .42, to.len * .42), k = from.a.k === at ? from.b.k : from.a.k, out = []; for (const s of [R + 3, R]) { const p = this.lane(from, k, from.len - Math.min(s, from.len)); if (!p) return null; out.push(p); } const F = out[1], T = this.lane(to, at, R), X = this.lane(to, at, Math.min(to.len, R + 3)); if (!T || !X) return null;
+  over(from, to, at, actor=null) {
+    const R = Math.min(9, from.len * .42, to.len * .42), k = from.a.k === at ? from.b.k : from.a.k, out = []; for (const s of [R + 3, R]) { const p = this.lane(from, k, from.len - Math.min(s, from.len),0,actor); if (!p) return null; out.push(p); } const F = out[1], T = this.lane(to, at, R,0,actor), X = this.lane(to, at, Math.min(to.len, R + 3),0,actor); if (!T || !X) return null;
     const P = arc(F, T, R); for (let i = 1; i < 8; i++) out.push(along(P, (i / 4 - 1) * R, R)); out.push(T, X); return out;
   }
   /* The circle this driver is on or coming to: the pace it is taken at, and a stop at its edge until there is a gap in what goes round. Looked for across the short pieces of street in front of it. */
@@ -232,10 +233,10 @@ export class Sim {
     const T = this.time, box = (this.boxes ||= []); if (this.swept !== T) { this.swept = T; for (let i = box.length - 1; i >= 0; i--) { const b = box[i], o = b.a, here = this.edgeOf(o), out = here === b.to && o.pv?.at === b.last; if (o.gone || o.tier !== 'near' || !this.actors.has(o.id) || T - b.t > 40 || !here || (out ? o.t * b.to.len > b.R + this.long(o) / 2 + 1 : !b.ways.has(here))) box.splice(i, 1); } }
     if (e.ring || a.nx.e.ring) return true;   /* a circle has its own rule: circle() */
     if (box.some(b => b.a === a && b.ways.has(a.nx.e))) return true;
-    let from = e, n = a.nx, P = [], arms = 0; const ways = new Set([e]); for (; n; n = n.then) { const p = this.over(from, n.e, n.at); if (!p) break; P.push(...p); ways.add(n.e); let k = 0; for (const o of this.graph.nodes.get(n.at)?.edges || []) if (o.cls.car) k++; arms = Math.max(arms, k); from = n.e; if (!n.then) break; } if (!P.length || arms < 3) return true; const to = from, last = n?.at ?? a.nx.at, sure = e.len < 17 ? 99 : a.stuck || 0;   /* already between two halves: out of it, not a stop in the middle */
+    let from = e, n = a.nx, P = [], arms = 0; const ways = new Set([e]); for (; n; n = n.then) { const p = this.over(from, n.e, n.at,a); if (!p) break; P.push(...p); ways.add(n.e); let k = 0; for (const o of this.graph.nodes.get(n.at)?.edges || []) if (o.cls.car) k++; arms = Math.max(arms, k); from = n.e; if (!n.then) break; } if (!P.length || arms < 3) return true; const to = from, last = n?.at ?? a.nx.at, sure = e.len < 17 ? 99 : a.stuck || 0;   /* already between two halves: out of it, not a stop in the middle */
     /* do not drive into a junction you cannot leave */
-    if (sure < 14) { const far = to.a.k === last ? to.b.k : to.a.k, need = 9 + this.long(a), q = this.lane(to, last, Math.min(to.len, need)); if (q) for (let k = 0; k < 9; k++) for (const b of this.cells?.get(cellOf(Math.floor(q[0] / 14) + k % 3 - 1, Math.floor(q[1] / 14) + Math.floor(k / 3) - 1)) || []) if (b !== a && (b.v || 0) < 1 && b.ak === last && b.bk === far && b.t * to.len < need + this.long(b) / 2) return false; }
-    if (sure < 9) for (const b of box) { if (b.a === a || b.from === e || Math.abs(b.P[0][0] - P[0][0]) > 70 || Math.abs(b.P[0][1] - P[0][1]) > 70) continue; if (this.actorFloor && Math.abs(this.actorFloor(a) - this.actorFloor(b.a)) > 2.5) continue; for (const p of P) for (const q of b.P) if ((p[0] - q[0]) ** 2 + (p[1] - q[1]) ** 2 < 5.8) return false; }
+    if (sure < 14) { const far = to.a.k === last ? to.b.k : to.a.k, need = 9 + this.long(a), q = this.lane(to, last, Math.min(to.len, need),0,a); if (q) for (let k = 0; k < 9; k++) for (const b of this.cells?.get(cellOf(Math.floor(q[0] / 14) + k % 3 - 1, Math.floor(q[1] / 14) + Math.floor(k / 3) - 1)) || []) if (b !== a && (b.v || 0) < 1 && b.ak === last && b.bk === far && b.t * to.len < need + this.long(b) / 2) return false; }
+    if (sure < 9) for (const b of box) { if (b.a === a || b.from === e&&trafficLaneIndex(a,e)===trafficLaneIndex(b.a,e) || Math.abs(b.P[0][0] - P[0][0]) > 70 || Math.abs(b.P[0][1] - P[0][1]) > 70) continue; if (this.actorFloor && Math.abs(this.actorFloor(a) - this.actorFloor(b.a)) > 2.5) continue; for (const p of P) for (const q of b.P) if ((p[0] - q[0]) ** 2 + (p[1] - q[1]) ** 2 < 5.8) return false; }
     box.push({ a, last, from: e, to, ways, P, t: T, R: Math.min(9, to.len * .42) }); return true;
   }
   /* junctions a few metres apart, as where a street meets both halves of a dual road, are one junction to a driver: the way across all of them is chosen before the first */
@@ -248,18 +249,18 @@ export class Sim {
   /* how sharp the corner is between two streets at a node, as the cosine: 1 straight on, 0 a square corner */
   bend(e, o, at) { const n = this.graph.nodes.get(at), p = this.graph.nodes.get(e.a.k === at ? e.b.k : e.a.k), q = this.graph.nodes.get(o.a.k === at ? o.b.k : o.a.k); if (!n || !p || !q) return 1; const ax = n.x - p.x, az = n.z - p.z, bx = q.x - n.x, bz = q.z - n.z; return (ax * bx + az * bz) / ((Math.hypot(ax, az) * Math.hypot(bx, bz)) || 1); }
   /* How far left of the line of a street its cars drive, d metres along it. Where a street with a middle island narrows to one road, both halves come to the same point: a one-way half is driven down its middle, so those leaving met those arriving head on. The last metres of it lean over to the side its cars keep on the road ahead. */
-  carLane(e, d, L) {
-    const s = carSide(e.r), dir = direction(e.r); if (!dir || e.ring) return s; const first = dir > 0 ? e.a : e.b, last = dir > 0 ? e.b : e.a, key = first.edges.size * 32 + last.edges.size;
+  carLane(e, d, L, actor=null) {
+    const s = carSide(e.r) - trafficLaneOffset(actor,e), dir = direction(e.r); if (!dir || e.ring) return s; const first = dir > 0 ? e.a : e.b, last = dir > 0 ? e.b : e.a, key = first.edges.size * 32 + last.edges.size;
     if (e.meetK !== key) { e.meetK = key; const at = n => { const o = n === e.a ? e.b : e.a, ux = (o.x - n.x) / e.len, uz = (o.z - n.z) / e.len; let twin = false, road = null; for (const q of n.edges) { if (q === e || !q.cls.car) continue; const m = q.a === n ? q.b : q.a, k = ((m.x - n.x) * ux + (m.z - n.z) * uz) / q.len; if (direction(q.r)) { if (k > .5 && (q.a === n ? 1 : -1) * direction(q.r) !== (e.a === n ? 1 : -1) * dir) twin = true; } else if (k < -.5) road = q; } return twin && road ? carSide(road.r) : null; }; e.meet = [at(first), at(last)]; }
     const [p, q] = e.meet, R = Math.min(20, L * .7); let out = s; if (p !== null && d < R) out += (p - s) * (1 - d / R); if (q !== null && L - d < R) out += (q - s) * (1 - (L - d) / R); return out;
   }
   /* a point in the driving lane, d metres along a street from one end: [x, z, heading x, heading z]. Null when that street's end has been unloaded behind the traffic */
-  lane(e, from, d, dodge = 0) { const A = this.graph.nodes.get(from), B = this.graph.nodes.get(e.a.k === from ? e.b.k : e.a.k), L = A && B ? Math.hypot(B.x - A.x, B.z - A.z) || 1 : 0; if (!L) return null; const hx = (B.x - A.x) / L, hz = (B.z - A.z) / L, s = this.carLane(e, d, L) - dodge; return [A.x + hx * d + hz * s, A.z + hz * d - hx * s, hx, hz]; }
+  lane(e, from, d, dodge = 0, actor=null) { const A = this.graph.nodes.get(from), B = this.graph.nodes.get(e.a.k === from ? e.b.k : e.a.k), L = A && B ? Math.hypot(B.x - A.x, B.z - A.z) || 1 : 0; if (!L) return null; const hx = (B.x - A.x) / L, hz = (B.z - A.z) / L, s = this.carLane(e, d, L,actor) - dodge; return [A.x + hx * d + hz * s, A.z + hz * d - hx * s, hx, hz]; }
   /* Round the corner as a car goes round it: both axles follow an arc laid between the two lanes, and the body points from the back one to the front one, so the nose turns in first and the tail cuts the corner after it. */
   corner(a, e) {
     const room = (a.dir > 0 ? 1 - a.t : a.t) * e.len, gone = e.len - room, off = a.pv && gone < 20 && (a.dir > 0 ? a.ak : a.bk) === a.pv.at && !(a.nx && room < gone), on = !off && a.nx && room < 20; if (!on && !off) return false;
     const from = on ? e : a.pv.e, to = on ? a.nx.e : e, at = on ? a.nx.at : a.pv.at, J = on ? a.nx : a.pv, c = J.c ??= this.bend(from, to, at), plain = J.plain ??= c > .8 && this.graph.nodes.get(at)?.edges.size === 2, R = Math.min(plain ? 14 : 9, from.len * .42, to.len * .42), half = this.long(a) * .29, q = on ? -room : gone; if (R < 1 || Math.abs(q) >= R + half) return false;
-    const key = from.a.k === at ? from.b.k : from.a.k, dodge = a.dodge || 0, F = this.lane(from, key, from.len - R, dodge), T = this.lane(to, at, R, dodge); if (!F || !T) return false;
+    const key = from.a.k === at ? from.b.k : from.a.k, dodge = a.dodge || 0, F = this.lane(from, key, from.len - R, dodge,a), T = this.lane(to, at, R, dodge,a); if (!F || !T) return false;
     const P = arc(F, T, R), A = along(P, q - half, R), B = along(P, q + half, R), dx = B[0] - A[0], dz = B[1] - A[1]; if (dx * dx + dz * dz < .01) return false;
     a.x = (A[0] + B[0]) / 2 + (a.ox || 0); a.z = (A[1] + B[1]) / 2 + (a.oz || 0); a.yaw = Math.atan2(dx, dz) + (a.twist || 0); a.turning = Math.abs(q) < Math.min(R, 9); return true;
   }
@@ -391,9 +392,9 @@ export class Sim {
     const A = this.graph.nodes.get(a.ak), B = this.graph.nodes.get(a.bk); if (!A || !B) return false;
     if (a.kind === 'ped') { const p = stand(this.graph, a, e); if (!p) return false; if (a.buddy) { shoulder(a, p.yaw, this.time); p.x += a.bx; p.z += a.bz; } a.x = p.x + (a.ox || 0) + (a.wx || 0); a.z = p.z + (a.oz || 0) + (a.wz || 0); this.around(a, p.yaw); a.yaw = turned(a, a.gawk > this.time && a.face !== undefined ? a.face : p.yaw, this.time) + (a.twist || 0); return true; }
     const dx = B.x - A.x, dz = B.z - A.z, L = Math.hypot(dx, dz) || 1, hx = dx / L * a.dir, hz = dz / L * a.dir;
-    if (a.kind === 'car') { const round = !a.kerb && !!(a.nx || a.pv) && this.corner(a, e); a.bends = round && a.turning; if (round) return true; }
+    if (a.kind === 'car') { this.look(a); const round = !a.kerb && !!(a.nx || a.pv) && this.corner(a, e); a.bends = round && a.turning; if (round) return true; }
     const width=carriageWidth(e.r);
-    const side=a.kerb?width/2+a.kerb:a.kind==='car'?this.carLane(e,(a.dir>0?a.t:1-a.t)*L,L)-(a.dodge||0):(e.cls.car?width/2+(bayWidth(e.r)||parkingOffset(e.r)==null?.95:1.42):.3);   // drive on the left, as in South Africa; walk on the pavement
+    const side=a.kerb?width/2+a.kerb:a.kind==='car'?this.carLane(e,(a.dir>0?a.t:1-a.t)*L,L,a)-(a.dodge||0):(e.cls.car?width/2+(bayWidth(e.r)||parkingOffset(e.r)==null?.95:1.42):.3);   // drive on the left, as in South Africa; walk on the pavement
     const lx = hz, lz = -hx;                                                                  // left of the heading (x east, z south)
     a.x = A.x + dx * a.t + lx * side * (a.kind === 'car' ? 1 : -1) + (a.ox || 0); a.z = A.z + dz * a.t + lz * side * (a.kind === 'car' ? 1 : -1) + (a.oz || 0);   // ox / oz: knock-back from brawl.js
     a.yaw = Math.atan2(hx, hz) + (a.twist || 0); if (a.gawk > this.time && a.face !== undefined) a.yaw = a.face; return true;
@@ -455,14 +456,15 @@ export class Sim {
   }
   /* further out nobody looks round; a driver there keeps off the car in front on the same street, which is enough for them not to arrive on top of each other */
   space() {
-    const on = this.lanes ||= new Map(); on.clear(); for (const a of this.actors.values()) { if (a.kind !== 'car' || a.gone || a.kerb || a.loose || a.tier !== 'medium' && a.tier !== 'near') continue; const k = a.dir > 0 ? a.ak + '>' + a.bk : a.bk + '>' + a.ak; (on.get(k) || on.set(k, []).get(k)).push(a); a.far = null; }
+    const on = this.lanes ||= new Map(); on.clear(); for (const a of this.actors.values()) { if (a.kind !== 'car' || a.gone || a.kerb || a.loose || a.tier !== 'medium' && a.tier !== 'near') continue; const e=this.edgeOf(a);const k=(a.dir > 0 ? a.ak + '>' + a.bk : a.bk + '>' + a.ak)+'#'+trafficLaneIndex(a,e); (on.get(k) || on.set(k, []).get(k)).push(a); a.far = null; }
     const go = a => a.dir > 0 ? a.t : 1 - a.t; for (const l of on.values()) l.sort((a, b) => go(a) - go(b));
-    for (const l of on.values()) { const e = this.edgeOf(l[0]); if (e) for (let i = 0; i < l.length; i++) { const a = l[i]; let b = l[i + 1], d = b && (go(b) - go(a)) * e.len; if (!b) { let n = a.nx, room = (1 - go(a)) * e.len; for (; n && room < 70; n = n.then) { const f = n.e.a.k === n.at ? n.e.b.k : n.e.a.k, q = on.get(n.at + '>' + f)?.[0]; if (q && q !== a) { b = q; d = room + go(q) * n.e.len; break; } room += n.e.len; } } if (b) a.far = [d - (this.long(a) + this.long(b)) / 2, b.v || 0, b]; } }
+    for (const l of on.values()) { const e = this.edgeOf(l[0]); if (e) for (let i = 0; i < l.length; i++) { const a = l[i]; let b = l[i + 1], d = b && (go(b) - go(a)) * e.len; if (!b) { let n = a.nx, room = (1 - go(a)) * e.len; for (; n && room < 70; n = n.then) { const f = n.e.a.k === n.at ? n.e.b.k : n.e.a.k, q = on.get(n.at + '>' + f+'#'+trafficLaneIndex(a,n.e))?.[0]; if (q && q !== a) { b = q; d = room + go(q) * n.e.len; break; } room += n.e.len; } } if (b) a.far = [d - (this.long(a) + this.long(b)) / 2, b.v || 0, b]; } }
   }
   /* the car you left at the kerb (or in the lane): drivers pull out round it and back in. `parked` is null while you drive it, then it is a leader like any other. */
   /* a.pass: the car that has blocked this one for seven seconds; they pull out round that too, slowly */
   goRound(a, hx, hz, dt) {
     let want = 0, snap = false;
+    if(trafficLaneCount(this.edgeOf(a))>1){a.dodge=(a.dodge||0)*Math.exp(-3*dt);return;} // mapped freeway lanes already allow naturally faster passing; hold lane, use safe leader braking
     for (const b of [this.parked, a.pass]) if (b) { const rx = b.x - a.x, rz = b.z - a.z, fwd = rx * hx + rz * hz, left = rx * hz - rz * hx + -(a.dodge || 0); if (fwd > -7 && fwd < 20 && Math.abs(left) < 2.7 && !(this.actorFloor && Math.abs(this.actorFloor(a) - b.y) > 1.65)) { want = Math.max(want, Math.min(4.4, 2.7 - left)); snap = Math.abs(fwd) < 6 && !a.dodge && b === this.parked; } }
     if (!want && a.hail > this.time && !(this.carsNear?.(a.x, a.z) || []).length) want = -.95;
     const d = want - (a.dodge || 0); a.dodge = snap ? want : Math.abs(d) < .01 ? want : (a.dodge || 0) + Math.sign(d) * Math.min(Math.abs(d), 1.7 * dt);
