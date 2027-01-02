@@ -15,6 +15,7 @@ function topTriangle(a,b,c,x,z){
 export class Decks {
   cells=new Map();
   walls=new Map();
+  pavements=new Map();
   /* Barriers, parapets and gates as plan segments with a height, in 16 m cells: what a car cannot drive through. */
   wall(pts,ys,off,concrete=null,topHeight=.62){
     let last=null, lastTop=null;const grind=concrete?{pts:[],name:'highway barrier',closed:false}:null;
@@ -25,6 +26,9 @@ export class Decks {
       if(grind)grind.pts.push([cur[0],cur[1],cur[2]+concrete[1]]);last=cur;lastTop=top;
     }
   }
+  // Exact drawn retaining faces. Only the exposed vertical span obstructs
+  // lower-level movement. The upper pavement and the buried footing do not.
+  retain(a,b){const s=[a[0],a[1],a[2],b[0],b[1],b[2]];s.retaining=[a[3],b[3]];for(let x=Math.floor((Math.min(a[0],b[0])-2)/16);x<=Math.floor((Math.max(a[0],b[0])+2)/16);x++)for(let z=Math.floor((Math.min(a[1],b[1])-2)/16);z<=Math.floor((Math.max(a[1],b[1])+2)/16);z++){const k=x*128+z;(this.walls.get(k)||this.walls.set(k,[]).get(k)).push(s);}}
   // Actual recorded concrete caps; no invented rails on steel guardrails.
   grindNear(x,z,y,radius,ox=0,oz=0,region='world'){
     const out=new Map(),seen=new Set();for(let a=Math.floor((x-radius)/16);a<=Math.floor((x+radius)/16);a++)for(let b=Math.floor((z-radius)/16);b<=Math.floor((z+radius)/16);b++)for(const s of this.walls.get(a*128+b)||[]){
@@ -75,7 +79,7 @@ export class Decks {
     for(const s of l){
       const [ax,az,ay,bx,bz,by]=s;
       const dx=bx-ax,dz=bz-az,t=Math.max(0,Math.min(1,((x-ax)*dx+(z-az)*dz)/(dx*dx+dz*dz||1)));
-      const over=y-ay-(by-ay)*t;if(over<-1.7||over>(s.topHeight??.62))continue;   // under the deck, or jumping over the rail
+      const over=y-ay-(by-ay)*t;if(s.retaining){const bottom=s.retaining[0]+(s.retaining[1]-s.retaining[0])*t,top=ay+(by-ay)*t;if(top-bottom<.75||y<bottom-.08||y>=top-.28)continue;}else if(over<-1.7||over>(s.topHeight??.62))continue;   // under the deck, or jumping over the rail
       const px=x-ax-dx*t,pz=z-az-dz*t,d=Math.hypot(px,pz);if(d>=r)continue;
       if(d<1e-5){const L=Math.hypot(dx,dz);if(L<1e-5)continue;x-=dz/L*r;z+=dx/L*r;}
       else{x+=px/d*(r-d);z+=pz/d*(r-d);}hit=true;
@@ -88,15 +92,19 @@ export class Decks {
       const [A,B,C]=tri, dx=B[0]-A[0],dz=B[2]-A[2],ex=C[0]-A[0],ez=C[2]-A[2],det=dx*ez-dz*ex;
       if(Math.abs(det)<1e-7)continue;
       const face={A,B,C,dx,dz,ex,ez,det,id:r.id,ids:r.ids,junction:r.junction===true};
+      const index=r.pavement?this.pavements:this.cells;
       if(track)(this.tracked||=[]).push({a,i,face});
       const xs=tri.map(p=>p[0]),zs=tri.map(p=>p[2]);
       for(let i=Math.floor(Math.min(...xs)/16);i<=Math.floor(Math.max(...xs)/16);i++)
         for(let j=Math.floor(Math.min(...zs)/16);j<=Math.floor(Math.max(...zs)/16);j++){
           const key=i*128+j;
-          if(!this.cells.has(key))this.cells.set(key,[]);
-          this.cells.get(key).push(face);
+          if(!index.has(key))index.set(key,[]);
+          index.get(key).push(face);
         }
     }
+  }
+  pavementTop(x,z,last,base){
+    let top=base;for(const {A,B,C,dx,dz,ex,ez,det} of this.pavements.get(Math.floor(x/16)*128+Math.floor(z/16))||[]){const u=((x-A[0])*ez-(z-A[2])*ex)/det,v=(dx*(z-A[2])-dz*(x-A[0]))/det;if(u<-.001||v<-.001||u+v>1.001)continue;const y=A[1]+u*(B[1]-A[1])+v*(C[1]-A[1]);if(y>top&&y<=last+.50&&last-y<=1.5)top=y;}return top;
   }
   syncTracked(){
     for(const {a,i,face} of this.tracked||[]){
