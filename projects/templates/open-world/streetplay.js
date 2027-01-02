@@ -1,3 +1,5 @@
+import {businessLedger} from './cargo-business.js';
+import {dispatchReceiptIds} from './chapter-dispatch.js';
 import {gameStorage} from '../../../src/core/game-storage.js';
 import {itinerary,locate} from './navigation.js';
 import {Contracts} from './contracts.js';
@@ -88,7 +90,8 @@ export class StreetPlay {
     try{
       const data=JSON.parse(gameStorage.getItem(SAVE));
       if(data && Number.isFinite(data.credits)&&Number.isInteger(data.completed)&&data.best){
-        Object.assign(record,{credits:data.credits,bank:Number.isFinite(data.bank)&&data.bank>0?Math.floor(data.bank):0,slip:data.slip||0,completed:data.completed,best:data.best});
+        Object.assign(record,{credits:data.credits,bank:Number.isFinite(data.bank)&&data.bank>0?Math.floor(data.bank):0,slip:data.slip||0,completed:data.completed,best:data.best,chapterDispatchPaid:dispatchReceiptIds(data.chapterDispatchPaid)});
+        record.business=businessLedger(data.business);
         if(data.inventory)this.w.brawl.arsenal.restore({ammo:data.inventory});
       }
     }catch{}

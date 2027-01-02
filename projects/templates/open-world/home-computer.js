@@ -88,6 +88,10 @@ export class HomeComputer {
     if(app==='weather'){const q=phone?.weather(),e=phone?.env();return '<h2>Weather</h2>'+(q&&e?'<p>'+esc(q.label)+' · '+esc(q.sub)+'</p><div class="zc-cards"><div class="zc-card"><small>Rain</small><b>'+Math.round(q.rain*100)+'%</b></div><div class="zc-card"><small>Clouds</small><b>'+Math.round(e.cloud*100)+'%</b></div></div>':'<p>Local conditions unavailable.</p>');}
     if(app==='wallet'){const transactions=(phone?.activity?.()||[]).slice(-20).reverse();return '<h2>EishBank</h2><p>Local game balance · shared with your phone.</p><div class="zc-card"><small>Available</small><b>'+rand(phone?.money?.()??w.play.record?.credits)+'</b></div><h4>Recent activity</h4>'+(transactions.map(t=>'<div class="zc-row"><span>'+esc(t.what)+'</span><b>'+rand(t.amount)+'</b></div>').join('')||'<p>No recent activity.</p>');}
     if(app==='missions')return this.shell.page('missions',true);
+    if(app==='operations'){
+      const row=(a,b,c,id)=>'<div class="zc-row"><span><b>'+esc(a)+'</b><small> · '+esc(b)+'</small></span><span>'+esc(c)+(id?action(id.replace(/^life:/,''),'Select'):'')+'</span></div>';
+      return '<h2>Depot dispatch</h2><p>Local game only. Register an owned property, collect a real parcel, and deliver it to a nearby shop. No online money or shared ownership.</p>'+(l.business?.rows(row)||'<p>Available in local Story and Roam.</p>');
+    }
     if(app==='things')return g.page();
     if(app==='market'){
       if(g.pick)return g.page();
@@ -112,6 +116,7 @@ export class HomeComputer {
     if(value.startsWith('message:')){const host=w.a.phone?.host,st=host?.store;if(!st||this.app!=='messages')return false;const op=value.slice(8);if(op==='back')this.thread=null;else if(op==='refresh'){}else if(op==='send'){const msg=this.window?.querySelector('.zc-message')?.value.trim();if(!msg||!st.threads().some(t=>t.from===this.thread))return false;host.send(this.thread,msg.slice(0,400));}else{let name;if(!op.startsWith('thread:'))return false;try{name=decodeURIComponent(op.slice(7));}catch{return false;}if(!st.threads().some(t=>t.from===name))return false;this.thread=name;st.markRead(name);}return this.show('messages');}
     if(value.startsWith('app:')){g.pick=0;return this.show(value.slice(4));}
     if(value.startsWith('own:')){g.act(value.slice(4));if(!value.startsWith('own:hold:'))this.show(this.app);else this.close();return true;}
+    if(value.startsWith('business:')&&this.app==='operations'){const r=l.business?.act(value.slice(9));if(value==='business:route'){this.close();return !!r;}this.show('operations');this.status.textContent=r?.msg||'Unavailable';return !!r;}
     if(value.startsWith('life:')){this.close();l.act(value.slice(5));return true;}
     if(value.startsWith('wear:')){const i=Number(value.slice(5));if(Number.isInteger(i)&&OUTFITS[i]){d.wear(i);this.show('wardrobe');}return true;}
     if(value==='map'){this.close();w.a.map?.toggle(true);return true;}
