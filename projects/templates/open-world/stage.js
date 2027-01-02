@@ -2,6 +2,7 @@
 // Placing is worked out from the road ids, so a street is the same every visit. Every spot is tested against the surface raster: never on a road, a path, water or a building, and a clear way past on the pavement.
 // Drawing: all the things of a 100 m square become one mesh, full models close by and simple ones further off, so hundreds of things cost a handful of draw calls.
 import { nearby } from './nearby.js';
+import { shortLead, cellDistance, corridorDistance } from './lead.js';
 import { leafy, leafyFar } from './leafy.js';
 import { propLabelKind,isCanSideTriangle,isPacketTopTriangle,stageCanLabelMaterial } from './can-brand-material.js';
 import { settle } from './settle.js';
@@ -406,17 +407,18 @@ export class Stage {
     if ((this.t += dt) < .05 || !this.kit.ok) return; this.t = 0; const f = this.w.focus(); let cells = 0, next = null, nd = 1e9;
     // Use a short, bounded part of the same signed vehicle prediction as tile streaming.
     // Warm meshes before their original visibility boundary without building extra far worlds.
-    const p=this.w.lead?.[1], speed=Math.abs(this.w.leadV||0), L=p?Math.hypot(p.x-f.x,p.z-f.z):0;
-    const length=speed>12?Math.min(L,speed*2.5,125):0, aim=length&&L?{x:f.x+(p.x-f.x)*length/L,z:f.z+(p.z-f.z)*length/L}:f;
+    const speed=this.w.leadV||0, aim=shortLead(f,speed,4,175),closeAim=shortLead(f,speed,1.8,80);
     for (const S of this.sets.values()) for (const c of S.cells.values()) {
-      const h=c.half, x=c.x+S.t.ox,z=c.z+S.t.oz, dist=q=>Math.hypot(Math.max(0,Math.abs(q.x-x)-h),Math.max(0,Math.abs(q.z-z)-h));
-      const d=dist(f), ahead=Math.min(d,dist(aim)), full=d<c.near, far=d<c.far;
-      // An absent currently visible cell outranks every speculative cell. For a
-      // warmed cell retain the already-ready proxy while the full mesh is built.
-      const wantFull=full||ahead<c.near, wantFar=far||ahead<c.far;
-      const needFull=wantFull&&!c.fullM, needFar=wantFar&&!c.farM&&!wantFull;
-      const priority=needFull&&full||far&&!c.fullM&&!c.farM?d:Math.max(0,ahead)+700;
-      if((needFull||needFar)&&priority<nd){nd=priority;next=[S,c,!wantFull];}
+      const h=c.half,x=c.x+S.t.ox,z=c.z+S.t.oz;
+      const d=cellDistance(f,x,z,h),ahead=Math.min(d,corridorDistance(f,aim,x,z,h)),close=Math.min(d,corridorDistance(f,closeAim,x,z,h)),full=d<c.near,far=d<c.far;
+      // An absent proxy is cheaper than a speculative full-detail upgrade.
+      // Cover the fast approach first; keep the existing visibility rings
+      // and existing mesh visible until its replacement is actually ready.
+      const wantFull=full||close<c.near,wantFar=far||ahead<c.far;
+      const needFull=wantFull&&!c.fullM&&(full||!!c.farM),
+            needFar=wantFar&&!c.farM&&!full&&(!wantFull||!c.fullM);
+      const priority=full&&needFull?d:needFar&&far?d:needFar?ahead+160:close+450;
+      if((needFull||needFar)&&priority<nd){nd=priority;next=[S,c,needFar];}
       if (ahead > c.near + 40 && (!wantFar || c.farM)) this.free(c, 'fullM'); if (ahead > c.far + 80) this.free(c, 'farM');
       if (c.fullM) c.fullM.visible = full || !c.farM && far; if (c.farM) c.farM.visible = far && !(full && c.fullM); if (c.fullM || c.farM) cells++;
     }

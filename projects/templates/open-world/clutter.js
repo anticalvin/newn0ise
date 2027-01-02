@@ -2,6 +2,7 @@
 // Where things may stand comes from the mapped roads (roads.js) and the surface raster (surface.js); which thing stands there is worked out from the OSM id, so a street is the same every visit.
 // plan() is pure and node can test it. Everything is drawn in 200 m cells: full models close by, simple ones further off, nothing beyond that.
 import { parkPose, parkTurn } from './stand.js';
+import { shortLead, cellDistance, corridorDistance } from './lead.js';
 import { doorway } from './homeplan.js';
 import { BRANDS, BRAND_BASE_COUNT } from './brands.js';
 import { stallShape } from './market.js';
@@ -155,7 +156,7 @@ export class Clutter {
   build(t, H) { const g = this.lay(t, H); let r; do r = g.next(); while (!r.done); return r.value; }
   /* the same a little at a time, for the loader */
   *lay(t, H) {
-    this.mats(); const w = this.w, ox = t.ox, oz = t.oz, doors = (t.places?.userData?.fronts || []), lamps = t.lampPoints || [], car = w.car;
+    this.mats(); const owner=t.props, w = this.w, ox = t.ox, oz = t.oz, doors = (t.places?.userData?.fronts || []), lamps = t.lampPoints || [], car = w.car;
     /* the whole car has to fit, nose, tail and doors, not only its middle */
     const fits = (X, Z, yaw, y) => { const s = Math.sin(yaw), c = Math.cos(yaw); for (const v of [-2.35, -1.1, 0, 1.1, 2.35]) for (const u of [-.98, .98]) if (w.bi.resolve(X + u * c + v * s, Z - u * s + v * c, .08, null, y).moved) return false; return true; };
     const free = (x, z, veh, r = .5, yaw = null) => { const X = x + ox, Z = z + oz; if (veh && yaw !== null && !fits(X, Z, yaw)) return false; if (doorway(X, Z, .4) || w.stage?.taken(t, x, z, veh ? .2 : .6) || w.bi.resolve(X, Z, veh ? .25 : r).moved || (w.surfaceOn && w.surface.classAt(X, Z) === 2) || w.life.stalls.near(X, Z, veh ? 4.5 : 3.4)) return false; if (!veh && lamps.some(l => Math.abs(l[0] - x) < 1.1 && Math.abs(l[2] - z) < 1.1)) return false; void doors; return true; };
@@ -190,7 +191,7 @@ export class Clutter {
     if (L.signs.length) S.group.add(marks(L.signs, S.own)); if (L.bars.length) S.group.add(taverns(L.bars)); if (L.inns.length) S.group.add(motels(L.inns)); S.taken = (x, z) => L.bars.some(b => inPlot(b, PLOT, x, z, 1)) || L.inns.some(b => inPlot(b, LOT, x, z, 1));
     yield; const walls = [...this.gables(t, H), ...this.columns(t)]; if (walls.length) { const m = posters(walls, this.art); S.own.push(m.geometry); S.group.add(m); }
     const solid = (x, y, z, yaw, hx, hy, hz) => S.boxes.push({ c: [x + ox, y + hy, z + oz], h: [hx, hy, hz], q: [0, Math.sin(yaw / 2), 0, Math.cos(yaw / 2)] }); for (const c of L.cars) { solid(c[0], c[1], c[2], c[3], .86, .75, c[4] === 'taxi' || c[4] === 'bakkie' ? 2.55 : 2.1); c.box = S.boxes.at(-1); if (c.lean) c.box.q = c.lean; } for (const c of L.signs) solid(c[0], c[1], c[2], c[3], 1.6, 1.2, .3); for (const [x, y, z, a] of L.bars) for (const [bx, bz, hx, hy, hz] of SOLID) solid(x + bx * Math.cos(a) + bz * Math.sin(a), y, z - bx * Math.sin(a) + bz * Math.cos(a), a, hx, hy, hz); for (const [x, y, z, a] of L.inns) for (const [bx, bz, hx, hy, hz] of WALLS) solid(x + bx * Math.cos(a) + bz * Math.sin(a), y, z - bx * Math.sin(a) + bz * Math.cos(a), a, hx, hy, hz); for (const c of L.poles) solid(c[0], c[1], c[2], c[3], .13, 4, .13); for (const c of L.small) if (c[4] === 'wheelie' || c[4] === 'box' || c[4] === 'bin' || c[4] === 'bench' || c[4] === 'rail' || TALL[c[4]]) solid(c[0], c[1], c[2], c[3], TALL[c[4]]?.[0] ?? (c[4] === 'rail' ? 1.02 : c[4] === 'bench' ? .85 : c[4] === 'box' ? .46 : .27), .6, TALL[c[4]]?.[1] ?? (c[4] === 'rail' ? .05 : .27));
-    S.inns = L.inns.map(([x, y, z, a]) => [x + ox, y, z + oz, a]); S.rooms = L.inns.flatMap(([x, y, z, a]) => rooms([x + ox, y, z + oz, a])); S.cars = L.cars; S.count = { cars: L.cars.length, poles: L.poles.length, trees: L.trees.length, small: L.small.length, boards: L.boards.length, bars: L.bars.length, inns: L.inns.length, roofs: roofs.length, murals: walls.length }; t.props.add(S.group); this.sets.set(t.key, S); this.t = 9; return S;
+    S.inns = L.inns.map(([x, y, z, a]) => [x + ox, y, z + oz, a]); S.rooms = L.inns.flatMap(([x, y, z, a]) => rooms([x + ox, y, z + oz, a])); S.cars = L.cars; S.count = { cars: L.cars.length, poles: L.poles.length, trees: L.trees.length, small: L.small.length, boards: L.boards.length, bars: L.bars.length, inns: L.inns.length, roofs: roofs.length, murals: walls.length }; if(t.props!==owner||!owner){for(const g of S.own)g.dispose();S.group.traverse(o=>{if(o.isInstancedMesh)o.dispose();});return null;}owner.add(S.group); this.sets.set(t.key, S); this.updateCells(S,w.focus?.()); this.t = 9; return S;
   }
   /* the paving of a motel under a point, or null */
   floorAt(x, z) { for (const S of this.sets.values()) for (const m of S.inns || []) if (Math.abs(x - m[0]) < 21 && Math.abs(z - m[2]) < 21) { const y = floorOf(m, x, z); if (y !== null) return y; } return null; }
@@ -243,8 +244,22 @@ export class Clutter {
   }return out;}
   update(dt) {
     const car = this.w.car; if (car && this.last && Math.hypot(car.x - this.last[0], car.z - this.last[1]) > Math.max(25, Math.abs(car.speed || 0) * dt + 12)) this.clearAt(car.x, car.z); if (car) this.last = [car.x, car.z]; // teleport/relocation only, not ordinary drive
-    if ((this.t += dt) < .3) return; this.t = 0; const f = this.w.focus(), h = CELL / 2; { const dark = Math.max(0, Math.min(1, (.5 - this.w.a.env.day) * 3)); if (this.ads) this.ads.emissiveIntensity = dark * .75; lightMarks(dark); lightTaverns(dark); lightMotels(dark); }
-    for (const S of this.sets.values()) for (const c of S.cells.values()) { const d = Math.hypot(Math.max(0, Math.abs(f.x - c.x) - h), Math.max(0, Math.abs(f.z - c.z) - h)); c.nearCars = c.nearCars ? d < FULL+12 : d < FULL-8; c.full.visible = c.nearCars; c.far.visible = !c.nearCars && d < SIMPLE; c.bits.visible = d < SMALL; }
+    const f=this.w.focus(),v=Math.abs(this.w.leadV||0);if(!f)return;
+    this.t+=dt;
+    if (this.t<.3&&!(v>12&&this.at&&Math.hypot(f.x-this.at.x,f.z-this.at.z)>4)) return;
+    this.t=0;this.at={x:f.x,z:f.z};{ const dark = Math.max(0, Math.min(1, (.5 - this.w.a.env.day) * 3)); if (this.ads) this.ads.emissiveIntensity = dark * .75; lightMarks(dark); lightTaverns(dark); lightMotels(dark); }
+    for (const S of this.sets.values()) this.updateCells(S,f);
+  }
+  updateCells(S,f){
+    if(!f)return;const h=CELL/2,aim=shortLead(f,this.w.leadV||0,2.2,110);
+    for(const c of S.cells.values()){
+      const d=cellDistance(f,c.x,c.z,h),ahead=Math.min(d,corridorDistance(f,aim,c.x,c.z,h));
+      c.nearCars=c.nearCars?d<FULL+12:d<FULL-8;c.full.visible=c.nearCars;
+      // Already-authored proxies and small fixtures enter the viewing corridor
+      // early; never change the close model, colour, collision or instance slots.
+      c.far.visible=!c.nearCars&&(ahead<SIMPLE||c.far.visible&&d<SIMPLE+32);
+      c.bits.visible=ahead<SMALL||c.bits.visible&&d<SMALL+28;
+    }
   }
   clear() { for (const S of [...this.sets.values()]) this.drop(S.t); }
 }
