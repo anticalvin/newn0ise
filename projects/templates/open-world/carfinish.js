@@ -19,7 +19,19 @@ vec3 carStreet(vec3 r,float blur){
   vec3 sky=mix(uCarLo,uCarHi,pow(clamp(r.y,0.,1.),.55)), land=uCarLand*mix(.55+.7*h,.8,1.-uCarTown); land+=uCarNight*uCarTown*vec3(.5,.34,.16)*step(.55,carHash(i+floor(r.y*18.)*7.))*.5*step(0.,r.y);
   vec3 c=mix(land,sky,smoothstep(top-.02-.3*blur,top+.02+.3*blur,r.y)); return mix(uCarLand*.42,c,smoothstep(-.03-.1*blur,.02+.1*blur,r.y));
 }`;
-// What years on the road do to a body. carP is the spot on the car: x across, y above the ground, z forward. uCarBody: length, width, belt line, wheel radius. uCarCab: back and front of the cabin, wheelbase, height.
+// Fleet vertex colours are an authored palette, stored in linear RGB. Do
+// not infer glazing from "dark and blue": black tyres, grilles and mirrors
+// also satisfy that old heuristic. Keep these explicit in the one-draw fleet.
+const fleetPalette = [
+  [0x1a242c,0x263645], // glazing
+  [0xa9adad,0xb9bdbb,0x8f989c,0xbbafa0,0xc3ccd1,0x70787c,0xc3c8c9,0xaeb5b7,0x92989c,0xc4c9ca], // alloy/chrome
+  [0x121314,0x121416,0x15171a,0x15181a,0x242226,0x101112,0x14181b], // rubber/dark trim
+];
+const paletteTest = (name,values) => `float ${name}(vec3 c){return ${values.map(h=>{
+  const v=new THREE.Color(h);return `(1.-step(.00045,length(c-vec3(${v.r.toFixed(8)},${v.g.toFixed(8)},${v.b.toFixed(8)}))))`;
+}).join('+')};}`;
+const PALETTE=fleetPalette.map((v,i)=>paletteTest(['fleetPane','fleetAlloy','fleetDark'][i],v)).join('\n');
+// Body wear uses actual local metres, under the clearcoat.
 const WEAR = `
 varying vec3 vCarP3; uniform vec4 uCarBody,uCarCab; uniform float uCarAge;
 float cn3(vec3 p){ vec3 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); vec2 o=vec2(0.,1.);
@@ -52,16 +64,18 @@ export function finishCar(m, kind = 'fleet', lamps = false, dims = null, age = .
   if (fleet) { m.roughness = .5; m.metalness = .12; } const [q, r0] = sizes(dims), B = m.userData.body = { uCarBody: { value: new THREE.Vector4(...q) }, uCarCab: { value: new THREE.Vector4(...r0) }, uCarAge: { value: age } };
   m.onBeforeCompile = (sh, r) => {
     before?.call(m, sh, r); Object.assign(sh.uniforms, CAR, GROUND, B); sh.fragmentShader = shadeFragment(sh.fragmentShader);
-    sh.vertexShader = 'varying vec3 vCarW, vCarO, vCarP3;\n' + (kind === 'paint' ? 'attribute vec3 aCar;\n' : '') + (fleet ? 'varying float vCarAge; ' : '') + (fleet ? 'varying float vCarP; varying vec3 vCarC;\n' : '') + sh.vertexShader.replace('#include <project_vertex>', `#include <project_vertex>
+    sh.vertexShader = 'varying vec3 vCarW, vCarO, vCarP3;\n' + (kind === 'paint' ? 'attribute vec3 aCar;\n' : '') + (fleet ? 'varying float vCarAge; ' : '') + (fleet ? 'varying float vCarP; varying vec3 vCarC; varying float vCarSurface;\n' + PALETTE + '\n' : '') + sh.vertexShader.replace('#include <project_vertex>', `#include <project_vertex>
       vec4 cw=vec4(transformed,1.);
       #ifdef USE_INSTANCING
       cw=instanceMatrix*cw;
       #endif
-      vCarW=(modelMatrix*cw).xyz; vCarO=position; vCarP3=${kind === 'paint' ? 'aCar' : 'position'};${fleet ? '\n#ifdef USE_INSTANCING_COLOR\nvCarAge=fract(dot(instanceColor.rgb,vec3(91.7,47.3,153.1)));\n#else\nvCarAge=.35;\n#endif\n' : ''}${fleet ? ' vCarP=paintMask; vCarC=color.rgb;' : ''}`);
-    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\n' + (fleet ? 'varying float vCarP; varying vec3 vCarC; varying float vCarAge;\n' : '') + FN + WEAR)
+      vCarW=(modelMatrix*cw).xyz; vCarO=position; vCarP3=${kind === 'paint' ? 'aCar' : 'position'};${fleet ? '\n#ifdef USE_INSTANCING_COLOR\nvCarAge=fract(dot(instanceColor.rgb,vec3(91.7,47.3,153.1)));\n#else\nvCarAge=.35;\n#endif\n' : ''}${fleet ? ' vCarP=paintMask; vCarC=color.rgb; vCarSurface=step(.5,fleetPane(color.rgb))+2.*step(.5,fleetAlloy(color.rgb))+3.*step(.5,fleetDark(color.rgb));' : ''}`);
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\n' + (fleet ? 'varying float vCarP; varying vec3 vCarC; varying float vCarAge; varying float vCarSurface;\n' : '') + FN + WEAR)
+      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>' + (fleet ? '\nfloat fp=step(.5,vCarP),fg=(1.-step(.1,abs(vCarSurface-1.)))*(1.-fp),fa=(1.-step(.1,abs(vCarSurface-2.)))*(1.-fp),fd=(1.-step(.1,abs(vCarSurface-3.)))*(1.-fp); roughnessFactor=mix(mix(mix(mix(.68,.9,fd),.32,fa),.13,fg),.34,fp);' : ''))
+      .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>' + (fleet ? '\nmetalnessFactor=mix(mix(mix(.045,.68,fa),.06,fg),.36,fp);' : ''))
       .replace('#include <opaque_fragment>', `{
         vec3 cn=inverseTransformDirection(normal,viewMatrix), cv=normalize(vCarW-cameraPosition), cr=reflect(cv,cn); float nv=clamp(-dot(cn,cv),0.,1.);
-        ${fleet ? 'float paint=step(.5,vCarP), lum=dot(vCarC,vec3(.333)), pane=(1.-paint)*step(vCarC.r,.03)*step(vCarC.r*1.25,vCarC.b), bright=(1.-paint)*step(.3,lum)*(1.-step(vCarC.b*3.,vCarC.r));' : kind === 'glass' ? 'float paint=0., pane=1., bright=0.;' : 'float paint=1., pane=0., bright=0.;'}
+        ${fleet ? 'float paint=fp, pane=fg, bright=fa;' : kind === 'glass' ? 'float paint=0., pane=1., bright=0.;' : 'float paint=1., pane=0., bright=0.;'}
         vec3 cp=vCarP3,co=normalize(cross(dFdx(cp),dFdy(cp))); if(dot(normalize(cross(dFdx(vCarW),dFdy(vCarW))),cn)<0.)co=-co; float away=length(vCarW-cameraPosition),px=max(length(dFdx(cp)),length(dFdy(cp))),age=${fleet ? 'vCarAge' : 'uCarAge'};
         co.y=mix(co.y,cn.y,.9); vec4 old=(paint>.5&&away<90.)?aged(cp,co,age,px):vec4(smoothstep(.5,.1,cp.y)*.5*paint,0.,0.,1.); old.xy*=1.-uCarWet*.85; vec2 gap=(paint>.5&&away<45.)?panels(cp,co,px):vec2(0.);
         if(paint>.5){
@@ -71,8 +85,12 @@ export function finishCar(m, kind = 'fleet', lamps = false, dims = null, age = .
           outgoingLight=base*old.w*(1.-.86*gap.x)+lumi*.1*gap.y; }
         float gloss=paint>.5?(1.-.88*old.x)*(1.-.45*old.y)*(1.-old.z)*(1.-gap.x)*mix(.62,1.,old.w):1.;
         if(paint+pane>.5&&away<14.){ float ok=1.-smoothstep(5.,14.,away); cn=normalize(cn+ok*(paint>.5?.011:.004)*(vec3(cn3(cp*31.),cn3(cp*31.+7.),cn3(cp*31.+19.))-.5)); cr=reflect(cv,cn); }   // lacquer is never quite flat
-        float fr=paint*(.13+.87*pow(1.-nv,4.))*gloss*(1.+.35*uCarWet)+pane*(.1+.9*pow(1.-nv,5.))+bright*.22; fr=min(fr,.96);
-        vec3 seen=carStreet(cr,clamp(.16+length(fwidth(cr))*2.+smoothstep(.45,.9,cn.y)*.45+(1.-gloss)*.6,0.,1.)); float sd=max(dot(cr,uCarSun),0.); seen+=uCarSunC*mtnSun*(pow(sd,900.)*7.+pow(sd,60.)*.28)*(paint+pane)*gloss;
+        // The actual HDR sky/physical BRDF above already reflects the environment.
+        // Keep the inexpensive implied street as a restrained secondary
+        // reflection, never replace the directly-lit body at grazing angle.
+        float f0=.04+.96*pow(1.-nv,5.);
+        float fr=paint*f0*.34*gloss*(1.+.22*uCarWet)+pane*(.035+.62*pow(1.-nv,5.))+bright*.08; fr=min(fr,.68);
+        vec3 seen=carStreet(cr,clamp(.16+length(fwidth(cr))*2.+smoothstep(.45,.9,cn.y)*.45+(1.-gloss)*.6,0.,1.)); float sd=max(dot(cr,uCarSun),0.); seen+=uCarSunC*mtnSun*(pow(sd,900.)*.5+pow(sd,60.)*.08)*(paint+pane)*gloss;
         if(paint>.5&&away<9.){ float fl=CH(floor(cp*420.)); outgoingLight+=uCarSunC*mtnSun*step(.985,fl)*pow(sd,6.)*.05*gloss*(1.-smoothstep(3.,9.,away)); }   // flakes in the colour, close up
         outgoingLight=outgoingLight*(1.-fr)+seen*fr;
         ${fleet && lamps ? 'float hot=(1.-paint)*step(.8,vCarC.r)*step(.8,vCarC.g)*step(.45,vCarC.b), red=(1.-paint)*step(.35,vCarC.r)*step(vCarC.g,.05); outgoingLight+=uCarNight*(hot*vec3(1.4,1.18,.92)+red*vec3(.75,.035,.02));' : ''}
@@ -80,7 +98,7 @@ export function finishCar(m, kind = 'fleet', lamps = false, dims = null, age = .
       }
       #include <opaque_fragment>`);
   };
-  m.customProgramCacheKey = () => (key ? key() : '') + 'car-6-' + kind + lamps + (before ? before.toString().length : 0); m.needsUpdate = true; return m;
+  m.customProgramCacheKey = () => (key ? key() : '') + 'car-7-' + kind + lamps + (before ? before.toString().length : 0); m.needsUpdate = true; return m;
 }
 /* the car you drive is built from many meshes: its paint and its glass change. Every painted part learns where on the car it sits, so a door line or the dirt behind a wheel runs on from one part to the next. */
 export function finishOwnCar(root, age) {

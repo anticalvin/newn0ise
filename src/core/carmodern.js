@@ -4,6 +4,7 @@ import {periodSaloon,periodWheelParts} from './period-wheel.js';
 // Same output as trafficGeometry in carmodel.js: `color` plus `paintMask` (1 where the instance colour paints it), wheels on the ground at y = 0, +z forward.
 import * as THREE from 'three';
 import { mergeGeometries, toCreasedNormals } from 'three/addons/utils/BufferGeometryUtils.js';
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 
 import { surface, taxi, policeVan } from './carlivery.js';
 
@@ -143,7 +144,7 @@ export function trafficWheels(p, put, spokes) {
 export function modernGeometry(p, shape, distant = false) {
   const M = styleFor(p,shape), W2 = p.W / 2, low = lowOf(M), parts = [], tri = [], ink = [];
   const put = (g, hex) => { g = g.index ? g.toNonIndexed() : g; g.deleteAttribute('uv'); if (!g.attributes.normal) g.computeVertexNormals(); const n = g.attributes.position.count, c = new THREE.Color(hex ?? 0xffffff), a = new Float32Array(n * 3); for (let i = 0; i < n; i++) c.toArray(a, i * 3); g.setAttribute('color', new THREE.BufferAttribute(a, 3)); g.setAttribute('paintMask', new THREE.BufferAttribute(new Float32Array(n).fill(hex == null ? 1 : 0), 1)); parts.push(g); };
-  const box = (w, h, d, x, y, z, c, ry = 0, role = '') => put((role === 'round' ? new THREE.CylinderGeometry(w / 2, w / 2, d, periodSaloon(p)?10:14).rotateX(Math.PI / 2) : new THREE.BoxGeometry(w, h, d)).rotateY(ry).translate(x, y, z), c); skin(p, shape, (a, b, c, k) => { tri.push(...a, ...b, ...c); ink.push(k); }, distant);
+  const box = (w, h, d, x, y, z, c, ry = 0, role = '') => put((role === 'round' ? new THREE.CylinderGeometry(w / 2, w / 2, d, periodSaloon(p)?10:14).rotateX(Math.PI / 2) : role==='mirror'&&!distant&&h>.08&&d>.05?new RoundedBoxGeometry(w,h,d,1,Math.min(.026,d*.3,h*.28)):new THREE.BoxGeometry(w, h, d)).rotateY(ry).translate(x, y, z), c); skin(p, shape, (a, b, c, k) => { tri.push(...a, ...b, ...c); ink.push(k); }, distant);
   { let g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(tri, 3)); g = toCreasedNormals(g, .62); const n = ink.length * 3, col = new Float32Array(n * 3), mask = new Float32Array(n), c = new THREE.Color(); ink.forEach((k, i) => { c.set(k ?? 0xffffff); for (let j = 0; j < 3; j++) { c.toArray(col, (i * 3 + j) * 3); mask[i * 3 + j] = k == null ? 1 : 0; } }); g.setAttribute('color', new THREE.BufferAttribute(col, 3)); g.setAttribute('paintMask', new THREE.BufferAttribute(mask, 1)); parts.push(g); }
   // Same wheel centres, radii and material colours at every distance; only
   // remove the spokes/details that are sub-pixel at the distant tier.
