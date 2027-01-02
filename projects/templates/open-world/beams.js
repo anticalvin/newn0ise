@@ -65,11 +65,11 @@ export class Beams {
   localLights(night,traffic,dt=1/60){
     const w=this.w,O=w.origin,f=w.focus(),fine=!!w.a.graphicsFine?.()&&!!w.a.fine;
     const cx=f.x,cz=f.z,near=this.streetPool;
-    if(--this.streetRefresh<=0||Math.hypot(cx-(this.streetX??Infinity),cz-(this.streetZ??Infinity))>6){this.streetRefresh=8;this.streetX=cx;this.streetZ=cz;near.length=0;
+    if(this.streetRevision!==w.lampRevision||--this.streetRefresh<=0||Math.hypot(cx-(this.streetX??Infinity),cz-(this.streetZ??Infinity))>6){this.streetRevision=w.lampRevision;this.streetRefresh=8;this.streetX=cx;this.streetZ=cz;near.length=0;
       for(const t of w.tiles.values()){
-        if(!t.street?.lamps||t.group?.visible===false)continue;const ox=t.ox||0,oz=t.oz||0;
+        const records=t.lampPoints||t.street?.lamps;if(!records||t.group?.visible===false)continue;const ox=t.ox||0,oz=t.oz||0;
         if(Number.isFinite(w.T)&&(cx<ox-STREET_SCAN||cx>ox+w.T+STREET_SCAN||cz<oz-STREET_SCAN||cz>oz+w.T+STREET_SCAN))continue;
-        for(const record of t.street.lamps){const [hx,hy,hz]=headOf(record),x=hx+ox,z=hz+oz,d=(x-cx)**2+(z-cz)**2;if(d<(STREET_SCAN+7)**2)near.push({x,y:hy,z,record,t});}
+        for(const record of records){const [hx,hy,hz]=headOf(record),x=hx+ox,z=hz+oz,d=(x-cx)**2+(z-cz)**2;if(d<(STREET_SCAN+7)**2)near.push({x,y:hy,z,record,t});}
       }
     }
     const valid=near.filter(c=>c.t.group?.visible!==false&&(c.t.key==null||w.tiles.get(c.t.key)===c.t));

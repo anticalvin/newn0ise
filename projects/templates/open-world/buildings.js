@@ -559,7 +559,7 @@ export function* gantrySteps(tile, height) {
 // corridor (ports, industrial access), not a parking aisle or driveway.
 export function streetPropRoad(r){return !!CLASSES[r.c]?.car&&r.c!=='track'&&(r.c!=='service'||typeof r.name==='string'&&r.name.trim()&&r.lit==='yes'&&Number(r.lanes)>=2&&!/^(driveway|parking_aisle|alley|drive-through)$/.test(r.service||''));}
 export function streetProps(...args) { const g=streetPropSteps(...args);let r;while(!(r=g.next()).done){}return r.value; }
-export function* streetPropSteps(tile, height, roadsOk, vegOk = null, postOk = null, over = null) {
+export function* streetPropSteps(tile, height, roadsOk, vegOk = null, postOk = null, over = null, publishLamps = null) {
   const lamps = [], trees = [], ix = yield* roadIndexSteps(tile, height);let work=0;
   for (const r of tile.roads) {
     if(++work%24===0)yield;
@@ -585,6 +585,9 @@ export function* streetPropSteps(tile, height, roadsOk, vegOk = null, postOk = n
       acc = d - L;
     }
   }
+  // Road positions and actual deck clearance are now complete. Publish
+  // street illumination before unrelated park/tree generation.
+  const posts=lamps.slice(0,1400);if(publishLamps)yield* publishLamps(posts);
   for (const a of tile.areas || []) {
     if (a.k !== 'park' && a.k !== 'wood') continue;
     const p = a.p.map(v => v / 10); let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; for (let i = 0; i < p.length; i += 2) { x0 = Math.min(x0, p[i]); x1 = Math.max(x1, p[i]); z0 = Math.min(z0, p[i + 1]); z1 = Math.max(z1, p[i + 1]); }
@@ -596,5 +599,5 @@ export function* streetPropSteps(tile, height, roadsOk, vegOk = null, postOk = n
       if (ins && jx>=0 && jz>=0 && jx<(tile.size||1000) && jz<(tile.size||1000) && trees.length < 900 && (!vegOk || vegOk(jx, jz, 1.2))) trees.push([jx, height(jx, jz), jz, 0.8 + ((seed >>> 4) % 60) / 100]);
     }
   }
-  return { lamps: lamps.slice(0, 1400), trees };
+  return { lamps: posts, trees };
 }

@@ -45,7 +45,7 @@ export function* lampMapSteps(lamps, size = 1000, shops = []) {
     if(warm)d[i*4]=255*(1-Math.exp(-warm*1.25));
     if(white)d[i*4+1]=255*(1-Math.exp(-white*1.25));
   }
-  const t = new THREE.DataTexture(d, n, n); t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; yield* shopLampMapSteps(t, shops, size); return t;
+  const t = new THREE.DataTexture(d, n, n); t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; if(shops?.length)yield* shopLampMapSteps(t, shops, size); else t.needsUpdate=true; return t;
 }
 
 /* Building-detail workers can finish after a tile's road lamps. Rebuild just

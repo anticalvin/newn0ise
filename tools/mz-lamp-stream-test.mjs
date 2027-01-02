@@ -38,3 +38,14 @@ test('imminent dressing is not starved at road speed; road priority stays above 
   assert(leadSpeed(-44,0,.25)<0);assert(leadPoints(0,0,0,leadSpeed(-44,0,.25)).at(-1).z<0);
   assert(lampPostVisible(false,670));assert(lampPostVisible(true,740));assert(!lampPostVisible(false,740));assert(!lampPostVisible(true,800));
 });
+test('physical owners see newly published lamps immediately, before the complete street job or movement threshold',()=>{
+  const t={key:'a',ox:0,oz:0,group:new THREE.Group()},car={x:0,z:-4,speed:44,yaw:0,root:{visible:false}},w={T:1000,group:new THREE.Group(),origin:{x:0,z:0},focus:()=>car,car,driving:true,dark:1,climate:{fog:()=>1,wet:0},a:{graphicsFine:()=>true,fine:true},tiles:new Map([['a',t]]),sim:{actors:new Map()},lampRevision:0};
+  const b=new Beams(w);b.update(500,1/60);assert.equal(b.streetPool.length,0);assert.ok(b.streetRefresh>1);
+  t.lampPoints=[[0,0,0,0,1]];w.lampRevision++;
+  b.update(500,1/60);assert.equal(t.street,undefined);assert.equal(b.streetOwners[0].record,t.lampPoints[0]);assert.ok(b.local.lights[0].intensity>0);
+  assert.equal(b.local.lights.length,6);
+});
+test('lamp-critical work comes before unrelated shell/dress, never eclipsing equally imminent roads',async()=>{
+  const {streamPriority}=await import('../projects/templates/open-world/lead.js');
+  for(const speed of [16,44,80]){const p=phase=>streamPriority(0,0,phase,speed);assert.ok(p('road')<p('lamp')&&p('lamp')<p('shell')&&p('shell')<p('dress'));}
+});

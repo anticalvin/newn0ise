@@ -35,6 +35,7 @@ export function streamPriority(distance, here, phase, speed) {
   if(Math.abs(speed||0)<=12)return phase==='dress'||phase==='flora'||phase==='later'?dressingPriority(distance,speed||0):distance;
   const cost=distance+Math.min(1800,Math.max(0,here))*.13;
   if(phase==='road')return cost;
+  if(phase==='lamp')return cost+8;
   if(phase==='shell')return cost+24;
   if(phase==='dress')return cost+36;
   if(phase==='flora')return cost+55;
