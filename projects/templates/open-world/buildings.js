@@ -9,13 +9,15 @@ import { grain, groundFinish, facadeFinish } from './finish.js';
 import { kept as lookedAfter } from './precincts.js';
 import { CRACKS, CRACK_GLSL } from './cracks.js';
 import { wearOf, working, landOf, pack } from './wear.js';
-import { roadIndex, roadIndexSteps, carriageWidth, deckVerts } from './roads.js';
+import { roadIndex, roadIndexSteps, carriageWidth, deckVerts, CLASSES } from './roads.js';
 import { CAR } from './carfinish.js';
 import { LAMPS, lampKind } from './lighting.js';
 import { WET, wetSurface, wetNormal, wetLamps } from './climate.js';
 import { GROUND, FIELD_GLSL, SURFACE_GLSL, ROAD_GLSL, CITY_GLSL, BUMP, gateSun } from './ground.js';
 import * as THREE from 'three';
 
+const isMappedTank = b => /^(storage_tank|silo)$/.test(b.k||'');
+const TANK_PAINT = [0xb0b5b5,0x9da8ab,0x8f999d,0xb7b9b5];
 const WALL = { house: [0xe8e1d2, 0xdcd0bb, 0xf0ece4, 0xd7c3a3], apartments: [0xd9cdb8, 0xc9bfae, 0xe0d6c4], commercial: [0xa9acaf, 0xb8bcc0, 0x9a9da0], office: [0x8f979d, 0xa3abb2, 0x7f878d], industrial: [0xa9a79f, 0x9b9a93], retail: [0xd0c7b6, 0xc2b8a6], yes: [0xe2d9c8, 0xd2c8b4, 0xc4bba9, 0xeae5db] };
 // Approximate Bo-Kaap low-rise precinct in Cape Town region metres.
 const CITY_PAINT = {
@@ -32,7 +34,7 @@ const col = new THREE.Color();
 const mapped = c => { const q = new THREE.Color(c), h = q.getHSL({}, THREE.SRGBColorSpace); return h.s > .66 ? q.setHSL(h.h, .66 - .2 * (h.s - .66), Math.min(h.l, .62) * .94, THREE.SRGBColorSpace) : q; };
 export function wallColor(b) {
   if (b.col) { try { return mapped(b.col); } catch {} }
-  const pal = WALL[b.k] || (['house', 'detached', 'terrace', 'bungalow', 'villa', 'semidetached_house'].includes(b.k) ? WALL.house : WALL.yes);
+  const pal = isMappedTank(b)?TANK_PAINT:WALL[b.k] || (['house', 'detached', 'terrace', 'bungalow', 'villa', 'semidetached_house'].includes(b.k) ? WALL.house : WALL.yes);
   return new THREE.Color(pal[Math.floor(hash(b.id) * pal.length)]).offsetHSL(0, 0, (hash(b.id * 7) - 0.5) * 0.05);
 }
 
@@ -44,7 +46,7 @@ export function truthOf(b, landmark) {
     id: b.id, tier: landmark ? 4 : (b.tt || 1), tierName: TIERS[landmark ? 4 : (b.tt || 1)],
     fields: {
       footprint: { value: (b.p.length / 2) + ' vertices', source: 'osm' },
-      height: { value: b.h, source: hsrc, verified: hsrc === 'tag' || hsrc === 'levels' },
+      height: { value: b.h, source: b.compactMassing ? 'inferred:compact one-storey mass' : hsrc, ...(b.compactMassing ? {originalInference:b.sourceH} : {}), verified: hsrc === 'tag' || hsrc === 'levels' },
       levels: b.lv ? { value: +b.lv, source: 'tag' } : null,
       minHeight: b.mh != null ? { value: b.mh, source: ps.mh || 'tag' } : null,
       roofShape: { value: b.rs || (pitchedGuess ? 'inferred:pitched-or-flat' : 'inferred:flat'), source: b.rs ? 'tag' : 'inferred' },
@@ -187,7 +189,9 @@ export function glassOf(b, h, area) {
   return { sill: shop ? 0 : Math.max(0, lo - .1), pier: Math.max(0, 2.95 - 2 * (shop ? 1.36 : hw) - .3), bay: 2.95, H };
 }
 export function facadeStyle(b, h, area, tile = {}) {
+  if (b.compactMassing) return 7;
   const k = b.k, r = hash(b.id * 17 + 3), pick = o => { let t = r * o.reduce((a, q) => a + q[1], 0); for (const [s, w] of o) if ((t -= w) <= 0) return s; return o[0][0]; };
+  if (isMappedTank(b)) return 7;
   if (k === 'industrial' || k === 'warehouse' || k === 'garage' || k === 'shed' || k === 'garages') return h > 10 && area < 900 ? 3 : 7; if (/^(church|cathedral|chapel)$/.test(k)) return 8; if (/^(mosque|temple|synagogue)$/.test(k)) return 2;
   if (h < 7.5 && (PITCHED.has(k) || area < 260)) return k !== 'yes' || area < 420 ? 6 : pick([[2, 4], [3, 2], [6, 3]]); if (k === 'apartments' || k === 'residential' || k === 'dormitory') return h > 9 ? pick([[5, 6], [3, 2], [2, 1], [0, 1]]) : pick([[3, 3], [2, 3], [5, 2]]);
   if (k === 'hotel') return pick([[5, 3], [4, 3], [1, 1], [2, 2]]); if (h > 45) return pick([[1, 5], [0, 3], [4, 4]]); if (h > 22) return pick([[1, 2], [0, 4], [4, 4], [5, 2], [3, 1]]); if (h > 11) return pick([[0, 2], [4, 2], [3, 3], [2, 4], [5, 2]]); void tile; return pick([[2, 6], [3, 3], [0, 1], [4, 1]]);
@@ -320,7 +324,7 @@ export function buildGeometry(tile, height, filter, opt = {}) {
     if (b.gy != null) gmin = b.gy;   // a canopy and its posts share one level
     const mh = b.mh || 0, bottom = mh > 0 ? gmin + mh : gdense - 0.6, top = gmin + b.h, sign = A > 0 ? 1 : -1;
     if (top - bottom < (mh > 0 ? .25 : .8)) return;
-    const wc = parseCol(owner.col, wallColor(owner)), rc = parseCol(owner.rc, new THREE.Color(ROOF[Math.floor(hash(owner.id * 13) * ROOF.length)]));
+    const tank=isMappedTank(owner), wc = parseCol(owner.col, wallColor(owner)), rc = parseCol(owner.rc, tank?wc.clone().multiplyScalar(.88):new THREE.Color(ROOF[Math.floor(hash(owner.id * 13) * ROOF.length)]));
     const east = tile.tx*tile.size+cx, south = tile.tz*tile.size+cz;
     const palette=CITY_PAINT[tile.region];
     if(!owner.col && palette && (owner.k==='yes'||owner.k==='apartments'||owner.k==='residential')){
@@ -330,10 +334,22 @@ export function buildGeometry(tile, height, filter, opt = {}) {
         east>-2460 && east<-1700 && south>3840 && south<4780 && east+.52*(south-4300)<-1710)
       wc.set(PLASTER[Math.floor(hash(owner.id)*PLASTER.length)]);
     const lot=!isPart&&tile.fronts?.get(owner.id);
-    if(lot?.paint && !owner.col)wc.setHex(lot.paint);
-    if(lot?.beach && !owner.rc)rc.setHex([0x505a61,0x767573,0x945746][owner.id%3]);
-    const style = facadeStyle(owner, b.h, Math.abs(A), tile), sd = hash(owner.id * 31 + 7); if (!owner.col && !lot?.paint) styleColour(wc, style, sd, tile.region);
-    const sells = opt.street && !mh ? (...w) => trades(owner, opt.street, ...w) : null; S.quiet = null; pushWalls(S, xs, zs, bottom, top, wc, gmin, sign, height,lot?.front || door(owner, p, style, sd, isPart), !isPart && !opt.mid ? { style, sd } : null, sells, detail&&!isPart&&!mh?{builder:detail,id:owner.id,style,sd,street:opt.street}:null);
+    if(!tank && lot?.paint && !owner.col)wc.setHex(lot.paint);
+    if(!tank && lot?.beach && !owner.rc)rc.setHex([0x505a61,0x767573,0x945746][owner.id%3]);
+    const style = facadeStyle(owner, b.h, Math.abs(A), tile), sd = hash(owner.id * 31 + 7); if (!tank && !owner.col && !lot?.paint) styleColour(wc, style, sd, tile.region);
+    if(tank){
+      const q0=S.base.length;pushWalls(S,xs,zs,bottom,top,wc,gmin,sign,height,{i:-1});
+      const radii=xs.map((x,i)=>Math.hypot(x-cx,zs[i]-cz)),round=n>=10&&Math.min(...radii)/Math.max(1e-8,...radii)>.8;
+      if(round)for(let k=q0;k<S.base.length;k++){const j=k*3,x=S.pos[j]-cx,z=S.pos[j+2]-cz,l=Math.hypot(x,z)||1;S.nor[j]=x/l;S.nor[j+1]=0;S.nor[j+2]=z/l;}
+      pushRoof(S,xs,zs,top,opt.mid?{shape:'flat'}:roofForm(b,Math.abs(A),n,top,xs,zs,cx,cz,b.h),b,rc,gmin,sign,cx,cz);
+      // The mapped tank is a solid steel vessel, not an occupied office. Every
+      // side and roof face uses the existing sheet-metal fixture finish. No
+      // windows, door frames, podiums, HVAC, domestic roof gear or guessed pipes.
+      while(S.facade.length<S.base.length*4)S.facade.push(0,0,0,0);
+      for(let k=q0;k<S.base.length;k++){S.facade[k*4]=S.facade[k*4+1]=S.facade[k*4+2]=0;S.facade[k*4+3]=FIXTURE.METAL;}
+      const kept=pack(style,wearOf(owner,style,owner.h,landOf(land,cx*10,cz*10))*lookedAfter(tile.region,east,south));while(S.style.length<S.base.length*2)S.style.push(kept,sd);if(isPart)parts++;return;
+    }
+    const sells = opt.street && !mh ? (...w) => trades(owner, opt.street, ...w) : null; S.quiet = null; pushWalls(S, xs, zs, bottom, top, wc, gmin, sign, height,owner.compactMassing ? {i:-1} : lot?.front || door(owner, p, style, sd, isPart), !isPart && !opt.mid ? { style, sd } : null, sells, detail&&!isPart&&!mh?{builder:detail,id:owner.id,style,sd,street:opt.street}:null);
     const from = S.idx.length, form = opt.mid ? { shape: 'flat' } : roofForm(b, Math.abs(A), n, top, xs, zs, cx, cz, b.h);
     if (b.box && form.shape !== 'flat') {   // an L or T shaped house under one roof: the roof covers its whole box, so the notch becomes a covered stoep; too open a shape stays flat
       const bx = [], bz = []; for (let i = 0; i < 8; i += 2) { bx.push(b.box[i] / 10); bz.push(b.box[i + 1] / 10); } const BA = ringArea(bx, bz);
@@ -531,6 +547,9 @@ export function gantries(tile, height) {
 }
 
 /* Street furniture and trees for the near ring: lamp posts along roads with a pavement, trees in parks. Deterministic from OSM ids. */
+// A named, explicitly lit multi-lane service road is a public-map road
+// corridor (ports, industrial access), not a parking aisle or driveway.
+export function streetPropRoad(r){return !!CLASSES[r.c]?.car&&r.c!=='track'&&(r.c!=='service'||typeof r.name==='string'&&r.name.trim()&&r.lit==='yes'&&Number(r.lanes)>=2&&!/^(driveway|parking_aisle|alley|drive-through)$/.test(r.service||''));}
 export function streetProps(...args) { const g=streetPropSteps(...args);let r;while(!(r=g.next()).done){}return r.value; }
 export function* streetPropSteps(tile, height, roadsOk, vegOk = null, postOk = null, over = null) {
   const lamps = [], trees = [], ix = yield* roadIndexSteps(tile, height);let work=0;

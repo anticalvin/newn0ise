@@ -5,7 +5,7 @@
 import { CLASSES, carriageWidth } from './roads.js';
 import { hash, paint } from './country.js';
 
-const C = 4, N = 250, KEEP = /^(water|wetland|beach|pitch|park|wood|scrub|rock|grass|vineyard|orchard)$/;
+const C = 4, N = 250, KEEP = /^(water|wetland|beach|pitch|park|wood|scrub|rock|grass|vineyard|orchard|harbour|portyard)$/;
 /* flat ring, any unit; k turns it into cells */
 function fill(g, p, k, v) { let a = 1e9, b = -1e9; for (let i = 1; i < p.length; i += 2) { a = Math.min(a, p[i]); b = Math.max(b, p[i]); } for (let j = Math.max(0, Math.floor(a * k - .5)); j <= Math.min(N - 1, Math.ceil(b * k)); j++) { const z = (j + .5) / k, xs = []; for (let i = 0, q = p.length - 2; i < p.length; q = i, i += 2) if ((p[i + 1] > z) !== (p[q + 1] > z)) xs.push((p[q] - p[i]) * (z - p[i + 1]) / (p[q + 1] - p[i + 1]) + p[i]); xs.sort((m, n) => m - n); for (let i = 0; i + 1 < xs.length; i += 2) for (let x = Math.max(0, Math.floor(xs[i] * k)); x <= Math.min(N - 1, Math.floor(xs[i + 1] * k)); x++) g[j * N + x] = v; } }
 /* everything within r metres of a line (metres) */

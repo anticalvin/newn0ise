@@ -87,7 +87,13 @@ class Pass:
             elif o.is_closed():
                 for kk in ('natural', 'landuse', 'leisure'):
                     kind = AREA_KEYS.get((kk, tags.get(kk)))
-                    if kind: d['areas'].append(dict(id=o.id, k=kind, p=pts)); break
+                    if kind:
+                        if kind == 'industrial' and tags.get('industrial') in ('port', 'depot') and tags.get('surface') in ('concrete', 'asphalt'):
+                            d['areas'].append(dict(id=o.id, k='portyard', surface=tags['surface'], p=pts))
+                        elif kind == 'industrial' and tags.get('industrial') == 'harbour':
+                            d['areas'].append(dict(id=o.id, k='harbour', p=pts))
+                        else: d['areas'].append(dict(id=o.id, k=kind, p=pts))
+                        break
 
 def mercator_px(lat, lon, z):
     n = 2 ** z * 256; x = (lon + 180) / 360 * n
@@ -315,14 +321,14 @@ def build_region(key, r, d, out, cache):
         if len(pts) < 3: continue
         cx, cz = sum(p[0] for p in pts) / len(pts), sum(p[1] for p in pts) / len(pts); tk = (math.floor(cx / T), math.floor(cz / T))
         targets = [tk]
-        if a['k'] == 'beach':
+        if a['k'] in ('beach', 'harbour', 'portyard'):
             xs, zs = zip(*pts)
             targets = [(i,j) for i in range(math.floor(min(xs)/T),math.floor(max(xs)/T)+1)
                        for j in range(math.floor(min(zs)/T),math.floor(max(zs)/T)+1)]
         for key_ in targets:
             if key_ not in tiles: continue
             ox, oz = key_[0] * T, key_[1] * T
-            tdata[key_]['areas'].append(dict(id=a['id'], k=a['k'], p=[v for x, z in pts for v in (dm(x - ox), dm(z - oz))]))
+            tdata[key_]['areas'].append(dict(id=a['id'], k=a['k'], p=[v for x, z in pts for v in (dm(x - ox), dm(z - oz))], **({'surface': a['surface']} if a.get('surface') else {})))
     for poi in d['pois']:
         x, z = loc(poi['lat'], poi['lon']); tk = (math.floor(x / T), math.floor(z / T))
         if tk in tiles: tdata[tk]['pois'].append(dict(id=poi['id'], x=dm(x - tk[0] * T), z=dm(z - tk[1] * T), k=poi['k'], n=poi['n']))

@@ -46,7 +46,7 @@ export function coarse(n,ys,base=0){
 export const coarseFrom=(off,cell)=>Math.max(cell*40,off*1700);
 
 export class Horizon {
-  constructor({relief,skyline,land,metro=false},peaks=null,blocks=null){
+  constructor({relief,skyline,land,metro=false},peaks=null,blocks=null,region=null){
     if(blocks){skyline=[];}   // every building with real volume, instead of a few hundred towers
     this.fine=new Map();
     const pos=[],rgb=[],idx=[],urban=[],kind=[],tower=[],color=new THREE.Color(),towers=new Map(),detail=mountainDetail();
@@ -126,7 +126,7 @@ export class Horizon {
       own.setIndex(new THREE.BufferAttribute(src,1));own.boundingBox=box;own.boundingSphere=box.getBoundingSphere(new THREE.Sphere());
       this.mesh.add(new THREE.Mesh(own,mat));return {geometry:own,src,ranges,stamp:''};
     });
-    if(blocks)this.blocks=new Blocks(blocks,(x,z,rx,rz)=>this.floorUnder(x,z,rx,rz));
+    if(blocks)this.blocks=new Blocks(blocks,(x,z,rx,rz)=>this.floorUnder(x,z,rx,rz),region);
   }
   /** Conservative lower bound of the actual rendered far terrain under a
    * footprint's AABB, including its coarse draw alternative. Triangle

@@ -2,6 +2,7 @@
 // 16 bytes each, written by tools/world/blocks.mjs, sorted by tile: x, z (m), ground (dm), height (dm) as int16; width, depth (half metres), turn (1/255 of half a turn), kind; wall rgb, roof (index).
 // A tile whose own buildings are on screen is left out; the list is only rebuilt when that set changes.
 import * as THREE from 'three';
+import {makeForeshoreCrown,hasForeshoreRecord} from './foreshore-crown.js';
 import {NIGHT_OCCUPANCY_GLSL} from './night-cycle.js';
 import { PHOTO_SURFACE } from '../../../src/core/photographic.js';
 import { GROUND, AIR, FIELD_GLSL, gateSun } from './ground.js';
@@ -19,7 +20,7 @@ export const detailedBuildingsVisible = (t, blocks) =>
   t.lod !== 'far' && (t.state === 'ready' || !blocks?.tileKeys.has(t.key));
 const SECTOR = 4;   // km: the city is cut into squares, so the part behind you is not drawn, and a street that loads only rewrites its own square
 export class Blocks {
-  constructor(buffer, floorUnder = null) {
+  constructor(buffer, floorUnder = null, region = null) {
     this.i16 = new Int16Array(buffer); this.u8 = new Uint8Array(buffer); const n = this.count = buffer.byteLength / BYTES; this.ranges = [];
     let key = '', at = 0; for (let i = 0; i < n; i++) { const k = Math.floor(this.i16[i * 8] / 1000) + '_' + Math.floor(this.i16[i * 8 + 1] / 1000); if (k !== key) { if (key) this.ranges.push([key, at, i]); key = k; at = i; } } if (key) this.ranges.push([key, at, n]);
     // One byte per record, reusing the otherwise unused tint alpha in
@@ -34,7 +35,7 @@ export class Blocks {
         if(Number.isFinite(floor)) this.depths[i]=Math.min(255,Math.max(16,Math.ceil(A[q+2]/10-floor+.5)));
       }
     }
-    this.mesh = new THREE.Group(); this.mesh.name = 'distant city'; this.mat = skylineMaterial(); this.lampMat = lampPoints(); const by = new Map();
+    this.mesh = new THREE.Group(); this.mesh.name = 'distant city'; if(region==='capetown'&&hasForeshoreRecord(this.i16,this.u8)){ this.foreshore=makeForeshoreCrown();this.mesh.add(this.foreshore); } this.mat = skylineMaterial(); this.lampMat = lampPoints(); const by = new Map();
     for (const r of this.ranges) { const [x, z] = r[0].split('_').map(Number), k = Math.floor(x / SECTOR) + '_' + Math.floor(z / SECTOR); if (!by.has(k)) by.set(k, []); by.get(k).push(r); }
     this.tileKeys = new Set(this.ranges.map(r => r[0])); this.sectors = [...by.values()].map(ranges => this.sector(ranges)); this.stamp = ''; this.tally();
   }
@@ -54,11 +55,11 @@ export class Blocks {
   }
   tally() { this.shown = this.sectors.reduce((a, s) => a + s.shown, 0); }
   update(w) {
-    this.mesh.position.set(-w.origin.x, 0, -w.origin.z); const night = GROUND.uNight.value > .35; if (night !== this.night) { this.night = night; for (const s of this.sectors) s.points.visible = night; }
+    this.mesh.position.set(-w.origin.x, 0, -w.origin.z); this.foreshore?.userData.setNight(GROUND.uNight.value); const night = GROUND.uNight.value > .35; if (night !== this.night) { this.night = night; for (const s of this.sectors) s.points.visible = night; }
     const skip = new Set(); for (const t of w.tiles.values()) if (t.state === 'ready' && t.lod && t.lod !== 'far' && t.mBld?.userData.u.uFade.value >= .999) skip.add(t.key); const all = [...skip].sort().join(); if (all === this.stamp) return; this.stamp = all;
     for (const s of this.sectors) { const cut = s.ranges.filter(r => skip.has(r[0])).map(r => r[0]).join(); if (cut === (s.stamp || '')) continue; s.stamp = cut; this.fill(s, skip); } this.tally();
   }
-  dispose() { this.mesh.removeFromParent(); for (const s of this.sectors) { s.mesh.geometry.dispose(); s.lamps.dispose(); } this.mat.dispose(); this.lampMat.dispose(); }
+  dispose() { this.mesh.removeFromParent(); this.foreshore?.traverse(o=>{o.geometry?.dispose();o.material?.dispose();}); for (const s of this.sectors) { s.mesh.geometry.dispose(); s.lamps.dispose(); } this.mat.dispose(); this.lampMat.dispose(); }
 }
 function lampPoints() {
   return new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { uNight: GROUND.uNight }, vertexShader: `uniform float uNight; varying vec3 vC;
