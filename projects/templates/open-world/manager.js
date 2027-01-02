@@ -49,6 +49,7 @@ import {CurbIndex} from './curbs.js';
 import { quays } from './quays.js';
 import { Ramps } from './ramps.js';
 import {parkSite,buildSocialPark,PARK_HALF} from './social-parks.js';
+import {RoofHangouts} from './roof-hangouts.js';
 import { Horizon } from './horizon.js';
 import { Homes } from './homes.js';
 import { Sitting } from './sitting.js';
@@ -216,7 +217,7 @@ export class GeoWorld {
     this.stride = new Stride(); this.walker = new Walker(); this.skate = new StreetSkate(this); this.walker.onLand = v => this.landed(v); this.walker.onGrip = () => { this.a.fx?.play?.('step', .5); this.a.hap?.(); if (!this.climbed) { this.climbed = true; this.say('Forward climbs · jump leaps · back and jump lets go', 4500); } }; this.bumps = new Contact(this); this.car = new Car(); this.group.add(this.car.root);
     this.launch=new Launch(this.group); this.venues=new Venues(this); this.radio=new Radio(this); this.streetlife=new StreetLife(this); this.folk=new Folk(this);this.threat=new Threat(this);
     this.grainU = { uOrg: GROUND.uOrg }; loadSurfaces();
-    this.sitting = new Sitting(this); this.talkcam = new TalkCam(this); this.graffiti = new Graffiti(this); this.papers = new Papers(this); this.art = new WallArt(this); this.ball = new Ball(this); this.nightDrive=new NightDrive(this.group,this.car); this.homes=new Homes(this,new URL('data/world/za/',document.baseURI).href); this.indoors=new Indoors(this); this.flow=new Flow(this); this.ko=new Knockout(this); this.aim=new Aim(this); this.eyes=new Eyes(this); this.travel=new Travel(this); this.roofs=new Roofs(this); this.driving = false; this.heightGen = 0; this.flora = new Flora(); this.grass = new GrassField(); this.blades = new GrassField(88, .22, true); this.group.add(this.grass.mesh, this.blades.mesh); this.pylons = new Pylons(this); this.group.add(this.pylons.group); this.places = new Places(); this.hug = new Hug(this); this.trespass = new Trespass(this); this.brawl = new Brawl(this); this.ramps = new Ramps(this); this.rig = new WorldRig(this); this.land = new Country(); this.wilds = new Wilds(this);   // heightGen is bumped whenever heightAt's answer can change (tile or wilds chunk loaded/unloaded), so height caches know they are stale
+    this.sitting = new Sitting(this); this.talkcam = new TalkCam(this); this.graffiti = new Graffiti(this); this.papers = new Papers(this); this.art = new WallArt(this); this.ball = new Ball(this); this.nightDrive=new NightDrive(this.group,this.car); this.homes=new Homes(this,new URL('data/world/za/',document.baseURI).href); this.indoors=new Indoors(this); this.flow=new Flow(this); this.ko=new Knockout(this); this.aim=new Aim(this); this.eyes=new Eyes(this); this.travel=new Travel(this); this.roofs=new Roofs(this);this.roofHangouts=new RoofHangouts(this); this.driving = false; this.heightGen = 0; this.flora = new Flora(); this.grass = new GrassField(); this.blades = new GrassField(88, .22, true); this.group.add(this.grass.mesh, this.blades.mesh); this.pylons = new Pylons(this); this.group.add(this.pylons.group); this.places = new Places(); this.hug = new Hug(this); this.trespass = new Trespass(this); this.brawl = new Brawl(this); this.ramps = new Ramps(this); this.rig = new WorldRig(this); this.land = new Country(); this.wilds = new Wilds(this);   // heightGen is bumped whenever heightAt's answer can change (tile or wilds chunk loaded/unloaded), so height caches know they are stale
     this.tiles = new Squares(); this.origin = { x: 0, z: 0 }; this.frame = null; this.region = null; this.regionKey = null; this.tileList = [];
     this.edits = { roads: {}, assets: [] }; this.store = null; this.storeActive = false; this.storeStates={}; this.broken={}; this.door=null; this.storeState = null; this.coarse = new Map();
     this.stats = { loaded: 0, built: 0, unloaded: 0, cancelled: 0, lodSwaps: 0, rebases: 0, popIns: 0 }; this.t = { stream: 0, save: 0, env: 0, hud: 0 }; this.hidden = [];
@@ -322,7 +323,7 @@ export class GeoWorld {
     const sf = this.life?.stalls.inside(x, z); if (sf && sf.y > h) h = sf.y; const mf = this.clutter?.floorAt(x, z); if (mf != null && mf > h) h = mf;
     const park=this.tileAt(x,z)?.skatePark?.sample(x,z);if(park&&park.y>h)h=park.y;
     const dk = Number.isFinite(last) ? this.deckAt(x,z,h,last,undefined,prefer,contact) : h, rp = this.ramps.list.length ? this.ramps.at(x, z, Number.isFinite(last) ? last : h) : null;
-    const vd = this.venues.deckAt(x, z, Number.isFinite(last) ? last : undefined), top = rp != null && rp > dk ? rp : dk, best = vd != null && vd > top ? vd : top; if (this.roofs.map.size && last > best + 1) { const r = this.roofs.at(x, z, last); if (r > best){if(contact)contact.way=null;return r;} } if(contact&&best>dk+.16)contact.way=null;return best;
+    const vd = this.venues.deckAt(x, z, Number.isFinite(last) ? last : undefined), top = rp != null && rp > dk ? rp : dk, best = vd != null && vd > top ? vd : top; if (this.roofs.map.size && last > best + 1) { const r = Math.max(this.roofs.at(x,z,last),this.roofHangouts?.floor(x,z,last)??-Infinity); if (r > best){if(contact)contact.way=null;return r;} } if(contact&&best>dk+.16)contact.way=null;return best;
   }
   // Outdoor pedestrian support only: use actual shallow authored pavement top triangles,
   // not guardrail sides, elevated decks, roofs, shops or the vehicle floor.
@@ -359,7 +360,7 @@ export class GeoWorld {
     for(const q of near){if(!q.roadMeshes?.length||(q!==t&&!roadTileReady(q)))continue;if(q.walkFloorSource!==q.roadMeshes){q.walkFloorSource=q.roadMeshes;q.walkFloors=q.roadMeshes.map(m=>new StreetFloor(m.geometry,true));}for(const f of q.walkFloors)top=Math.max(top,f.at(x-q.ox,z-q.oz,raw,h));}
     return top;
   }
-  skateParkNormal(x,z){return this.tileAt(x,z)?.skatePark?.sample(x,z)?.normal||null;}
+  skateParkNormal(x,z){return this.roofHangouts?.normal(x,z,this.walker.y)||this.tileAt(x,z)?.skatePark?.sample(x,z)?.normal||null;}
   curbGrinds(x,z,y,radius=8){
     if(this.home||this.storeActive||![x,z,y,radius].every(Number.isFinite)||radius<=0)return [];
     radius=Math.min(20,radius);const region=this.regionKey||'world',out=new Map();
@@ -370,6 +371,7 @@ export class GeoWorld {
       for(const hit of [...t.curbIndex.near(x,z,y,radius),...t.decks.grindNear(x-t.ox,z-t.oz,y,radius,t.ox,t.oz,region)])add(hit);
       for(const rail of t.skatePark?.near(x,z,y,radius)||[])add({rail,d2:Math.min(...rail.pts.map(p=>(p[0]-x)**2+(p[1]-z)**2))});
     }
+    for(const rail of this.roofHangouts?.rails(x,z,y,radius)||[])add({rail,d2:Math.min(...rail.pts.map(p=>(p[0]-x)**2+(p[1]-z)**2))});
     return [...out.values()].sort((a,b)=>a.d2-b.d2).slice(0,24).map(h=>h.rail);
   }
   roadAt(x, z) { return this.graph.nearest(x, z, 30, true) || this.wilds.roadAt(x, z, 30); }
@@ -385,12 +387,12 @@ export class GeoWorld {
   /* how far over the floor you are */
   high(w) { return w.y - this.groundAt(w.x, w.z, w.y); }
   topAt(x, z, y) { return topAt(this.near(x, z), x, z, y); }
-  roofSupport(x,z,y){return this.home||this.storeActive?-Infinity:(this.roofs?.support?.(x,z,y)??-Infinity);}
+  roofSupport(x,z,y){if(this.home||this.storeActive)return -Infinity;const h=this.roofHangouts?.floor(x,z,y);return Math.max(this.roofs?.support?.(x,z,y)??-Infinity,h!=null&&h<=y+.12?h:-Infinity);}
   roofLanding(x,y,z){
-    return !this.home&&!this.storeActive&&this.roofs?.landing?.(x,y,z)&&this.traversalHeadroom(x,y,z);
+    return !this.home&&!this.storeActive&&(this.roofs?.landing?.(x,y,z)||this.roofHangouts?.landing(x,y,z))&&this.traversalHeadroom(x,y,z);
   }
   roofMantle(x,y,z,dx,dz,reach){
-    const m=this.roofs?.mantle?.(x,y,z,dx,dz,reach);
+    const original=this.roofs?.mantle?.(x,y,z,dx,dz,reach),extra=this.roofHangouts?.mantle(x,y,z,dx,dz,reach),m=extra&&(!original||extra.d<original.d)?extra:original;
     return m&&!ahead(this.near(x,z),x,z,y,dx,dz,m.d)&&this.roofLanding(m.to.x,m.to.y,m.to.z)?m:null;
   }
   barrierSupport(x,z,y){return this.home||this.storeActive?-Infinity:barrierSupport(this.tiles,this.T||1000,x,z,y);}
@@ -429,7 +431,7 @@ export class GeoWorld {
       const hit=boxPush(r.x,r.z,rad,kiosk,atY??this.walker.y);
       if(hit)Object.assign(r,hit,{moved:true});
     }
-    this.cape?.push(r, rad, y); this.precincts?.push(r, rad, y); this.life.push(r, rad); if (this.roofs.map.size && !this.driving && !this.carCoasting) this.roofs.push(r, y, rad);
+    this.cape?.push(r, rad, y); this.precincts?.push(r, rad, y); this.life.push(r, rad); if (this.roofs.map.size && !this.driving && !this.carCoasting) this.roofs.push(r, y, rad);if(!this.driving&&!this.carCoasting)this.roofHangouts?.push(r,y,rad);
     if (this.storeActive) { const ox = this.origin.x, oz = this.origin.z; for (const b of this.storeBoxes()) { const o = boxPush(r.x - ox, r.z - oz, rad, b, this.walker.y); if (o) { r.x = o.x + ox; r.z = o.z + oz; r.moved = true; } } }
     return r;
   }
@@ -717,7 +719,7 @@ export class GeoWorld {
     const o = e.a === n ? e.b : e.a, L = Math.hypot(o.x - n.x, o.z - n.z), ux = (o.x - n.x) / L, uz = (o.z - n.z) / L;
     const d = Math.min(28, L * 0.85); return { edge: e, x: n.x + ux * d, z: n.z + uz * d, hx: -ux, hz: -uz };
   }
-  unloadAll() { this.minds?.clearLabels(); this.ball?.clear(); this.crash?.clear(); this.trains?.clear(); this.graffiti?.clear(); this.papers?.clear(); this.art?.clear(); this.stage?.clear(); this.trespass.clear(); this.smash?.d.clear(); this.cover?.clear(); this.lives?.clear(); this.clutter?.clear(); this.cape.clear();this.precincts?.clear();this.horizon?.dispose(); this.horizon=null; this.sunField?.dispose(); this.sunField=null; for (const k of [...this.tiles.keys()]) this.unloadTile(k); this.group.remove(this.sim.group); this.sim.dispose(); }
+  unloadAll() { this.roofHangouts?.drop();this.minds?.clearLabels(); this.ball?.clear(); this.crash?.clear(); this.trains?.clear(); this.graffiti?.clear(); this.papers?.clear(); this.art?.clear(); this.stage?.clear(); this.trespass.clear(); this.smash?.d.clear(); this.cover?.clear(); this.lives?.clear(); this.clutter?.clear(); this.cape.clear();this.precincts?.clear();this.horizon?.dispose(); this.horizon=null; this.sunField?.dispose(); this.sunField=null; for (const k of [...this.tiles.keys()]) this.unloadTile(k); this.group.remove(this.sim.group); this.sim.dispose(); }
 
   // ---------- the nearest store becomes the one accessible interior (LOD 3) ----------
   // Cache eligible footprints with their tile. Only one fitted interior is live.
@@ -1212,7 +1214,7 @@ export class GeoWorld {
       // origin rebasing keeps every GPU coordinate small, no matter how far the player has travelled
       { const fo = this.focus(); if (!this.storeActive && Math.hypot(fo.x - this.origin.x, fo.z - this.origin.z) > 1500) this.rebase(Math.round(fo.x / 1000) * 1000, Math.round(fo.z / 1000) * 1000); }
       this.t.frame = (this.t.frame || 0) + dt; if (this.t.frame > 1) { this.t.frame = 0; this.frameCheck(); if (this.sunField) { inShadowAll(a.character.root); for (const ac of this.rig.map.values()) if (ac.char?.root || ac.character?.root) inShadowAll((ac.char || ac.character).root); } }
-      this.placeFar(); this.ramps.update(this.origin); this.doorTick(dt);
+      this.placeFar(); this.roofHangouts?.update(dt); this.ramps.update(this.origin); this.doorTick(dt);
       { const tk = a.input.keys.has('t'); if (!this.startupPending && !this.skate.active && !this.driving && tk && !this.tDown && !this.ui_blocked) this.spawnItem('ramp', 8); if (!this.driving) this.tDown = tk; }
       this.flair?.update(dt); (this.onlookers ||= new Onlookers(this)).update(dt); (this.wits ||= new Wits(this)).update(Math.min(dt, .1)); (this.lives ||= new Lives(this)).update(Math.min(dt, .1)); this.folk.update(dt); (this.minds ||= new Minds(this)).update(dt); (this.precincts ||= new Precincts(this)).update(dt); this.summit.update(dt, inp); this.ranger.update(dt, inp);
       this.sim.carsNear??=(x,z)=>this.clutter?.carsNear(x,z)||[];this.sim.mine??=u=>this.underMine(u);this.sim.origin=this.origin;this.sim.hour=a.env.p.time;this.sim.kit.night=this.dark;this.sim.others??=()=>[...(this.life?.foes||[]).map(f=>f.who),...(this.police?.officers||[]).map(o=>o.who)];this.sim.rain=a.weather?.rain||0;this.sim.doors??=(x,z)=>{const t=this.tileAt(x,z),l=t?.doors;if(!l?.length)return null;if(!t.doorCells){t.doorCells=new Map();for(const d of l){const k=Math.floor(d.x/20)+','+Math.floor(d.z/20);(t.doorCells.get(k)||t.doorCells.set(k,[]).get(k)).push(d);}}const o=[],i=Math.floor(x/20),j=Math.floor(z/20);for(let u=-1;u<2;u++)for(let v=-1;v<2;v++)o.push(...(t.doorCells.get((i+u)+','+(j+v))||[]));return o;};this.sim.actorFloor=(a)=>this.actorFloor(a.x,a.z,a); this.sim.obs = this.driving ? this.car : this.tour.mode === 'bike' ? this.tour.physics : null; this.sim.foot = this.driving || this.tour.mode ? null : this.walker; this.sim.parked = !this.driving && this.car?.root.visible ? this.car : null; this.sim.populationReady??=(x,z)=>!this.tilePending(x,z);this.sim.admissionOpen=!!this.startupPending||this.waking>0;this.sim.update(dt, w.x, w.z,a.camera); (this.umbrellas ||= new Umbrellas(this)).prepare(Math.min(dt, .1)); (this.sim.crash = this.crash ||= new Crashes(this)).update(Math.min(dt, .05)); this.rig.update(dt); this.sim.promoteImpact??=s=>this.rig.impact(s); this.trafficHits(); if ((this.driving || this.abandonedCar) && !this.life.rides.on) { const h = this.sim.hitByVehicle(this.car, this.brawl); h.cars += this.crash.told || 0; this.crash.told = 0; if (h.cars + h.peds) this.say(!this.driving ? 'Your unattended car collided.' : h.peds ? 'You hit someone.' : 'You hit a car.', 2500); } this.sim.render(this.origin.x, this.origin.z, (x,z,actor)=>this.actorFloor(x,z,actor),a.camera); this.umbrellas.render(); this.minds.render();
