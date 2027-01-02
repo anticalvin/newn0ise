@@ -6,12 +6,14 @@ const polygon=p=>Array.isArray(p)&&p.length>=6&&p.length%2===0&&p.every(Number.i
 function clip(p,axis,value,sign){
  const o=[];for(let i=0,j=p.length-1;i<p.length;j=i++){const a=p[j],b=p[i],da=(a[axis]-value)*sign,db=(b[axis]-value)*sign;if((da>=0)!==(db>=0)){const u=da/(da-db);o.push([a[0]+(b[0]-a[0])*u,a[1]+(b[1]-a[1])*u]);}if(db>=0)o.push(b);}return o;
 }
-export function intersectionArea(points,x,z,yaw,b,stretch=1){
+function overlapPolygon(points,x,z,yaw,b,stretch=1){
  const c=Math.cos(yaw),s=Math.sin(yaw),tol=.018,minX=b[0]*stretch+tol,maxX=b[3]*stretch-tol,minZ=b[2]+tol,maxZ=b[5]-tol;
  // Narrow wire rails may have small depth, so do not erase the test entirely.
  const a=Math.min(minX,b[0]*stretch+(b[3]-b[0])*stretch*.1),d=Math.max(maxX,b[3]*stretch-(b[3]-b[0])*stretch*.1),e=Math.min(minZ,b[2]+(b[5]-b[2])*.1),f=Math.max(maxZ,b[5]-(b[5]-b[2])*.1);
- let p=points.map(([X,Z])=>[(X-x)*c-(Z-z)*s,(X-x)*s+(Z-z)*c]);for(const [axis,value,sign] of [[0,a,1],[0,d,-1],[1,e,1],[1,f,-1]]){p=clip(p,axis,value,sign);if(p.length<3)return 0;}let A=0;for(let i=0,j=p.length-1;i<p.length;j=i++)A+=p[j][0]*p[i][1]-p[i][0]*p[j][1];return Math.abs(A)*.5;
+ let p=points.map(([X,Z])=>[(X-x)*c-(Z-z)*s,(X-x)*s+(Z-z)*c]);for(const [axis,value,sign] of [[0,a,1],[0,d,-1],[1,e,1],[1,f,-1]]){p=clip(p,axis,value,sign);if(p.length<3)return [];}return p;
 }
+const areaOf=p=>{let A=0;for(let i=0,j=p.length-1;i<p.length;j=i++)A+=p[j][0]*p[i][1]-p[i][0]*p[j][1];return Math.abs(A)*.5;};
+export function intersectionArea(points,x,z,yaw,b,stretch=1){return areaOf(overlapPolygon(points,x,z,yaw,b,stretch));}
 export function boundaryIndex(tile){
  const grid=new Map();for(const b of tile.buildings||[])for(const q of [b,...(b.parts||[])]){const p=polygon(q.p);if(!p)continue;const xs=p.map(a=>a[0]),zs=p.map(a=>a[1]),a=Math.min(...xs),d=Math.max(...xs),e=Math.min(...zs),f=Math.max(...zs),r={id:b.id,p,a,d,e,f};for(let i=Math.floor(a/SIZE);i<=Math.floor(d/SIZE);i++)for(let j=Math.floor(e/SIZE);j<=Math.floor(f/SIZE);j++){const k=key(i,j);(grid.get(k)||grid.set(k,[]).get(k)).push(r);}}
  return {hit(q,b){if(!b)return null;
@@ -78,3 +80,37 @@ export function foldedYardGate(g,bays,valid,ground,clear=()=>true){
   }
  }return null;
 }
+
+// Ground-level public carriageways and walkways are the actual rendered road
+// mesh tops, including crossing joins/sidewalk strips (not a 2 m raster).
+// Ignore painted markings, guardrails, vertical sides and overhead decks.
+export function* publicRouteSteps(entries,size=1000){
+ const grid=new Map(),streams=[],STRIDE=2**32;let n=0,seenCount=0;
+ for(const {geometry:g,dx=0,dz=0} of entries){
+  const P=g?.attributes?.position?.array,I=g?.index?.array,F=g?.attributes?.aRoad?.array;if(!P||!I||!F)continue;const streamId=streams.length;streams.push({P,I,F,dx,dz});
+  for(let j=0;j<I.length;j+=3){
+   if(++n%4000===0)yield;
+   const a=I[j]*3,b=I[j+1]*3,c=I[j+2]*3;
+   if(![a,b,c].every(k=>F[k+2]<=3||F[k+2]===6))continue;
+   const ux=P[b]-P[a],uy=P[b+1]-P[a+1],uz=P[b+2]-P[a+2],vx=P[c]-P[a],vy=P[c+1]-P[a+1],vz=P[c+2]-P[a+2],up=uz*vx-ux*vz;
+   if(up<=.4*Math.hypot(uy*vz-uz*vy,up,ux*vy-uy*vx)||up<.0001)continue;
+   const x0=Math.min(P[a],P[b],P[c])+dx,x1=Math.max(P[a],P[b],P[c])+dx,z0=Math.min(P[a+2],P[b+2],P[c+2])+dz,z1=Math.max(P[a+2],P[b+2],P[c+2])+dz;
+   if(x1< -4||z1< -4||x0>size+4||z0>size+4)continue;
+   // Retain packed triangle offsets into the already-owned GPU source, not six arrays per triangle.
+   const r=streamId*STRIDE+j;seenCount++;
+   for(let i=Math.floor(Math.max(-4,x0)/SIZE);i<=Math.floor(Math.min(size+4,x1)/SIZE);i++)for(let k=Math.floor(Math.max(-4,z0)/SIZE);k<=Math.floor(Math.min(size+4,z1)/SIZE);k++){const id=key(i,k);(grid.get(id)||grid.set(id,[]).get(id)).push(r);}
+  }
+ }
+ return {count:seenCount,hit(q,b){
+  if(!b)return null;const x=q[1],z=q[3],yaw=q[4],k=q[8]||1,c=Math.cos(yaw),s=Math.sin(yaw),half=Math.max(.06,(b[5]-b[2])*.5),center=(b[5]+b[2])*.5,bb=[b[0],b[1],center-half,b[3],b[4],center+half],corners=[bb[0]*k,bb[3]*k].flatMap(a=>[bb[2],bb[5]].map(d=>[x+a*c+d*s,z-a*s+d*c])),xs=corners.map(a=>a[0]),zs=corners.map(a=>a[1]),x0=Math.min(...xs),x1=Math.max(...xs),z0=Math.min(...zs),z1=Math.max(...zs),visited=new Set();
+  const slope=Math.abs(q[10]||0)*Math.max(Math.abs(b[0]),Math.abs(b[3]))*k,y0=q[2]+b[1]-slope-(q[11]||0)-.45,y1=q[2]+b[4]+slope+.1;
+  for(let i=Math.floor(x0/SIZE);i<=Math.floor(x1/SIZE);i++)for(let j=Math.floor(z0/SIZE);j<=Math.floor(z1/SIZE);j++)for(const code of grid.get(key(i,j))||[]){
+   if(visited.has(code))continue;visited.add(code);const {P,I,F,dx,dz}=streams[Math.floor(code/STRIDE)],at=code%STRIDE,a=I[at]*3,b=I[at+1]*3,d=I[at+2]*3;
+   if(x1<=Math.min(P[a],P[b],P[d])+dx||x0>=Math.max(P[a],P[b],P[d])+dx||z1<=Math.min(P[a+2],P[b+2],P[d+2])+dz||z0>=Math.max(P[a+2],P[b+2],P[d+2])+dz)continue;
+   const ys=[P[a+1],P[b+1],P[d+1]];if(Math.max(...ys)<y0||Math.min(...ys)>y1)continue;const r={p:[a,b,d].map(v=>[P[v]+dx,P[v+2]+dz]),ys,walk:[a,b,d].every(v=>F[v+2]===2||F[v+2]===6)};
+   // A thick parallel boundary can touch the outer pavement edge while the walk remains clear. For pavers/kerbs require the wall axis itself to enter, rather than removing an entire legal fence for a grazing face. Asphalt/path strips retain full physical clearance.
+   const testBounds=r.walk?[bb[0],bb[1],center-.035,bb[3],bb[4],center+.035]:bb;const overlap=overlapPolygon(r.p,x,z,yaw,testBounds,k),area=areaOf(overlap);if(area<=.004)continue;const [A,B,C]=r.p,U=[B[0]-A[0],B[1]-A[1]],V=[C[0]-A[0],C[1]-A[1]],det=U[0]*V[1]-U[1]*V[0];if(Math.abs(det)<1e-8)continue;let lo=Infinity,hi=-Infinity;for(const [p,d] of overlap){const X=x+p*c+d*s-A[0],Z=z-p*s+d*c-A[1],u=(X*V[1]-Z*V[0])/det,v=(U[0]*Z-U[1]*X)/det,Y=r.ys[0]+u*(r.ys[1]-r.ys[0])+v*(r.ys[2]-r.ys[0]);lo=Math.min(lo,Y);hi=Math.max(hi,Y);}if(hi>=y0&&lo<=y1)return {area};
+  }return null;
+ }};
+}
+export function publicRouteIndex(entries,size){const g=publicRouteSteps(entries,size);let r;do r=g.next();while(!r.done);return r.value;}
