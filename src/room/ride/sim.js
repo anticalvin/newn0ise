@@ -33,8 +33,8 @@ export function createSim(park,hull,{on={}}={}){
   /* after a fall: back on the board where it was last calm */
   function rise(){const s=P.safe;Object.assign(P,{p:[...s.p],v:[0,0,0],air:false,bail:0,crouch:.6,fakie:false,vert:false,spin:0,landT:0,landF:3,lean:0});align(s.up,s.f);say('rise')}
   function launch(vy){ // leave the ground: along what is under the feet and what is up, half each
-    const n=P.up,k=clamp(n[1],0,1),d=norm([n[0]*.45,n[1]*.45+.55,n[2]*.45]);P.v=mad(P.v,d,vy*(.62+.38*k));takeoff(true)}
-  function takeoff(pop){if(hull.pushForce){P.pushFoot=P.streetStroke=null;P.push=P.kick=0;}P.air=true;P.airT=0;P.spin=0;P.spinV=0;P.flip=P.grab=null;P.vert=P.up[1]<.42;P.takeoff={p:[...P.p],n:[...P.up],f:[...P.f],y:P.p[1],pop};P.air0=P.p[1];P.manual=null;P.popT=pop?0:9;P.high=P.p[1];
+    const n=P.up,k=clamp(n[1],0,1),d=norm([n[0]*.45,n[1]*.45+.55,n[2]*.45]),style=hull.trickStyle?.(P);P.v=mad(P.v,d,vy*(.62+.38*k)*(style?.popScale??1));takeoff(true,style)}
+  function takeoff(pop,style){if(hull.pushForce){P.pushFoot=P.streetStroke=null;P.push=P.kick=0;}P.air=true;P.airT=0;P.spin=0;P.spinV=0;P.flip=P.grab=null;P.vert=P.up[1]<.42;P.takeoff={p:[...P.p],n:[...P.up],f:[...P.f],y:P.p[1],pop};if(hull.trickStyle)P.takeoff.style=style||hull.trickStyle(P);P.air0=P.p[1];P.manual=null;P.popT=pop?0:9;P.high=P.p[1];
     if(P.vert){/* straight up a wall: stay just off it, so the way down is the way up */const n=[...P.up];n[1]=0;const w=norm(n);P.wall=w;const o=dot(P.v,w);P.v=mad(P.v,w,.28-o)}say('air',pop)}
   function gaps(){for(const g of park.gaps){const a=P.takeoff.p,b=P.p,inn=(q,r)=>q[0]>=r[0]&&q[0]<=r[3]&&q[1]>=r[1]&&q[1]<=r[4]&&q[2]>=r[2]&&q[2]<=r[5];if(inn(a,g.a)&&inn(b,g.b)&&(Math.abs(a[1]-b[1])>.8||Math.hypot(a[0]-b[0],a[2]-b[2])>9)){add(g.name,g.pts||650);if(!st.gaps[g.name]){st.gaps[g.name]=1;say('gap',g.name)}}}}
   function touch(h,i){ // the ground comes back
@@ -128,7 +128,7 @@ export function createSim(park,hull,{on={}}={}){
   }
   function airStep(dt,i,pop){
     P.airT+=dt;P.high=Math.max(P.high,P.p[1]);if(pop){if(P.coyote>0&&!P.flip){P.air=false;P.up=P.takeoff.n;launch(POP[0]+(POP[1]-POP[0])*P.charge);say('pop',.6);add('ollie',40);P.coyote=0;return}P.buf=.16}
-    if(queued&&!P.grab){if(!P.flip||P.flip.done){const q=FLIPS[queued.dir]||FLIPS.none;P.flip={name:q[0],roll:q[1],yaw:q[2],dur:q[3],pts:q[4],t:0,n:1,done:false,ph:0};say('flip',q[0]);queued=null}else if(P.flip.t>.3&&P.flip.n<3){P.flip.n++;P.flip.t*=(P.flip.n-1)/P.flip.n;queued=null}}
+    if(queued&&!P.grab){if(!P.flip||P.flip.done){const q=FLIPS[queued.dir]||FLIPS.none,style=P.takeoff?.style,scale=style?clamp(style.flipScale+.06*clamp((P.airT-.15)/.4,0,1),.88,1.12):1;P.flip={name:q[0],roll:q[1],yaw:q[2],dur:q[3]*scale,pts:q[4],t:0,n:1,done:false,ph:0};say('flip',q[0]);queued=null}else if(P.flip.t>.3&&P.flip.n<3){P.flip.n++;P.flip.t*=(P.flip.n-1)/P.flip.n;queued=null}}
     if(P.flip&&!P.flip.done){P.flip.t+=dt/(P.flip.dur*(1+(P.flip.n-1)*.72));if(P.flip.t>=1)caught()}
     if(i.grab&&(!P.flip||P.flip.done)&&!P.grab&&P.airT>.06){const q=GRABS[i.dir]||GRABS.none;P.flip=null;P.grab={name:q[0],pts:q[1],t:0}}if(P.grab){P.grab.t+=dt;if(!i.grab){if(P.grab.t>.14)add(P.grab.name,P.grab.pts*(1+P.grab.t*2.4));P.grab=null}}
     const want=(P.steer*.85+(i.spin||0))*(P.grab?6.6:7.6);P.spinV=ease(P.spinV,want,want?9:4,dt);

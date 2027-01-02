@@ -103,15 +103,28 @@ export function cockpitView(cam, mesh, model, yaw, pitch, back=false, passenger=
   // with no headroom retains the existing chase view instead of clipping.
   const room=dims.H+GROUND-.09-P.y;if(room<.12||!Number.isFinite(room))return false;
   const wheel=!passenger&&model.steeringWheel;
-  P.y+=Math.min(wheel?.isObject3D ? .60 : .65,room);
+  const seatZ=P.z;
   P.z+=wheel?.isObject3D ? .03 : .10;
+  // Flat-front vans and trucks can have a much shorter column-to-seat
+  // gap than a saloon. Keep the eye within the seat envelope instead of
+  // putting the lens against the hub. The original seat/rig stay untouched.
+  if(wheel?.isObject3D&&wheel.position.z-P.z<.32)P.z=Math.max(seatZ-.14,wheel.position.z-.32);
+  const compactGap=wheel?.isObject3D?clamp((.27-(wheel.position.z-P.z))*.5,0,.035):0;
+  P.y+=Math.min(wheel?.isObject3D ? .66-compactGap : .65,room);
   // First-person road view needs its own lens, with the real rim below the
   // horizon. The chase camera recomputes its own FOV on each frame.
   let bias=-.15;
   if(wheel?.isObject3D&&!back){
     const aimed=Math.max(cam.fov,72);if(cam.fov!==aimed){cam.fov=aimed;cam.updateProjectionMatrix();}
+    // Do not point the camera downward just to frame the steering wheel.
+    // The driver's eye is slightly higher above the actual cushion; the user's
+    // normal look pitch preserves the road and windscreen above it.
+    // Low-slung or unusually short columns may put the hub just offscreen;
+    // a small bounded correction keeps that landmark visible without
+    // bringing the top rim up into the forward road view.
     const angle=Math.atan2(P.y-wheel.position.y,Math.max(.12,wheel.position.z-P.z));
-    bias=clamp(angle-THREE.MathUtils.degToRad(aimed)*.36,.12,.38)-.15;
+    const lower=Math.atan(Math.tan(THREE.MathUtils.degToRad(aimed)*.5)*.94);
+    bias+=clamp(angle-lower,0,.085);
   }
   mesh.localToWorld(cam.position.copy(P));
   const base=mesh.getWorldQuaternion(Q);
@@ -132,7 +145,7 @@ export function cockpitView(cam, mesh, model, yaw, pitch, back=false, passenger=
   }
   const off=Math.atan2(Math.sin(yaw+Math.PI-forward),Math.cos(yaw+Math.PI-forward));
   faceEye(cam,forward+Math.PI+clamp(off,-1.20,1.20),clamp(pitch+bias,-.75,.75),back);
-  cameraNear(cam,.045);return true;
+  cameraNear(cam,.045);cam.updateMatrixWorld(true);return true;
 }
 // Orbit to the front temporarily, without changing the input/movement yaw.
 // The caller provides the same collision path as its normal third-person boom.
