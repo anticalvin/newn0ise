@@ -35,13 +35,17 @@ export class SunShadow {
     this.at.copy(focus).addScaledVector(this.x, Math.round(a / t) * t - a).addScaledVector(this.y, Math.round(b / t) * t - b);
     light.target.position.copy(this.at); light.position.copy(this.at).addScaledVector(dir, dist);
   }
-  update(focus, dir, cam) {
+  update(focus, dir, cam, continuous=false) {
     const { sun, near } = this; this.x.set(0, 1, 0).cross(dir); if (this.x.lengthSq() < 1e-6) this.x.set(1, 0, 0); this.x.normalize(); this.y.copy(dir).cross(this.x);
-    const turned = this.dir.distanceToSquared(dir) > 1e-9; if (turned) this.dir.copy(dir);
+    // Normal tiny real-time steps need not force the wide atlas outside
+    // its existing render pace. A visible jump (or any ordinary explicit
+    // edit) still invalidates immediately; both light levels keep their
+    // original bounds, filtering, biases and texture resolution.
+    const turned = this.dir.distanceToSquared(dir) > (continuous?6.4e-7:1e-9); if (turned) this.dir.copy(dir);
     this.place(sun, focus, dir, 200); if (!this.on) return;
     near.visible = sun.visible; near.castShadow = sun.castShadow;
     const e = cam.matrixWorld.elements, l = Math.hypot(e[8], e[10]) || 1; this.ahead ||= new THREE.Vector3(); this.ahead.set(focus.x - e[8] / l * 6, focus.y, focus.z - e[10] / l * 6); this.place(near, this.ahead, dir, 200);
-    const s = sun.shadow, jump = !this.last || this.last.distanceToSquared(focus) > 36;   /* at speed every frame is a jump of a metre or two: the map reaches far past that */ s.autoUpdate = false; if (turned || jump || ++this.n % this.pace === 0) { s.needsUpdate = true; (this.last ||= new THREE.Vector3()).copy(focus); }
+    const s = sun.shadow, jump = !this.last || this.last.distanceToSquared(focus) > 36;   /* at speed every frame is a jump of a metre or two: the map reaches far past that */ s.autoUpdate = false; if (turned || jump || ++this.n % this.pace === 0) { s.needsUpdate = true; if(continuous)this.dir.copy(dir); (this.last ||= new THREE.Vector3()).copy(focus); }
   }
   /* k: how much of our own work to save. The wide map is redrawn a little less often, never so seldom that a car runs ahead of its shadow.
      small: the chosen quality asks for a smaller map. How busy the machine is never changes what a shadow looks like. */

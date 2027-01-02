@@ -1,3 +1,4 @@
+import {MZ_DAY_RATE,MZ_EDIT_DAY_RATE,tickDayClock} from './day-clock.js';
 import { Squares } from './nearby.js';
 import { MOTION } from '../../../src/core/charmotion.js';
 import { cutAll } from '../../../src/core/pieces.js';
@@ -14,7 +15,7 @@ import { provinceOf } from './daily-rules.js';
 import { plates } from '../../../src/core/plates.js';
 import { topAt, ahead } from './parkour.js';
 import { Eyes } from './eyes.js';
-import {cameraRoute,cameraFirst,cockpitView,cameraNear,faceEye,rearBoom} from '../../../src/core/perspective.js';
+import {cameraRoute,cameraFirst,boardingView,cockpitView,cameraNear,faceEye,rearBoom} from '../../../src/core/perspective.js';
 import { flight, upstairs } from './flight.js';
 import { covered, insist } from './backdrop.js';
 import { Aim } from './aim.js';
@@ -217,7 +218,7 @@ export class GeoWorld {
     this.tiles = new Squares(); this.origin = { x: 0, z: 0 }; this.frame = null; this.region = null; this.regionKey = null; this.tileList = [];
     this.edits = { roads: {}, assets: [] }; this.store = null; this.storeActive = false; this.storeStates={}; this.broken={}; this.door=null; this.storeState = null; this.coarse = new Map();
     this.stats = { loaded: 0, built: 0, unloaded: 0, cancelled: 0, lodSwaps: 0, rebases: 0, popIns: 0 }; this.t = { stream: 0, save: 0, env: 0, hud: 0 }; this.hidden = [];
-    this.pitU = { uPit: { value: new THREE.Vector4(0, 0, 0, 0) }, uPitYaw: { value: 0 } }; this.msg = ''; this.windowNight=new WindowNightClock(); this.dayRate = 1 / 2880;   /* a day lasts 48 minutes (it was 90 seconds: dusk arrived mid-walk). The Edit toggle still fast-forwards. */ this.lastYaw = 0; this.props = new THREE.Group(); this.group.add(this.props); this.propMeshes = new Map();
+    this.pitU = { uPit: { value: new THREE.Vector4(0, 0, 0, 0) }, uPitYaw: { value: 0 } }; this.msg = ''; this.windowNight=new WindowNightClock(); this.dayRate = MZ_DAY_RATE;   /* ordinary 60-minute day; the Edit toggle still fast-forwards. */ this.lastYaw = 0; this.props = new THREE.Group(); this.group.add(this.props); this.propMeshes = new Map();
     const sea = new THREE.Mesh(new THREE.PlaneGeometry(240000, 240000).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0x03202c, roughness: 0.3, metalness: 0 }));
     sea.material.onBeforeCompile = sh => { sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vSea;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvSea = position.xz;'); sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vSea;').replace('void main() {', 'void main() {\nif (dot(vSea, vSea) < 2.6e6) discard;').replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n{ vec2 q = vSea + uSeaOrg; float g = n0fbm(q * .0021) * .6 + n0fbm(q * .0007 + 4.) * .5; totalEmissiveRadiance += uDeep * (.62 + .6 * g) * smoothstep(-.10, .28, uSun.y); }').replace('varying vec2 vSea;', 'varying vec2 vSea; uniform vec2 uSeaOrg; uniform vec3 uDeep;'); sh.uniforms.uSeaOrg = this.seaOrg ||= { value: new THREE.Vector2() }; sh.uniforms.uDeep = this.ocean?.water.u.uDeep || { value: new THREE.Vector3(.004, .062, .115) }; meltIntoSky(sh, app.env.shared); };   // only out where the real sea ends: nearer in it showed through at the tide line
     sea.position.y = -0.4; sea.receiveShadow = false; this.sea = sea; this.group.add(sea);   // cheap far water, under the Gerstner ocean
@@ -1109,7 +1110,7 @@ export class GeoWorld {
     if (this.ready && this.shell.radioPicker) { this.skate.clearInput(); this.minds?.clearLabels(); this.audio?.pause(); this.radio.update(dt); this.shell.liveRadio(); return; }
     if (this.ready && (this.play.panel || this.shell.paused || a.map?.el?.classList.contains('on'))) { this.skate.clearInput(); this.minds?.clearLabels(); this.audio?.pause(); this.radio.update(dt); if (!this.life.daily.own.placeFitting(a.camera) && this.talkcam.place(a.camera, dt)) this.eyes.bare(false); return; }
     // sky time and night windows
-    this.t.env += dt; if (this.t.env > 2 && !this.startupPending) { this.t.env = 0; const tm = (a.env.p.time + 2 * this.dayRate * 24) % 24; a.env.set({ time: tm }); this.nightfall(); }
+    tickDayClock(this,dt);
     (this.climate ||= new Climate(this)).update(dt);
     { const q = this.tileAt(w.x, w.z)?.data; lightCars(a.env, a.weather.wet, q && (!q.country || q.town) ? 1 : 0, dt); }
     if (a.scene.fog) {
@@ -1248,7 +1249,7 @@ export class GeoWorld {
     if(w.swimming || this.launch.root.visible){const sea=this.waterTop(cam.position.x+this.origin.x,cam.position.z+this.origin.z);cam.position.y=w.swimming&&w.dive>.6?Math.min(cam.position.y,sea-.25):Math.max(cam.position.y,sea+.45);}
     const fl = this.heightAt(cam.position.x + this.origin.x, cam.position.z + this.origin.z) + (w.dive > .6 ? .35 : 0.9); { const low = this.driving || this.god || this.tour.mode || w.swimming ? fl : fl - .6; if (cam.position.y < low) { if (eye.y > low + .1 && c.pitch < .1) cam.position.lerp(eye, clamp((low - cam.position.y) / (eye.y - cam.position.y), 0, .92)); else cam.position.y = Math.max(cam.position.y, low); } }   /* looking up from low down: come closer, never into the ground */
     if (this.up > .004) { const k = Math.min(1, this.up); eye.x -= Math.sin(c.yaw) * 1.05 * k; eye.z -= Math.cos(c.yaw) * 1.05 * k; eye.y -= .5 * k; } cam.lookAt(eye); if (!this.god) { const f = (this.fov0 ||= cam.fov) - V.zoom + (this.flair?.zoom || 0) * 9 - (this.brawl?.down.zoom || 0) * 7 + DC.zoom(wheelsCam ? Math.abs(this.car.speed) : 0, this.car.push || 0, dt, this.calmView ??= matchMedia('(prefers-reduced-motion:reduce)').matches); if (Math.abs(cam.fov - f) > .02) { cam.fov = f; cam.updateProjectionMatrix(); } } this.aim.draw(this.reticle, this.brawl.def(this.brawl.weapon), cam.fov); if (this.god) this.godCam(); else if (cam.far !== 140000) { cam.far = 140000; cam.near = 0.4; cam.updateProjectionMatrix(); }
-    const viewRoute=cameraRoute(a),first=cameraFirst(a),manualThird=viewRoute==='geo:foot'&&a.viewGesture?.choice==='third',back=!!a.viewGesture?.back&&!!viewRoute;
+    const viewRoute=cameraRoute(a),first=cameraFirst(a),manualThird=viewRoute==='geo:foot'&&a.viewGesture?.choice==='third',back=!!a.viewGesture?.back&&!!viewRoute&&!viewRoute.endsWith(':board');
     let own=false,cabin=false;if(this.indoors.stations.frame(cam)){
       // after an arrest: station.js holds the camera
     }else if(this.home&&this.shell.tv.focusCamera(cam)){
@@ -1260,6 +1261,8 @@ export class GeoWorld {
       const H=this.home,D=Math.max(2.6,Math.min(3.8,c.dist)),ux=px+this.origin.x+Math.sin(c.yaw)*D*cp-H.x,uz=pz+this.origin.z+Math.cos(c.yaw)*D*cp-H.z,ca=Math.cos(H.angle),sa=Math.sin(H.angle),lx=Math.max(-5.15,Math.min(1.1,ux*ca-uz*sa)),lz=Math.max(-7.2,Math.min(5.7,ux*sa+uz*ca));
       cam.position.set(H.x-this.origin.x+lx*ca+lz*sa,Math.max(w.y+1.35,Math.min(H.y+3.1,w.y+1.55+Math.sin(c.pitch)*D)),H.z-this.origin.z-lx*sa+lz*ca);
       c.target.set(px-Math.sin(c.yaw)*2.2,w.y+1.12,pz-Math.cos(c.yaw)*2.2);cam.lookAt(c.target);a.character.root.visible=true;
+    }else if(viewRoute==='geo:board'&&first&&boardingView(cam,a.character,c.yaw,c.pitch)){
+      a.character.root.visible=false;own=true;
     }else if(viewRoute==='geo:car'&&first&&(cabin=cockpitView(cam,this.car.mesh,this.car.mesh?.userData.model,c.yaw,c.pitch,back,!!this.life.rides.on))){
       a.character.root.visible=false;
     }else if(viewRoute==='geo:foot'&&first){
@@ -1561,7 +1564,7 @@ export class GeoWorld {
     h.querySelectorAll('.gseg button').forEach(b => b.onclick = () => { if (b.dataset.m !== this.mode) this.swapMode(); });
     $('#ggod').onclick = () => this.god ? this.exitGod() : this.enterGod(); $('#gdrop').onclick = () => this.dropFromGod();
     $('#gtime').oninput = e => { this.a.env.set({ time: +e.target.value }); this.nightfall({scrub:true}); };
-    $('#gday').onclick = e => { this.dayRate = this.dayRate ? 0 : 1 / 90; e.target.setAttribute('aria-pressed', !!this.dayRate); this.say(this.dayRate ? 'Day cycle on' : 'Time held', 2000); };
+    $('#gday').onclick = e => { this.dayRate = this.dayRate ? 0 : MZ_EDIT_DAY_RATE; e.target.setAttribute('aria-pressed', !!this.dayRate); this.say(this.dayRate ? 'Day cycle on' : 'Time held', 2000); };
     $('#gplace').onchange = e => { const v = e.target.value; if (!v) return; const [lat, lon] = v.split(',').map(Number); this.exitGod(); this.travel.go(lat, lon, () => ex({ cmd: 'world.goto', lat, lon })); e.target.value = ''; };
     $('#gput').onclick = () => { const w = this.walker, f = this.driving ? this.car : w, x = f.x + Math.sin(f.yaw) * 4, z = f.z + Math.cos(f.yaw) * 4; ex({ cmd: 'world.assets.place', type: $('#gprop').value, x, z, yaw: f.yaw }); };
     $('#groad').onclick = () => { const r = this.graph.nearest(this.walker.x, this.walker.z, 40); if (!r) return this.say('No mapped street within 40 m. Road tools work in the detailed regions.', 3500); const id = r.edge.way; ex({ cmd: 'world.road.edit', id, patch: { closed: !this.graph.closed.has(id) } }); };

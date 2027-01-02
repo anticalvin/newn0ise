@@ -4,11 +4,11 @@ import {authoredMovement} from './movement-profile.js';
 import * as THREE from 'three';
 import {blankWalkRoute} from './locomotion.js';
 import {TUNE} from './tune.js';
-import {cameraFirst,faceEye,cameraNear} from './perspective.js';
+import {cameraFirst,cameraRoute,faceEye,cameraNear} from './perspective.js';
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 export function walkViewActive(app) {
   const p=app?.player;
-  return !!(((app?.shooter?.active&&!app.shooter.armed&&!app.shooter.pending)||(!app?.shooter?.active&&cameraFirst(app)))&&p?.alive&&blankWalkRoute(p)&&['free','mantle','slide','roll'].includes(p.state));
+  return !!(((app?.shooter?.active&&!app.shooter.armed&&!app.shooter.pending)||(!app?.shooter?.active&&cameraRoute(app)==='blank:foot'&&cameraFirst(app)))&&p?.alive&&blankWalkRoute(p)&&['free','mantle','slide','roll'].includes(p.state));
 }
 // Eyes follow the interpolated body and actual capsule scale. A stair may
 // move the feet immediately; the view may lag only a safe small distance.

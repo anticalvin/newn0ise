@@ -157,6 +157,11 @@ export function modernGeometry(p, shape, distant = false) {
       if(M.taxi)box(.025,.06,p.L*.39,d*(W2-.025),.79,0,0x2a6b45);
       if(p.livery)box(.025,.18,p.L*.7,d*(W2-.025),.72,0,0x17407f);
     }
+    // An open pickup cargo bed is not a sub-pixel fitting. The shared
+    // skin intentionally omits its upper faces, so the distant tier must
+    // retain its real floor, sides and tailgate just like the near tier.
+    // Skip only small liner ribs and rail trim.
+    if(M.tub){const a=M.tub*hl,b=-hl+.1,m=(a+b)/2,q=0x2a2c2c;box(p.W-.3,.04,a-b,0,.62,m,q);for(const s of [-1,1])box(.03,.46,a-b,s*(W2-.16),.84,m,q);box(p.W-.3,.48,.03,0,.85,a,q);box(p.W-.24,.46,.03,0,.86,-hl+.06,q);}
     if(M.bed){const a=M.bed*hl-.12,b=-hl+.04,h=M.cargo-1.06;box(p.W+.04,h,a-b,0,1.06+h/2,(a+b)/2,0xe9e7df);}
     if(M.canopy||p.livery)box(1.05,.1,.24,0,curve(M.top,.02)+.07,0,0x2a57c4);
     if(M.rack)for(const d of [-1,1])box(.035,.035,hl*.95,d*W2*.62,curve(M.top,-.35)-.015,-.36*hl,BLACK);
