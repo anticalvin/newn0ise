@@ -5,7 +5,7 @@ import {unarmedBlankRoute} from './locomotion.js';
 import {applyInteriorSpotBudget} from './interior-spots.js';
 import {openCreatorWorkspace} from './creator-workspace.js';
 import {BLANK_HANDOFF,readBlankHandoff} from './creator-body.js';
-import {cameraFirst,cameraRoute,cockpitView,cameraNear,rearBoom} from './perspective.js';
+import {cameraFirst,cameraRoute,boardingView,cockpitView,cameraNear,rearBoom} from './perspective.js';
 import {WalkView,walkViewActive} from './walk-view.js';
 import { PHOTO_SURFACE } from './photographic.js';
 import { FOG_DEFAULTS } from './atmosphere-profile.js';
@@ -682,18 +682,22 @@ function drawFrame(now) {
   app.rig.update(dt, { explore, viewLock:walkViewActive(app), player: player.pos, vel: player.vel, speed: player.speed, lock: player.lock && player.lock.alive ? player.lock.rpos : null, combat: player.combatT > 0, dodge: player.state === 'dodge' }); }
   app.lv.rt?.soma?.present(camera, dt);
   if (app.shooter.active) app.shooter.cameraUpdate();
-  const vp=cameraRoute(app), back=!!app.viewGesture?.back&&!!vp, cabinWanted=vp==='blank:car'&&cameraFirst(app);
-  if(!cabinWanted&&app.cabNear!==undefined){cameraNear(camera,app.cabNear);app.cabNear=undefined;player.root.visible=true;}
+  const vp=cameraRoute(app), back=!!app.viewGesture?.back&&!!vp&&!vp.endsWith(':board'), cabinWanted=vp==='blank:car'&&cameraFirst(app), boardWanted=vp==='blank:board'&&cameraFirst(app);
+  if(!cabinWanted&&!boardWanted&&app.cabNear!==undefined){cameraNear(camera,app.cabNear);app.cabNear=undefined;player.root.visible=true;}
   if(walkViewActive(app))(app.walkView ||= new WalkView(app)).update(dt);else app.walkView?.leave();
   // Local vehicle uses the same model/seat anchors as boarding. The driver
   // stays in the same physics seat; only the view and avatar visibility change.
   let cab=false;
-  if(cabinWanted){
+  if(boardWanted){
+    const near=camera.near;
+    cab=boardingView(camera,player.character,c.yaw,c.pitch);
+    if(cab){app.cabNear??=near;player.root.visible=false;}
+  }else if(cabinWanted){
     const near=camera.near;
     cab=cockpitView(camera,drv.mesh,drv.model,c.yaw,c.pitch,back);
     if(cab){app.cabNear??=near;player.root.visible=false;}
   }
-  if(cabinWanted&&!cab&&app.cabNear!==undefined){cameraNear(camera,app.cabNear);app.cabNear=undefined;player.root.visible=true;}
+  if((cabinWanted||boardWanted)&&!cab&&app.cabNear!==undefined){cameraNear(camera,app.cabNear);app.cabNear=undefined;player.root.visible=true;}
   if(back&&!cab&&!walkViewActive(app)){
     rearBoom(camera,c.target,(target,position)=>{
       const off=new THREE.Vector3().subVectors(position,target);

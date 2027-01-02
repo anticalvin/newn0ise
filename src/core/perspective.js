@@ -34,15 +34,21 @@ export class CameraGesture {
 export function cameraRoute(a) {
   if(a?.geo?.active){
     const w=a.geo;
-    if(!w.ready||w.mode!=='play'||w.god||w.knocked||w.boarding||w.tour?.mode||w.launch?.root?.visible||w.walker?.swimming||w.shell?.tv?.seated||w.sitting?.on||w.walker?.c||w.walker?.m||w.ko?.scene||w.indoors?.stations?.on)return null;
+    if(!w.ready||w.mode!=='play'||w.god||w.knocked||w.tour?.mode||w.launch?.root?.visible||w.walker?.swimming||w.shell?.tv?.seated||w.sitting?.on||w.walker?.c||w.walker?.m||w.ko?.scene||w.indoors?.stations?.on)return null;
+    // Boarding is a presentation route, never an input route. An explicit
+    // first-person choice must not flash to chase view every time the door
+    // animation takes ownership.
+    if(w.boarding)return 'geo:board';
     return w.driving?'geo:car':'geo:foot';
   }
-  if(a?.mode!=='explore'||!a.level||a.terrain?.preset!=='blank'||a.worldGen||a.shooter?.active||a.lv?.rt?.soma||a.seats?.busy?.())return null;
+  if(a?.mode!=='explore'||!a.level||a.terrain?.preset!=='blank'||a.worldGen||a.shooter?.active||a.lv?.rt?.soma)return null;
+  if(a.seats?.busy?.())return a.seats.s?.p?'blank:board':null;
   return a.driving?'blank:car':!a.player?.frozen&&blankWalkRoute(a.player)&&a.player?.alive?'blank:foot':null;
 }
 export function cameraInputRoute(a){
   if(globalThis.document?.hidden||globalThis.document?.hasFocus?.()===false||a?.ui?.modalOpen?.()||a?.play?.paused||a?.phone?.open||a?.gamemode?.wheelOn||a?.engine?.capturing?.()||a?.intro?.active||a?.sequence?.active||a?.sequence?.preview||a?.film?.spec||a?.fly?.on)return null;
   const r=cameraRoute(a);
+  if(r?.endsWith(':board'))return null;
   if(r?.startsWith('geo:')){
     const owner=geoOwner(a.geo);
     if(!['street','skate'].includes(owner)||a.geo.indoors?.deeds?.arrange?.on||a.geo.talkcam?.live)return null;
@@ -54,12 +60,26 @@ export function cameraInputRoute(a){
   return r;
 }
 export function cameraDefaultFirst(a){const w=a?.geo;return !!(w?.active&&!w.driving&&(w.home||w.inShop)&&!w.aim?.armed);}
-export function cameraFirst(a){return !!cameraRoute(a)&&a.viewGesture?.select(cameraDefaultFirst(a))==='first';}
+export function cameraFirst(a){
+  const route=cameraRoute(a);if(!route)return false;
+  return route.endsWith(':board')?a.viewGesture?.choice==='first':a.viewGesture?.select(cameraDefaultFirst(a))==='first';
+}
 export function cameraNear(cam,near){if(Math.abs(cam.near-near)>1e-5){cam.near=near;cam.updateProjectionMatrix();}}
-const D=new THREE.Vector3(), P=new THREE.Vector3(), Q=new THREE.Quaternion(), T=new THREE.Vector3();
+const D=new THREE.Vector3(), P=new THREE.Vector3(), Q=new THREE.Quaternion(), T=new THREE.Vector3(), C=new THREE.Vector3(), S=new THREE.Vector3(), U=new THREE.Vector3();
 export function faceEye(cam, yaw, pitch, back=false){
   const cp=Math.cos(pitch);D.set(-Math.sin(yaw)*cp,-Math.sin(pitch),-Math.cos(yaw)*cp);if(back){D.x=-D.x;D.z=-D.z;}
   cam.lookAt(T.copy(cam.position).add(D));
+}
+// Follow the existing board animation, not a distant chase boom or the
+// stale walking position. Head origin works for both native Basic and Human,
+// and orientation stays with the player's requested look.
+export function boardingView(cam,ch,yaw,pitch){
+  const head=ch?.model?.boneOf?.('head')||ch?.headG;
+  if(!head)return false;
+  head.getWorldPosition(P);
+  if(![P.x,P.y,P.z].every(Number.isFinite))return false;
+  cam.position.copy(P).addScaledVector(D.set(-Math.sin(yaw),0,-Math.cos(yaw)),.05);
+  faceEye(cam,yaw,pitch);cameraNear(cam,.045);return true;
 }
 // Actual driver's (or passenger's) cushion follows the interpolated mesh,
 // including suspension, floating origin and vehicle scale. Limit the eye to
@@ -86,7 +106,21 @@ export function cockpitView(cam, mesh, model, yaw, pitch, back=false, passenger=
   mesh.localToWorld(cam.position.copy(P));
   const base=mesh.getWorldQuaternion(Q);
   D.set(0,0,1).applyQuaternion(base);
-  const forward=Math.atan2(D.x,D.z), off=Math.atan2(Math.sin(yaw+Math.PI-forward),Math.cos(yaw+Math.PI-forward));
+  const forward=Math.atan2(D.x,D.z);
+  // Keep the horizon world-up, and attenuate small local roll/pitch
+  // translations of the eye while steering on its springs. Cap the offset
+  // so the viewpoint stays inside the actual moving cabin; a tipped or
+  // overturned car must still retain its real seat position.
+  U.set(0,1,0).applyQuaternion(base);
+  if(U.y>.94){
+    mesh.getWorldPosition(C);mesh.getWorldScale(S);
+    T.copy(P).multiply(S).applyAxisAngle(U.set(0,1,0),forward).add(C).sub(cam.position);
+    // vertical suspension movement remains physical; only eye sway from
+    // angular chassis/body motion is reduced.
+    T.y=0;const correction=Math.min(.06,T.length()*.8);
+    if(correction>1e-6)cam.position.add(T.setLength(correction));
+  }
+  const off=Math.atan2(Math.sin(yaw+Math.PI-forward),Math.cos(yaw+Math.PI-forward));
   faceEye(cam,forward+Math.PI+clamp(off,-1.20,1.20),clamp(pitch+bias,-.75,.75),back);
   cameraNear(cam,.045);return true;
 }

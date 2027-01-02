@@ -98,7 +98,8 @@ export class Environment {
     this.set({});
   }
   setRegionalSky(region,enabled){const lat=skyLatitude(region),on=!!enabled;if(this.skyPhoto===on&&this.skyLat===lat)return;this.skyPhoto=on;this.skyLat=lat;this.set({});}
-  set(ch) {
+  set(ch,{clock=false}={}) {
+    this.continuousSun=clock;
     Object.assign(this.p, ch); Object.assign(this.p, fogSettings(this.p), lookSettings(this.p)); if ('rain' in ch) this.onRain?.(this.p.rain);
     const p = this.p, a = (p.time - 6) / 12 * Math.PI;
     const photo=!!(this.skyPhoto&&this.sky.material.uniforms.uCape.value),state=photo?atmosphereState(p.time,this.skyLat):null;
@@ -132,7 +133,12 @@ export class Environment {
     // Deliberate authored interior profile. Does not change the streamed city or the
     // separate Film/Neural-Net lighting. Zero is the previous exterior exactly.
     if(!this.sky.material.uniforms.uCape.value&&this.p.interiorLight>0){const L=interiorScales(this.p.interiorLight);this.hemi.intensity*=L.hemi;this.scene.environmentIntensity*=L.environment;this.sun.intensity*=L.sun;}
-    this.envDirty = true; this.envAt = performance.now() + 200;
+    // Ordinary simulation clocks can move every frame. Schedule the
+    // reflection environment promptly and at the same two-second order
+    // of cadence as before; do not push its deadline away forever.
+    // Edits, weather and all other hosts retain their ordinary debounce.
+    if(!clock){this.envDirty=true;this.envAt=performance.now()+200;}
+    else if(!this.envDirty){this.envDirty=true;this.envAt=performance.now()+2000;}
   }
   update(dt, cam, focus) {
     this.cloudT += dt;
@@ -140,7 +146,7 @@ export class Environment {
     this.shared.uCloudOff.value.x += dt * sp * Math.cos(this.p.windAng);
     this.shared.uCloudOff.value.y += dt * sp * Math.sin(this.p.windAng);
     this.sky.position.copy(cam.position);
-    this.shadow.update(focus, this.lightDir, cam);
+    this.shadow.update(focus, this.lightDir, cam, this.continuousSun);
     if (this.envDirty && performance.now() > this.envAt) {
       this.envDirty = false;
       const rt = this.pmrem.fromScene(this.envScene, 0.04);
