@@ -26,6 +26,7 @@ export function createStreetHull(w, reference) {
     cache.set(key,h);return h;
   };
   const surfaceNormal=(x,z,y,h)=>{
+    const authored=w.skateParkNormal?.(x,z);if(authored)return authored;
     const s=.24,l=support(x-s,z,y),r=support(x+s,z,y),b=support(x,z-s,y),f=support(x,z+s,y);
     // A shallow step is not a sloped rock face; do not pitch the board 40° when
     // its wheels straddle the actual vertical kerb edge.
