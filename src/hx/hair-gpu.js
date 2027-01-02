@@ -65,9 +65,12 @@ vec3 strand(float u,out vec3 T,out float s,out float t){
   else c=aS.yz*R;
   q+=mix(off,U*c.x+W*c.y,j);
  }else{
-  float keep=mix(1.,mix(.55,.13,uFx.z),cl);q+=off*keep;
-  float grow=smoothstep(0.,uCurl.z*.14+.0015,s);q+=aR.xyz*uVol*grow;
-  float am=uCurl.x*(.75+.5*hh(aG.x+5.))*smoothstep(0.,uCurl.z,s),f=6.2832*s/uCurl.y*mix(1.,.82+.36*hh(aG.x+9.),mix(.35,1.,step(.5,uFx.z)))+gph+(aR.w-.5)*uCurl.w;q+=(U*cos(f)+W*sin(f))*am;
+  // For tied tails the guides meet at node 7. Root offsets/curl must meet there too,
+  // otherwise a diffuse bundle hangs beside its elastic instead of passing through it.
+  float tie=aS.w>0.?smoothstep(.20,.40,t)*(1.-smoothstep(.46,.67,t)):0.;
+  float keep=mix(1.,mix(.55,.13,uFx.z),cl);q+=off*keep*mix(1.,.12,tie);
+  float grow=smoothstep(0.,uCurl.z*.14+.0015,s);q+=aR.xyz*uVol*grow*mix(1.,.22,tie);
+  float am=uCurl.x*(.75+.5*hh(aG.x+5.))*smoothstep(0.,uCurl.z,s),f=6.2832*s/uCurl.y*mix(1.,.82+.36*hh(aG.x+9.),mix(.35,1.,step(.5,uFx.z)))+gph+(aR.w-.5)*uCurl.w;q+=(U*cos(f)+W*sin(f))*am*mix(1.,.12,tie);
  }
  float fz=uFx.y*(aR.w>.985?1.9:1.)*smoothstep(0.,.03,s);q+=(U*sin(s*170.*(.6+aR.w)+ph*7.)+W*cos(s*143.*(1.3-aR.w*.6)+ph*5.))*fz*.0007;q+=(U*sin(s*41.+ph*3.)+W*sin(s*33.+ph*11.))*fz*.0028;
  if(uHat.w<50.){/* under a hat: gone above the rim, pressed to the head just below it */gHat=dot(uHat.xyz,q)-uHat.w;float below=-gHat;gHat=min(gHat,uHatH-gHat);if(uHatH<5.){/* a headband holds the fringe back: what grows in front of the ears and above the band does not hang over the face in stubs */vec3 rt=gN(aG.x,0.).xyz;if(rt.z>uHatZ&&dot(uHat.xyz,rt)>uHat.w)gHat=max(gHat,below);}}
@@ -79,7 +82,7 @@ const VMAIN=`
 const VPROJ=`
  vec4 mvPosition=modelViewMatrix*vec4(hP,1.);gl_Position=projectionMatrix*mvPosition;
  {vec4 c2=projectionMatrix*modelViewMatrix*vec4(hP+hT*.002,1.);vec2 sd=(c2.xy/c2.w-gl_Position.xy/gl_Position.w)*uRes;sd=length(sd)<1e-5?vec2(0.,1.):normalize(sd);
-  float px=projectionMatrix[1][1]*uRes.y*.5/gl_Position.w,hw=uWidth*aF.w*(1.-.8*smoothstep(.72,1.,hu))*px;vCov=mix(1.,clamp(hw/uMinPx*1.5,.3,1.),max(uFx.w,smoothstep(.55,1.,hu)));vCov*=1.-smoothstep(-.0015,.0015,gHat);/* a clipped hair is far finer than a pixel: let the skin show through it, or a fade turns into pepper */vCov*=mix(1.,mix(.42,1.,smoothstep(.004,.02,gN(aG.x,17.).w*aT.y)),uClip);vCov=max(vCov,uFar);hw=max(hw,uMinPx*(1.-.45*smoothstep(.8,1.,hu)))*uThick;gl_Position.xy+=vec2(-sd.y,sd.x)*position.y*hw/uRes*gl_Position.w;}
+  float px=projectionMatrix[1][1]*uRes.y*.5/gl_Position.w,hw=uWidth*aF.w*(1.-.8*smoothstep(.72,1.,hu))*px;float pony=step(.5,aS.w)*(1.-step(.5,aS.x))*smoothstep(.38,.51,ht)*(1.-.8*smoothstep(.83,1.,hu));hw*=1.+.75*pony;vCov=mix(1.,clamp(hw/uMinPx*1.5,.3,1.),max(uFx.w,smoothstep(.55,1.,hu)));vCov=max(vCov,.85*pony);vCov*=1.-smoothstep(-.0015,.0015,gHat);/* a clipped hair is far finer than a pixel: let the skin show through it, or a fade turns into pepper */vCov*=mix(1.,mix(.42,1.,smoothstep(.004,.02,gN(aG.x,17.).w*aT.y)),uClip);vCov=max(vCov,uFar);hw=max(hw,uMinPx*(1.-.45*smoothstep(.8,1.,hu))*(1.+.45*pony))*uThick;gl_Position.xy+=vec2(-sd.y,sd.x)*position.y*hw/uRes*gl_Position.w;}
 `;
 const FRAG=`
 varying vec3 vTan;varying vec3 vHC;varying vec4 vH;varying float vCov;uniform float uShine,uWet,uSky;
@@ -222,6 +225,7 @@ export function createGpuHair({THREE,H,scene,mobile=false,game=null}){
       }
       if(tie){ /* comb over the skull to the tie, then let go */
         const T=tie.p,lay=.0025+.0045*r();d.copy(n).multiplyScalar(.5);let len=0;for(let i=0;i<120;i++){const to=T.clone().sub(p),dist=to.length();if(dist<.008)break;to.multiplyScalar(1/dist);head.at(p.x,p.y,p.z);const m=new V(...g);if(dist>.03)to.addScaledVector(m,-to.dot(m)*.9);d.lerp(to.normalize(),.42).normalize();p.addScaledVector(d,Math.min(.0055,dist));clear(p,lay*ss(0,.012,len)*ss(.004,.03,dist)+.0012);len+=.0055;pts.push(p.clone());}
+        if(hang!=='bun'&&p.distanceTo(T)<.025)pts.push(T.clone());
         split=pts.length-1;const e1=new V().crossVectors(tie.n,down).normalize(),e2=new V().crossVectors(tie.n,e1),a=r()*6.283,rr=Math.sqrt(r()),ox=Math.cos(a)*rr,oy=Math.sin(a)*rr;
         if(hang==='bun'){const Rb=(sp==='knots'?.0105:sp==='buns'?.027:.031)*Math.sqrt(vol),turn=(r()<.5?1:1)*(1.6+r()*.8),a0=r()*6.283,c=T.clone().addScaledVector(tie.n,Rb*.62),phi=r()*6.283;for(let i=1;i<=36;i++){const u=i/36,A=a0+turn*6.283*u,f=phi+u*3.2,rad=Rb*(.56+.44*Math.cos(f)*(.75+.25*rr))*ss(0,.12,u),ht=Rb*.6*Math.sin(f)*(.75+.25*rr);pts.push(c.clone().addScaledVector(e1,Math.cos(A)*rad).addScaledVector(e2,Math.sin(A)*rad).addScaledVector(tie.n,ht-(1-ss(0,.12,u))*Rb*.6));}return {pts,split:pts.length-1,pin:1};}
         /* tail: one shared centre path, each guide keeps its place in the bundle */
@@ -295,7 +299,7 @@ export function createGpuHair({THREE,H,scene,mobile=false,game=null}){
       const front=!beardy&&!o.brow&&!sp&&s.L>.12?ss(-.75,-.35,(rest[(b0*K+K-1)*3+2]-em.z)/ip):0;
       refs[b0].toArray(A.F,m*4);A.F[m*4+3]=(.75+.5*r())*(.45+.55*Math.min(1,s.d))*(beardy||o.brow?1:.62+.38*ss(.002,.02,s.L))*(1+.9*front);
       if(feed)for(let c=0;c<3;c++)A.R[m*4+c]*=.12;
-      const a=r()*6.283,rr=Math.sqrt(r());let mode=0,R=0;if(feed)mode=0;else if(sp==='cornrows'||sp==='box'){mode=1+Math.floor(r()*3);R=sp==='box'?secR:spec.rowR||.0068;}else if(sp==='locs'){mode=5;R=secR;}
+      const a=r()*6.283,rr=Math.sqrt(r());let mode=0,R=0;if(feed)mode=0;else if(sp==='cornrows'||sp==='box'){mode=1+Math.floor(r()*3);R=sp==='box'?secR:spec.rowR||.0068;}else if(sp==='locs'){mode=5;R=secR;}else if((sp==='pony'||sp==='pigtails')&&e.tie>=0)R=1; // mode 0: tie convergence marker, not a braid radius
       A.S.set([mode,Math.cos(a)*rr,Math.sin(a)*rr,R],m*4);
       const tip=sec?1-.06*r():spec.cut!=null||spec.fcut!=null?1-.05*r():1-.16*r()*r()-(s.d<.6?.35*r():0);A.T.set(feed?[0,1]:sp==='cornrows'?[t0,Math.min(1,t0+(r()<.55?1:.4))]:[0,tip],m*2);
       if(!feed&&!sp&&!o.brow&&spec.cut==null&&spec.fcut==null&&!spec.loose){const gL=arc[b0*K+K-1]*W0+arc[b1*K+K-1]*W1+arc[b2*K+K-1]*W2,q1=s.L*(.94+.12*r())/gL;if(q1<1)A.T[m*2+1]=Math.min(A.T[m*2+1],Math.pow(q1,gL>.1?1/1.35:1));}
@@ -331,8 +335,8 @@ export function createGpuHair({THREE,H,scene,mobile=false,game=null}){
  {float sl=gN(aG.x,17.).w*aT.y,st=(1.-smoothstep(.004,.022,sl))*uClip;hC=mix(hC,vec3(dot(hC,vec3(.3,.59,.11)))*vec3(.95,.97,1.04),st*.65);} hC*=.78+.44*hh(hr*13.);hC*=mix(1.,.7+.55*hh(aG.x+21.),step(.01,uFx.z)*.8);hC*=mix(1.,.55,uWet);vHC=hC;float lay=dot(uHead*aR.xyz,hOut);vH=vec4(mix(.58,1.,smoothstep(0.,.16,hu))*clamp(.78+.34*min(lay,1.),.3,1.1),hu,hr,0.);`);
       sh.fragmentShader=sh.fragmentShader.replace('#include <lights_physical_pars_fragment>','#include <lights_physical_pars_fragment>\n'+FRAG).replace('float faceDirection = gl_FrontFacing ? 1.0 : - 1.0;','float faceDirection=1.;');
       sh.fragmentShader=sh.fragmentShader.replace('#include <normal_fragment_begin>','vec3 normal=normalize(vNormal);vec3 nonPerturbedNormal=normal;').replace('#include <dithering_fragment>','#include <dithering_fragment>\ngl_FragColor.a=vCov;');};
-    mat.customProgramCacheKey=()=>'n0gpuhair-11';
-    const dep=new THREE.MeshDepthMaterial({side:THREE.DoubleSide}),DU={...U,uRes:{value:new THREE.Vector2(1024,1024)},uMinPx:{value:.62}};dep.onBeforeCompile=sh=>{Object.assign(sh.uniforms,DU);sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\n'+VERT).replace('#include <begin_vertex>',VMAIN+'\nvec3 transformed=hP;').replace('#include <project_vertex>',VPROJ);};dep.customProgramCacheKey=()=>'n0gpuhair-d6';
+    mat.customProgramCacheKey=()=>'n0gpuhair-12';
+    const dep=new THREE.MeshDepthMaterial({side:THREE.DoubleSide}),DU={...U,uRes:{value:new THREE.Vector2(1024,1024)},uMinPx:{value:.62}};dep.onBeforeCompile=sh=>{Object.assign(sh.uniforms,DU);sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\n'+VERT).replace('#include <begin_vertex>',VMAIN+'\nvec3 transformed=hP;').replace('#include <project_vertex>',VPROJ);};dep.customProgramCacheKey=()=>'n0gpuhair-d7';
     const m=new THREE.Mesh(geo,mat);m.name=name;m.frustumCulled=false;m.castShadow=!game;m.receiveShadow=true;m.customDepthMaterial=dep;m.userData.noExport=true;
     const sizeV=new THREE.Vector2(),at0=new V();
     m.onBeforeRender=(re,sc,cam)=>{re.getDrawingBufferSize(sizeV);const rt=re.getRenderTarget();if(rt)sizeV.set(rt.width,rt.height);U.uRes.value.copy(sizeV);
@@ -340,7 +344,7 @@ export function createGpuHair({THREE,H,scene,mobile=false,game=null}){
       const px=sizeV.y*.24/Math.max(.2,2*Math.tan(cam.fov*.00872665)*(game?at0.setFromMatrixPosition(cam.matrixWorld).distanceTo(U.uHC.value.clone().add(m.position)):cam.position.distanceTo(U.uHC.value))),k=Math.min(1,Math.max(game?.07:.16,px/(mobile?620:760)))*lod;geo.instanceCount=Math.max(1,Math.round(g.n*k));if(game&&idx.length>fine){U.uFar.value=px<150?1:0;if(px<150)geo.setDrawRange(fine,idx.length-fine);else geo.setDrawRange(0,fine);}/* fewer strands, each a little wider: the head keeps its cover */U.uThick.value=Math.min(game?2.6:1.9,1/Math.sqrt(Math.max(.2,k)));};
     m.onBeforeShadow=()=>{const s=lights&&lights.key&&lights.key.shadow.mapSize;if(s)DU.uRes.value.set(s.x,s.y);geo.instanceCount=Math.round(g.n*(mobile?.22:.3)*lod);};
     scene.add(m);
-    const bands=[];if(g.ties.length&&['pony','plait','pigtails','knot','buns'].includes(g.sp))for(const t of g.ties){const b=new THREE.Mesh(new THREE.TorusGeometry(.0105,.0042,10,28),new THREE.MeshStandardMaterial({color:0x151313,roughness:.85}));b.matrixAutoUpdate=false;b.castShadow=true;b.userData.local=new THREE.Matrix4().compose(t.p,new THREE.Quaternion().setFromUnitVectors(new V(0,0,1),t.n),new V(1,1,1));scene.add(b);bands.push(b);}
+    const bands=[];if(g.ties.length&&['pony','plait','pigtails','knot','buns'].includes(g.sp))for(const t of g.ties){const tail=g.sp==='pony'||g.sp==='pigtails',b=new THREE.Mesh(new THREE.TorusGeometry(tail?.0065:.0105,tail?.0026:.0042,10,28),new THREE.MeshStandardMaterial({color:0x151313,roughness:.85}));b.matrixAutoUpdate=false;b.castShadow=true;b.userData.local=new THREE.Matrix4().compose(t.p,new THREE.Quaternion().setFromUnitVectors(new V(0,0,1),t.n),new V(1,1,1));scene.add(b);bands.push(b);}
     const N=g.nG*K,h={...g,name,m,mat,dep,U,tex,data,bands,o,x:new Float32Array(N*3),p:new Float32Array(N*3),floor:new Float32Array(N),fresh:true,seg,quiet:0,heavy:['box','locs','cornrows','plait','knots'].includes(g.sp)};
     for(let i=0;i<N;i++)h.floor[i]=Math.max(.0008,Math.min(.03,fields.head.at(g.rest[i*3],g.rest[i*3+1],g.rest[i*3+2])*.8));
     stats.build=performance.now()-t0;return h;

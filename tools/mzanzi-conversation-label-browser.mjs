@@ -6,7 +6,7 @@ const html = `<!doctype html><style>html,body{margin:0;width:100%;height:100%;ba
 <script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js","three/addons/":"/node_modules/three/examples/jsm/"}}</script>
 <script type="module">
 import * as THREE from 'three';
-import { Minds } from '/projects/templates/open-world/minds.js';
+import { Minds, labelMaterial } from '/projects/templates/open-world/minds.js';
 import { meet, step } from '/projects/templates/open-world/habits.js';
 const scene=new THREE.Scene(), camera=new THREE.PerspectiveCamera(48, innerWidth/innerHeight,.01,60);
 scene.background=new THREE.Color(0xaab6ae); camera.position.set(0,1.7,7);camera.lookAt(0,1.25,0);
@@ -30,7 +30,7 @@ function present(dt=0){
   minds.update(dt||.001);minds.render();renderer.render(scene,camera);
 }
 present();
-window.fixture={a,b,w,minds,present,scene,camera,renderer};
+window.fixture={a,b,w,minds,present,scene,camera,renderer,labelMaterial};
 window.labelReady=true;
 </script>`;
 const b=await launch({width:840,height:480,request(q,r){
@@ -47,6 +47,7 @@ try{
     return {count:minds.visible.size,topic:q.topic,alpha:pixel[3],ink:[...pixel].slice(0,3),pose:[a.trip.go,b.trip.go],label:x(s),rect:mat.userData.aspect};
     function x(s){return [s.position.x,s.position.y,s.position.z,s.scale.x,s.scale.y];}
   })()`);
+  const icons=await b.eval(`(()=>{const topics=['Music','Football','Weather','Home','Money','Jokes','Cars','Books','Food','Relationships'];return topics.map(t=>{const m=fixture.labelMaterial(t);return [m.userData.symbol,m.map.image.toDataURL()];});})()`);assert.ok(icons.every(x=>x[0]));assert.equal(new Set(icons.map(x=>x[1])).size,10);
   assert.equal(ready.count,1);assert.deepEqual(ready.pose,[0,0]);assert.equal(ready.alpha,255);
   assert.deepEqual(ready.ink,[23,23,25]);assert.ok(ready.rect>1.2&&ready.rect<5.5);assert(ready.label[1]>2);
   if(process.env.N0_LABEL_SHOT)await b.shot(process.env.N0_LABEL_SHOT);

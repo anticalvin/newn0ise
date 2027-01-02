@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import { ROOF } from './homeplan.js';
 import {dressPantry} from './suite-pantry.js';
+import {RoomAssets} from './room-readiness.js';
 
 // name, floor contact in suite coordinates, maximum height, footprint, heading
 export const furnishings = [
@@ -72,11 +73,11 @@ function fallback(id){
 }
 // One load/decode per authored model, instanced static meshes. A failed model
 // never clears its visible fallback or collision. A late result after leaving is disposed.
-function dressRoof(props,loader,isClosed,style){
+function dressRoof(props,loader,isClosed,style,assets){
   const slots=[...roofFurnishings,...interiorFurnishings].map(({id,size,sites})=>({id,size,groups:(sites||[]).map(([x,z,yaw,ground])=>{const slot=new THREE.Group();slot.position.set(x,ground??ROOF.deck,z);slot.rotation.y=yaw;slot.name=(ground==null?'Roof slot ':'Interior slot ')+id;slot.add(fallback(id));props.add(slot);return slot;})}));
   if(!loader)return;
   for(const slot of slots)if(slot.groups.length)(async()=>{
-    let source;try{
+    let source,ok=false;try{
       const loaded=await loader.loadAsync('assets/world/penthouse/'+slot.id+'.glb');source=loaded.scene;
       if(isClosed()){release(source);return;}
       const b=new THREE.Box3().setFromObject(source),size=b.getSize(new THREE.Vector3());
@@ -95,33 +96,36 @@ function dressRoof(props,loader,isClosed,style){
       if(!instances.children.length)throw Error('Empty roof asset');
       style?.(instances);props.add(instances);
       for(const dest of slot.groups){const prev=dest.children[0];prev.removeFromParent();release(prev);}
+      ok=true;
       // Instances own the shared mesh resources; teardown deduplicates them.
-    }catch(error){if(source)release(source);if(!isClosed())console.warn('Suite model unavailable',slot.id,error);}
+    }catch(error){if(source)release(source);if(!isClosed())console.warn('Suite model unavailable',slot.id,error);}finally{assets.finish(ok);}
   })();
 }
 export function dressSuite(group,world,style) {
   const loader=typeof document==='undefined'?null:new GLTFLoader(), queue=furnishings.slice();
   const props=new THREE.Group();props.name='Suite furnishings';group.add(props);
   let closed=false;
-  dressRoof(props,loader,()=>closed,style);
+  const assets=new RoomAssets(loader?queue.length+[...roofFurnishings,...interiorFurnishings].filter(s=>s.sites?.length).length:0);
+  const isClosed=()=>closed||assets.sealed;
+  dressRoof(props,loader,isClosed,style,assets);
   const pantry=dressPantry(group,world?.life?.daily?.goods?.food('fridge')||[]);
-  const dispose=()=>{closed=true;pantry.dispose();props.removeFromParent();release(props);};
-  dispose.updatePantry=pantry.update;
+  const dispose=()=>{closed=true;assets.cancel();pantry.dispose();props.removeFromParent();release(props);};
+  dispose.updatePantry=pantry.update;dispose.assets=assets;
   if(!loader)return dispose;
   async function worker(){
-    while(!closed && queue.length){
+    while(!isClosed() && queue.length){
       const [id,x,y,z,height,width,yaw]=queue.shift();
-      try {
+      let ok=false;try {
         const {scene}=await loader.loadAsync(id.endsWith('.glb')?'assets/'+id.slice(3):'assets/room-props/'+id+'/model.gltf');
-        if(closed){release(scene);return;}
+        if(isClosed()){release(scene);return;}
         scene.rotation.y=yaw;
         const bounds=new THREE.Box3().setFromObject(scene), size=bounds.getSize(new THREE.Vector3());
         scene.scale.multiplyScalar(Math.min(height/size.y,width/Math.max(size.x,size.z)));
         bounds.setFromObject(scene);
         const center=bounds.getCenter(new THREE.Vector3());
         scene.position.add(new THREE.Vector3(x-center.x,y-bounds.min.y,z-center.z));
-        scene.name=id;scene.traverse(o=>{if(o.isMesh)o.castShadow=o.receiveShadow=true;});style?.(scene);props.add(scene);
-      } catch(error){console.warn('Suite model unavailable',id,error);}
+        scene.name=id;scene.traverse(o=>{if(o.isMesh)o.castShadow=o.receiveShadow=true;});style?.(scene);props.add(scene);ok=true;
+      } catch(error){if(!isClosed())console.warn('Suite model unavailable',id,error);}finally{assets.finish(ok);}
     }
   }
   worker();worker();

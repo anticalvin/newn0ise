@@ -34,6 +34,7 @@ import {CapeLife} from './cape.js';
 import {ICONS,landmark} from './landmarks.js';
 import { KEEP, toWorld } from './homeplan.js';
 import { resumeApartment, startupStatus } from './startup.js';
+import {roomAssetStatus} from './room-readiness.js';
 import { Flair } from './flair.js';
 import { Onlookers } from './onlookers.js';
 import { Wits } from './wits.js';
@@ -520,8 +521,10 @@ export class GeoWorld {
     while(this.active&&this.startupPending===gate){
       this.wakeAtHome(0);
       const home=gate.storyHome?!!(this.home&&this.indoors.H?.I.id===CHAPTER_HOME.id):!gate.apartment||!!(this.home&&!this.home.lobby&&!this.home.visit&&!this.home.parking&&this.regionKey===gate.apartment.region),state=startupStatus(this.a,home,gate.started,performance.now());
-      this.curtain(true,!home?(gate.storyHome?'Preparing your family home…':'Preparing your apartment…'):!state.human?'Preparing your character…':state.waiting.length?'Preparing nearby people…':'Finishing the scene…');
-      if(state.ready||state.expired||state.failed&&home){
+      const room=home?roomAssetStatus(this.home):{ready:true};
+      this.curtain(true,!home?(gate.storyHome?'Preparing your family home…':'Preparing your apartment…'):!room.ready?'Furnishing your room… ('+(room.total-room.pending)+'/'+room.total+')':!state.human?'Preparing your character…':state.waiting.length?'Preparing nearby people…':'Finishing the scene…');
+      if(room.ready&&(state.ready||state.expired||state.failed&&home)){
+        if(room.timedOut||room.failed)this.say("Some room furnishings are unavailable right now. Your room is safe to use.",5000);
         if(!home)this.say((gate.storyHome?'Your family home':'Your apartment')+' could not load in time. You can enter when the assets are ready; your save is intact.',6000);
         if(!state.human||state.fallbackWaiting.length)this.a.bchars?.finishStartup?.(state);
         if(!state.human)this.say('Human assets are unavailable right now. Using the basic character for this session.',6000);
@@ -562,6 +565,7 @@ export class GeoWorld {
     Object.assign(this.walker,{x:h.x-3*Math.sin(h.angle),z:h.z-3*Math.cos(h.angle),y:h.y,vx:0,vy:0,vz:0});
     this.hud.querySelector('#ghome').textContent='Street';
     this.say('16 on Bree · ' + this.a.input.geoLabels().secondary + ' or Street to take the lift down',3500);
+    if(!this.startupPending&&!roomAssetStatus(h).ready){this.startupPending={apartment:null,storyHome:false,started:0};this.curtain(true,'Furnishing your room…');this.waitStartup();}
   }
   leave() { this.skate.leave(); const incomplete=!!this.startupPending; this.endStartup(true); this.life.daily.law.endGrip(); this.aim.give(); if (this.fov0) { this.a.camera.fov = this.fov0; this.a.camera.updateProjectionMatrix(); } this.ko.clear(); this.indoors.stations.clear(); finishDoor(this); this.abandonedCar=false; this.radio.dispose(); this.life.leave(); this.shell.leave(); this.play.leave(); if (this.reticle) this.reticle.hidden = true; this.tour.stop(); if (this.police) { this.police.dispose(); this.police = null; } if (this.law) { this.law.dispose(); this.law = null; } if (this.kickBtn) { this.kickBtn.remove(); this.kickBtn = null; } this.rig.leave(); this.brawl.holster(); if (this.audio) this.audio.stop(); if (this.lev) { this.lev.dispose(); this.lev = null; }
     const a = this.a; this.eyes?.bare(false); a.viewGesture?.cancel(); a.shaderWarm?.stop(); if(!incomplete)this.save(); this.street(); this.homes.leave(); this.exitGod(true); this.climate?.leave(); this.climate = null; this.umbrellas?.leave(); this.umbrellas = null; this.unloadAll(); this.wilds.reset(); if (this.prompting) this.closePrompt(); if (this.prevName) a.name = this.prevName; this.group.visible = false; a.session && a.session.leave('geo'); this.ready = false;

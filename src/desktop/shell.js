@@ -1,7 +1,7 @@
 // The desktop shell: menu bar, desktop icons, dock, launcher/search, menus, dialogs, toasts, keyboard routing, the host protocol with the room, and persistence of the layout.
 import { el, btn, clamp, typing, flags, reducedMotion } from './util.js';
 import { icon, wallpaper, WALLS } from './icons.js';
-import { APPS, byId, isMobile, neuralDesktop } from './apps.js';
+import { APPS, byId, isMobile, neuralDesktop, mzanziDesktop } from './apps.js';
 import { createStore } from './store.js';
 import {WALLPAPER_MESSAGE,DESKTOP_STORAGE_KEY,savedWallpaper} from './wallpaper-bridge.js';
 import { createWM } from './wm.js';
@@ -13,13 +13,13 @@ const $ = s => document.querySelector(s);
 
 export function start({ storage = localStorage } = {}) {
   const desk = $('#desk'), layer = $('#wins'), dock = $('#dock'), dockwrap = $('.dockwrap'), menubar = $('#menubar'), embedded = parent !== window;
-  const neural=neuralDesktop();
+  const neural=neuralDesktop(),mzanzi=mzanziDesktop(),scope=mzanzi?'.mzanzi':neural?'.neural':'';
   // Scoped desktop state must never sanitize/write the existing Room desktop's
   // window layout or notes, which may include apps absent from this variant.
   const rawStorage=storage;
-  if(neural)storage={getItem:k=>rawStorage.getItem(k+'.neural'),setItem:(k,v)=>rawStorage.setItem(k+'.neural',v)};
-  const layoutKey=neural?'orchard.layout.neural':'orchard.layout',layoutStore=neural?rawStorage:localStorage;
-  if(neural){const apps=menubar.querySelector('a[href="hub.html"]');apps?.addEventListener('click',e=>{e.preventDefault();openLauncher();});}
+  if(scope)storage={getItem:k=>rawStorage.getItem(k+scope),setItem:(k,v)=>rawStorage.setItem(k+scope,v)};
+  const layoutKey='orchard.layout'+scope,layoutStore=scope?rawStorage:localStorage;
+  if(scope){const apps=menubar.querySelector('a[href="hub.html"]');apps?.addEventListener('click',e=>{e.preventDefault();openLauncher();});}
   const known = new Set(APPS.map(a => a.id).concat(['note']));
   let noticeTimer = 0, menu = null, overlay = null, hostActive = true, audio = null;
   const toast = s => { const n = $('#notice'); n.textContent = s; n.classList.add('show'); clearTimeout(noticeTimer); noticeTimer = setTimeout(() => n.classList.remove('show'), 2600); };
@@ -75,6 +75,7 @@ export function start({ storage = localStorage } = {}) {
   function pageUrl(a, arg) { let url = a.url; if (arg && arg.start) url += (url.includes('?') ? '&' : '?') + 'start=' + encodeURIComponent(arg.start); return url; }
   function openApp(id, arg, name, state) {
     const app = byId(id === 'note' ? 'notes' : id); if (!app) { toast('Unknown app'); return null; }
+    if(app.kind==='mzanzi'){if(mzanzi&&embedded&&hostActive)parent.postMessage({type:'n0.desktop.mzanzi-open',app:app.id,request:crypto.randomUUID()},location.origin);return null;}
     if(app.kind==='neural'){if(neural&&embedded)parent.postMessage({type:'n0.desktop.neural-open',app:app.id,request:crypto.randomUUID()},location.origin);return null;}
     if(app.id==='core'&&!betaOpen)return state?null:unlock(()=>openApp(id,arg,name));
     tone(540);
@@ -123,7 +124,7 @@ export function start({ storage = localStorage } = {}) {
   // A separately opened Orchard tab can change the same wallpaper record.
   // Reflect that preference without re-saving an unrelated stale window layout.
   addEventListener('storage',e=>{
-    if(e.key!==DESKTOP_STORAGE_KEY+(neural?'.neural':'')&&e.key!==null)return;
+    if(e.key!==DESKTOP_STORAGE_KEY+scope&&e.key!==null)return;
     const wall=savedWallpaper(storage);if(wall===store.state.wall)return;
     store.state.wall=wall;paintWallpaper();
   });
@@ -143,9 +144,9 @@ export function start({ storage = localStorage } = {}) {
   document.addEventListener('pointerdown', e => { if (menu && !e.target.closest('.menupop,#menubar .menu')) hideMenu(); });
   const act = () => wm.active;
   const entries = {
-    brand: () => [['About Orchard OS', () => openApp('about')], ['Settings', () => openApp('settings')], ['Search apps and files', openLauncher, 'Ctrl K'], null, ...(embedded ? [['Return to room', leave]] : []), ['Fullscreen', toggleFullscreen]],
+    brand: () => [['About Orchard OS', () => openApp('about')], ['Settings', () => openApp('settings')], [mzanzi?'Search apps':'Search apps and files', openLauncher, 'Ctrl K'], null, ...(embedded ? [['Return to room', leave]] : []), ['Fullscreen', toggleFullscreen]],
     app: () => { const w = act(), a = w && byId(w.app); return [...(w ? [['Close window', () => wm.close(w), 'Alt W'], ['Minimise', () => wm.minimize(w), 'Alt M'], ['Zoom', () => wm.toggleMax(w), 'Alt Enter']] : [['No window open', () => { }, '', true]]), ...(a && a.kind === 'page' ? [null, ['Reload ' + a.name, () => w.content.reload()], ['Open ' + a.name + ' in n0ise', () => openExternal(pageUrl(a, null))]] : [])]; },
-    file: () => [['New note', () => openApp('notes', 'new')], ['Open Files', () => openApp('files')], ['Search…', openLauncher, 'Ctrl K'], null, ['Close window', () => act() && wm.close(act()), 'Alt W']],
+    file: () => [...(mzanzi?[]:[['New note', () => openApp('notes', 'new')], ['Open Files', () => openApp('files')]]), ['Search…', openLauncher, 'Ctrl K'], null, ['Close window', () => act() && wm.close(act()), 'Alt W']],
     window: () => [['Snap left', () => act() && wm.arrow(act(), 'left'), 'Alt ←'], ['Snap right', () => act() && wm.arrow(act(), 'right'), 'Alt →'], ['Zoom', () => act() && wm.toggleMax(act()), 'Alt ↑'], ['Minimise', () => act() && wm.minimize(act()), 'Alt M'], null, ...wm.all().map(w => [(w.min ? '(min) ' : '') + w.title, () => wm.focus(w)])],
     help: () => [['Keyboard shortcuts', showShortcuts], ['About Orchard OS', () => openApp('about')]],
   };
@@ -169,19 +170,19 @@ export function start({ storage = localStorage } = {}) {
   function openLauncher() {
     hideMenu();
     modal((box, close) => {
-      box.classList.add('launcher'); box.setAttribute('aria-label', 'Search apps and files');
-      const q = el('input'); q.type = 'search'; q.placeholder = 'Find apps, windows, files or commands'; q.setAttribute('aria-label', 'Search'); q.autocomplete = 'off'; q.spellcheck = false;
+      box.classList.add('launcher'); box.setAttribute('aria-label',mzanzi?'Search apps':'Search apps and files');
+      const q = el('input'); q.type = 'search'; q.placeholder = mzanzi?'Find apps or commands':'Find apps, windows, files or commands'; q.setAttribute('aria-label', 'Search'); q.autocomplete = 'off'; q.spellcheck = false;
       const list = el('div', 'results', null, { role: 'listbox' }); box.append(q, list);
       let all = []; let cursor = 0; let files = [];
-      import('./files.js').then(m => m.everything()).then(d => { files = [...d.projects, ...d.saves, ...d.creations]; draw(); });
+      if(!mzanzi)import('./files.js').then(m => m.everything()).then(d => { files = [...d.projects, ...d.saves, ...d.creations]; draw(); });
       const draw = () => {
         const s = q.value.trim().toLowerCase();
         const apps = APPS.filter(a => !a.hidden).map(a => ({ name: a.name, sub: a.blurb || '', ic: a.icon, run: () => openApp(a.id) }));
-        const notes = store.state.notes.map(n => ({ name: n.name, sub: 'Note', ic: 'note', run: () => openApp('notes', n.id) }));
+        const notes = (mzanzi?[]:store.state.notes).map(n => ({ name: n.name, sub: 'Note', ic: 'note', run: () => openApp('notes', n.id) }));
         const fl = files.map(f => ({ name: f.name, sub: f.sub || f.kind, ic: f.kind === 'save' ? 'disk' : (byId(f.app) || {}).icon || 'folder', run: () => openApp(f.app, f.start ? { start: f.start } : null, f.name) }));
         const windows = wm.all().map(w => ({name:w.title, sub:w.min?'Restore window':'Switch window', ic:byId(w.app)?.icon||'folder', run:()=>wm.focus(w)}));
         const commands = [
-          ['New note',()=>openApp('notes','new')],
+          ...(mzanzi?[]:[['New note',()=>openApp('notes','new')]]),
           ['Change wallpaper',()=>{store.state.wall=(store.state.wall+1)%WALLS.length;applyPrefs()}],
           ['Toggle dark mode',()=>{store.state.prefs.dark=!store.state.prefs.dark;applyPrefs()}],
           ['Show keyboard shortcuts',showShortcuts],
@@ -211,12 +212,12 @@ export function start({ storage = localStorage } = {}) {
     const front = wm.active && wm.active.app === a.id && !wm.active.min;
     if (front && wins.length === 1 && !wins[0].min) wm.minimize(wins[0]); else wm.focus(wins.find(w => !w.min) || wins[0]);
   }
-  const search = btn('', openLauncher, 'dockbtn', { 'aria-label': 'Search apps and files' }); search.dataset.label = 'Search'; search.append(el('span', 'glyph', '⌕'));
+  const search = btn('', openLauncher, 'dockbtn', { 'aria-label': mzanzi?'Search apps':'Search apps and files' }); search.dataset.label = 'Search'; search.append(el('span', 'glyph', '⌕'));
   dock.append(search, el('div', 'docksep'));
   for (const a of APPS.filter(x => x.dock)) { const b = launchButton(a, 'dockbtn'); b.dataset.app = a.id; dock.append(b); }
   for (const ev of ['pointerover', 'focusin', 'touchstart']) dock.addEventListener(ev, e => { const b = e.target.closest && e.target.closest('[data-app]'); const a = b && byId(b.dataset.app); if (a && a.url && window.n0Prefetch) window.n0Prefetch(a.url); }, { passive: true });
-  const icons = $('#icons');
-  for (const [ic, label, fn] of [['disk', 'Orchard HD', () => openApp('files', 'recent')], ...(isMobile() ? [] : [['core', 'Projects', () => openApp('files', 'projects')]]), ['photo', 'Creations', () => openApp('files', 'creations')], ['note', 'Notes', () => openApp('files', 'notes')]]) icons.append(launchButton({ icon: ic, name: label }, 'desktop-icon', label, fn));
+  const icons = $('#icons');if(mzanzi)icons.classList.add('mz-shortcuts');
+  for (const [ic, label, fn] of (mzanzi?APPS.filter(a=>a.kind==='mzanzi').map(a=>[a.icon,a.name,()=>openApp(a.id)]):[['disk', 'Orchard HD', () => openApp('files', 'recent')], ...(isMobile() ? [] : [['core', 'Projects', () => openApp('files', 'projects')]]), ['photo', 'Creations', () => openApp('files', 'creations')], ['note', 'Notes', () => openApp('files', 'notes')]])) icons.append(launchButton({ icon: ic, name: label }, 'desktop-icon', label, fn));
 
   // Keep desktop shortcuts in normalized coordinates as the CRT expands.
   let layout={};
@@ -277,7 +278,7 @@ export function start({ storage = localStorage } = {}) {
     if(!b&&e.target.closest('.win,.overlay,input,textarea,#menubar,.menupop'))return;
     e.preventDefault();hideMenu();
     const actions=b?[['Open '+b.dataset.label,()=>b.click()],...wm.all().filter(w=>w.app===b.dataset.app).map(w=>['Close '+w.title,()=>wm.close(w)])]:
-      [['New note',()=>openApp('notes','new')],['Open Files',()=>openApp('files')],['Search…',openLauncher],null,
+      [...(mzanzi?[]:[['New note',()=>openApp('notes','new')],['Open Files',()=>openApp('files')]]),['Search…',openLauncher],null,
        ['Show desktop',()=>wm.all().forEach(w=>{if(!w.min)wm.minimize(w)})],
        ['Arrange icons',()=>{layout={};saveLayout();arrange()}],
        ['Next wallpaper',()=>{store.state.wall=(store.state.wall+1)%WALLS.length;applyPrefs()}],
@@ -297,7 +298,7 @@ export function start({ storage = localStorage } = {}) {
       const w = wm.active; let used = true;
       if (k === 'KeyW') w && wm.close(w); else if (k === 'KeyM') w && wm.minimize(w); else if (k === 'Enter') w && wm.toggleMax(w);
       else if (k === 'ArrowLeft') wm.arrow(w, 'left'); else if (k === 'ArrowRight') wm.arrow(w, 'right'); else if (k === 'ArrowUp') wm.arrow(w, 'up'); else if (k === 'ArrowDown') wm.arrow(w, 'down');
-      else if (k === 'BracketRight') wm.cycle(1); else if (k === 'BracketLeft') wm.cycle(-1); else if (k === 'KeyN') openApp('notes', 'new'); else if (k === 'Space') openLauncher(); else used = false;
+      else if (k === 'BracketRight') wm.cycle(1); else if (k === 'BracketLeft') wm.cycle(-1); else if (k === 'KeyN'&&!mzanzi) openApp('notes', 'new'); else if (k === 'Space') openLauncher(); else used = false;
       if (used) { e.preventDefault(); e.stopPropagation(); }
     }
   });
@@ -316,7 +317,7 @@ export function start({ storage = localStorage } = {}) {
   addEventListener('message', e => { // an app window asks for another app (the Board button in a tool's header): a known app id only, same origin only
     const d = e.data; if (e.origin !== location.origin || e.source === window || !d || typeof d !== 'object' || d.type !== 'n0.app.open') return;
     const own = [...document.querySelectorAll('iframe[data-app]')].some(f => f.contentWindow === e.source);
-    if (own && typeof d.app === 'string' && byId(d.app) && byId(d.app).kind!=='neural') { openApp(d.app, null); try { e.source.postMessage({ type: 'n0.app.opened' }, location.origin); } catch (x) { /* window closed */ } }
+    if (own && typeof d.app === 'string' && byId(d.app) && !['neural','mzanzi'].includes(byId(d.app).kind)) { openApp(d.app, null); try { e.source.postMessage({ type: 'n0.app.opened' }, location.origin); } catch (x) { /* window closed */ } }
   });
   addEventListener('message', e => {
     if (!embedded || e.source !== parent || e.origin !== location.origin) return; const d = e.data; if (!d || typeof d !== 'object') return;

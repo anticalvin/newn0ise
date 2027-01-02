@@ -28,7 +28,8 @@ function* boilSteps(V, tris, cell) {
 const lin = v => { v /= 255; return v <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4; };
 const pixels = new WeakMap(); function sampler(t) {
   const im = t?.image; if (!im || !(im.width || im.videoWidth)) return null; let d = pixels.get(im); if (!d) { try { const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(im, 0, 0, 128, 128); d = g.getImageData(0, 0, 128, 128).data; } catch { return null; } pixels.set(im, d); }
-  return (u, v) => { u -= Math.floor(u); v -= Math.floor(v); if (t.flipY) v = 1 - v; const i = (Math.min(127, v * 128 | 0) * 128 + Math.min(127, u * 128 | 0)) * 4; return [d[i], d[i + 1], d[i + 2], d[i + 3]]; };
+  const wrap=(v,mode)=>mode===THREE.ClampToEdgeWrapping?Math.max(0,Math.min(1,v)):mode===THREE.MirroredRepeatWrapping?(Math.abs(Math.floor(v))%2?1-(v-Math.floor(v)):v-Math.floor(v)):v-Math.floor(v);
+  return (u, v) => { u=wrap(u,t.wrapS); v=wrap(v,t.wrapT); if (t.flipY) v = 1 - v; const i = (Math.min(127, v * 128 | 0) * 128 + Math.min(127, u * 128 | 0)) * 4; return [d[i], d[i + 1], d[i + 2], d[i + 3]]; };
 }
 /* one body as two light geometries. T: a template of builderchars.js */
 export const lighten = (T, skin = null) => finish(lightenSteps(T, skin));
@@ -38,15 +39,23 @@ export function* lightenSteps(T, skin = null) {
   const bodies = []; T.root.traverse(m => { if (m.isMesh && m.visible && !SKIP.test(m.name)) bodies.push(m); });
   for (const m of bodies) {
     yield; const g = m.geometry, P = g.attributes.position, N = g.attributes.normal, U = g.attributes.uv, mat = [].concat(m.material)[0], tex = sampler(mat.map), alp = sampler(mat.alphaMap), n = P.count, V = { p: new Float32Array(n * 3), n: new Float32Array(n * 3), c: new Float32Array(n * 3), up: new Float32Array(n * 4), low: new Float32Array(n) }, a = new Float32Array(n).fill(1);
+    const hair=m.userData.kind==='hair'||m.userData.kind==='groom'||m.name==='HairCap', groom=m.userData.kind==='groom', vertexColor=hair&&mat.vertexColors?g.attributes.color:null;
     const part = m.isSkinnedMesh ? m.skeleton.bones.map(b => { let q = b; while (q && !roles.has(q)) q = q.parent; return share(roles.get(q)); }) : null, nm = new THREE.Matrix3().getNormalMatrix(m.matrixWorld), S = g.attributes.skinIndex, G = g.attributes.skinWeight, slot = m.userData.kind === 'clothes' ? slots.find(s => L[s]?.style === m.name) : null, col = mat.color;
     yield; for (let i = 0; i < n; i++) {
       if (i % SLICE === SLICE - 1) yield; v.fromBufferAttribute(P, i); if (m.isSkinnedMesh) m.applyBoneTransform(i, v); v.applyMatrix4(m.matrixWorld).multiplyScalar(k); V.p.set([v.x, v.y, v.z], i * 3); if (N) { nv.fromBufferAttribute(N, i).applyMatrix3(nm).normalize(); V.n.set([nv.x, nv.y, nv.z], i * 3); }
       if (part && S) for (let q = 0; q < 4; q++) { const w = G.getComponent(i, q); if (!w) continue; const [l, d] = part[S.getComponent(i, q)] || [-1, 0]; if (l >= 0) { V.up[i * 4 + l] += w; V.low[i] += w * d; } }
-      const t = tex && U ? tex(U.getX(i), U.getY(i)) : [255, 255, 255, 255]; a[i] = Math.min(t[3], alp && U ? alp(U.getX(i), U.getY(i))[1] : 255) / 255; V.c.set([lin(t[0]) * col.r, lin(t[1]) * col.g, lin(t[2]) * col.b], i * 3);
+      // Generated hair ribbon vertices are at u=0 and u=1, exactly the transparent edges of the strand image.
+      // Sample inside both sides of the ribbon, and use the selected per-card/root/tip color (linear).
+      const u = U ? U.getX(i) : 0, vv = U ? U.getY(i) : 0, su=groom?.22+u*.56:u;
+      const t = tex && U ? tex(su,vv) : [255, 255, 255, 255];
+      a[i] = Math.min(t[3], alp && U ? alp(su,vv)[1] : 255) / 255 * (vertexColor?.itemSize===4?vertexColor.getW(i):1);
+      V.c.set([lin(t[0]) * col.r * (vertexColor?vertexColor.getX(i):1), lin(t[1]) * col.g * (vertexColor?vertexColor.getY(i):1), lin(t[2]) * col.b * (vertexColor?vertexColor.getZ(i):1)], i * 3);
     }
     /* a see-through corner has no colour of its own (its picture is white there): it takes the cloth's */
-    { const q = [0, 0, 0]; let k0 = 0; for (let i = 0; i < n; i++) if (a[i] > .6) { k0++; for (let j = 0; j < 3; j++) q[j] += V.c[i * 3 + j]; } if (k0) { const mean = q.map(x => x / k0); for (let i = 0; i < n; i++) if (a[i] <= .6) V.c.set(mean, i * 3); if (skin && m.isSkinnedMesh && m.userData.kind !== 'clothes' && !HAIR.test(m.name)) { const t = new THREE.Color(skin); if (t.r > .4) t.multiplyScalar(.58);   /* fair skin in this sun would be paper */ const f = [t.r, t.g, t.b].map((x, j) => 1 + (Math.min(1.6, x / Math.max(.01, mean[j])) - 1) * .85); for (let i = 0; i < n * 3; i++) V.c[i] *= f[i % 3]; } } }
-    const ix = g.index, all = ix ? ix.count : n, tris = []; for (let t = 0; t < all; t += 3) { const q = [0, 1, 2].map(o => ix ? ix.getX(t + o) : t + o); if ((a[q[0]] + a[q[1]] + a[q[2]]) / 3 > .3) tris.push(...q); }
+    { const q = [0, 0, 0]; let k0 = 0; for (let i = 0; i < n; i++) if (a[i] > .6) { k0++; for (let j = 0; j < 3; j++) q[j] += V.c[i * 3 + j]; } if (k0) { const mean = q.map(x => x / k0); for (let i = 0; i < n; i++) if (a[i] <= .6 && !vertexColor) V.c.set(mean, i * 3); if (skin && m.isSkinnedMesh && m.userData.kind !== 'clothes' && !HAIR.test(m.name)) { const t = new THREE.Color(skin); if (t.r > .4) t.multiplyScalar(.58);   /* fair skin in this sun would be paper */ const f = [t.r, t.g, t.b].map((x, j) => 1 + (Math.min(1.6, x / Math.max(.01, mean[j])) - 1) * .85); for (let i = 0; i < n * 3; i++) V.c[i] *= f[i % 3]; } } }
+    const ix = g.index, all = ix ? ix.count : n, tris = []; for (let t = 0; t < all; t += 3) { const q = [0, 1, 2].map(o => ix ? ix.getX(t + o) : t + o); let coverage=(a[q[0]]+a[q[1]]+a[q[2]])/3;
+      if(groom&&tex&&U){const u=(U.getX(q[0])+U.getX(q[1])+U.getX(q[2]))/3,v=(U.getY(q[0])+U.getY(q[1])+U.getY(q[2]))/3;coverage=Math.max(coverage,tex(u,v)[3]/255);}
+      if(coverage>(m.name==='HairCap'?.45:.3))tris.push(...q); }
     meshes.push({ V, tris, slot, name: m.name, tint: slot === 'bottom' ? 2 : slot === 'outer' || slot === 'top' || slot === 'suit' ? 1 : 0, rank: !slot ? m.userData.kind === 'clothes' ? 1 : 0 : slot === 'outer' ? 3 : slot === 'top' || slot === 'suit' ? 2 : 1, mat: [col.r, col.g, col.b] });
   }
   /* what is under cloth is left out: boiled down, it would come through */

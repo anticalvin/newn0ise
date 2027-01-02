@@ -103,7 +103,7 @@ export class BuilderChars {
       if(injected){
         // The in-game bag is not a change to the saved Character Builder look.
         T.look=original;T.mzCarryInjected=true;
-        T.root.traverse(n=>{if(n.isMesh&&/^Extra(?:\.metal)?\.(?:crossbody|duffel)\./.test(n.name)){n.userData.mzCarryInjected=true;n.visible=this.a.myCarryBag===carry&&n.name.includes('.'+(carry.style?.()||'crossbody')+'.');}});
+        T.root.traverse(n=>{if(n.isMesh&&/^Extra(?:\.metal)?\.(?:crossbody|duffel)\./.test(n.name)){n.userData.mzCarryInjected=true;n.visible=this.a.myCarryBag===carry&&!!carry.visible?.()&&n.name.includes('.'+(carry.style?.()||'duffel')+'.');}});
       }
       return T;
     });

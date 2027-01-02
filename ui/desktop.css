@@ -34,6 +34,9 @@ kbd{font:11px/1 inherit;opacity:.6;white-space:nowrap}
 .desktop-icon .art{width:53px;height:53px;filter:drop-shadow(0 4px 4px #112a4c55)}
 #desk .desktop-icon:hover{background:#e6f1ff22;border-radius:7px;filter:none}
 .desktop-icon span{background:#24375555;padding:2px 5px;border-radius:4px}
+/* The game has eleven shortcuts rather than the four authoring shortcuts. Keep them inside the desktop, clear of the dock. */
+.desktop-icons.mz-shortcuts{display:grid;grid-auto-flow:column;grid-template-rows:repeat(4,minmax(0,1fr));grid-auto-columns:94px;height:min(380px,calc(100% - var(--bar) - 110px));gap:7px;align-items:center;justify-items:center}
+@media(max-height:460px),(max-width:480px){.desktop-icons.mz-shortcuts{display:none}}
 .art{display:block;flex:none}
 /* dock */
 .dockwrap{position:absolute;bottom:calc(10px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);z-index:900;max-width:calc(100% - 12px);padding:0 8px 3px}

@@ -22,21 +22,35 @@ export const feels = n => { const s = (n.food + n.energy + n.fun + n.social) / 4
 export function lands(what, a, n, rel) { const w = who(a), t = w.traits, tired = n.energy < 30; if (what === 'joke') { const ok = r(a, 40 + Math.floor(n.fun)) > (t.includes('worrier') ? .6 : t.includes('joker') ? .12 : .34) - rel / 400; return ok ? { rel: 9, fun: 22, say: 'laugh' } : { rel: tired ? -7 : -3, fun: -3, say: 'groan' }; } if (what === 'about') return { rel: rel < -20 ? -2 : 6, social: 26, say: rel < -20 ? 'cold' : 'story' }; if (what === 'gift') return { rel: 14, food: 30, say: 'gift' }; return { rel: 0 }; }
 const JOKES = ['“Why did the pothole apply for a job? It wanted to be filled.”', '“My electricity and my ex have a schedule. Neither keeps to it.”', '“I told my GPS ‘just now’. It has been recalculating since Tuesday.”', '“A guinea fowl walks into a braai. That is it. That is the whole mistake.”', '“My car has two speeds: robot and prayer.”'];
 const SAID = { laugh: ['Ha! No. Stop. Tell it again.', 'Yoh! I am stealing that one.', 'That is terrible. I love it.'], groan: ['…I will pretend you did not say that.', 'My father tells that one. Better.', 'Mm. Okay.'], cold: ['Why do you want to know?', 'I do not tell my life to people like you.'], gift: ['For me? You are a good person, hey.', 'I was so hungry I was reading menus. Thank you.', 'No, man. Really? Thank you.'], friend: ['Take my number. I mean it. Call me.', 'You are my people now. You know that?'] };
-// A static, opaque, high-contrast pill. No emoji colors, alpha animation,
-// speaker swapping, random time buckets or decorative bouncing.
+// Compact, monochrome topic symbols. The actual topic remains metadata;
+// one persistent material per topic, never a flashing word or emoji sequence.
 const REACTIONS = { laugh: 'Amused', heart: 'Appreciative', angry: 'Upset' };
+const ICONS = Object.freeze({
+  Music:'M10 25V6L25 3V22M10 6L25 3M10 25C10 30 2 30 2 25S10 20 10 25M25 22C25 27 17 27 17 22S25 17 25 22',
+  Football:'M16 2A14 14 0 1 0 16 30A14 14 0 1 0 16 2M16 10L22 14L20 21H12L10 14ZM16 10V2M22 14L29 10M20 21L25 27M12 21L7 27M10 14L3 10',
+  Weather:'M16 1V5M5 5L8 8M1 16H5M23 5L26 2M27 16H31M8 16A8 8 0 1 1 21 21M5 29H26Q31 29 29 24Q28 20 23 21Q22 15 17 15Q10 15 9 21Q1 21 3 29Z',
+  Home:'M2 14L16 2L30 14M6 12V30H26V12M12 30V20H20V30',
+  Money:'M4 6H28V26H4ZM12 16A4 4 0 1 0 20 16A4 4 0 1 0 12 16M7 9L9 11M25 9L23 11M7 23L9 21M25 23L23 21',
+  Jokes:'M16 2A14 14 0 1 0 16 30A14 14 0 1 0 16 2M9 12L11 10L13 12M19 12L21 10L23 12M8 19Q16 29 24 19',
+  Cars:'M3 18L7 8H25L29 18V25H3ZM3 18H29M8 25V29M24 25V29M8 21H11M21 21H24',
+  Books:'M16 8Q9 3 2 6V26Q9 23 16 29Q23 23 30 26V6Q23 3 16 8V29',
+  Food:'M6 2V13Q6 17 11 17V30M11 2V17M16 2V13Q16 17 11 17M25 2Q20 7 20 17H25V30ZM25 2V17',
+  Relationships:'M16 29L4 17Q-2 8 5 4Q12 0 16 8Q20 0 27 4Q34 8 28 17Z',
+  Amused:'M16 2A14 14 0 1 0 16 30A14 14 0 1 0 16 2M9 12L11 10L13 12M19 12L21 10L23 12M8 19Q16 29 24 19',
+  Appreciative:'M16 29L4 17Q-2 8 5 4Q12 0 16 8Q20 0 27 4Q34 8 28 17Z',
+  Upset:'M16 2A14 14 0 1 0 16 30A14 14 0 1 0 16 2M8 10L13 14M24 10L19 14M8 24Q16 14 24 24'
+});
 const materials = new Map();
 export function labelMaterial(topic) {
   if (materials.has(topic)) return materials.get(topic);
-  const c = document.createElement('canvas'); c.width = 512; c.height = 144;
-  const g = c.getContext('2d'), font = '600 54px system-ui, -apple-system, sans-serif'; g.font = font;
-  const text = g.measureText(topic).width; c.width = Math.ceil(Math.max(150, text + 104)); c.height = 112;
-  g.font = font; g.fillStyle = '#171719'; g.strokeStyle = '#48484a'; g.lineWidth = 3;
+  const c = document.createElement('canvas'); c.width = 136; c.height = 112;
+  const g = c.getContext('2d'); g.fillStyle = '#171719'; g.strokeStyle = '#48484a'; g.lineWidth = 3;
   g.beginPath(); g.roundRect(3, 3, c.width-6, c.height-6, 49); g.fill(); g.stroke();
-  g.fillStyle = '#fff'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(topic, c.width/2, c.height/2+1);
+  g.save();g.translate(c.width/2-32,c.height/2-32);g.scale(2,2);g.strokeStyle='#fff';g.lineWidth=2;g.lineCap='round';g.lineJoin='round';
+  g.stroke(new Path2D(ICONS[topic]||'M3 7H29V23H17L10 29V23H3Z M9 15H10 M16 15H17 M23 15H24'));g.restore();
   const map = new THREE.CanvasTexture(c); map.colorSpace = THREE.SRGBColorSpace;
   const mat = new THREE.SpriteMaterial({ map, transparent: true, alphaTest: .025, depthWrite: false, depthTest: true, toneMapped: false, fog: false });
-  mat.userData.aspect = c.width / c.height; mat.userData.topic = topic; materials.set(topic, mat);
+  mat.userData.aspect = c.width / c.height; mat.userData.topic = topic; mat.userData.symbol = true; materials.set(topic, mat);
   return mat;
 }
 const labelHidden = w => w.home || w.god || w.tour?.mode || w.driving && Math.abs(w.car.speed) > 9 || w.launch?.root.visible || w.play?.panel || w.shell?.paused;

@@ -111,7 +111,7 @@ export class Trains {
   /* traffic waits short of the rails from ten seconds before the train until it has gone */
   stop(T) {
     const w = this.w, now = w.sim.time; if (this.gate > now && this.gate < now + 1) return; this.gate = now + .25; if (!T.cross?.length) return; const live = T.cross.filter(d => d > T.d - T.len - 6 && d < T.d + T.speed * 10); if (!live.length) return; const at0 = live.map(d => at(T.C, d));
-    for (const a of w.sim.actors.values()) { if (a.gone) continue; for (const p of at0) { const ex = a.x - p.x, ez = a.z - p.z; if (ex * ex + ez * ez > 900) continue; const s = Math.abs(ex * p.dz - ez * p.dx); if (s > 4.2 && s < (a.kind === 'car' ? 11 : 6.5) && (a.px === undefined || s <= a.px + .02)) a.stopT = Math.max(a.stopT || 0, now + .6); a.px = s; } }
+    for (const a of w.sim.actors.values()) { if (a.gone) continue; for (const p of at0) { const ex = a.x - p.x, ez = a.z - p.z; if (ex * ex + ez * ez > 900) continue; const s = Math.abs(ex * p.dz - ez * p.dx); if (s > 4.2 && s < (a.kind === 'car' ? 11 : 6.5) && (a.railGap === undefined || s <= a.railGap + .02)) a.stopT = Math.max(a.stopT || 0, now + .6); a.railGap = s; } }
   }
   // ---- sound: a rolling rumble with the beat of the rail joints, and a two-tone horn ----
   hush() { if (this.snd) this.snd.g.gain.setTargetAtTime(0, this.snd.c.currentTime, .3); }

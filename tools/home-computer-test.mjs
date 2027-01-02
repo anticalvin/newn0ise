@@ -10,7 +10,7 @@ test('Bree computer uses the existing owned items, actual market listing and can
   const d=life.daily={w,l:life,me:life.data.me,wear:i=>{d.me.outfit=i;events.push('wear:'+i);},music:on=>{d.beat=on;events.push('music:'+on);}};
   const own=d.own=new Belongings(d), shell=w.shell={w,paused:false,el:{},page:(t,preview)=>{assert.equal(preview,true);return t;}};
   const c=new HomeComputer(shell);
-  assert.equal(c.allowed(),true); assert.equal(DESKTOP_APPS.length,8);
+  assert.equal(c.allowed(),true); assert.equal(DESKTOP_APPS.length,11);assert.ok(DESKTOP_APPS.some(a=>a[0]==='messages'));
   const i=own.g.add('radio',{at:'bag'}); assert.ok(i);
   c.opened=true; c.el={hidden:false}; c.show=app=>{c.app=app;return true;}; c.status={textContent:''};
   assert.match(c.content('home'),/Deliver &lt;parcel&gt;/);

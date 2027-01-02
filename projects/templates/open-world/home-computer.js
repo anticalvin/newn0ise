@@ -1,15 +1,11 @@
 // A game-only desktop on the apartment's physical desk. This is an alternate
 // view of existing player systems, never a web browser or separate save/economy.
 import { OUTFITS } from './daily-rules.js';
+import {MZ_DESKTOP_APPS,MZ_DESKTOP_IDS} from '../../../src/desktop/mzanzi-apps.js';
 
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const rand = n => 'R ' + Math.round(n || 0).toLocaleString('en-ZA');
-export const DESKTOP_APPS = Object.freeze([
-  ['home','Bree','Account overview'], ['missions','Dispatch','Work and missions'],
-  ['things','Vault','Inventory'], ['market','Stoep Market','List · sell · track'],
-  ['wardrobe','Closet','Outfits'], ['map','Atlas','City map'],
-  ['music','Needle','Record player'], ['save','Save','Keep your progress']
-].map(Object.freeze));
+export const DESKTOP_APPS=MZ_DESKTOP_APPS;
 const css = `
 .za-computer{position:absolute;inset:0;display:grid;place-items:center;pointer-events:auto;z-index:45;background:#020408a8;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);padding:12px;text-align:left}
 .za-computer[hidden]{display:none!important}
@@ -19,7 +15,7 @@ const css = `
 .za-computer .zc-dock{border-top:1px solid #ffffff23;border-bottom:0;justify-content:center;overflow:auto}
 .za-computer .zc-body{display:grid;grid-template-columns:180px minmax(0,1fr);min-height:0;padding:10px;gap:10px}
 .za-computer .zc-nav,.za-computer .zc-window{background:#0e171cd9;border:1px solid #ffffff26;border-radius:12px;overflow:auto;min-height:0;padding:12px}
-.za-computer .zc-window{padding:22px 25px;overflow-wrap:anywhere}
+.za-computer .zc-desktop-host{min-height:0;min-width:0;overflow:hidden;background:#392e28}.za-computer .zc-desktop-host[hidden],.za-computer .zc-body[hidden]{display:none!important}.za-computer .zc-desktop-host iframe{display:block;border:0;width:100%;height:100%}.za-computer textarea{box-sizing:border-box;width:100%;padding:10px;min-height:78px;font:inherit;color:inherit;background:#071217;border:1px solid #ffffff46;border-radius:8px;resize:vertical}.za-computer .zc-window{padding:22px 25px;overflow-wrap:anywhere}
 .za-computer button{font:inherit;color:inherit;border:1px solid #ffffff32;border-radius:8px;background:#ffffff12;cursor:pointer;min-height:44px}
 .za-computer .zc-app{display:block;width:100%;text-align:left;margin-bottom:7px;padding:8px 10px}.za-computer .zc-app small{display:block;opacity:.65;font-size:11px;margin-top:3px}
 .za-computer .zc-app[aria-pressed=true]{background:#d9e9e8;color:#142327;border-color:#fff}
@@ -32,38 +28,65 @@ const css = `
 `;
 
 export class HomeComputer {
-  constructor(shell) { this.shell = shell; this.w = shell.w; this.opened = false; this.app = 'home'; }
-  allowed() { const w = this.w; return !!(w.active && w.ready && w.mode === 'play' && w.home && !w.god && !w.profile && !this.shell.paused && !w.play.panel && !w.a.ui.modalOpen?.()); }
+  constructor(shell) { this.shell = shell; this.w = shell.w; this.opened = false; this.app = 'home'; this.requests=new Set();this.desktopReady=false;this.thread=null; }
+  allowed() { const w = this.w; return !!(w.active && w.ready && w.mode === 'play' && w.home && !w.god && !w.profile && !this.shell.paused && !w.play.panel && !w.a.phone?.open && !w.a.ui.modalOpen?.()); }
   mount() {
     const d = document.createElement('section'); d.className = 'za-computer'; d.hidden = true;
-    d.setAttribute('role','dialog'); d.setAttribute('aria-label','16 on Bree computer'); d.setAttribute('aria-modal','true'); d.setAttribute('data-ui-allow','');
-    d.innerHTML = `<style>${css}</style><div class="zc-screen"><header class="zc-brand"><strong>BREE / OS</strong><small>PRIVATE TERMINAL · LOCAL</small><button type="button" data-bree="close" aria-label="Leave computer">×</button></header><div class="zc-body"><nav class="zc-nav" aria-label="Desktop apps">${DESKTOP_APPS.map(([id,name,sub])=>`<button type="button" class="zc-app" data-bree="app:${id}">${esc(name)}<small>${esc(sub)}</small></button>`).join('')}</nav><main class="zc-window" tabindex="-1"></main></div><footer class="zc-dock"><button type="button" data-bree="app:home">Desktop</button><button type="button" data-bree="close">Leave · Esc</button><span class="zc-status" role="status"></span></footer></div>`;
+    d.setAttribute('role','dialog'); d.setAttribute('aria-label','Orchard OS · Mzansi computer'); d.setAttribute('aria-modal','true'); d.setAttribute('data-ui-allow','');
+    d.innerHTML = `<style>${css}</style><div class="zc-screen"><header class="zc-brand"><strong>ORCHARD OS / MZANSI</strong><small>PRIVATE TERMINAL · LOCAL</small><button type="button" data-bree="app:home">Bree apps</button><button type="button" data-bree="close" aria-label="Leave computer">×</button></header><div class="zc-desktop-host" hidden></div><div class="zc-body"><nav class="zc-nav" aria-label="Desktop apps">${DESKTOP_APPS.map(([id,name,sub])=>`<button type="button" class="zc-app" data-bree="app:${id}">${esc(name)}<small>${esc(sub)}</small></button>`).join('')}</nav><main class="zc-window" tabindex="-1"></main></div><footer class="zc-dock"><button type="button" data-bree="desktop">Desktop</button><button type="button" data-bree="close">Leave · Esc</button><span class="zc-status" role="status"></span></footer></div>`;
     d.addEventListener('pointerdown', e=>e.stopPropagation());
     d.addEventListener('click', e=>{ const b=e.target.closest('button[data-bree],button[data-z]'); if(!b||b.disabled)return;e.stopPropagation();this.act(b.dataset.bree||b.dataset.z); });
-    this.shell.el.append(d); this.el=d; this.window=d.querySelector('.zc-window'); this.status=d.querySelector('.zc-status');
+    this.shell.el.append(d); this.el=d; this.window=d.querySelector('.zc-window'); this.status=d.querySelector('.zc-status');this.native=d.querySelector('.zc-body');this.desktop=d.querySelector('.zc-desktop-host');
+    addEventListener('message',e=>this.desktopMessage(e));
   }
   clearInput() { const w=this.w; w.a.input.keys.clear(); w.brawl.held=w.brawl.aiming=false; if(w.walker) w.walker.vx=w.walker.vz=0; }
   open() {
     if(!this.allowed()||!this.shell.el)return false;
     if(!this.el)this.mount();
     this.opened=true; this.el.hidden=false; this.clearInput(); if(document.pointerLockElement)document.exitPointerLock();
-    this.show('home'); this.el.querySelector('[data-bree="app:home"]')?.focus({preventScroll:true}); return true;
+    this.showDesktop();return true;
   }
   close(focus=true) {
-    if(!this.opened)return; this.opened=false; if(this.el)this.el.hidden=true; this.clearInput();
+    if(!this.opened)return; this.opened=false; if(this.el)this.el.hidden=true; this.clearInput();this.desktopActive(false);this.frame?.remove();this.frame=null;this.desktopReady=false;this.requests.clear();this.thread=null;
     if(focus){const c=document.getElementById('c')||document.querySelector('canvas'); c?.focus?.({preventScroll:true});}
+  }
+  desktopActive(active) { try{this.frame?.contentWindow?.postMessage({type:'n0.desktop.active',active},location.origin);}catch{} }
+  showDesktop() {
+    if(!this.opened||!this.desktop)return false;
+    this.native.hidden=true;this.desktop.hidden=false;
+    if(!this.frame){this.frame=document.createElement('iframe');this.frame.title='Orchard OS Mzansi edition';this.frame.src=new URL('desktop.html?mzanzi=1&windowed=1',document.baseURI).href;this.desktop.append(this.frame);}
+    this.desktopActive(true);this.frame.focus({preventScroll:true});return true;
+  }
+  desktopMessage(e) {
+    const d=e.data;
+    if(!this.opened||!this.w.home||!this.frame||e.origin!==location.origin||e.source!==this.frame.contentWindow||!d||typeof d!=='object')return false;
+    if(d.type==='n0.desktop.ready'){this.desktopReady=true;this.desktopActive(!this.desktop.hidden);return true;}
+    if(!this.desktopReady||this.desktop.hidden)return false;
+    if(d.type==='n0.desktop.exit'){this.close();return true;}
+    if(d.type!=='n0.desktop.mzanzi-open'||Object.keys(d).length!==3||!Object.keys(d).every(k=>['type','app','request'].includes(k))||!MZ_DESKTOP_IDS.has(d.app)||typeof d.request!=='string'||! /^[a-f0-9-]{36}$/i.test(d.request)||this.requests.has(d.request))return false;
+    this.requests.add(d.request);if(this.requests.size>128)this.requests.delete(this.requests.values().next().value);
+    this.w.life.daily.own.pick=0;return this.show(d.app.slice(3));
   }
   show(app) {
     if(!this.opened||!DESKTOP_APPS.some(x=>x[0]===app))return false;
-    this.app=app;
+    this.app=app;this.desktopActive(false);if(this.desktop)this.desktop.hidden=true;if(this.native)this.native.hidden=false;
     for(const b of this.el.querySelectorAll('.zc-nav button')) b.setAttribute('aria-pressed',String(b.dataset.bree==='app:'+app));
     const owned=this.window.contains?.(document.activeElement), prev=owned&&(document.activeElement.dataset.z||document.activeElement.dataset.bree);
     this.window.innerHTML=this.content(app); this.window.scrollTop=0;
-    if(owned){const choices=[...this.window.querySelectorAll('button:not(:disabled)')];(choices.find(x=>(x.dataset.z||x.dataset.bree)===prev)||choices[0])?.focus({preventScroll:true});}
+    if(owned){const choices=[...this.window.querySelectorAll('button:not(:disabled)')];(choices.find(x=>(x.dataset.z||x.dataset.bree)===prev)||choices[0])?.focus({preventScroll:true});}else this.window.focus({preventScroll:true});
     return true;
   }
   content(app) {
     const w=this.w,l=w.life,d=l.daily,g=d.own,me=d.me,credits=w.play.record?.credits,action=(id,label)=>`<button type="button" class="zc-action" data-bree="${id}">${esc(label)}</button>`;
+    const phone=w.a.phone?.host,st=phone?.store;
+    if(app==='messages'){
+      if(!st)return '<h2>Messages</h2><p>Phone data is not available yet.</p>';
+      const threads=st.threads();if(!threads.some(t=>t.from===this.thread))this.thread=null;
+      if(this.thread){const ms=st.thread(this.thread);return '<h2>'+esc(this.thread)+'</h2><p>Same in-world conversation as your phone.</p>'+action('message:back','All conversations')+action('message:refresh','Refresh')+ms.map(m=>'<div class="zc-row"><b>'+esc(m.out?'You':m.from)+'</b><span>'+esc(m.text)+'</span></div>').join('')+'<label>Reply<textarea class="zc-message" maxlength="400" aria-label="Reply"></textarea></label>'+action('message:send','Send reply');}
+      return '<h2>Messages</h2><p>Your local game conversations.</p>'+ (threads.map(t=>'<div class="zc-row"><span><b>'+esc(t.from)+'</b> · '+esc(t.last.text)+'</span>'+action('message:thread:'+encodeURIComponent(t.from),'Read'+(t.unread?' · '+t.unread+' new':''))+'</div>').join('')||'<p>No conversations yet.</p>');
+    }
+    if(app==='weather'){const q=phone?.weather(),e=phone?.env();return '<h2>Weather</h2>'+(q&&e?'<p>'+esc(q.label)+' · '+esc(q.sub)+'</p><div class="zc-cards"><div class="zc-card"><small>Rain</small><b>'+Math.round(q.rain*100)+'%</b></div><div class="zc-card"><small>Clouds</small><b>'+Math.round(e.cloud*100)+'%</b></div></div>':'<p>Local conditions unavailable.</p>');}
+    if(app==='wallet'){const transactions=(phone?.activity?.()||[]).slice(-20).reverse();return '<h2>EishBank</h2><p>Local game balance · shared with your phone.</p><div class="zc-card"><small>Available</small><b>'+rand(phone?.money?.()??w.play.record?.credits)+'</b></div><h4>Recent activity</h4>'+(transactions.map(t=>'<div class="zc-row"><span>'+esc(t.what)+'</span><b>'+rand(t.amount)+'</b></div>').join('')||'<p>No recent activity.</p>');}
     if(app==='missions')return this.shell.page('missions',true);
     if(app==='things')return g.page();
     if(app==='market'){
@@ -85,6 +108,8 @@ export class HomeComputer {
     if(!this.opened||!this.w.home)return false;
     const w=this.w,l=w.life,d=l.daily,g=d.own;
     if(value==='close'){this.close();return true;}
+    if(value==='desktop')return this.showDesktop();
+    if(value.startsWith('message:')){const host=w.a.phone?.host,st=host?.store;if(!st||this.app!=='messages')return false;const op=value.slice(8);if(op==='back')this.thread=null;else if(op==='refresh'){}else if(op==='send'){const msg=this.window?.querySelector('.zc-message')?.value.trim();if(!msg||!st.threads().some(t=>t.from===this.thread))return false;host.send(this.thread,msg.slice(0,400));}else{let name;if(!op.startsWith('thread:'))return false;try{name=decodeURIComponent(op.slice(7));}catch{return false;}if(!st.threads().some(t=>t.from===name))return false;this.thread=name;st.markRead(name);}return this.show('messages');}
     if(value.startsWith('app:')){g.pick=0;return this.show(value.slice(4));}
     if(value.startsWith('own:')){g.act(value.slice(4));if(!value.startsWith('own:hold:'))this.show(this.app);else this.close();return true;}
     if(value.startsWith('life:')){this.close();l.act(value.slice(5));return true;}
@@ -97,9 +122,10 @@ export class HomeComputer {
   key(e) {
     if(!this.opened)return false;
     const k=e.key, eat=()=>{e.preventDefault();e.stopImmediatePropagation();};
+    if(k!=='Escape'&&/^(INPUT|TEXTAREA)$/.test(e.target?.tagName)){e.stopImmediatePropagation();return true;}
     if(k==='Escape'||k==='e'||k==='E'){eat();if(!e.repeat)this.close();return true;}
     if(k==='Enter'||k===' '){e.stopImmediatePropagation();return true;}
-    const buttons=[...this.el.querySelectorAll('button:not(:disabled)')];
+    const buttons=[...this.el.querySelectorAll('button:not(:disabled)')].filter(b=>b.getClientRects().length);
     if(k==='Tab'||/^Arrow/.test(k)){eat();const i=buttons.indexOf(document.activeElement),prev=e.shiftKey||k==='ArrowLeft'||k==='ArrowUp';buttons[(i+(prev?-1:1)+buttons.length)%buttons.length]?.focus();return true;}
     eat();return true;
   }
