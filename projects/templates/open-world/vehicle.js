@@ -29,7 +29,7 @@ export class Car {
   /* switch what kind of vehicle this is: body, wheelbase, mass, driven axle and handling profile. The same Car, so every improvement below applies to every class. */
   setClass(id) {
     const C = VEHICLE_CLASSES[id]; if (!C) return false; this.cls = C; this.clsId = id; this.hRev = -1; this.mass = C.mass;
-    const g = this.model; g.remove(this.mesh); this.mesh.traverse(n => { if (n.geometry) n.geometry.dispose(); });
+    const g = this.model; g.remove(this.mesh); this.mesh.userData.model?.dashboard?.mats.forEach(m=>m.dispose()); this.mesh.traverse(n => { if (n.geometry) n.geometry.dispose(); });
     const m = carMesh(C.color, C.model); m.scale.set(...C.scale); m.position.y = this.rideY = 0.8 * C.scale[1] + 0.06; g.add(m); finishOwnCar(m); this.mesh = m; this.style = null; this.parts = null; this.harm = null; this.off = false; this.power = 1; this.toe = 0; this.bodyMat = m.userData.paint; this.wheels = m.userData.wheels; this.root.userData.cls = id; return true;
   }
   /* The project's own handling (drive.default plus project and object overrides, so a braking change in mechanics.set still reaches this car) times the class profile's multipliers. */
@@ -166,7 +166,7 @@ export class Car {
     this.root.position.set(this.x - ox, this.y, this.z - oz); this.root.rotation.set(0, this.yaw, 0);
     this.model.rotation.set(...this.lean(), 'ZXY'); this.mesh.rotation.z = this.sway || 0; this.mesh.rotation.x = this.squat || 0; const hang = (this.sus || 0) + (this.bike ? 0 : (this.soft || 0)); this.mesh.position.y = this.rideY + hang; carry(this);
     this.wheels.forEach(m => { if(hang||m.userData.y0!==undefined){m.userData.y0 ??= m.position.y; m.position.y = m.userData.y0 - hang / (this.mesh.scale.y || 1);} });
-    this.mesh.userData.model?.setSteering?.(this.steer);
+    this.mesh.userData.model?.setSteering?.(this.steer);this.mesh.userData.model?.setInstrumentSpeed?.(this.speed);
     this.wheels.forEach((m, i) => { m.children[0].rotation.x = this.wheelSpin; m.children[1].rotation.x = this.wheelSpin; if (i < 2) m.rotation.y = this.steer; });
     // Existing parking pose, acceleration and spring equations stay exactly
     // as authored. The wheel pivots receive individual visual suspension

@@ -1,0 +1,14 @@
+# Native cockpit instrumentation
+
+The existing under-authored dashboard was a flat slab, with a working steering wheel but no readable instrument cluster. Building on the original vehicle meshes and prior cockpit-aperture correction, this adds an original small rounded gauge housing, recessed dial and physical needle, printed numerical marks, three vent wells with actual louver geometry, and passive climate panel details. No brand, imported model or texture. Existing physics, controls, camera, seating, wheel/door/boot anchors and damage skins are unchanged.
+
+The speedometer needle reads existing vehicle speed in m/s, maps its absolute magnitude to 0–240 km/h and clamps at the dial limit. It receives actual driving speed from both Core and Mzansi's respective render/apply paths, and the near detailed traffic cabin receives its actor speed. It does not change speed, transmission, handling or gameplay. The other climate/vent fixtures are intentionally passive art, not a claim of working HVAC or a second HUD.
+
+The dashboard is 1,344 triangles across two mesh draws in the high-detail model, with no new texture uploads or new near/far instanced traffic geometry. A stock-model regression checks all 25 real models' geometry, headroom, wheel, seat and unchanged camera; the highest projected detail is NDC −0.077 in the existing 72° driver framing (below the horizon). The native before/after witness toggles only these two meshes, forces the same shadow update and uses the existing stock cockpit camera and Mzansi sky/renderer. It writes actual captures to `/tmp/mz-cockpit-details`, and verifies the upper windshield pixel-for-pixel plus exactly two added draws. Native result: saloon driver 31,398→32,742 submitted triangles (192→194 draws), minibus driver 24,304→25,648 (196→198), Metro driver 24,226→25,570 (169→171), saloon passenger 31,910→33,254 (204→206); all three driver upper-windscreen regions had zero changed pixels and all four render pairs had zero GL or console errors. The existing framing regression also passed five saloon/sports/minibus/metro/boxtruck camera checks. The combined targeted Node suite passed 43/43, including actual SHA-mapped Johannesburg wheel-ground driving. This is a neutral staging benchmark, not a full gameplay FPS claim.
+
+```sh
+node --test tools/mz-cockpit-detail-test.mjs tools/saloon-test.mjs tools/carjoin-test.mjs tools/mz-occupied-car-boundary-test.mjs tools/mz-vehicle-occupancy-test.mjs tools/mz-wheel-ground-test.mjs
+CHROME=/path/to/chromium node tools/mz-cockpit-detail-browser.mjs
+```
+
+The instrument styling is a shared original analog dashboard, not 25 bespoke replicas. A later dedicated asset pass can give each class a more distinct cockpit, functional lights and additional gauges without sacrificing the first-person road aperture.
