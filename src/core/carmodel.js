@@ -1,4 +1,5 @@
 import { joinCar } from './carjoin.js';
+import {cockpitDetails} from './cockpit-detail.js';
 import {periodSaloon,periodWheelParts} from './period-wheel.js';
 // Procedural car models: three original bodies (coupe, compact, utility) built from a side profile with real wheel arches, a tapered glass greenhouse, lamps,
 // door panels that hinge, an interior with seats and a steering wheel, and wheels with tyre, rim, spokes, disc and caliper. Everything a game needs is returned as
@@ -219,6 +220,7 @@ export function buildCarModel(profile = 'coupe', color, join = true) {
   for (const sx of [-1, 1]) { const s = new THREE.Group(); softBox(0.46, 0.12, 0.5, cloth, 0, 0, 0, s,.034); softBox(0.46, 0.55, 0.1, cloth, 0, 0.3, -0.22, s,.022).rotation.x = -0.18; s.position.set(sx * seatX, Y(p.belt - 0.43), seatZ - 0.15); body.add(s); seats.push(s); }
   if(p.modern==='minibus'){for(const z of [-.26,-1.08,-1.90]){for(const x of [-.52,0,.52]){const s=new THREE.Group();s.name='rear passenger upholstery';softBox(.45,.12,.44,cloth,0,0,0,s,.03);softBox(.45,.49,.085,cloth,0,.25,-.22,s,.018).rotation.x=-.08;box(.10,.24,.10,trim,0,-.14,-.08,s);s.position.set(x,Y(p.belt-.46),z);body.add(s);}}}
   softBox(p.W * 0.8, 0.18, 0.36, black, 0, Y(p.belt - 0.02), z1 - 0.28, body,.045);
+  const dashboard=cockpitDetails(p,GROUND);body.add(dashboard.root);
   // Keep the original physical rim, now as a named steerable assembly rather
   // than baked into the dashboard. The three spokes make its turn readable.
   // The driver should never see the road or front tyres through a missing footwell bulkhead.
@@ -299,7 +301,8 @@ export function buildCarModel(profile = 'coupe', color, join = true) {
   }
   root.userData = { paint, wheels: wheels.map(w => w.pivot), profile };
   const out = {
-    root, body, paint, glass, wheels, doors, dentMeshes, glassMeshes, hood: { pivot: hoodPiv, hang: 0 }, hoodHinge, lights: { heads, tails, hlM, tlM }, dims: p, seats, cabinTub,steeringWheel, steeringSpin,
+    root, body, paint, glass, wheels, doors, dentMeshes, glassMeshes, hood: { pivot: hoodPiv, hang: 0 }, hoodHinge, lights: { heads, tails, hlM, tlM }, dims: p, seats, cabinTub,steeringWheel, steeringSpin,dashboard,
+    setInstrumentSpeed(mps){dashboard.setSpeed(mps);},
     setSteering(turn) { steeringSpin.rotation.z = -Math.max(-1.1,Math.min(1.1,(Number.isFinite(turn)?turn:0)*2.6)); },
     anchors: { seat: [-seatX, p.belt - 0.43 + 0.06 - 0.45 + GROUND, seatZ - 0.05], doorD: [-(p.W / 2 + 0.55), GROUND + 0.9, seatZ + 0.1], doorP: [p.W / 2 + 0.55, GROUND + 0.9, seatZ + 0.1], exitD: [-(p.W / 2 + 0.95), GROUND, seatZ + 0.1], exitP: [p.W / 2 + 0.95, GROUND, seatZ + 0.1], headL: periodSaloon(p)?[-p.W*.5*.69,GROUND+.686,hl+.065]:[-p.W*.33,GROUND+p.belt-.18,hl], headR: periodSaloon(p)?[p.W*.5*.69,GROUND+.686,hl+.065]:[p.W*.33,GROUND+p.belt-.18,hl] },
     setLamps(head, brake, reverse) { hlM.emissiveIntensity = head ? (period?2:2.4) : (period?.04:.15); tlM.emissiveIntensity = brake ? 3.2 : head ? 0.9 : 0.25; },
@@ -313,7 +316,7 @@ export function buildCarModel(profile = 'coupe', color, join = true) {
     update(dt) {
       hinge.rotation.x+=(out.trunk.target*1.14-hinge.rotation.x)*(1-Math.exp(-7*dt)); if(p.tailgate)for(const o of hinge.children)o.rotation.x=-2.3*hinge.rotation.x;   // a tailgate folds down and back, a boot lid lifts
       for (const d of doors) { d.open += (d.target - d.open) * (1 - Math.exp(-9 * dt)); d.pivot.rotation.y = -d.side * (d.open + d.hang * 0.55); } },
-    dispose() { root.traverse(o => { if (o.geometry && !o.geometry.userData.shared) o.geometry.dispose(); }); [paint, glass, black, chrome, trim,cloth,...periodMats.values()].forEach(m => m.dispose()); },
+    dispose() { root.traverse(o => { if (o.geometry && !o.geometry.userData.shared) o.geometry.dispose(); }); [paint, glass, black, chrome, trim,cloth,...dashboard.mats,...periodMats.values()].forEach(m => m.dispose()); },
   };
   if (join) joinCar(out);
   return out;

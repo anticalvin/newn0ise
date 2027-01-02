@@ -29,7 +29,7 @@ export class TrafficOccupants {
  use(actor,p,q,color){if(!this.allow.has(actor.id)||actor.loose||actor.gone||typeof document==='undefined')return false;let e=this.live.get(actor.id);const C=VEHICLE_CLASSES[actor.vc];if(!C||this.failed.has(C.model))return false;
   if(e&&e.profile!==C.model){disposeTrafficVisual(e.root);this.live.delete(actor.id);e=null;}
   if(!e){if(this.built>=1||this.live.size>=this.max)return false;this.built++;try{const root=carMesh(color,C.model),model=root.userData.model;finishOwnCar(root);model.glass.opacity=.42;const driver=seatedDriver(model,actor.id);if(!driver){disposeTrafficVisual(root);return false;}root.traverse(o=>{if(o.isMesh)o.castShadow=false;});root.userData.trafficActor=actor.id;this.group.add(root);e={root,model,driver,profile:C.model};this.live.set(actor.id,e);}catch(err){this.failed.add(C.model);console.warn('near traffic cabin',err.message);return false;}}
-  const {root,model}=e;root.position.copy(p).add(V().set(0,-GROUND,0).applyQuaternion(q));root.quaternion.copy(q);root.visible=true;model.paint.color.copy(color);model.setLamps(CAR.uCarNight.value>.35,!!actor.brake,false);return true;
+  const {root,model}=e;root.position.copy(p).add(V().set(0,-GROUND,0).applyQuaternion(q));root.quaternion.copy(q);root.visible=true;model.paint.color.copy(color);model.setInstrumentSpeed?.(actor.v);model.setLamps(CAR.uCarNight.value>.35,!!actor.brake,false);return true;
  }
  // The collision owner takes the *same* displayed cabin instead of resetting it to a different mesh.
  take(id){const e=this.live.get(id);if(!e)return null;this.live.delete(id);this.allow.delete(id);return e;}
