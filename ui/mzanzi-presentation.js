@@ -5,7 +5,7 @@ export function validateReel(data){
  const seen=new Set();return (Array.isArray(data?.shots)?data.shots:[]).filter(s=>{
   if(!s||typeof s.file!=='string'||!/^[a-z0-9-]+\.(jpg|webp|png)$/.test(s.file)||seen.has(s.file)||typeof s.title!=='string'||!s.title.trim()||s.title.length>64||typeof s.location!=='string'||s.location.length>64)return false;
   seen.add(s.file);return true;
- }).slice(0,6).map(s=>({file:s.file,title:s.title,location:s.location,focus:/^\d{1,3}% \d{1,3}%$/.test(s.focus||'')?s.focus:'50% 50%'}));
+ }).slice(0,12).map(s=>({file:s.file,title:s.title,location:s.location,focus:/^\d{1,3}% \d{1,3}%$/.test(s.focus||'')?s.focus:'50% 50%'}));
 }
 export async function mountMzanziReel(stage,{caption=null,owner=stage,dwell=7000}={}){
  if(!stage||stage.dataset.reelMounted)return;
