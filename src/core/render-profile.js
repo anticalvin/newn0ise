@@ -39,11 +39,11 @@ export function streamedLook(base,p,context={}){
  // Clamp the screen-space finish, not the authored/source object.
  const d=direction(base.air?.sun),air=d&&Number.isFinite(base.air.density)?{...base.air,sun:d,density:n(base.air.density,0,0,.01),floor:n(base.air.floor,0,-100000,100000),height:n(base.air.height,120,1,2000),light:vec(base.air.light,[.34,.35,.37]),haze:vec(base.air.haze,[.18,.24,.31]),shafts:n(base.air.shafts,0,0,p.full?(p.reduced?.3:.62):.12)}:null;
  const strength=n(base.strength,.3,0,.30);
- const grade=cityFinish(base.grade,context);const common={...(grade?{grade}:{}),edgeSafe:true,photographic:true,strength:strength*.60,threshold:n(base.threshold,1.35,.72,3),radius:n(base.radius,.72,.35,.76),grain:p.reduced?0:n(base.grain,0,0,.0035),vignette:n(base.vignette,.12,0,.14),air,samples:p.aa};
+ const grade=cityFinish(base.grade,context);const common={...(grade?{grade}:{}),edgeSafe:true,photographic:true,film:.85,beam:null,strength:strength*.60,threshold:n(base.threshold,1.35,.72,3),radius:n(base.radius,.72,.35,.76),grain:p.reduced?0:n(base.grain,0,0,.0035),vignette:n(base.vignette,.12,0,.14),air,samples:p.aa};
  if(!p.full)return {...common,...lean,clouds:streamedClouds(base,p),cloudScale:3};
  const sd=direction(base.sun?.dir),sun=sd?{dir:sd,k:n(base.sun.k,0,0,.7)}:null;
  const light=p.shed>0;   // one thing at a time goes, least noticed first
- return {...common,...(light?{mirror:0,cloudScale:3}:{}),sun:p.shed>1?null:sun,ao:n(base.ao,.85,0,.91),aoRadius:.84,bounce:p.shed>1?0:n(base.bounce,.8,0,.85),crisp:n(base.crisp,.18,0,.16),lens:p.reduced||light?null:base.lens?{...base.lens,focus:n(base.lens.focus,2,.1,2000),amount:n(base.lens.amount,0,0,.55)}:null};
+ return {...common,...(light?{mirror:0,cloudScale:3}:{}),beam:light?null:base.beam||null,sun:p.shed>1?null:sun,ao:n(base.ao,.85,0,.91),aoRadius:.84,bounce:p.shed>1?0:n(base.bounce,.8,0,.85),crisp:n(base.crisp,.18,0,.16),lens:p.reduced||light?null:base.lens?{...base.lens,focus:n(base.lens.focus,2,.1,2000),amount:n(base.lens.amount,0,0,.55)}:null};
 }
 // Paint's style values are intentionally not replaced; only natural styles get a calibrated light/glow finish.
 // Explicit print/etching/console/underwater styles keep their authored shading and grid patterns.

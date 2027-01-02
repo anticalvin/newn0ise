@@ -36,7 +36,7 @@ export class Climate {
     if ((own || this.held) && E.gloom) this.darken(0);
     if (!w.a.camera) return; a.weather.update(dt, a.camera);   // Core's own loop does not step the weather while this world runs
     const wet = this.wet = a.weather.wet; w.gripMul = 1 - .26 * wet; if (this.quick > 0 && a.weather.target > .3) a.weather.wet = Math.min(1, a.weather.wet + dt * .25);
-    WET.uWet.value = wet; WET.uRain.value = a.weather.rain; WET.uClock.value = (WET.uClock.value + dt) % 1000;
+    WET.uPud.value = a.renderProfile === 'legacy' || a.graphicsFine?.() === false ? 0 : 1; WET.uWet.value = wet; WET.uRain.value = a.weather.rain; WET.uClock.value = (WET.uClock.value + dt) % 1000;
     this.lightning(dt); (this.dust ||= new Dust(w)).update(dt);
   }
   /* a storm takes the light out of the day, and the town answers by switching its lamps on */
@@ -61,7 +61,7 @@ export class Climate {
   leave() { const a = this.w.a; this.dust?.leave(); if (this.w.flair) { this.w.flair.leave(); this.w.flair = null; } a.weather.set(0); a.weather.wet = 0; WET.uWet.value = WET.uRain.value = 0; this.w.gripMul = 1; for (const k of ['bolt', 'mist']) if (this[k]) { this[k].removeFromParent(); this[k].geometry.dispose(); this[k].material.dispose(); this[k] = null; } }
 }
 /* shared by every road, ground and wall material (buildings.js) */
-export const WET = { uWet: { value: 0 }, uRain: { value: 0 }, uClock: { value: 0 } };
+export const WET = { uWet: { value: 0 }, uRain: { value: 0 }, uClock: { value: 0 }, uPud: { value: 0 } };
 /* after the roughness is known: film of water, puddles in the hollows, rings where drops land, and street lamps drawn out in the reflection */
 export const wetSurface = `
   if(uWet>.01){
@@ -75,6 +75,23 @@ export const wetSurface = `
       wetPool=pool; wetFilm=film;
     } else diffuseColor.rgb*=1.-.18*uWet;
   }
+`;
+/* what last night's rain and the water truck left behind, on tar only: standing water where the road sags and along the kerb, with a damp rim round it. Dry tar between keeps its colour */
+export const leftWater = `
+  if(uPud>.01&&vRoad.z<.5&&cameraPosition.y>vWP.y){   // never on the underside of a bridge
+    float flatUp=smoothstep(.93,.985,vWN.y);
+    if(flatUp>0.){
+      vec2 wp=vLocal.xz; float away=length(vWP-cameraPosition), rim=abs(vRoad.x), low=texture2D(uGrain,wp*.0105,1.6).r*.72+texture2D(uGrain,wp*.036+.3,1.2).r*.28;
+      float where=texture2D(uGrain,wp*.0021+.61,1.).r, sag=low+.035*smoothstep(.36,.49,rim)+.014*(texture2D(uGrain,wp*.17).r-.5)-.16*smoothstep(.56,.44,where), soft=.005+.03*smoothstep(15.,90.,away);
+      float pool=smoothstep(.604-soft,.614+soft,sag)*flatUp*uPud*(1.-.5*smoothstep(50.,170.,away)), damp=smoothstep(.572,.612,sag)*flatUp*uPud;
+      diffuseColor.rgb*=1.-.15*damp*(1.-wetFilm)-.16*pool*(1.-wetPool); roughnessFactor=mix(mix(roughnessFactor,min(roughnessFactor,.66),damp),.04,smoothstep(.0,.4,pool));
+      wetPool=max(wetPool,pool); wetFilm=max(wetFilm,damp*.45);
+    }
+  }
+`;
+/* the line between dry tar and water is half rough, and there the sun would draw a white outline round every puddle */
+export const wetEdge = `
+  material.specularColor*=1.-max(.98*smoothstep(.0,.08,wetPool)*(1.-smoothstep(.86,1.,wetPool)),.85*smoothstep(.0,.2,wetFilm)*(1.-smoothstep(.0,.08,wetPool))*(1.-uWet));
 `;
 export const wetNormal = `
   if(wetPool>.01){
