@@ -14,7 +14,7 @@ import { fold } from './seats.js';
 import {updateShift,towardHub} from './shifts.js';
 import { away } from './wits.js';
 import { decide, jogs, poseOf, step as errand } from './habits.js';
-import { aside,impact,respond,sweptPedImpact} from './contacts.js';
+import { aside,impact,respond,sweptPedImpact,yieldToCar} from './contacts.js';
 import { bodies,fleetModel } from './traffic-models.js';
 import * as THREE from 'three';
 import { inShadow } from './ground.js';
@@ -344,9 +344,27 @@ export class Sim {
   part(car) {
     const T = this.time; for (const a of [...this.actors.values(), ...(this.others?.() || [])]) {
       if (a.kind === 'car' || a.gone || a.tier !== 'near' || a.dead || a.down > T) continue;
-      const m = aside(car, a, this.origin); if (!m || this.actorFloor && Math.abs(this.actorFloor(a) - car.y) > 1.65) continue; a.x += m.x; a.z += m.z; a.ox = (a.ox || 0) + m.x; a.oz = (a.oz || 0) + m.z; if (a.rig?.pos) { a.rig.pos.x += m.x; a.rig.pos.z += m.z; }
-      if (m.ahead && Math.abs(car.speed) > .6) { a.stopT = Math.max(a.stopT || 0, T + .35); if (Math.abs(car.speed) < 6.5) car.speed *= .97; }
+      const rp=this.origin&&a.rig?.pos,rx=rp?rp.x+this.origin.x:a.x,rz=rp?rp.z+this.origin.z:a.z;if(Math.abs(rx-car.x)>12||Math.abs(rz-car.z)>12)continue;
+      const ambient=this.actors.get(a.id)===a, seated=/^(sit|bench|ground|lie)$/.test(a.still?.pose||'');
+      const m=aside(car,a,this.origin);
+      if(!m||Math.hypot(m.x,m.z)<1e-5){
+        if(ambient&&!seated){const q=yieldToCar(car,a,this.origin);if(q&&(!this.actorFloor||Math.abs(this.actorFloor(a)-car.y)<=1.65))this.walkClear(a,q,T);}
+        continue;
+      }
+      if(this.actorFloor&&Math.abs(this.actorFloor(a)-car.y)>1.65)continue;
+      // An overlap must be cleared; the anticipatory/follow-through movement
+      // uses ordinary locomotion rather than repeatedly dragging the render root.
+      a.x+=m.x;a.z+=m.z;a.ox=(a.ox||0)+m.x;a.oz=(a.oz||0)+m.z;
+      if(a.rig?.pos){const r=a.rig;r.pos.x+=m.x;r.pos.z+=m.z;for(const v of [r.prev,r.rpos,r.root?.position])if(v&&v!==r.pos){v.x+=m.x;v.z+=m.z;}r.app?.phys?.teleport(r);}
+      if(ambient&&!seated&&Math.abs(car.speed)>.5){const L=Math.hypot(m.x,m.z);if(L>1e-5){delete a.carStep;this.walkClear(a,{x:m.x*.28/L,z:m.z*.28/L},T);}}
+      if(m.ahead&&Math.abs(car.speed)>.6){a.stopT=Math.max(a.stopT||0,T+.35);if(Math.abs(car.speed)<6.5)car.speed*=.97;}
+
     }
+  }
+  walkClear(a,q,T){
+    const L=Math.hypot(q.x,q.z);if(L<.015)return;
+    if(!a.carStep||a.carStep.until<T||Math.hypot(a.carStep.x-(a.ox||0),a.carStep.z-(a.oz||0))<.02){const k=Math.min(1,.75/L);a.carStep={x:(a.ox||0)+q.x*k,z:(a.oz||0)+q.z*k,until:T+1.1};}
+    a.carStep.until=Math.max(a.carStep.until,T+.45);
   }
   /* The player's vehicle hits traffic and pedestrians. Returns what it hit so the caller can add noise or damage. Wreck duration and pedestrian response depend on closing speed. */
   hitByVehicle(car, brawl) {
@@ -386,7 +404,7 @@ export class Sim {
   }
   place(a) {
     if (a.loose) { a.x = a.loose.x; a.z = a.loose.z; a.yaw = a.loose.yaw; return true; }   // struck: it goes where the crash sent it (crash.js)
-    if (a.still) { a.x = a.still.x + (a.ox || 0); a.z = a.still.z + (a.oz || 0); a.yaw = a.greet > this.time && !/sit|lie|ground|bench/.test(a.still.pose) ? a.still.face : a.still.yaw; return true; }
+    if (a.still) { if(/^(sit|bench|ground|lie)$/.test(a.still.pose)&&!(a.panic>this.time||a.down>this.time||a.dead)){a.ox=a.oz=a.vx=a.vz=0;} a.x = a.still.x + (a.ox || 0); a.z = a.still.z + (a.oz || 0); a.yaw = a.greet > this.time && !/sit|lie|ground|bench/.test(a.still.pose) ? a.still.face : a.still.yaw; return true; }
     if (a.trip) { a.x = a.trip.x + (a.ox || 0); a.z = a.trip.z + (a.oz || 0); a.yaw = a.trip.yaw + (a.twist || 0); return true; }
     const e = this.edgeOf(a); if (!e) return false;
     const A = this.graph.nodes.get(a.ak), B = this.graph.nodes.get(a.bk); if (!A || !B) return false;
@@ -401,14 +419,19 @@ export class Sim {
   }
   /* knock-back: velocity slides the person off their path, drag stops it, and once they are up the offset eases back so they rejoin the pavement */
   shove(a, dt) {
+    if(a.kind==='ped'&&!a.dead&&!(a.down>this.time)){
+      if(a.contactWalk>this.time&&(a.vx||a.vz)){this.walkClear(a,{x:(a.vx||0)*.22,z:(a.vz||0)*.22},this.time);a.vx=a.vz=0;}
+      const q=a.carStep;if(q&&q.until>=this.time){const x=q.x-(a.ox||0),z=q.z-(a.oz||0),d=Math.hypot(x,z),f=Math.min(1,1.65*dt/(d||1));a.ox=(a.ox||0)+x*f;a.oz=(a.oz||0)+z*f;return;}
+      if(q)delete a.carStep;
+    }else if(a.carStep)delete a.carStep;
     const k = Math.exp(-6 * dt); a.ox = (a.ox || 0) + (a.vx || 0) * dt; a.oz = (a.oz || 0) + (a.vz || 0) * dt; a.vx = (a.vx || 0) * k; a.vz = (a.vz || 0) * k;
     if (Math.abs(a.vx) < 0.05 && Math.abs(a.vz) < 0.05) a.vx = a.vz = 0;
     if (!(a.down > this.time) && !a.vx && !a.vz) { const far = Math.hypot(a.ox, a.oz), r = a.kind === 'ped' ? Math.max(0, 1 - Math.min(.9 * far, a.panic > this.time ? 2.2 : .8) * dt / (far || 1)) : Math.exp(-0.9 * dt); a.ox *= r; a.oz *= r;   /* a person walks back to their line; they used to glide back at up to 6 m/s */ if (a.twist) { a.twist *= r; if (Math.abs(a.twist) < .01) a.twist = 0; } if (Math.abs(a.ox) < 0.01) a.ox = 0; if (Math.abs(a.oz) < 0.01) a.oz = 0; }
     const m = Math.hypot(a.ox, a.oz); const most = a.kind === 'ped' ? 16 : 7; if (m > most) { a.ox *= most / m; a.oz *= most / m; }
   }
-  update(dt, fx, fz) { this.signals.rev = this.graph.byTile.size;
+  update(dt, fx, fz, camera=null) { this.signals.rev = this.graph.byTile.size;
     this.fx = fx; this.fz = fz; this.time += dt; this.events.tick(dt); const S = this.stats; S.near = S.medium = S.far = S.cars = S.peds = 0;
-    const cells = new Map(), feet = new Map(), over = [], taxis = [];
+    const cells = new Map(), feet = new Map(), over = [], taxis = [],freshView=camera?viewTest(camera):null,freshSeen=(a,d)=>freshView?freshView(a.x-(this.origin?.x||0),camera.position.y-1,a.z-(this.origin?.z||0),d):!!this.sight?.(a.x,a.z,d);
     /* somebody far off is looked at twice a second, not every frame: that is what lets a whole city be out there. A jump of yours wakes them all. */
     const jump = Math.hypot(fx - (this.lx ?? 1e9), fz - (this.lz ?? 1e9)) > 60; if (jump) this.landed = this.time; /* people come and go where you are not looking: only while a place is being filled for the first time may they appear in front of you */ const watched = (a, d) => d < 190 && this.time - (this.landed || 0) > 4 && !!this.sight?.(a.x, a.z, d); this.lx = fx; this.lz = fz;
     for (const a of this.actors.values()) {
@@ -423,6 +446,15 @@ export class Sim {
         tier=dist<NEAR?'near':dist<MEDIUM?'medium':'far';
         a.px=a.x; a.pz=a.z; a.pyaw=a.yaw; a.last=this.time;
       } else { S.far++; continue; } }
+      // Newly generated ambient pedestrians have stable identities and route
+      // reservations, but no visual owner yet. Do not materialize a new person
+      // in the current view as a tile finishes loading or a scripted event
+      // temporarily competes for frame time. Existing people are untouched.
+      if(a.kind==='ped'&&a.fresh&&tier!=='far'){
+        const dist=Math.hypot(a.x-fx,a.z-fz),ready=!this.populationReady||this.populationReady(a.x,a.z);
+        if(!ready||!this.admissionOpen&&dist<190&&freshSeen(a,dist)){a.tier='far';a.last=this.time;S.far++;continue;}
+        a.fresh=false;a.px=a.x;a.pz=a.z;a.pyaw=a.yaw;a.frozenAt=0;
+      }
       if (a.still && !a.rig && tier !== 'far') { const up = awake(a.still.from, a.still.to, this.hour ?? 12); if (up ? a.tier === 'far' && a.met && watched(a, d) : d > 50 && !(a.tier !== 'far' && watched(a, d))) tier = 'far'; if (!up && tier === 'far') a.met = true; }
       if(this.scheduled&&a.kind==='ped'&&!a.flow&&!a.still&&tier!=='far'){
         const minute=Math.floor((this.hour??12)*60);
@@ -435,7 +467,7 @@ export class Sim {
       if (a.kind === 'ped' && (tier === 'near' || tier === 'medium') && this.events.list.length) this.notice(a, this.time);
       if (a.kind === 'ped' && tier === 'near' && !a.still && !a.trip && this.rng(a) < dt / 9) decide(a, this.rng(a), this.doors?.(a.x, a.z), this.waiting, this.time, this.hour ?? 12, this.actors.values(), this.dry ||= (x, z) => this.graph.clearOfRoads(x, z, -.1) && !(this.carsNear?.(x, z) || []).some(c => { const u = x - c[0], v = z - c[1], n = Math.sin(c[2]), k = Math.cos(c[2]); return Math.abs(u * k - v * n) < c[4] + .2 && Math.abs(u * n + v * k) < c[3] + .2; }), this.open);
       if (tier === 'near') { a.slow = false; if (a.kind === 'car' && a.hail > this.time && a.v < .3) taxis.push(a); if (a.kind === 'car') { const k = cellAt(a.x, a.z); (cells.get(k) || cells.set(k, []).get(k)).push(a); }
-        if (a.vx || a.vz || a.ox || a.oz) this.shove(a, dt);
+        if (a.vx || a.vz || a.ox || a.oz || a.carStep) this.shove(a, dt);
         this.advance(a, dt); this.place(a); a.px = a.x; a.pz = a.z; a.pyaw=a.yaw; a.acc = 0; S.near++; }
       else { a.gap = a.far?.[0]; a.vl = a.far?.[1]; a.acc += dt; // retain fractional 4Hz clock; do not hold one extra frame at a floating-point boundary
         for(let ticks=0;a.acc+1e-8>=.25&&ticks<4;ticks++){a.px=a.x;a.pz=a.z;a.pyaw=a.yaw;const step=ticks===3&&a.acc>.5?a.acc:.25;this.advance(a,step);this.place(a);a.acc=Math.max(0,a.acc-step);} S.medium++; }
@@ -568,7 +600,7 @@ export class Sim {
     this.cases.instanceMatrix.needsUpdate=true; this.cases.count=this.poles.count = this.heads.count = n; this.poles.instanceMatrix.needsUpdate = this.heads.instanceMatrix.needsUpdate = true; if (this.heads.instanceColor) this.heads.instanceColor.needsUpdate = true;
   }
   person(i, x, y, z, a, M, q, p, s, up, c, P = this.parts,yaw=a.yaw) {
-    const movingToSpot=!!(a.rig?.plain&&a.rig.guided&&!a.rig.spot&&a.gaitV>.12);
+    const movingToSpot=!!((a.carStep||a.rig?.plain&&a.rig.guided&&!a.rig.spot)&&a.gaitV>.12);
     const ph = a.gaitP || 0, amp = a.still&&!movingToSpot || a.down > this.time ? 0 : a.gaitA || 0, sw = Math.sin(ph) * amp, bob = Math.abs(Math.cos(ph)) * .04 * amp, h = (n) => (a.traits ||= {})[n] ??= hash(a.id + n);
     const base = BASE.compose(p.set(x, y + bob, z), q.setFromAxisAngle(up, yaw), s.setScalar(P.lot ? this.extras.sets[P.i].tall : .93 + .13 * h('z'))), tmp = TMP, rot = ROT;
     if (a.down > this.time) { const k = Math.min(1, (this.time - (a.downAt || 0)) / 0.35), get = Math.max(0, Math.min(1, (a.down - this.time) / 0.6)), f = Math.min(k, get) * Math.PI / 2 * (a.fallDir || 1); base.multiply(rot.makeTranslation(0, 0.12 * Math.min(k, get), 0)).multiply(tmp.makeRotationX(f)); }   // knocked down (brawl.js): fall flat, lie, get up

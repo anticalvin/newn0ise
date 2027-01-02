@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {RoomAssets,roomAssetStatus,ROOM_ASSET_LIMIT} from '../projects/templates/open-world/room-readiness.js';
+import {RoomAssets,roomAssetStatus,ROOM_ASSET_LIMIT,ROOM_PAINT_LIMIT,roomDrawStatus,settleRoomKits,cancelRoomDraw} from '../projects/templates/open-world/room-readiness.js';
 globalThis.document={baseURI:'http://localhost/'};
 const {GeoWorld}=await import('../projects/templates/open-world/manager.js');
 const {Homes}=await import('../projects/templates/open-world/homes.js');
@@ -34,4 +34,20 @@ test('actual lift handoff publishes only prepared room, once; departure invalida
   const h=Object.assign(Object.create(Homes.prototype),{w,L,ride:{next},stand(){},welcome:{upstairs(){welcomed++;}}});
   a.finish(true);h.up();callback();assert.equal(w.home,next);assert.equal(h.ride,null);assert.equal(added,1);assert.equal(welcomed,1);
   w.home=L;h.ride={next};h.up();h.ride=null;callback();assert.equal(added,1);
+});
+
+import * as THREE from 'three';
+test('draw readiness observes only an actual opaque room main-camera draw, preserves previous handler and expires safely',()=>{
+ const group=new THREE.Group(),mesh=new THREE.Mesh(new THREE.BoxGeometry(),new THREE.MeshStandardMaterial()),other=new THREE.PerspectiveCamera(),camera=new THREE.PerspectiveCamera(),renderer={isWebGLRenderer:true};group.add(mesh);let draws=0;const prior=mesh.onAfterRender=()=>draws++,w={a:{renderer,camera}},room={group};
+ assert(!roomDrawStatus(room,w,0).ready);mesh.onAfterRender(renderer,group,other);assert(!roomDrawStatus(room,w,1).ready);mesh.onAfterRender(renderer,group,camera);assert(roomDrawStatus(room,w,2).ready);assert.equal(draws,2);assert.equal(mesh.onAfterRender,prior);
+ const second={group:new THREE.Group()};second.group.add(mesh.clone());assert(!roomDrawStatus(second,w,0).ready);assert(roomDrawStatus(second,w,ROOM_PAINT_LIMIT).timedOut);cancelRoomDraw(second);
+});
+test('room kit wait permits rejection and closes bounded stalled request',async()=>{await settleRoomKits([Promise.resolve(1),Promise.reject(Error('offline'))],1000);const t=performance.now();await settleRoomKits([new Promise(()=>{})],25);assert(performance.now()-t>=20);});
+
+const {Indoors}=await import('../projects/templates/open-world/indoors.js');
+test('owned home entry never composes before the furniture request settles or reenters after cancellation',async()=>{
+ let unlock,called=0;const kit={ok:true,load:()=>Promise.resolve()},furn={ok:false},w={ready:true,active:true,a:{input:{releaseWalk(){}}},curtain(on){this.black=on;},endStartup(){this.startupPending=null;this.black=false;},waitStartup(){assert(this.home);assert(this.black);this.endStartup();}};
+ const i=Object.assign(Object.create(Indoors.prototype),{w,kit,furn,deeds:{owns:()=>true},furnish:()=>new Promise(r=>{unlock=()=>{furn.ok=true;r();};}),go(I,o){called++;assert(!o.furnFallback);w.home={I};}});
+ const p=i.enter({kind:'house'});assert(w.black&&w.startupPending&&!w.home);assert.equal(called,0);unlock();await p;assert.equal(called,1);assert(!w.black);
+ w.home=null;furn.ok=false;const q=i.enter({kind:'house'});w.endStartup();unlock();await q;assert.equal(called,1);assert(!w.home);
 });

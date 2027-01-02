@@ -57,6 +57,12 @@ export function aside(car,a,origin,r=.27){
   if(slow&&end<side){const k=end*(f<0?-1:1);return {x:s*k,z:c*k,ahead};}
   const k=side*(l<0?-1:1);return {x:c*k,z:-s*k,ahead};
 }
+/* Anticipation is a walking target, never a positional collision correction. */
+export function yieldToCar(car,a,origin){
+  const sp=car.speed||0;if(Math.abs(sp)<.5||Math.abs(sp)>3.6||aside(car,a,origin))return null;
+  const dx=Math.sin(car.yaw)*sp*.65,dz=Math.cos(car.yaw)*sp*.65;
+  return aside({...car,x:car.x+dx,z:car.z+dz},a,origin,.42);
+}
 /* by: who did it, when it was not you */
 export function respond(p,sp,yaw,time,brawl,by){
   p.hitT=time+1.5;p.panic=time+4;
@@ -64,7 +70,7 @@ export function respond(p,sp,yaw,time,brawl,by){
      keeps its independently added positional clearance and faster lightweight
      body travel on high-speed contacts. The two cases have distinct owners. */
   const side=Math.sign((p.x-(by?.x??p.x))*Math.cos(yaw)-(p.z-(by?.z??p.z))*Math.sin(yaw))||1;
-  if(sp<3.6){p.stopT=time+.5;p.vx=(p.vx||0)+Math.sin(yaw)*sp*.5+Math.cos(yaw)*side*1.1;p.vz=(p.vz||0)+Math.cos(yaw)*sp*.5-Math.sin(yaw)*side*1.1;return;}
+  if(sp<3.6){p.stopT=time+.5;p.contactWalk=time+.55;p.vx=(p.vx||0)+Math.sin(yaw)*sp*.5+Math.cos(yaw)*side*1.1;p.vz=(p.vz||0)+Math.cos(yaw)*sp*.5-Math.sin(yaw)*side*1.1;return;}
   const push=Math.min(5.4,1.5+sp*.24);
   if(p.rig)brawl?.rigHit(p,{dmg:sp<6.5?sp*1.6:Math.min(70,sp*3),push,fell:1,down:sp<8?1.6:3+sp*.22,yaw,kind:'prop',by});
   else{

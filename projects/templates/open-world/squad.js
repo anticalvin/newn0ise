@@ -44,6 +44,6 @@ export class Squads {
   /* friends, from round a corner and never out of thin air in front of you */
   wave(men, up) {
     const w = this.w, m = w.walker; if (!up.length || w.home || w.driving) return; const f0 = up[0], yaw = w.a.cam.yaw, fx = -Math.sin(yaw), fz = -Math.cos(yaw); for (let i = 0; i < 16; i++) { const a = Math.random() * 6.283, d = 36 + Math.random() * 24, x = m.x + Math.cos(a) * d, z = m.z + Math.sin(a) * d, q = w.graph?.nearest(x, z, 24, true); if (!q || q.edge.r.deck || /motorway|trunk/.test(q.edge.c)) continue; const p = this.l.spot(q.edge, Math.max(.1, Math.min(.9, q.t)), i % 2 ? 1 : -1, 1.6), dx = p.x - m.x, dz = p.z - m.z, L = Math.hypot(dx, dz); if (L < 28 || L > 75 || w.bi.inside(p.x, p.z) || w.tilePending(p.x, p.z) || (dx * fx + dz * fz) / L > .25 && !this.l.incidents.behind(m, p)) continue;
-      const from = this.l.foes.length; this.l.foesAt(p, 2, f0.ac.name, f0.owner, true); for (const f of this.l.foes.slice(from)) { f.came = true; if (!f.gun && Math.random() < .5) f.gun = new Shooter(w, f.ac); } this.stats.waves++; w.say('More of them, on foot', 2400); w.shell.score?.cue?.('star'); return; }
+      const from = this.l.foes.length; if(!this.l.foesAt(p,2,f0.ac.name,f0.owner,true,true))continue; for (const f of this.l.foes.slice(from)) { f.came = true; if (!f.gun && Math.random() < .5) f.gun = new Shooter(w, f.ac); } this.stats.waves++; w.say('More of them, on foot', 2400); w.shell.score?.cue?.('star'); return; }
   }
 }

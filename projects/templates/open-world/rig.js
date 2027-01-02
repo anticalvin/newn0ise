@@ -1,3 +1,4 @@
+import {holdSeatAnchor,releaseSeatAnchor} from '../../../src/core/soma/seat-anchor.js';
 import { physicalBodyOwns, releaseStandingPose } from './ko.js';
 // The bridge between the streamed city and Core's own characters. Near the player, the instanced pedestrians of the living-world sim are swapped for real rigged Actors (the same SOMA
 // characters, controller, hit reactions and articulated knockdowns as Blank and the City), and swapped back when you walk away. The sim stays the author of where a person is going; the Actor
@@ -160,7 +161,7 @@ export class WorldRig {
       const s = sim.actors.get(id); if (!s) { this.drop(id); continue; }
       const d = Math.hypot(s.x - P.x, s.z - P.z), bz = busy(ac);
       if (w.tilePending(s.x,s.z) || d > this.far * (bz ? 1.8 : 1) || s.tier === 'far') { this.drop(id); continue; }
-      ac.guided = false; if ((bz || s.dead) && ac.posed) { ac.posed = null; ac.character.poser = null; }
+      ac.guided = false; if ((bz || s.dead) && ac.posed) { releaseSeatAnchor(ac);ac.posed = null; ac.character.poser = null; }
       if (ac.state === 'dead' || ac.hp <= 0) s.dead = true;
       if (bz || s.dead) {                                      // down, staggering or dead: the sim follows the body, and keeps the person still
         if (s.still) { ac.poseOverride = null; s.panic = Math.max(s.panic || 0, T + 8); w.sim.leave(s); }
@@ -169,7 +170,7 @@ export class WorldRig {
         continue;
       }
       const off = Math.hypot(s.x - ox - ac.pos.x, s.z - oz - ac.pos.z); ac.back = s.still && !ac.posed && off > .35 && off < 6 && ac.root.visible ? (ac.back || 0) + dt : 0;   /* away from their own spot: they walk back to it, and only after a while are they put there */
-      const st = ac.back > 0 && ac.back < 7 ? null : s.still || (s.trip?.go === 0 && s.trip.pose && Math.hypot(s.x - ox - ac.pos.x, s.z - oz - ac.pos.z) < .16 ? s.trip : null); ac.spot = !!st && !(s.panic > T); if (ac.spot) { const y = w.actorFloor(s.x, s.z, s); ac.intent.mx = ac.intent.mz = 0; ac.intent.run = false; if (Math.hypot(s.x - ox - ac.pos.x, s.z - oz - ac.pos.z) > 0.05) { ac.pos.set(s.x - ox, y, s.z - oz); ac.prev.copy(ac.pos); ac.vel.set(0, 0, 0); a.phys.teleport(ac); } ac.yaw = s.yaw; if (ac.posed !== st.pose) { ac.posed = st.pose; ac.character.poser = this.busyWith(s, ac); } if (ac.character.poser) { ac.pos.set(s.x - ox, y, s.z - oz); ac.prev.copy(ac.pos); ac.vel.set(0, 0, 0);   /* held in place: the chair is solid and would push them off it */ ac.onGround = true; if (ac.poseOverride) ac.poseOverride = null; continue; } const act = st.pose === 'phone' || st.pose === 'hold' ? 'carry1' : null; if (act !== (ac.poseOverride?.act || null)) ac.poseOverride = act ? { act, t: 1, hold: true } : null; continue; } if (ac.poseOverride) ac.poseOverride = null; if (ac.posed) { ac.posed = null; ac.character.poser = null; }   /* up on their feet again */
+      const st = ac.back > 0 && ac.back < 7 ? null : s.still || (s.trip?.go === 0 && s.trip.pose && Math.hypot(s.x - ox - ac.pos.x, s.z - oz - ac.pos.z) < .16 ? s.trip : null); ac.spot = !!st && !(s.panic > T) && !s.carStep; if (ac.spot) { const y = w.actorFloor(s.x, s.z, s); ac.intent.mx = ac.intent.mz = 0; ac.intent.run = false; if (Math.hypot(s.x - ox - ac.pos.x, s.z - oz - ac.pos.z) > 0.05) { ac.pos.set(s.x - ox, y, s.z - oz); ac.prev.copy(ac.pos); ac.vel.set(0, 0, 0); a.phys.teleport(ac); } ac.yaw = s.yaw; if (ac.posed !== st.pose) { ac.posed = st.pose; ac.character.poser = this.busyWith(s, ac); } if (ac.character.poser) { if(/^(sit|bench|ground|lie)$/.test(st.pose)){holdSeatAnchor(ac,s.x-ox,y,s.z-oz,s.yaw,a.phys);}else{releaseSeatAnchor(ac);ac.pos.set(s.x-ox,y,s.z-oz);ac.prev.copy(ac.pos);ac.vel.set(0,0,0);ac.onGround=true;} if (ac.poseOverride) ac.poseOverride = null; continue; } releaseSeatAnchor(ac);const act = st.pose === 'phone' || st.pose === 'hold' ? 'carry1' : null; if (act !== (ac.poseOverride?.act || null)) ac.poseOverride = act ? { act, t: 1, hold: true } : null; continue; } if (ac.poseOverride) ac.poseOverride = null; if (ac.posed) { releaseSeatAnchor(ac);ac.posed = null; ac.character.poser = null; }   /* up on their feet again */
       ac.guided = !s.loose && !s.dead; const tx = s.x - ox, tz = s.z - oz, dx = tx - ac.pos.x, dz = tz - ac.pos.z, dd = Math.hypot(dx, dz); s.lag = dd;
       /* held up by something the plan of the street does not know (a parked car, a bin): a step to one side, then the other; the simulation waits for the body meanwhile */
       if (dd > .75 && Math.hypot(ac.vel.x, ac.vel.z) < .45) ac.held = (ac.held || 0) + dt; else if (dd < .5) ac.held = 0; const go = ac.held > .5 && !(s.panic > T) ? Math.atan2(dx, dz) + (Math.floor((ac.held - .5) / 1.1) % 2 ? -1 : 1) * 1.25 : null;
@@ -186,7 +187,16 @@ export class WorldRig {
   /* Core's fixed step (combat, physics, hit reactions) does not run while the world owns the frame, so the world runs it here: 60 Hz, and the actors are drawn between the last two steps. */
   step(dt) {
     const w = this.w, a = w.a, P = a.phys, lvl = a.water ? a.water.level : -50; this.acc = Math.min((this.acc || 0) + dt, 0.1); let n = 0;
-    while (this.acc >= 1 / 60 && n++ < 3) { a.combat.step(1 / 60, lvl); if (P && P.ready) P.step(1 / 60, lvl); a.hitphys.step(); this.acc -= 1 / 60; }
+    while (this.acc >= 1 / 60 && n++ < 3) {
+      a.combat.step(1/60,lvl);
+      if(P?.ready){
+        // A contact can create a ragdoll inside this combat step. Install the
+        // nearby falling-body-only colliders BEFORE advancing its first tick.
+        if(P.falls.size&&(n===1||[...P.falls].some(ac=>!this.preFallRigs?.has(ac.fall?.rig)))){(this.solids ||= new Solids(w)).update();this.preFallRigs=new Set([...P.falls].map(ac=>ac.fall?.rig));}
+        P.step(1/60,lvl);
+      }
+      a.hitphys.step();this.acc-=1/60;
+    }
     // A slow streaming frame can leave several simulation ticks queued.
     // Extrapolating a falling body beyond its next pose puts it below the street.
     const al = Math.min(1,this.acc * 60);
@@ -204,11 +214,11 @@ export class WorldRig {
       ac.prev.y=Math.max(ac.prev.y,ac.streetFloor(ac.prev.x,ac.prev.z));
     }
     /* whoever is down: every limb on top of the ground it lies on, and walls and cars to stop them */
-    if (n && P?.ready) (this.solids ||= new Solids(w)).update();
+    if(n&&P?.ready&&!P.falls.size&&this.solids){this.solids.update();this.preFallRigs=null;}
     if (n) for (const ac of a.combat.actors) this.walls(ac);
     // A wall correction can move a horizontal limb onto a curb. Resolve
     // its actual support after that final displacement, before rendering.
-    if(n&&P?.ready)for(const ac of P.falls){const f=ac.isPlayer?w.home&&!w.home.visit||w.indoors?.H?null:(x,z)=>w.groundAt(x+w.origin.x,z+w.origin.z,ac.pos.y+.5):ac.streetFloor;if(f&&ac.fall)above(ac.fall.rig.parts,f);}
+    if(n&&P?.ready)for(const ac of P.falls){const f=ac.isPlayer?w.home&&!w.home.visit||w.indoors?.H?null:(x,z)=>w.groundAt(x+w.origin.x,z+w.origin.z,ac.pos.y+.5):ac.streetFloor;if(f&&ac.fall)above(ac.fall.rig.parts,f,!ac.isPlayer&&ac.stateT>.8?n/60:0);}
     if (P && P.ready) P.interp(al);
     // Enter the knockout before selecting the render owner: this frame's
     // fresh state may differ from the manager's previous-frame flag.
