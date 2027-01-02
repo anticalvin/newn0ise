@@ -45,7 +45,7 @@ export function createPost(app) {
     if (!comp) build(); const [sw, sh] = sizes();
     const cloud = cloudSampling(P.cloudScale || 2, Math.min(sw / Math.max(1, buf.x), sh / Math.max(1, buf.y)), P.photographic && !!P.clouds);
     const cloudChanged = cloudPass.scale !== cloud.scale || cloudPass.filter !== cloud.filter;
-    cloudPass.scale = cloud.scale; cloudPass.filter = cloud.filter;
+    cloudPass.scale = cloud.scale; cloudPass.filter = cloud.filter; cloudPass.stablePhase=!!P.photographic;
     if (sw !== w || sh !== h) { w = sw; h = sh; comp.setSize(w, h); world.setSize(w, h); bloom.resolution.set(w, h); }
     else if (cloudChanged) cloudPass.setSize(w, h);
     { const ms=Math.min(renderer.capabilities.maxSamples||4,Math.max(0,P.samples|0));if(world.samples!==ms){world.dispose();world.samples=ms;} }

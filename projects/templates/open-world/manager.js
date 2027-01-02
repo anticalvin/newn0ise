@@ -15,7 +15,7 @@ import { provinceOf } from './daily-rules.js';
 import { plates } from '../../../src/core/plates.js';
 import { topAt, ahead } from './parkour.js';
 import { Eyes } from './eyes.js';
-import {cameraRoute,cameraFirst,boardingView,cockpitView,cameraNear,faceEye,rearBoom} from '../../../src/core/perspective.js';
+import {cameraRoute,cameraFirst,boardingView,traversalView,cockpitView,cameraNear,faceEye,rearBoom} from '../../../src/core/perspective.js';
 import { flight, upstairs } from './flight.js';
 import { covered, insist } from './backdrop.js';
 import { Aim } from './aim.js';
@@ -1265,6 +1265,11 @@ export class GeoWorld {
       a.character.root.visible=false;own=true;
     }else if(viewRoute==='geo:car'&&first&&(cabin=cockpitView(cam,this.car.mesh,this.car.mesh?.userData.model,c.yaw,c.pitch,back,!!this.life.rides.on))){
       a.character.root.visible=false;
+    }else if(viewRoute==='geo:climb'&&first){
+      this.eyes.look(cam,c.target);
+      const base=(this.climbEyeBase||=new THREE.Vector3()).set(px,w.y+1.61-(w.low||0)*.55,pz);
+      traversalView(cam,a.character,base,c.yaw,c.pitch,(o,p)=>this.boom(o,p));
+      own=true;cameraNear(cam,.045);
     }else if(viewRoute==='geo:foot'&&first){
       this.eyes.look(cam,c.target); own=true; cameraNear(cam,.045);
     }else if(this.home?.visit&&this.indoors.H&&(manualThird||this.aim.armed||this.scuffle(dt)>.02)){   /* with a gun out, or your fists up, you see yourself, over the shoulder, and never through a wall */

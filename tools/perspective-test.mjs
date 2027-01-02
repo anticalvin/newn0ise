@@ -93,3 +93,11 @@ test('boarding eye tracks animated head rather than stale walker, cockpit horizo
  assert.ok(Math.abs(new THREE.Vector3(1,0,0).applyQuaternion(cam.quaternion).y)<1e-6);
  mesh.rotation.z=1;assert.ok(cockpitView(cam,mesh,model,Math.PI,.1));assert.ok(cam.position.distanceTo(mesh.localToWorld(new THREE.Vector3(-.4,.46,-.07)))<1e-6);
 });
+test('climb and mantle keep chosen camera, cancel crossing holds and preserve third person',()=>{
+ const g=new CameraGesture(),a={viewGesture:g,ui:{modalOpen:()=>false}},w=a.geo={active:true,ready:true,mode:'play',walker:{},a};
+ const route=()=>cameraInputRoute(a),tap=(source,t)=>{g.sync(source,true,route(),t);g.sync(source,false,route(),t+50);};
+ tap('key',0);assert.ok(cameraFirst(a));g.sync('pad',true,route(),100);g.tick(route(),450);assert.ok(g.back);
+ w.walker.c={};g.tick(route(),480);assert.equal(route(),'geo:climb');assert.ok(cameraFirst(a));assert.ok(!g.back);g.sync('pad',false,route(),500);
+ w.walker.c=null;w.walker.m={};assert.equal(route(),'geo:climb');assert.ok(cameraFirst(a));
+ tap('pad',700);assert.equal(g.choice,'third');assert.equal(cameraFirst(a),false);w.walker.m=null;assert.equal(route(),'geo:foot');assert.equal(cameraFirst(a),false);
+});

@@ -6,7 +6,10 @@ const go = (at, text, o = {}) => ({ do: 'go', at, text, r: 26, ...o }), drive = 
 export const MOST = 6;
 /* what each streak level adds */
 export const pays = (base, k) => Math.round(base * (1 + .45 * Math.min(MOST, k)) / 50) * 50;
-export const gap = (k, r) => k > 0 ? 14 + r * 14 : 80 + r * 90;
+// Optional incoming offers only: allow twice as much quiet play between
+// calls, keeping the existing streak structure and response/cooldown windows.
+export const FIRST_OPTIONAL_CALL=110;
+export const gap = (k, r) => k > 0 ? 28 + r * 28 : 160 + r * 180;
 const men = k => Math.min(7, 3 + Math.floor(k * .8)), tight = (s, k) => Math.round(s * (1 - .05 * Math.min(MOST, k)));
 export const CALLS = [
   ['Smash and drive', 'Mags', 900, 'They hit the jeweller and they are still loading. Get there before they finish.', k => [go(N(240, 480), 'Get to the getaway crew', { limit: tight(120, k) }), fight(N(240, 480), men(k), 'Kestrels', 'Stop them loading'), hold(N(240, 480), 'Take the bag', 1.6, { crime: 2 }), lose('Everybody saw that. Lose them')]],
@@ -26,7 +29,7 @@ const CSS = `#za-shell .z-hot{position:absolute;right:max(20px,env(safe-area-ins
 const HANDSET='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h4l2 5-3 2c1 3 3 5 6 6l2-3 5 2v4c0 1-1 2-3 2C10 20 4 14 3 6 3 4 4 3 5 3Z"/></svg>';
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 export class HotCalls {
-  constructor(life) { this.l = life; this.w = life.w; this.k = 0; this.next = 55; this.seen = []; this.on = null; this.q = null; this.best = 0; this.stats = { rang: 0, took: 0, won: 0, lost: 0 }; this.key = e => { if (!this.on || !this.canRespond() || this.w.a.phone?.open || e.repeat || e.ctrlKey || e.metaKey || e.altKey || e.target?.matches?.('input,textarea,select')) return; if (e.code === 'KeyU') { this.w.a.input?.keys?.delete('u'); e.preventDefault(); e.stopImmediatePropagation(); this.take(); } else if (e.code === 'KeyN') { e.stopImmediatePropagation(); e.preventDefault(); this.pass(false,true); } }; globalThis.addEventListener?.('keydown', this.key, true); }
+  constructor(life) { this.l = life; this.w = life.w; this.k = 0; this.next = FIRST_OPTIONAL_CALL; this.seen = []; this.on = null; this.q = null; this.best = 0; this.stats = { rang: 0, took: 0, won: 0, lost: 0 }; this.key = e => { if (!this.on || !this.canRespond() || this.w.a.phone?.open || e.repeat || e.ctrlKey || e.metaKey || e.altKey || e.target?.matches?.('input,textarea,select')) return; if (e.code === 'KeyU') { this.w.a.input?.keys?.delete('u'); e.preventDefault(); e.stopImmediatePropagation(); this.take(); } else if (e.code === 'KeyN') { e.stopImmediatePropagation(); e.preventDefault(); this.pass(false,true); } }; globalThis.addEventListener?.('keydown', this.key, true); }
   canRespond() { const w=this.w; return !!(w.ready && !w.god && !w.profile && !w.knocked && !w.ko?.down && !w.prompting && !w.play?.panel && !w.shell?.paused && !w.shell?.radioPicker && !w.shell?.computer?.opened && !w.shell?.tv?.seated && !w.life?.daily?.law?.struggle && !w.life?.gyms?.job && !w.law?.theft?.job && !w.a?.map?.el?.classList.contains('on') && !w.a?.ui?.modalOpen?.()); }
   get calm() { const w = this.w, l = this.l; return w.ready && !w.home && !w.god && !w.tour?.mode && !w.profile && !l.quest && !l.work?.on && !l.turf?.on && !l.incidents?.on && !w.play.panel && !w.knocked && !w.walker.swimming && !(w.police?.stars) && !w.folk?.on && w.inTown && !w.online; }
   update(dt) {

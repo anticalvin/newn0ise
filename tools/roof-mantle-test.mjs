@@ -6,6 +6,7 @@ import { buildGeometry, BuildingIndex } from '../projects/templates/open-world/b
 import { HeightField } from '../projects/templates/open-world/terrain.js';
 import { Roofs, Skin, Climb } from '../projects/templates/open-world/climb.js';
 import { Walker } from '../projects/templates/open-world/walker.js';
+import {CameraGesture,cameraRoute,cameraInputRoute,cameraFirst,traversalView} from '../src/core/perspective.js';
 const dt=1/60;
 function houseFixture(b,data,H){
   const tile={...data,buildings:[b]},r=buildGeometry(tile,H,()=>true),bi=new BuildingIndex();
@@ -39,17 +40,29 @@ test('actual cap support rejects needle-thin ledges and a roof with obstructed h
 test('release or reverse input never gives automatic post-mantle forward shove',()=>{
  const W=new Walker(),m={dir:{x:0,z:1},keep:4,type:'high',mx:0,mz:0};assert.equal(W.stepOff(m)[0],0);m.mz=-1;assert.equal(W.stepOff(m)[0],0);m.mz=1;assert.ok(W.stepOff(m)[0]>0);
 });
-test('a mapped small Johannesburg house uses actual rendered roof support after a facade climb',t=>{
+test('a mapped small Johannesburg house uses actual rendered roof support after a facade climb',async t=>{
  const path='data/world/za/johannesburg/t_-3_-6.json';if(!fs.existsSync(path))return t.skip('mapped data absent');
  const data=JSON.parse(fs.readFileSync(path)),hf=new HeightField(data),H=(x,z)=>hf.at(x,z),b=data.buildings.find(b=>b.id===1506751432);assert.ok(b);
+ const ctx=new Proxy({}, {get:(_,p)=>p==='measureText'?()=>({width:40}):()=>{},set:()=>true});
+ globalThis.document??={baseURI:'https://fixture.invalid/',createElement:()=>({width:0,height:0,getContext:()=>ctx})};
+ const {GeoWorld}=await import('../projects/templates/open-world/manager.js'),{fixture}=await import('./mz-ko-fixture.mjs');
  const f=houseFixture(b,data,H);let passed=false,samples=[];
  for(let i=0;i<b.p.length;i+=2){
   const {W,w,nx,nz,y,R,L}=f.approach(i);if(L<2)continue;
+  const a={geo:w,viewGesture:new CameraGesture(),ui:{modalOpen:()=>false}};Object.assign(w,{a,active:true,ready:true,mode:'play',walker:W});const g=a.viewGesture;
+  g.sync('key',true,cameraInputRoute(a),0);g.sync('key',false,cameraInputRoute(a),40);assert.ok(cameraFirst(a));
   W.update(dt,-nx,-nz,false,true,w);
-  let peak=W.y-y,found=!!W.c;
-  for(let k=0;k<500&&!(W.onGround&&W.y>y+2.6);k++){W.update(dt,-nx,-nz,false,false,w);peak=Math.max(peak,W.y-y);found ||= !!W.c;}
-  samples.push([i,peak,found,W.onGround]);
-  if(W.onGround&&W.y>y+2.6){assert.ok(R.support(W.x,W.z,W.y)>y+2.6);passed=true;break;}
+  let peak=W.y-y,found=!!W.c,lookFrames=0;
+  // Native animated head fixture follows actual mapped Walker's traversal
+  // path; world-space eye cannot leave the small physical envelope.
+  const {a:actorApp}=fixture(),ch=actorApp.character,root=ch.root,cam=new THREE.PerspectiveCamera(70,1,.4,100),base=new THREE.Vector3();w.origin={x:0,z:0};w.stats={};
+  for(let k=0;k<500&&!(W.onGround&&W.y>y+2.6);k++){
+   W.update(dt,-nx,-nz,false,false,w);peak=Math.max(peak,W.y-y);found ||= !!W.c;
+   assert.ok(cameraFirst(a));
+   if(W.c||W.m){assert.equal(cameraRoute(a),'geo:climb');root.position.set(W.x,W.y,W.z);root.rotation.y=W.yaw;ch.update(dt,{act:'climb',actT:W.m?.t||0,actHold:true,onGround:false,speed:0});base.set(W.x,W.y+1.61,W.z);assert.ok(traversalView(cam,ch,base,.71,.15,(o,p)=>GeoWorld.prototype.boom.call(w,o,p)));assert.ok(cam.position.distanceTo(base)<.31);assert.ok(cam.near<.06);lookFrames++;}
+  }
+  samples.push([i,peak,found,W.onGround,lookFrames]);
+  if(W.onGround&&W.y>y+2.6){assert.ok(R.support(W.x,W.z,W.y)>y+2.6);assert.equal(cameraRoute(a),'geo:foot');assert.equal(g.choice,'first');assert.ok(lookFrames>5);passed=true;break;}
  }
  assert.ok(passed,JSON.stringify(samples));console.log('# real building '+b.id+' '+JSON.stringify(samples));
 });
