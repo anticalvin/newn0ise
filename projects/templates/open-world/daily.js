@@ -15,6 +15,7 @@ import { Errands } from './errands.js';
 import { Belongings } from './belongings.js';
 import { GOODS, stock } from './goods.js';
 import { heldTextureId, heldTexturePath } from './package-art.js';
+import {foodGripKind,foodHandPose} from './food-hand.js';
 import { verb, FOOD, DRINK, OUTFITS, SETS, wearSet, PETROL, SIGHT, PROVINCE, provinceOf, menu, spaza, tank, burn, sightNote, kindName, famous, wake } from './daily-rules.js';
 
 /* the forecourt's concrete: flat, with its edges eased into the ground so a car rolls on */
@@ -85,14 +86,15 @@ export class Daily {
     }
   }
 
-  /* the arm: held in front of you, up to the mouth for a bite (the street's character state, brawl.js) */
-  pose(st) { const h = this.held; if (!h || !st || typeof st !== 'object' || st.act || !h.root.visible) return; st.act = this.biteT > 0 ? DRINK.test(h.name) ? 'drink' : 'eat' : 'carry1'; st.actT = this.biteT > 0 ? 1.15 - this.biteT : 1; st.actHold = this.biteT <= 0; }
-  /* indoors you look through your own eyes: it is held up in front of you, and comes to your mouth */
-  inFront() { const h = this.held; if (!h || this.w.a.character.root.visible || !(this.w.home || this.w.inShop)) return; const cam = this.w.a.camera, up = this.biteT > 0 ? Math.sin(Math.min(1, (1.15 - this.biteT) / .36) * Math.PI / 2) * Math.min(1, this.biteT / .4) : 0, drink = DRINK.test(h.name), t = performance.now() / 1000; h.root.position.copy(cam.position).add(V.set(.2 - .16 * up, -.2 + .1 * up + Math.sin(t * 1.7) * .004, -.42 + .14 * up).applyQuaternion(cam.quaternion)); cam.getWorldDirection(V2); h.root.rotation.set(drink ? -1.1 * up : -.12, Math.atan2(V2.x, V2.z) + (drink ? 0 : Math.PI * .8 * up), 0); }
-  /* after the body has moved: the food sits in the palm of whichever hand is really drawn */
-  late(yaw) {
-    const h = this.held; if (!h) return; const c = this.w.a.player.character, m = c.model, hand = m?.boneOf?.('hand.R') || c.armR.end, low = m?.boneOf?.('lowArm.R') || c.armR.lo; hand.updateWorldMatrix(true, false); low.updateWorldMatrix(true, false); V.setFromMatrixPosition(hand.matrixWorld); V2.setFromMatrixPosition(low.matrixWorld); V2.subVectors(V, V2).normalize();
-    const up = this.biteT > 0 ? Math.sin(Math.min(1, (1.15 - this.biteT) / 0.36) * Math.PI / 2) * Math.min(1, this.biteT / 0.4) : 0, drink = DRINK.test(h.name); h.root.position.copy(V).addScaledVector(V2, m ? 0.085 : 0.02); h.root.position.x += Math.sin(yaw) * 0.03; h.root.position.z += Math.cos(yaw) * 0.03; h.root.position.y += 0.025; h.root.rotation.set(drink ? -1.1 * up : -0.12, yaw + (drink ? 0 : Math.PI * 0.8 * up), 0);
+  /* Food rests at the side after a bite; flat dishes use a low support
+     pose. Other props retain their existing actions and grips. */
+  pose(st) { const h = this.held; if (!h || !st || typeof st !== 'object' || st.act || !h.root.visible) return; const shape=FOOD[h.name][2];st.foodHold=foodGripKind(shape);st.act = this.biteT > 0 ? DRINK.test(h.name) ? 'drink' : 'eat' : st.foodHold==='tray'?'foodTray':'foodCarry'; st.actT = this.biteT > 0 ? 1.15 - this.biteT : 1; st.actHold = this.biteT <= 0; }
+  // The food is physically attached below, including first-person. Do not
+  // fabricate a detached camera-space copy if an interior hides the avatar.
+  inFront() {if(this.held&&!this.w.a.character.root.visible)this.held.root.visible=false;}
+  late() {
+    const h=this.held;if(!h)return;const ch=this.w.a.player.character,up=this.biteT>0?Math.sin(Math.min(1,(1.15-this.biteT)/.36)*Math.PI/2)*Math.min(1,this.biteT/.4):0,p=foodHandPose(ch,FOOD[h.name][2],up);
+    if(p){h.root.position.copy(p.position);h.root.quaternion.copy(p.rotation);}
   }
 
   // ---------- petrol ----------

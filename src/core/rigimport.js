@@ -228,6 +228,14 @@ export function instantiate(T, ch) {
   }
   const CURLJ = [[0.55, 0.6, 0.5], [0.95, 1.25, 0.8], [1.0, 1.3, 0.85], [1.0, 1.3, 0.85], [1.05, 1.3, 0.8]], qc = new Q();
   drv.fingers = { L: fing.L.length, R: fing.R.length };
+  // Read-only actual fitted palm frame for ordinary carry props. Use the
+  // wrist's own rotation, not actor yaw or a guessed forearm endpoint.
+  drv.palmFrame = sd => {
+    const A=handAx[sd],r=rest.get('hand.'+sd),hand=drv.boneOf('hand.'+sd);if(!A||!r||!hand)return null;
+    const q=hand.getWorldQuaternion(new Q()).multiply(r.q.clone().invert()),f=A.f.clone().applyQuaternion(q).normalize(),n=A.n.clone().applyQuaternion(q).normalize();
+    const scale=ch.root.getWorldScale(new V()).x,palm=A.palm*scale;
+    return {position:hand.getWorldPosition(new V()).addScaledVector(f,palm*.60),forward:f,normal:n,across:new V().crossVectors(f,n).normalize(),palm};
+  };
   const armIK = {}, clav = {};   // clav: the shoulder/clavicle bone above each upper arm; it follows part of the arm's swing so the sleeve does not collapse when the arm lifts
   for (const sd of ['L', 'R']) { const ub = roles.find(r => r.role === 'upArm.' + sd); const pb = ub && ub.bone.parent; if (pb && pb.isBone && /shoulder|clavic/i.test(pb.name)) { const m4 = new M().multiplyMatrices(rinv, pb.matrixWorld); clav[sd] = { b: pb, q: new Q().setFromRotationMatrix(new M().extractRotation(m4)), local: pb.quaternion.clone() }; } }
   const qs = new Q(), qw2 = new Q(), qp2 = new Q(), cm = new M(), cv = new V(), ce = new THREE.Euler();
@@ -304,6 +312,14 @@ export function instantiate(T, ch) {
         parent.getWorldQuaternion(q2);
         want=q1.copy(rootQ).invert().multiply(q2).multiply(q3.copy(fore.q).invert()).multiply(r.q);
         if (hold(role.slice(-1))) want.slerp(q3.copy(gQ).multiply(r.q), gK);
+        else if(!ch.gun&&role==='hand.R'&&ch.foodTrayW>.01&&handAx.R){
+          // Supinate only the ordinary dish hand. Keep the existing arm
+          // reach and use the actual fitted palm frame, so bowls sit upright.
+          const A=handAx.R,turn=want.clone().multiply(r.q.clone().invert()),f=A.f.clone().applyQuaternion(turn);f.y=0;
+          if(f.lengthSq()<.01)f.set(0,0,1);f.normalize();
+          const n=new V(0,1,0),to=new Q().setFromRotationMatrix(new M().makeBasis(f,n,new V().crossVectors(f,n))),from=new Q().setFromRotationMatrix(new M().makeBasis(A.f,A.n,new V().crossVectors(A.f,A.n)));
+          want.slerp(to.multiply(from.invert()).multiply(r.q),ch.foodTrayW);
+        }
       }
       else if (FULL.has(role)) { want = procQ(proc[role] || proc.chest, q1).multiply(r.q); }
       else if (role === 'spine') want = q1.copy(procQ(proc.spine, q2)).slerp(procQ(proc.chest, q3), rest.has('chest') ? 0 : 0.7).multiply(r.q);

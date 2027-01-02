@@ -5,6 +5,7 @@ import { walkable } from './walkway.js';
 import {trafficDemand,trafficBirthClear} from './traffic-lanes.js';
 import { direction } from './roads.js';
 import { pedestrianRoad } from './streetlife.js';
+import {viewTest} from './lod.js';
 
 const sm = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 /* people out of doors by hour, 0 to 1: home before dawn, a rush, a full midday, an evening where there is something open */
@@ -27,6 +28,21 @@ export const lead = (d, ahead, speed) => speed < 1.8 ? nearer(d) : ahead > .3 ? 
 /* may somebody appear at this distance? At first, anywhere but on top of you; after that only where you are not looking, or far enough off to be small. ahead: -1 behind you to 1 in front */
 export const unseen = (kind, d, ahead, first) => first ? d > (kind === 'car' ? 26 : 9) : kind === 'car' ? d > 215 || ahead < .1 && d > 95 : d > 165 || ahead < .1 && d > 45;
 
+/* Cold population fill may happen in the covered startup, not while travelling.
+   A camera-facing birth is only distant; rear-view uses the rendered camera,
+   rather than the stored gameplay yaw. The margin is the same as Sim.render. */
+export function carBirthGate(w,f,first) {
+ const initial=first&&!w.driving;
+ const c=w.a.cam, lx=-Math.sin(c.yaw),lz=-Math.cos(c.yaw),camera=w.a.camera,
+       see=camera?.isCamera&&w.origin ? viewTest(camera) : null;
+ return p=>{
+   if(w.tilePending?.(p.x,p.z))return false;
+   const dx=p.x-f.x,dz=p.z-f.z,d=Math.hypot(dx,dz),ahead=(dx*lx+dz*lz)/(d||1);
+   if(initial)return d>26;
+   if(d<=95)return false;
+   return d>215 || (see?!see(p.x-w.origin.x,camera.position.y-1,p.z-w.origin.z,d):ahead<.1);
+ };
+}
 /* After a shot or a fight nobody new comes walking into it. How much of the usual crowd a street may be topped up to, by seconds since the last trouble: none at first, all of it two minutes on */
 export const nerve = since => sm(35, 130, since);
 export const FRIGHT = 120;   // metres: trouble further off than this empties no street here
@@ -52,11 +68,11 @@ export class Flow {
     const N = this.net, cars = [],obstacles=[]; let feet = 0; for (const a of A.values()) { if (a.gone || a.still || !a.x && !a.z || a.tier === 'far') continue; const d = Math.abs(a.x - f.x) + Math.abs(a.z - f.z); if (a.kind === 'car') { if (d < REACH.car * 1.35){obstacles.push(a);if(!a.kerb&&!a.loose&&!(a.wreck>sim.time))cars.push(a);} } else if (d < REACH.foot * 1.3) feet++; }
     /* the ones left behind go; and when the street empties for the night, so do the ones out of sight */ const calm = feet > N.F * 1.35 + 6;
     const c = w.a.cam, lx = -Math.sin(c.yaw), lz = -Math.cos(c.yaw); for (const id of this.ids) { const a = A.get(id); if (!a) { this.ids.delete(id); continue; } if (a.rig || a.loose || a.keep) continue; const d = Math.hypot(a.x - f.x, a.z - f.z); if (a.panic > sim.time) { if (a.kind === 'ped' && a.x && d > 70 && ((a.x - f.x) * lx + (a.z - f.z) * lz < 0 || d > 150)) { A.delete(id); this.ids.delete(id); } continue; }   /* they got away */ if (a.x && (d > (a.kind === 'car' ? REACH.car + 190 : REACH.foot + 110) || calm && a.kind === 'ped' && d > 150 && a.hue < .12 || go.v > 1.8 && a.kind === 'ped' && d > 115 && ((a.x - f.x) * go.x + (a.z - f.z) * go.z) / d < -.25 && (a.x - f.x) * lx + (a.z - f.z) * lz < 0)) { A.delete(id); this.ids.delete(id); } }
-    const first = this.first > 0; if (first) this.first--; const each = first ? 60 : 9;
+    const first = this.first > 0; if (first) this.first--; const each = first ? 60 : 9, carCan=carBirthGate(w,f,first);
     const draw = l => { let s = 0; for (const q of l) s += q[1]; let r = Math.random() * s; for (const q of l) if ((r -= q[1]) <= 0) return q[0]; return l.at(-1)?.[0]; };
     const spot = (e, t) => ({ x: e.a.x + (e.b.x - e.a.x) * t, z: e.a.z + (e.b.z - e.a.z) * t }), can = (kind, p) => { const dx = p.x - f.x, dz = p.z - f.z, d = Math.hypot(dx, dz); return unseen(kind, d, (dx * lx + dz * lz) / (d || 1), first); };
     let made = 0; const most = N.F * brave; for (let k = 0; k < each * 4 && feet < most && made < each && N.foot.length && A.size < sim.maxActors + 300; k++) { const e = draw(N.foot), t = Math.random(); if (!can('ped', spot(e, t))) continue; const near = Math.hypot(e.b.x - f.x, e.b.z - f.z) < Math.hypot(e.a.x - f.x, e.a.z - f.z) ? 1 : -1, a = this.add('ped', e, t, first ? Math.random() > .5 ? 1 : -1 : Math.random() < .72 ? near : -near); feet++; made++; if (Math.random() < .3) { const b = this.add('ped', e, t, a.dir); b.buddy = a.id; b.by = .66; b.speed = a.speed; feet++; if (Math.random() < .28) { const c2 = this.add('ped', e, t, a.dir); c2.buddy = a.id; c2.by = -.66; c2.speed = a.speed; feet++; } } }
-    made = 0; let wheels = cars.length; for (let k = 0; k < each * 4 && wheels < N.C && made < each && N.car.length && A.size < sim.maxActors + 300; k++) { const e = draw(N.car), t = Math.random(), p = spot(e, t), come = Math.hypot(e.b.x - f.x, e.b.z - f.z) < Math.hypot(e.a.x - f.x, e.a.z - f.z) ? 1 : -1, dir = direction(e.r) || (first ? Math.random() > .5 ? 1 : -1 : Math.random() < .75 ? come : -come); if (!can('car',p))continue; const a=this.add('car',e,t,dir,false);if(!sim.place(a)||!can('car',a)||obstacles.some(b=>!trafficBirthClear(a,b)))continue;a.px=a.x;a.pz=a.z;a.pyaw=a.yaw;A.set(a.id,a);this.ids.add(a.id);obstacles.push(a);cars.push(a);wheels++;made++; }
+    made = 0; let wheels = cars.length; for (let k = 0; k < each * 4 && wheels < N.C && made < each && N.car.length && A.size < sim.maxActors + 300; k++) { const e = draw(N.car), t = Math.random(), p = spot(e, t), come = Math.hypot(e.b.x - f.x, e.b.z - f.z) < Math.hypot(e.a.x - f.x, e.a.z - f.z) ? 1 : -1, dir = direction(e.r) || (first ? Math.random() > .5 ? 1 : -1 : Math.random() < .75 ? come : -come); if (!carCan(p))continue; const a=this.add('car',e,t,dir,false);if(!sim.place(a)||!carCan(a)||obstacles.some(b=>!trafficBirthClear(a,b)))continue;a.px=a.x;a.pz=a.z;a.pyaw=a.yaw;A.set(a.id,a);this.ids.add(a.id);obstacles.push(a);cars.push(a);wheels++;made++; }
     Object.assign(this.stats, { feet, wheels, wantFeet: Math.round(N.F), wantWheels: Math.round(N.C) });
   }
   add(kind, e, t, dir,commit=true) { const s = this.sim, id = 'flow#' + (kind === 'car' ? 'c' : 'p') + this.n++, r = Math.random(), a = { id, kind, ak: e.a.k, bk: e.b.k, t, dir, speed: kind === 'car' ? .8 + r * .4 : 1.05 + r * .55, seed: Math.floor(Math.random() * 2 ** 31), x: 0, z: 0, px: 0, pz: 0, yaw: 0, tier: 'far', last: s.time, acc: 0, hue: Math.random(), tile: e.tile, fresh: true, flow: true, born: s.time }; if(commit){s.actors.set(id,a);this.ids.add(id);}return a; }
