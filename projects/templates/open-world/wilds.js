@@ -1,3 +1,4 @@
+import {roadEnvelope} from './flora-clearance.js';
 // The rest of South Africa: country-scale ground outside the detailed regions. Ground comes from the national DEM (about 1.3 km grid, and 55 to 110 m in the mountains: relief.js) plus deterministic fractal detail
 // that is tied to latitude and longitude (so it never changes when the frame moves), trunk and primary roads come from OSM, towns become small settlements sized by population.
 // Everything here is generated, not surveyed: it makes the whole country walkable and drivable at true scale while only the detailed regions have real streets and buildings.
@@ -244,7 +245,8 @@ export class Wilds {
     this.buildProps(c);
     // flora (flora.js): bushes, tufts, rocks and scattered trees by rough climate, never on the asphalt
     const mid = c.mask[Math.floor((G + 1) * (G + 1) / 2)], dryness = mid === 'dry' ? 2 : mid === 'lush' ? 0.7 : 1;
-    const nearRoad = (x, z, clearance = 4) => { const X = x + c.ox, Z = z + c.oz; for (const s of c.segs) { const ex = s[2] - s[0], ez = s[3] - s[1], L2 = ex * ex + ez * ez || 1, t = Math.max(0, Math.min(1, ((X - s[0]) * ex + (Z - s[1]) * ez) / L2)); if (Math.hypot(X - s[0] - ex * t, Z - s[1] - ez * t) < (CLASSES[s[4]] ? CLASSES[s[4]].w / 2 : 4) + clearance) return true; } return false; };
+    const checkRoad=roadEnvelope([...this.segsNear(c,40),...c.segs.map(s=>[s[0],s[1],s[2],s[3],CLASSES[s[4]]?.w||8])],64,[c.ox-40,c.oz-40,c.ox+S+40,c.oz+S+40]);
+    const nearRoad=(x,z,clearance=4)=>checkRoad(x+c.ox,z+c.oz,clearance);
     c.town = w.land?.on ? null : this.town(c, H);   // real streets and buildings arrive with the country tiles; designed villages only stand in when there is no country data
     c.floraArgs = [H, c.town ? (x, z, m) => nearRoad(x, z, m) || c.town.busy(x, z, Math.max(1, (m || 4) - 3)) : nearRoad, dryness]; c.floraD = 0;   // built by distance in update(): full near, trees and rocks only further out
     // settlements: a town or city centred in this chunk becomes a cluster of simple buildings sized by population

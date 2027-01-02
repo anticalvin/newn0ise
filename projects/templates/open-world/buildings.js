@@ -96,7 +96,12 @@ function pushWalls(S, xs, zs, bottom, top, wc, gmin, sign, height = null, front,
     let gb = gmin; if (height && bays > 0) { const t = (Math.floor(bays / 2) + 0.5) / bays, px = xs[i] + dx * t, pz = zs[i] + dz * t; gb = Math.min(gmin, (height(px, pz) + height(px + nx * 1.4, pz + nz * 1.4)) / 2); gb = Math.max(gb, bottom + 0.05); }
     if (i === entrance && front?.grand && bays > 0) entry(S, xs[i] + dx * (Math.floor(bays / 2) + .5) / bays, zs[i] + dz * (Math.floor(bays / 2) + .5) / bays, dx / L, dz / L, nx, nz, gb, top - gb, front.grand);
     const q0 = S.pos.length / 3, h = top-gb, flag = i===entrance ? bays : -bays, quiet = !!sells && h > 7 && !sells(xs[i], zs[i], xs[j], zs[j], nx, nz); if (quiet) (S.quiet ||= []).push(S.pos.length / 3); if (shop && !quiet) S.shops.push(...openShops(xs[i], zs[i], xs[j], zs[j], nx, nz, bays, h, i === entrance, shop.style, shop.sd));
-    S.facade.push(0,bottom-gb,h,flag, bays,bottom-gb,h,flag, bays,h,h,flag, 0,h,h,flag);
+    // Narrow mapped facets intentionally have no window bays. Do not
+    // equate that with zero surface-coordinate width: it collapses the
+    // plaster/brick/paint UV into one column stretched across the face.
+    // Preserve the exact window-bay coordinates on all populated walls.
+    const uvSpan=bays||L/2.95;
+    S.facade.push(0,bottom-gb,h,flag, uvSpan,bottom-gb,h,flag, uvSpan,h,h,flag, 0,h,h,flag);
     S.pos.push(xs[i], bottom, zs[i], xs[j], bottom, zs[j], xs[j], top, zs[j], xs[i], top, zs[i]);
     for (let k = 0; k < 4; k++) { S.nor.push(nx, 0, nz); S.col.push(wc.r, wc.g, wc.b); S.base.push(gb); }
     // Outward normals and triangle fronts must agree. DoubleSide flips the
@@ -407,7 +412,7 @@ export function tileMaterial({ windows = false, side = THREE.FrontSide, rough = 
   const u = { uGrain:{ value:grain() }, uGround: { value: noLamps() }, uFade: { value: 0 }, uDetail: { value: 0 }, uNight: { value: 0 }, uPhoto: PHOTO_SURFACE, ...(windows ? {uWindowOptics:WINDOW_OPTICS} : {}), uLamp: { value: noLamps() }, uSoil, ...GROUND, ...WET, ...(windows ? CRACKS : {}) }; m.userData.u = u;
   if (pit) Object.assign(u, pit); if (hole) Object.assign(u, hole);
   if (org) Object.assign(u, org);   // terrain only: shared uOrg (floating origin) so the world-space grain stays put when the world rebases
-  m.customProgramCacheKey = () => (windows ? 'geo-tile-windows-15' : road ? 'geo-road-8' : 'geo-tile-8') + (pit ? '-pit' : '') + (hole ? '-hole' : '') + (org ? '-grain' : '');   // the closure differs but its source text does not, so say so explicitly
+  m.customProgramCacheKey = () => (windows ? 'geo-tile-windows-16' : road ? 'geo-road-8' : 'geo-tile-8') + (pit ? '-pit' : '') + (hole ? '-hole' : '') + (org ? '-grain' : '');   // the closure differs but its source text does not, so say so explicitly
   m.onBeforeCompile = sh => {
     Object.assign(sh.uniforms, u);
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute float aBase;\nvarying vec3 vWP;\nvarying vec3 vWN;\nvarying float vBase;')
@@ -585,7 +590,7 @@ export function* streetPropSteps(tile, height, roadsOk, vegOk = null, postOk = n
       if(++work%24===0)yield;
       seed = (seed * 1103515245 + 12345) >>> 0; const jx = x + ((seed >>> 8) % 100) / 100 * step, jz = z + ((seed >>> 16) % 100) / 100 * step;
       let ins = false; for (let i = 0, j = p.length - 2; i < p.length; j = i, i += 2) if ((p[i + 1] > jz) !== (p[j + 1] > jz) && jx < (p[j] - p[i]) * (jz - p[i + 1]) / (p[j + 1] - p[i + 1]) + p[i]) ins = !ins;
-      if (ins && trees.length < 900 && (!vegOk || vegOk(jx, jz, 1.2))) trees.push([jx, height(jx, jz), jz, 0.8 + ((seed >>> 4) % 60) / 100]);
+      if (ins && jx>=0 && jz>=0 && jx<(tile.size||1000) && jz<(tile.size||1000) && trees.length < 900 && (!vegOk || vegOk(jx, jz, 1.2))) trees.push([jx, height(jx, jz), jz, 0.8 + ((seed >>> 4) % 60) / 100]);
     }
   }
   return { lamps: lamps.slice(0, 1400), trees };
