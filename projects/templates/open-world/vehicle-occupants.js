@@ -22,26 +22,28 @@ export function seatedDriver(model,id){frontSeats(model);const p=model.dims,seat
  model.body.add(g);joinStill(g);   /* twenty-one small shapes that sit still: one draw for each of the four materials */
  return g;
 }
-function dispose(root){const geo=new Set(),mat=new Set(),tex=new Set();root.traverse(o=>{if(o.geometry&&!o.geometry.userData.shared)geo.add(o.geometry);for(const m of [].concat(o.material||[])){mat.add(m);if(m.map)tex.add(m.map);}});root.removeFromParent();for(const g of geo)g.dispose();for(const m of mat)m.dispose();for(const t of tex)t.dispose();}
+export function disposeTrafficVisual(root){const geo=new Set(),mat=new Set(),tex=new Set();root.traverse(o=>{if(o.geometry&&!o.geometry.userData.shared)geo.add(o.geometry);for(const m of [].concat(o.material||[])){mat.add(m);if(m.map)tex.add(m.map);}});root.removeFromParent();for(const g of geo)g.dispose();for(const m of mat)m.dispose();for(const t of tex)t.dispose();}
 export class TrafficOccupants {
  constructor(group,max=4){this.group=group;this.max=max;this.live=new Map();this.built=0;this.allow=new Set();this.failed=new Set();}
- begin(ids){this.allow=new Set(ids.slice(0,this.max));this.built=0;for(const [id,e] of this.live){if(!this.allow.has(id)){dispose(e.root);this.live.delete(id);}else e.root.visible=false;}}
+ begin(ids){this.allow=new Set(ids.slice(0,this.max));this.built=0;for(const [id,e] of this.live){if(!this.allow.has(id)){disposeTrafficVisual(e.root);this.live.delete(id);}else e.root.visible=false;}}
  use(actor,p,q,color){if(!this.allow.has(actor.id)||actor.loose||actor.gone||typeof document==='undefined')return false;let e=this.live.get(actor.id);const C=VEHICLE_CLASSES[actor.vc];if(!C||this.failed.has(C.model))return false;
-  if(e&&e.profile!==C.model){dispose(e.root);this.live.delete(actor.id);e=null;}
-  if(!e){if(this.built>=1||this.live.size>=this.max)return false;this.built++;try{const root=carMesh(color,C.model),model=root.userData.model;finishOwnCar(root);model.glass.opacity=.42;const driver=seatedDriver(model,actor.id);if(!driver){dispose(root);return false;}root.traverse(o=>{if(o.isMesh)o.castShadow=false;});root.userData.trafficActor=actor.id;this.group.add(root);e={root,model,driver,profile:C.model};this.live.set(actor.id,e);}catch(err){this.failed.add(C.model);console.warn('near traffic cabin',err.message);return false;}}
+  if(e&&e.profile!==C.model){disposeTrafficVisual(e.root);this.live.delete(actor.id);e=null;}
+  if(!e){if(this.built>=1||this.live.size>=this.max)return false;this.built++;try{const root=carMesh(color,C.model),model=root.userData.model;finishOwnCar(root);model.glass.opacity=.42;const driver=seatedDriver(model,actor.id);if(!driver){disposeTrafficVisual(root);return false;}root.traverse(o=>{if(o.isMesh)o.castShadow=false;});root.userData.trafficActor=actor.id;this.group.add(root);e={root,model,driver,profile:C.model};this.live.set(actor.id,e);}catch(err){this.failed.add(C.model);console.warn('near traffic cabin',err.message);return false;}}
   const {root,model}=e;root.position.copy(p).add(V().set(0,-GROUND,0).applyQuaternion(q));root.quaternion.copy(q);root.visible=true;model.paint.color.copy(color);model.setLamps(CAR.uCarNight.value>.35,!!actor.brake,false);return true;
  }
- end(){for(const [id,e] of this.live)if(!e.root.visible){dispose(e.root);this.live.delete(id);}}
- dispose(){for(const e of this.live.values())dispose(e.root);this.live.clear();}
+ // The collision owner takes the *same* displayed cabin instead of resetting it to a different mesh.
+ take(id){const e=this.live.get(id);if(!e)return null;this.live.delete(id);this.allow.delete(id);return e;}
+ end(){for(const [id,e] of this.live)if(!e.root.visible){disposeTrafficVisual(e.root);this.live.delete(id);}}
+ dispose(){for(const e of this.live.values())disposeTrafficVisual(e.root);this.live.clear();}
 }
 /* where the two hands hold the steering wheel (carmodel.js: a ring of .17 m, tilted), at ten to two and turned with it. In the car's own metres; +x is the driver's left. */
 export function wheelGrips(dims,turn=0){const at=a=>{const x=Math.sin(a)*.175,u=Math.cos(a)*.175;return new THREE.Vector3(-.4+x,dims.belt+.02+GROUND+u*Math.cos(steeringTilt(dims)),dims.cabin[1]-.62+u*Math.sin(steeringTilt(dims)));};const t=Math.max(-1.1,Math.min(1.1,turn));return {L:at(1.05+t),R:at(-1.05+t)};}
 // Seat the actual local player, preserving their current character rig and
 // world actor. The car mesh's physical cushion and suspension own the frame.
-export function releasePlayerCar(world){const o=world.seatVisual;if(!o)return;o.glass.opacity=o.opacity;for(const [seat,y] of o.seatHeights||[])seat.position.y=y;if(o.driver)dispose(o.driver);world.seatVisual=null;}
+export function releasePlayerCar(world){const o=world.seatVisual;if(!o)return;o.glass.opacity=o.opacity;for(const [seat,y] of o.seatHeights||[])seat.position.y=y;if(o.driver)disposeTrafficVisual(o.driver);world.seatVisual=null;}
 export function posePlayerInCar(world,dt){const ch=world.a.character,c=world.car,m=c.mesh?.userData.model,passenger=!!world.life?.rides?.on,seat=m?.seats?.[passenger?1:0];if(!seat||c.bike||!c.root.visible){releasePlayerCar(world);return false;}
  if(world.seatVisual?.model!==m){releasePlayerCar(world);world.seatVisual={model:m,glass:m.glass,opacity:m.glass.opacity,driver:null,seatHeights:m.seats.map(s=>[s,s.position.y])};frontSeats(m);m.glass.opacity=Math.min(m.glass.opacity,.42);}
- const o=world.seatVisual;if(passenger&&!o.driver)o.driver=seatedDriver(m,'paid taxi driver');else if(!passenger&&o.driver){dispose(o.driver);o.driver=null;}
+ const o=world.seatVisual;if(passenger&&!o.driver)o.driver=seatedDriver(m,'paid taxi driver');else if(!passenger&&o.driver){disposeTrafficVisual(o.driver);o.driver=null;}
 
  c.root.updateWorldMatrix(true,true);const p=seat.localToWorld(V().set(0,.13,-.02)),q=c.mesh.getWorldQuaternion(Q());ch.root.visible=true;ch.root.quaternion.copy(q);
  // The hip joint rests on the cushion. Where it is from the root hardly changes while you sit, so last frame's offset puts the body in place before the hands reach for the rim.
