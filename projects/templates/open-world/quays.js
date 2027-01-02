@@ -2,6 +2,9 @@
 // The ground itself is levelled by tools/world/quays.mjs; this draws the line where quay meets berth (sea level) over it.
 import * as THREE from 'three';
 import { acc, resample, tangent, carriageWidth, toGeometry } from './roads.js';
+import { rockMaterial } from './ground.js';
+import { Mesh, rng } from '../../../src/film/mesh.js';
+import { makeRock } from '../../../src/film/kit/nature.js';
 
 const TOP = 1.96, INLAND = 3.6, BED = -5.2, h1 = (a, b, c) => { let h = Math.imul(a | 0, 374761393) ^ Math.imul(b | 0, 668265263) ^ Math.imul(c | 0, 2147483647); h = Math.imul(h ^ h >>> 13, 1274126177); return ((h ^ h >>> 16) >>> 0) / 4294967296; };
 /* the quay line of a tile as directed segments with the water on the right: [ax, az, bx, bz]. Only cells that drop from quay level to a deep berth count, so a beach has none. */
@@ -13,8 +16,20 @@ export function quayLine(hf) {
   } return out;
 }
 const quad = (a, p, c) => { const b = a.p.length / 3; for (const q of p) { a.p.push(...q); a.c.push(c, c * .985, c * .95); } a.i.push(b, b + 1, b + 2, b, b + 2, b + 3); };
-const wallM = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .92, side: THREE.DoubleSide }), iron = new THREE.MeshStandardMaterial({ color: 0x1b1c1e, roughness: .6, metalness: .3 }), yellow = new THREE.MeshStandardMaterial({ color: 0xc9a227, roughness: .7 }), rock = new THREE.MeshStandardMaterial({ color: 0x7d776d, roughness: 1, flatShading: true }); for (const m of [wallM, iron, yellow, rock]) m.userData.shared = true;
-const share = g => (g.userData.shared = true, g), bollardG = share(new THREE.LatheGeometry([[0, 0], [.26, 0], [.24, .06], [.15, .12], [.14, .3], [.25, .4], [.24, .48], [0, .52]].map(p => new THREE.Vector2(...p)), 9)), tyreG = share(new THREE.TorusGeometry(.42, .16, 6, 12)), ladderG = share(new THREE.BoxGeometry(.5, 3.2, .08)), rockG = share(new THREE.DodecahedronGeometry(1, 0));
+const wallM = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .92, side: THREE.DoubleSide }), iron = new THREE.MeshStandardMaterial({ color: 0x1b1c1e, roughness: .6, metalness: .3 }), yellow = new THREE.MeshStandardMaterial({ color: 0xc9a227, roughness: .7 }), rock = rockMaterial(); for (const m of [wallM, iron, yellow, rock]) m.userData.shared = true;
+const share = g => (g.userData.shared = true, g), bollardG = share(new THREE.LatheGeometry([[0, 0], [.26, 0], [.24, .06], [.15, .12], [.14, .3], [.25, .4], [.24, .48], [0, .52]].map(p => new THREE.Vector2(...p)), 9)), tyreG = share(new THREE.TorusGeometry(.42, .16, 6, 12)), ladderG = share(new THREE.BoxGeometry(.5, 3.2, .08)), rockG=share(moleRock());
+/** Film's original weathered stone silhouette, at a bounded 80 triangles.
+ * Keep it inside the old unit radius, since the mapped instance placement
+ * and clearance were authored against the previous dodecahedral envelope.
+ * Existing film quality is unchanged; no GLB, async asset load or new draw.
+ */
+export function moleRock(){
+  const m=new Mesh();makeRock(m,{size:1.4,material:'rock'},rng(307),1);
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(m.pos,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(m.nrm,3));
+  g.setAttribute('color',new THREE.Float32BufferAttribute(new Float32Array(m.pos.length).fill(1),3));
+  g.computeBoundingBox();const mid=g.boundingBox.getCenter(new THREE.Vector3());g.translate(-mid.x,-mid.y,-mid.z);g.computeBoundingSphere();
+  const sphere=g.boundingSphere,rad=sphere.radius+sphere.center.length();g.scale(1/rad,1/rad,1/rad);g.computeBoundingBox();g.computeBoundingSphere();return g;
+}
 const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(), V = new THREE.Vector3(), S = new THREE.Vector3();
 function many(geo, mat, list, kind, shadow) { if (!list.length) return null; const m = new THREE.InstancedMesh(geo, mat, list.length); list.forEach(([x, y, z, rx, ry, rz, sx, sy, sz], i) => m.setMatrixAt(i, M.compose(V.set(x, y, z), Q.setFromEuler(E.set(rx, ry, rz, 'YXZ')), S.set(sx, sy ?? sx, sz ?? sx)))); m.userData.kind = kind; m.castShadow = m.receiveShadow = !!shadow; m.computeBoundingSphere(); return m; }
 
