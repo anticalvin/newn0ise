@@ -38,6 +38,9 @@ export const BAG = 36, SHELVES = 8, LISTINGS = 8;
 export const BULK = { tvset: 4, bicycle: 5, drum: 4, sewing: 2, guitar: 2, turntable: 2, painting: 2 }, bulk = def => BULK[def] || 1;
 const BOOT = { sports: 5, karoogt: 5, kewer: 5, metro: 6, citi: 6, hatch: 7, sedan: 9, exec: 9, police: 7, ouma: 8, suv: 13, cross: 11, estate: 14, mpv: 14, dcab: 16, bakkie: 20, taxi: 16, policevan: 16, courier: 26, van: 28, cashvan: 20, truck: 40 };
 export const bootOf = cls => BOOT[cls] || 8;
+const CONTRACT_DEFS = new Set(['samplevoucher','samplegem','sampleparcel','businessparcel']);
+export const isContractDef = def => CONTRACT_DEFS.has(def);
+export const tradeableGood = it => !!GOODS[it?.def] && !it.contract && !isContractDef(it.def);
 export const worth = it => Math.round(GOODS[it.def][2] * WORTH[it.cond ?? 2]);
 export const title = it => (GOODS[it.def] || [it.def])[0];
 const BUYERS = ['thabo_on_the_stoep', 'ouma.collects', 'JoziJunk', 'kaapse_kris', 'durbs4life', 'vintage_vusi', 'padstal_pete', 'lerato.finds', 'boksburg_barry', 'naledi_n', 'uncle_salie', 'karoo.koos'];
@@ -62,16 +65,17 @@ export class Goods {
   /* the boot of the car you have right now, not of the one you last stood next to */
   get boot() { return this.car?.() ?? this.cap ?? bootOf(); }
   /* a new thing. Food joins its stack. Null when the bag is full, and then nothing has changed. */
-  add(def, o = {}) {
+  add(def, o = {}) { return isContractDef(def) ? null : this.#add(def,o); }
+  #add(def, o = {}) {
     const food = !!FOOD[def], want=o.at||'bag', at=want==='car'?this.carAt:want; if (!at||!food && !GOODS[def]||this.carKey&&isCargoAt(at)&&(at!==this.carAt||!this.carAccess?.())) return null; const have = food && this.d.items.find(i => i.def === def && i.at === at); if (have) { have.q += o.q || 1; return have; } if (at === 'bag' && this.room < 1 && !(food && o.keep) || isCargoAt(at) && !this.fits(def)) return null;
     const it = { id: this.d.n++, def, at, q: food ? o.q || 1 : 1, by: o.by || 'found', t: +this.d.clock.toFixed(2) }; if (!food) { it.cond = o.cond ?? 2; if (o.place) it.place = o.place; } this.d.items.push(it); return it;
   }
   // Local custody only. The caller owns the authorised source/destination
   // checks and atomically saves the mission state with this same ledger.
   claimContract(def,key,{at='bag',by='dispatch',place}={}) {
-    if(!GOODS[def]||!['samplevoucher','samplegem','sampleparcel','businessparcel'].includes(def)||typeof key!=='string'||!/^[-A-Za-z0-9:_.]{1,200}$/.test(key)||!(at==='bag'||/^contract-storage:[-A-Za-z0-9:_.]{1,200}$/.test(at)))return null;
+    if(!GOODS[def]||!isContractDef(def)||typeof key!=='string'||!/^[-A-Za-z0-9:_.]{1,200}$/.test(key)||!(at==='bag'||/^contract-storage:[-A-Za-z0-9:_.]{1,200}$/.test(at)))return null;
     const old=this.items.find(i=>i.contract===key);if(old)return old.def===def&&old.at===at?old:null;
-    const it=this.add(def,{at,by,place});if(it)it.contract=key;return it;
+    const it=this.#add(def,{at,by,place});if(it)it.contract=key;return it;
   }
   transferContract(id,key,to){
     const it=this.get(id),valid=at=>at==='bag'||typeof at==='string'&&/^contract-storage:[-A-Za-z0-9:_.]{1,200}$/.test(at);if(!it||it.contract!==key||!valid(it.at)||!valid(to))return false;
@@ -79,11 +83,11 @@ export class Goods {
   }
   releaseContract(id,key){const it=this.get(id);if(!it||it.contract!==key)return false;this.items.splice(this.items.indexOf(it),1);return true;}
   /* one of a stack, or the thing itself, is used up */
-  use(id) { const it = this.get(id); if (!it || it.contract || it.at === 'market'||this.carKey&&isCargoAt(it.at)) return false; if (--it.q <= 0) this.d.items.splice(this.d.items.indexOf(it), 1); return true; }
+  use(id) { const it = this.get(id); if (!it || it.contract || isContractDef(it.def) || it.at === 'market'||this.carKey&&isCargoAt(it.at)) return false; if (--it.q <= 0) this.d.items.splice(this.d.items.indexOf(it), 1); return true; }
   food(at = 'bag') { return this.d.items.filter(i => FOOD[i.def] && i.at === at); }
   /* why it cannot be done, in words, or '' when it can */
   why(it, what, v) {
-    if (!it) return 'You no longer have it'; if(it.contract)return 'Assigned dispatch item — use its collection or return point'; if(!this.cargoReach(it))return it.at==='car'?'Unassigned old boot cargo — open your current boot to recover it':'Open the boot of that vehicle first'; const food = !!FOOD[it.def]; if(this.carKey&&isCargoAt(it.at)&&what!=='bag'&&what!=='car')return 'Take it out of the boot first'; if (it.at === 'market') return what === 'unlist' ? '' : 'It is listed on Stoep Market'; if (what === 'unlist') return 'It is not listed';
+    if (!it) return 'You no longer have it'; if(it.contract||isContractDef(it.def))return 'Assigned dispatch item — use its collection or return point'; if(!this.cargoReach(it))return it.at==='car'?'Unassigned old boot cargo — open your current boot to recover it':'Open the boot of that vehicle first'; const food = !!FOOD[it.def]; if(this.carKey&&isCargoAt(it.at)&&what!=='bag'&&what!=='car')return 'Take it out of the boot first'; if (it.at === 'market') return what === 'unlist' ? '' : 'It is listed on Stoep Market'; if (what === 'unlist') return 'It is not listed';
     if (what === 'sell') return food ? 'Stoep Market does not take food' : it.at === 'worn' ? 'You are wearing it' : this.active().length >= LISTINGS ? `${LISTINGS} things are listed already` : ''; if (what === 'show') return food ? 'Food goes in the fridge' : it.at === 'worn' ? 'You are wearing it' : this.freeShelf() < 0 ? 'The shelf is full' : '';
     if (what === 'wear') return GOODS[it.def]?.[6] ? '' : 'It is not clothing'; if (what === 'bag') return it.at === 'bag' ? 'It is in your bag' : this.room < 1 ? 'Your bag is full' : ''; if (what === 'car') return this.carKey&&!this.carAccess?.()?'Open this vehicle’s boot first':!this.carKey&&food ? 'Food stays with you' : it.at === this.carAt ? 'It is in the car' : it.at === 'worn' ? 'You are wearing it' : !this.fits(it.def) ? 'It does not fit in the car' : ''; if (what === 'home') return it.at === 'home' ? 'It is at home' : it.at === 'worn' ? 'You are wearing it' : ''; if (what === 'drop') return it.at === 'worn' ? 'You are wearing it' : ''; return '';
   }
