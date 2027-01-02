@@ -20,7 +20,7 @@ export function createStreetHull(w, reference) {
     if(cache.has(key))return cache.get(key);
     let h=null;
     if(!w.tilePending(x,z)){
-      const a=w.walkGroundAt(x,z,y),fresh=w.freshAt?.(x,z),water=fresh??(a<0?w.ocean?.heightAt?.(x,z):null);
+      const a=w.wheelGroundAt?.(x,z,y)??w.walkGroundAt(x,z,y),fresh=w.freshAt?.(x,z),water=fresh??(a<0?w.ocean?.heightAt?.(x,z):null);
       if(Number.isFinite(a)&&!(water!=null&&a<water-.2))h=a;
     }
     cache.set(key,h);return h;
@@ -51,7 +51,35 @@ export function createStreetHull(w, reference) {
     }
     return null;
   }
-  return {cast,support,clear:()=>cache.clear()};
+  // Four real wheel positions determine the street support plane. A sharp
+  // curb is a step, not a smooth ramp; keep the axle above its highest wheel.
+  function boardSupport(p,up,f,d){
+    const h=support(p[0],p[2],reference());if(h==null||p[1]-h>d+.04||h-p[1]>.45)return null;
+    const L=Math.hypot(f[0],f[2])||1,fx=f[0]/L,fz=f[2]/L,rx=-fz,rz=fx;
+    const q=[];for(const a of [-DECK.truck,DECK.truck])for(const b of [-.112,.112]){const x=p[0]+fx*a+rx*b,z=p[2]+fz*a+rz*b,y=support(x,z,reference());q.push({a,b,y});}
+    const yes=q.filter(q=>q.y!=null&&Math.abs(q.y-h)<.30);if(!yes.length)return null;
+    const slope=(a,b,c)=>a!=null&&b!=null&&Math.abs(a-b)<.14?(b-a)/c:0,
+      along=(slope(q[0].y,q[2].y,2*DECK.truck)+slope(q[1].y,q[3].y,2*DECK.truck))*.5,
+      side=(slope(q[0].y,q[1].y,.224)+slope(q[2].y,q[3].y,.224))*.5;
+    const n=norm(-fx*along-rx*side,1,-fz*along-rz*side),y=Math.max(h,...yes.map(q=>q.y-q.a*along-q.b*side));
+    return {p:[p[0],y,p[2]],n,edge:yes.length<4};
+  }
+  // A push only imparts momentum while the free foot is pinned to actual
+  // ground. Cadence adapts to speed; planted distance is limited by leg reach.
+  function pushForce(P,dt,f,dir,speed,enabled){
+    if(!enabled){P.kick=Math.max(0,(P.kick||0)-dt*10);P.push=0;P.pushFoot=null;P.streetStroke=null;return 0;}
+    const cycle=P.streetStroke??(P.streetStroke={t:0,n:0}),L=Math.hypot(f[0],f[2])||1,fx=f[0]/L*dir,fz=f[2]/L*dir,rx=-f[2]/L,rz=f[0]/L;
+    const reach=.44+.025*Math.sin(cycle.n*2.4),plant=clamp(.70/(speed+1),.085,.24),reachTime=.10,recover=.19+.03*Math.sin(cycle.n*1.8);
+    cycle.t+=dt;const end=reachTime+plant;
+    if(cycle.t>=end+recover){cycle.t=0;cycle.n++;P.pushFoot=null;}
+    const t=cycle.t;
+    if(t<reachTime){const x=P.p[0]+fx*reach+rx*.30,z=P.p[2]+fz*reach+rz*.30,y=support(x,z,reference());P.pushFoot=y==null?null:{x,y:y+.11*(1-t/reachTime),z,contact:false,reach:true};}
+    if(t>=reachTime&&t<end&&(!P.pushFoot||P.pushFoot.reach)){const x=P.p[0]+fx*reach+rx*.30,z=P.p[2]+fz*reach+rz*.30,y=support(x,z,reference());if(y!=null&&Math.abs(y-P.p[1])<.22&&!w.resolve?.(x,z,.07,null,y)?.moved)P.pushFoot={x,y,z,contact:true};}
+    if(P.pushFoot&&!P.pushFoot.reach){const dx=P.pushFoot.x-P.p[0],dz=P.pushFoot.z-P.p[2];if(t>=end||Math.hypot(dx,dz)>.78||Math.abs((support(P.pushFoot.x,P.pushFoot.z,reference())??Infinity)-P.pushFoot.y)>.025)P.pushFoot.contact=false;}
+    P.push=t/(end+recover);P.kick=t<reachTime?clamp(t/reachTime,0,1):t<end?1:clamp(1-(t-end)/recover,0,1);
+    return P.pushFoot?.contact?Math.sin(Math.PI*clamp((t-reachTime)/plant,0,1))*(18-.9*speed):0;
+  }
+  return {cast,support,boardSupport,pushForce,clear:()=>cache.clear()};
 }
 
 export class StreetSkate {
@@ -121,8 +149,8 @@ export class StreetSkate {
     const controls=this.input(dt,inp);S.update(dt,controls);
     const next=P.p,dx=next[0]-old[0],dz=next[2]-old[2],n=Math.max(1,Math.ceil(Math.hypot(dx,dz)/.16));
     let blocked=false;
-    for(let i=1;i<=n;i++){const k=i/n,x=old[0]+dx*k,z=old[2]+dz*k,h=this.hull.support(x,z,old[1]);if(h==null||h>next[1]+.44||w.resolve(x,z,.34,null).moved){blocked=true;break;}}
-    if(blocked){P.p=old;P.v=[0,0,0];this.msg='Wall, water or unready ground';if(P.air||P.grind){this.stop(true);w.say?.('Stepped off at an obstruction',2000);return false;}this.mirror();return true;}
+    for(let i=1;i<=n;i++){const k=i/n,x=old[0]+dx*k,z=old[2]+dz*k,y=old[1]+(next[1]-old[1])*k,h=this.hull.support(x,z,old[1]);if(h==null||h>next[1]+.44||w.resolve(x,z,.34,null,y+.02).moved){blocked=true;break;}}
+    if(blocked){P.p=old;P.v=[0,0,0];P.pushFoot=P.streetStroke=null;P.kick=P.push=0;this.msg='Wall, water or unready ground';if(P.air||P.grind){this.stop(true);w.say?.('Stepped off at an obstruction',2000);return false;}this.mirror();return true;}
     if(!P.air&&!P.grind&&!P.bail){const h=this.hull.support(next[0],next[2],next[1]);if(h!=null&&Math.abs(h-next[1])<.4)this.safe=[next[0],h,next[2]];}
     this.mirror();return true;
   }
@@ -151,7 +179,7 @@ export class StreetSkate {
     let gaps=wheelGap();if(P.grind&&Math.max(...gaps)>.012&&gaps.every(Number.isFinite)){// Bank the wheels over the curb's high side before adding minimal clearance.
       const tilt=clamp((gaps[0]-gaps[1])/.224,-.38,.38);g.quaternion.multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1,0,0),tilt));gaps=wheelGap();}
     g.position.y+=Math.min(.35,Math.max(0,...gaps));
-    for(const wheel of this.board.wheels)wheel.rotation.z-=sp*dt/DECK.wheel*.25*dir;
+    for(const wheel of this.board.wheels)wheel.rotation.z-=sp*dt/DECK.wheel*dir;
     // The SAME SOMA rig and fitted Human stay attached. Feet are constrained to
     // board-local bolts; a push foot actually leaves the deck, not a ski stride.
     if(this.rider&&this.rider!==ch)this.rider.skateContact=null;this.rider=ch;if(ch.poser&&ch.poser===w.wallPose)ch.poser=null;
@@ -163,7 +191,7 @@ export class StreetSkate {
     const slide=P.air&&pt<.3?.10*Math.sin(clamp(pt/.3,0,1)*Math.PI):0,fx=.27+slide*(dir>0?1:0),bx=-.31-(P.hold||P.air&&pt<.3?.05:0);
     const L={p:mark(fx,0),q:footQ(.32)},B={p:mark(bx,0),q:footQ(.05)};
     if(f){const t=f.t,o=sm(0,.18,t)*(1-sm(.78,.97,t));L.p.copy(mark(fx+.05*o,0,.20*o,base));B.p.copy(mark(bx,0,.17*o,base));L.q=footQ(.32,base);B.q=footQ(.05,base);}
-    if(push>.02){const back=dir>0?B:L,u=clamp((P.push-.1)/.52,0,1),to=new THREE.Vector3(P.p[0]-w.origin.x,P.p[1],P.p[2]-w.origin.z).addScaledVector(R,.30).addScaledVector(F,dir*(.34-.94*u)),h=this.hull.support(to.x+w.origin.x,to.z+w.origin.z,P.p[1]);if(h!=null)to.y=h+.10*(1-sm(0,.15,u))+.12*sm(.78,1,u);back.p.lerp(to,push);const forward=new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0,1,0),Math.atan2(F.x*dir,F.z*dir));back.q.slerp(forward,push);}
+    if(push>.02){const back=dir>0?B:L,u=clamp((P.push-.1)/.52,0,1),to=new THREE.Vector3(P.p[0]-w.origin.x,P.p[1],P.p[2]-w.origin.z).addScaledVector(R,.30).addScaledVector(F,dir*(.34-.94*u)),h=this.hull.support(to.x+w.origin.x,to.z+w.origin.z,P.p[1]);if(h!=null)to.y=h+.10*(1-sm(0,.15,u))+.12*sm(.78,1,u);if(P.pushFoot?.contact){to.set(P.pushFoot.x-w.origin.x,P.pushFoot.y,P.pushFoot.z-w.origin.z);back.p.copy(to);}else if(P.pushFoot){to.set(P.pushFoot.x-w.origin.x,P.pushFoot.y+.14*(1-push),P.pushFoot.z-w.origin.z);back.p.lerp(to,push);}else back.p.lerp(to,push);const forward=new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0,1,0),Math.atan2(F.x*dir,F.z*dir));back.q.slerp(forward,push);}
     const G=ch.legGeom,rs=ch.root.scale.x,mid=L.p.clone().add(B.p).multiplyScalar(.5);if(push)mid.lerp(dir>0?L.p:B.p,push*.53);
     const hipY=mid.y+G.ankle*rs+(G.L1+G.L2)*rs*(.84-.29*cr),pose={f:[B,L],hipY};
     // Do not retain the ski-like stock hips/chest rotation. The deck heading

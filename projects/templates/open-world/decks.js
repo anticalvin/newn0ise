@@ -17,13 +17,20 @@ export class Decks {
   walls=new Map();
   /* Barriers, parapets and gates as plan segments with a height, in 16 m cells: what a car cannot drive through. */
   wall(pts,ys,off,concrete=null,topHeight=.62){
-    let last=null, lastTop=null;
+    let last=null, lastTop=null;const grind=concrete?{pts:[],name:'highway barrier',closed:false}:null;
     for(let i=0;i<pts.length;i++){
       const [dx,dz]=tangent(pts,i),cur=[pts[i][0]-dz*off,pts[i][1]+dx*off,ys[i]];
       const top=concrete&&[-concrete[0],concrete[0]].map(o=>[cur[0]-dz*o,cur[1]+dx*o,cur[2]+concrete[1]]);
-      if(last){const s=[...last,...cur];if(topHeight!==.62)s.topHeight=topHeight;if(top&&lastTop)s.perch=[lastTop[0],lastTop[1],top[0],top[1]];for(let x=Math.floor((Math.min(s[0],s[3])-2)/16);x<=Math.floor((Math.max(s[0],s[3])+2)/16);x++)for(let z=Math.floor((Math.min(s[1],s[4])-2)/16);z<=Math.floor((Math.max(s[1],s[4])+2)/16);z++){const k=x*128+z;(this.walls.get(k)||this.walls.set(k,[]).get(k)).push(s);}}
-      last=cur;lastTop=top;
+      if(last){const s=[...last,...cur];if(topHeight!==.62)s.topHeight=topHeight;if(top&&lastTop){s.perch=[lastTop[0],lastTop[1],top[0],top[1]];s.grind=grind;}for(let x=Math.floor((Math.min(s[0],s[3])-2)/16);x<=Math.floor((Math.max(s[0],s[3])+2)/16);x++)for(let z=Math.floor((Math.min(s[1],s[4])-2)/16);z<=Math.floor((Math.max(s[1],s[4])+2)/16);z++){const k=x*128+z;(this.walls.get(k)||this.walls.set(k,[]).get(k)).push(s);}}
+      if(grind)grind.pts.push([cur[0],cur[1],cur[2]+concrete[1]]);last=cur;lastTop=top;
     }
+  }
+  // Actual recorded concrete caps; no invented rails on steel guardrails.
+  grindNear(x,z,y,radius,ox=0,oz=0,region='world'){
+    const out=new Map(),seen=new Set();for(let a=Math.floor((x-radius)/16);a<=Math.floor((x+radius)/16);a++)for(let b=Math.floor((z-radius)/16);b<=Math.floor((z+radius)/16);b++)for(const s of this.walls.get(a*128+b)||[]){
+      if(!s.grind||seen.has(s))continue;seen.add(s);const [ax,az,ay,bx,bz,by]=s,dx=bx-ax,dz=bz-az,t=Math.max(0,Math.min(1,((x-ax)*dx+(z-az)*dz)/(dx*dx+dz*dz||1))),d2=(x-ax-dx*t)**2+(z-az-dz*t)**2,cap=s.perch[0][2]+(s.perch[2][2]-s.perch[0][2])*t;
+      if(d2>radius*radius||Math.abs(y-cap)>1.25||!this.headroom(ax+dx*t,az+dz*t,cap+.025,cap+1.65))continue;const run=s.grind,key=region+':'+ox+':'+oz;let rail=run.world?.key===key?run.world.rail:null;if(!rail){const pts=run.pts.map(([x,z,h])=>[x+ox,z+oz,h]),ends=[pts[0],pts.at(-1)].map(q=>q.map(v=>Math.round(v*100)).join(',')).sort(),id=[region,'barrier',...ends].join(':');rail={pts,id,name:run.name,closed:false};run.world={key,rail};}const old=out.get(rail.id);if(!old||d2<old.d2)out.set(rail.id,{d2,rail});
+    }return [...out.values()];
   }
   // Only concrete profiles register a perch. Match the two actual top
   // triangles (same tangents, width, and footing as the rendered mesh).
@@ -186,7 +193,7 @@ export class StreetFloor {
     for(let i=0;i<I.length;i+=3){
       const a=3*I[i],b=3*I[i+1],c=3*I[i+2];
       if (walkOnly) {
-        const A=geometry.attributes.aRoad?.array; if(!A || ![a,b,c].every(k=>A[k+2]===2 || A[k+2]===6))continue;
+        const A=geometry.attributes.aRoad?.array; if(!A || ![a,b,c].every(k=>walkOnly==='wheel'?[0,1,2,3,6].includes(A[k+2]):A[k+2]===2 || A[k+2]===6))continue;
         const ux=p[b]-p[a],uy=p[b+1]-p[a+1],uz=p[b+2]-p[a+2],vx=p[c]-p[a],vy=p[c+1]-p[a+1],vz=p[c+2]-p[a+2],nx=uy*vz-uz*vy,ny=uz*vx-ux*vz,nz=ux*vy-uy*vx,L=Math.hypot(nx,ny,nz);
         if(!L || Math.abs(ny)/L<=.8)continue;
       }

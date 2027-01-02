@@ -330,7 +330,25 @@ export class GeoWorld {
   // Same proven near-tile curb contact, but retain elevated-road ownership
   // hints for bicycle physics. Cars keep their existing floor function.
   cycleGroundAt(x,z,last,prefer=null,contact=null){
-    return this.shallowRoadTop(x,z,last,this.groundAt(x,z,last,prefer,contact));
+    return this.wheelGroundAt(x,z,last,prefer,contact);
+  }
+  // Tires need the actual rendered tar, gravel and cobble top, not only
+  // the pedestrian kerb strips. Keep ownership of raised decks from groundAt.
+  wheelGroundAt(x,z,last,prefer=null,contact=null){
+    const h=this.groundAt(x,z,last,prefer,contact),raw=this.heightAt(x,z);
+    if(this.home||this.storeActive||!Number.isFinite(last)||last<raw-.3||Math.abs(h-raw)>.02)return h;
+    const t=this.tileAt(x,z);if(!t?.hf)return h;
+    // Terrain is triangulated rather than bilinear. A bounded difference
+    // where there is no authored ribbon is still genuine visible support.
+    const seen=t.hf.seen?.(x-t.ox,z-t.oz);
+    let top=Number.isFinite(seen)&&Math.abs(seen-raw)<.32?Math.max(h,seen):h;
+    const near=nearbyDeckTiles(this.tiles,this.T||1000,x,z);if(!near.includes(t))near.push(t);
+    for(const q of near){
+      if(!q.roadMeshes?.length||(q!==t&&!roadTileReady(q)))continue;
+      if(q.wheelFloorSource!==q.roadMeshes){q.wheelFloorSource=q.roadMeshes;q.wheelFloors=q.roadMeshes.map(m=>new StreetFloor(m.geometry,'wheel'));}
+      for(const f of q.wheelFloors)top=Math.max(top,f.at(x-q.ox,z-q.oz,raw,h));
+    }
+    return top;
   }
   shallowRoadTop(x,z,last,h){
     const raw=this.heightAt(x,z); if(this.home||this.storeActive||!Number.isFinite(last)||last<raw-.3||Math.abs(h-raw)>.02)return h;
@@ -339,7 +357,7 @@ export class GeoWorld {
     for(const q of near){if(!q.roadMeshes?.length||(q!==t&&!roadTileReady(q)))continue;if(q.walkFloorSource!==q.roadMeshes){q.walkFloorSource=q.roadMeshes;q.walkFloors=q.roadMeshes.map(m=>new StreetFloor(m.geometry,true));}for(const f of q.walkFloors)top=Math.max(top,f.at(x-q.ox,z-q.oz,raw,h));}
     return top;
   }
-  curbGrinds(x,z,y,radius=8){if(this.home||this.storeActive||![x,z,y,radius].every(Number.isFinite)||radius<=0)return [];radius=Math.min(20,radius);const region=this.regionKey||'world',out=new Map();for(const t of nearbyDeckTiles(this.tiles,this.T||1000,x,z,radius+16)){if(!roadTileReady(t))continue;if(t.curbSource!==t.roadMeshes){t.curbSource=t.roadMeshes;t.curbIndex=new CurbIndex(t.roadMeshes,t.ox,t.oz,region);}for(const hit of t.curbIndex.near(x,z,y,radius)){const old=out.get(hit.rail.id);if(!old||old.d2>hit.d2)out.set(hit.rail.id,hit);}}return [...out.values()].sort((a,b)=>a.d2-b.d2).slice(0,24).map(h=>h.rail);}
+  curbGrinds(x,z,y,radius=8){if(this.home||this.storeActive||![x,z,y,radius].every(Number.isFinite)||radius<=0)return [];radius=Math.min(20,radius);const region=this.regionKey||'world',out=new Map();for(const t of nearbyDeckTiles(this.tiles,this.T||1000,x,z,radius+16)){if(!roadTileReady(t))continue;if(t.curbSource!==t.roadMeshes){t.curbSource=t.roadMeshes;t.curbIndex=new CurbIndex(t.roadMeshes,t.ox,t.oz,region);}for(const hit of [...t.curbIndex.near(x,z,y,radius),...t.decks.grindNear(x-t.ox,z-t.oz,y,radius,t.ox,t.oz,region)]){const old=out.get(hit.rail.id);if(!old||old.d2>hit.d2)out.set(hit.rail.id,hit);}}return [...out.values()].sort((a,b)=>a.d2-b.d2).slice(0,24).map(h=>h.rail);}
   roadAt(x, z) { return this.graph.nearest(x, z, 30, true) || this.wilds.roadAt(x, z, 30); }
   /* the solid things round a spot, asked for many times a frame: kept until you have moved */
   near(x, z) { const k = this.nearK; if (k && k.n === this.nearN && Math.abs(k.x - x) < 1.5 && Math.abs(k.z - z) < 1.5) return k.list; return (this.nearK = { x, z, n: this.nearN, list: this.life.boxes(x, z) }).list; }
@@ -384,19 +402,20 @@ export class GeoWorld {
     return m;
   }
   clear(x, z) { return !this.resolve(x, z, .34, null).moved; }
-  resolve(x, z, rad, skip) {
-    const tr = this.trains?.push(x, z, rad, (this.driving||this.carCoasting) ? this.car.y : this.walker.y); if (tr) { const q = this.walls(tr.x, tr.z, rad, skip); q.moved = true; return q; } return this.walls(x, z, rad, skip);
+  resolve(x, z, rad, skip,atY) {
+    const tr = this.trains?.push(x, z, rad, atY??((this.driving||this.carCoasting) ? this.car.y : this.walker.y)); if (tr) { const q = this.walls(tr.x, tr.z, rad, skip,atY); q.moved = true; return q; } return this.walls(x, z, rad, skip,atY);
   }
-  walls(x, z, rad, skip) {
-    const leg = this.pylons.push(x, z, rad), r = this.bi.resolve(leg ? leg.x : x, leg ? leg.z : z, rad, this.storeActive && this.store ? this.store.id : skip, (this.driving||this.carCoasting) ? this.car.y : this.walker.y); if (leg) r.moved = true;
-    for(const wt of nearbyDeckTiles(this.tiles,this.T,r.x,r.z)){const wall=wt.decks.push(r.x-wt.ox,r.z-wt.oz,(this.driving||this.carCoasting)?this.car.y:this.walker.y,rad);
+  walls(x, z, rad, skip,atY) {
+    const y=atY??((this.driving||this.carCoasting)?this.car.y:this.walker.y);
+    const leg = this.pylons.push(x, z, rad), r = this.bi.resolve(leg ? leg.x : x, leg ? leg.z : z, rad, this.storeActive && this.store ? this.store.id : skip, y); if (leg) r.moved = true;
+    for(const wt of nearbyDeckTiles(this.tiles,this.T,r.x,r.z)){const wall=wt.decks.push(r.x-wt.ox,r.z-wt.oz,y,rad);
       if(wall){r.x=wall[0]+wt.ox;r.z=wall[1]+wt.oz;r.moved=true;}}
     const kiosk=this.play.contracts.collider;
     if(kiosk){
-      const hit=boxPush(r.x,r.z,rad,kiosk,this.walker.y);
+      const hit=boxPush(r.x,r.z,rad,kiosk,atY??this.walker.y);
       if(hit)Object.assign(r,hit,{moved:true});
     }
-    this.cape?.push(r, rad, (this.driving||this.carCoasting) ? this.car.y : this.walker.y); this.precincts?.push(r, rad, (this.driving||this.carCoasting) ? this.car.y : this.walker.y); this.life.push(r, rad); if (this.roofs.map.size && !this.driving && !this.carCoasting) this.roofs.push(r, this.walker.y, rad);
+    this.cape?.push(r, rad, y); this.precincts?.push(r, rad, y); this.life.push(r, rad); if (this.roofs.map.size && !this.driving && !this.carCoasting) this.roofs.push(r, y, rad);
     if (this.storeActive) { const ox = this.origin.x, oz = this.origin.z; for (const b of this.storeBoxes()) { const o = boxPush(r.x - ox, r.z - oz, rad, b, this.walker.y); if (o) { r.x = o.x + ox; r.z = o.z + oz; r.moved = true; } } }
     return r;
   }
@@ -1194,7 +1213,7 @@ export class GeoWorld {
         this.afloat.splash(w.x,w.z,Math.min(2.4,.8+Math.max(0,-w.vy)*.25));
         if (!this.home) this.say('Hold C to dive · F for a speedboat');
       }
-      this.car.apply(this.origin.x, this.origin.z);
+      this.car.apply(this.origin.x, this.origin.z,this);
       this.trespass.update(dtc); this.ko.update(dtc); this.indoors.stations.update(dtc); this.homes.update(dtc); this.wakeAtHome(dtc); this.indoors.update(dtc); this.indoors.deeds.arrange.update(dtc); this.indoors.hotels.update(dtc); this.flow.update(dtc); this.nightDrive.update(this,dtc); this.venues.update(dtc); this.radio.update(dtc); this.streetlife.update(dtc); if(this.lift>0){ if(this.home)this.lift=0; else if((this.lift-=dtc)<=0){ this.lift=0; this.say('The lift is not working. Try again closer to Bree Street.',4000); } else if(suiteReady(this)) this.upstairs(); }
       { const n = clamp((this.dark - .5) * 3, 0, 1); for (const t of this.tiles.values()) { if (t.bulbs) t.bulbs.visible = n > 0.02; } if (this.bulbMat) { this.bulbMat.uniforms.uNight.value = n; this.bulbMat.uniforms.uPx.value = a.renderer.domElement.height * 1.3; } if (!this.beams && n > .02 && this.driving) this.beams = new Beams(this); if (this.beams) { this.beams.eye = a.camera.position; this.beams.update(a.renderer.domElement.height * 1.3,dt); } }
       { const g = this.grass, on = !this.god && !this.home && this.tour.mode !== 'plane' && this.floraOn !== false; g.mesh.visible = on; if (on) { const f = this.focus(), T = this.T, r = 36; let key = this.regionKey || 'wild'; for (const [i, j] of [[-r, -r], [r, -r], [-r, r], [r, r]]) { const t = this.tileAt(f.x + i, f.z + j); key += grassGroundReady(t) ? '|' + t.key : '|'; } void T; if (g.sig !== key && !(g.sig || '').startsWith(this.regionKey || 'wild')) g.key = ''; g.sig = key; g.update(f.x, f.z, this.origin.x, this.origin.z, this.grassWorld ||= { height: (x, z) => grassSupport(this,x,z), clear: (x,z,r) => grassRoadClear(this,x,z,r), kind: (x, z) => this.clutter?.floorAt(x, z) != null ? 0 : Math.min(this.stage?.lawn(x, z) ?? 1, this.grassKind(x, z)) }, this.look.grass, key); const b = this.blades; b.mesh.visible = !this.driving || Math.abs(this.car.speed) < 14; if (b.mesh.visible) { if (!g.key || b.sig !== key) b.key = ''; b.sig = key; b.update(f.x, f.z, this.origin.x, this.origin.z, this.grassWorld, this.look.grass, key); } } else this.blades.mesh.visible = false; } if(!this.startupPending)this.play.update(dt);this.cape.update();(this.icons ||= new Icons(this)).update(dt);

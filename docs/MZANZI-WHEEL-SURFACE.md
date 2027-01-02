@@ -1,0 +1,16 @@
+# Shared wheel surface and stock car tire presentation
+
+The former shallow road contact accepted only curb/paver finish ids 2 and 6. Asphalt, cobble and gravel were not included; a bicycle could accurately meet the *wrong* surface. On the actual Johannesburg residential road 18906335, the tar top reaches 70mm above the underlying heightfield. Vehicle wheels additionally inherited visible chassis pitch/sway while their ground support was estimated by the kinematic car's nominal axle dimensions, not the rendered stock model's real wheel locations.
+
+`GeoWorld.wheelGroundAt(x,z,last,prefer,contact)` preserves existing elevated-road ownership and non-road ground choices, then reads the actual shallow top triangles for tar, cobble, gravel, kerbs and pavers. It rejects steep faces, paint, guardrail and barrier surfaces and uses adjacent ready tiles at seams. The legacy pedestrian query remains separate. Bicycle physical and visual contact both use the shared query; existing bicycle rigid-frame contact and steering are unchanged. Drawn terrain patches get bounded support rather than bilinear ground where applicable.
+
+The driven/owned stock car's existing kinematic handling, parking pose, body/seat matrix, jump logic and collision envelopes remain unchanged. Its four individual visible wheel pivots now use the actual model tire radius, steering angle, rolling-plane and shoulder geometry against that shared query; suspension correction is bounded from -22cm to +25cm, with adaptive arc samples at sharp curb edges. This is visible suspension/contact correction, not a new Rapier suspension solver. The visual loop is skipped when airborne, tipped, lost/unsupported, or far from the player. Distant instanced traffic geometry is not replaced. This is not a claim every possible object or extreme sharp step has zero penetration.
+
+Native actual triangle/model proof:
+- SHA-authenticated Johannesburg tile -3_-6, road 18906335, 120 native driver frames: worst tyre gap -48.25mm before → +5.99mm after; maximum residual gap +7.47mm. Speed unchanged 6.988m/s.
+- Actual mapped 46.30mm curb native drive: -106.14mm → -9.33mm worst transformed tire clip, zero airborne frames.
+- Six native model variants sedan, sports, taxi, truck, hatch, dcab under compound grade/camber, wheel steering and body lean: before worst -110.29mm, corrected approximately -12.5mm; body/seat matrix exact before/after. Bounded residual on slopes is disclosed.
+- Actual bicycle existing regression: 30.21m in five seconds, 9.23m/s, street contact +4.63mm, mapped curb worst -11.54mm, max wheel gap 28.93mm, zero air.
+- Existing 46/46 native parking, moving entry/exit, car handling, curbs/decks, bike, N1 regression all pass without skips; N1 161.47m/308.55m exact loaded neighboring continuation at 30/60/120Hz zero air/impacts. Parking native Jozi/Cape exact handover body quaternion remains unchanged.
+
+Run `node --test tools/mz-wheel-ground-test.mjs tools/mzanzi-cycle-contact-test.mjs tools/mz-parked-pose-test.mjs tools/mz-n1-road-test.mjs tools/mz-moving-car-exit-test.mjs tools/car-ride-test.mjs tools/car-tilt-test.mjs tools/drive-feel-test.mjs tools/decks-test.mjs tools/cycle-test.mjs` with real tracked packed-map assets. This tests Three mesh vertices and actual controllers, not a full-world rendering FPS/throughput benchmark.
