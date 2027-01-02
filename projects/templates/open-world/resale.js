@@ -2,13 +2,13 @@
 // They pay on the spot, less than Stoep Market gets you in a few hours and more than the scrap dealer. Every day each shop is short of one kind of thing and pays extra for it.
 // The chain, its name and its signs are invented (asset library, packs 117-120; tools/world/bake_resale.py). The rules at the top are pure (tools/resale-test.mjs).
 import * as THREE from 'three';
-import { GOODS, COND, title, worth, bulk } from './goods.js';
+import { GOODS, COND, title, worth, bulk, tradeableGood } from './goods.js';
 import { h1 } from './stalls.js';
 import { chained, cashConfusersName } from './cash-confusers-brand.js';
 
 export const RESALE = 'Cash Confusers', PAYS = .65, EXTRA = .9, RACKS = 6;
 export const RHALF = [3.05, 3.05], RKEEP = [-1.35, -2.1], RFRONT = 4.1;
-let _kinds; const kinds = () => _kinds ||= [...new Set(Object.values(GOODS).map(g => g[1]))];   // asked for late: goods.js, stalls.js and this file know each other
+let _kinds; const kinds = () => _kinds ||= [...new Set(Object.keys(GOODS).filter(def=>tradeableGood({def})).map(def=>GOODS[def][1]))];   // asked for late: goods.js, stalls.js and this file know each other
 const AREAS = ['Corner', 'High Road', 'Bargain Bay', 'Second Street', 'Station Side', 'Old Market', 'Crossroads', 'Lower End'];
 const num = id => [...String(id)].reduce((a, c) => a * 31 + c.charCodeAt(0) | 0, 7), esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]), rand = n => 'R ' + Math.round(n).toLocaleString('en-ZA').replace(/\u00a0|,/g, ' ');
 /* where one stands, told apart by a second name that never changes */
@@ -16,9 +16,9 @@ export const branch = seed => `${RESALE} ${AREAS[Math.floor(seed * 997) % AREAS.
 /* what this shop is short of today */
 export const wants = (id, day) => kinds()[Math.floor(h1(num(id), day, 611) * kinds().length) % kinds().length];
 /* what they put on the counter for it, now */
-export const offer = (it, id, day) => GOODS[it?.def] ? Math.max(5, Math.round(worth(it) * (GOODS[it.def][1] === wants(id, day) ? EXTRA : PAYS) / 5) * 5) : 0;
+export const offer = (it, id, day) => tradeableGood(it) ? Math.max(5, Math.round(worth(it) * (GOODS[it.def][1] === wants(id, day) ? EXTRA : PAYS) / 5) * 5) : 0;
 /* six used things on the shelf, other ones tomorrow. What you bought is gone until then */
-export function racks(id, day, got = []) { const all = Object.keys(GOODS), out = []; for (let i = 0; out.length < RACKS && i < 60; i++) { const def = all[Math.floor(h1(num(id) + i, day, 613) * all.length) % all.length]; if (!out.some(o => o.def === def)) out.push({ def, cond: Math.floor(h1(num(id) + i, day, 617) * 3) }); } return out.map((o, i) => ({ ...o, i, price: Math.round(worth(o) * 1.05 / 5) * 5, gone: got.includes(i) })); }
+export function racks(id, day, got = []) { const all = Object.keys(GOODS).filter(def=>tradeableGood({def})), out = []; for (let i = 0; out.length < RACKS && i < 60; i++) { const def = all[Math.floor(h1(num(id) + i, day, 613) * all.length) % all.length]; if (!out.some(o => o.def === def)) out.push({ def, cond: Math.floor(h1(num(id) + i, day, 617) * 3) }); } return out.map((o, i) => ({ ...o, i, price: Math.round(worth(o) * 1.05 / 5) * 5, gone: got.includes(i) })); }
 /* what is solid, in the shop's own metres: [middle x, middle z, half width, half depth, half height, middle height]. The fittings of bake_resale.py, a touch smaller so that you can slip between them */
 const WALLS = [[0, -2.96, 3.02, .1, 1.7, 1.7], [-2.96, 0, .1, 2.95, 1.7, 1.7], [2.96, 0, .1, 2.95, 1.7, 1.7], [-1.86, 2.98, 1.1, .12, 1.7, 1.7], [1.86, 2.98, 1.1, .12, 1.7, 1.7]];
 const FIT = [
@@ -50,7 +50,7 @@ export class Resale {
   get day() { return Math.floor(this.l.daily.goods.d.clock / 24); }
   log(s) { const all = this.l.data.me.resale ||= {}, L = all[s.id]; if (L?.day === this.day) return L; for (const k in all) if (all[k].day !== this.day) delete all[k]; return all[s.id] = { day: this.day, got: [] }; }
   /* what they would take: what you carry, and what is in the car when it stands outside. Never what you wear, never food */
-  mine() { const g = this.l.daily.goods; return [...g.in('bag'), ...(this.l.haul.nearCar(30) ? g.in('car') : [])].filter(i => GOODS[i.def]); }
+  mine() { const g = this.l.daily.goods; return [...g.in('bag'), ...(this.l.haul.nearCar(30) ? g.in('car') : [])].filter(tradeableGood); }
   page(head, body, foot) { this.w.shell.open(`<header><b>${esc(this.s.name)}</b><span>${rand(this.l.daily.cash)}</span></header><p>${head}</p><div class="z-menu">${body}</div><footer style="margin-top:18px">${foot.map(([z, t]) => `<button class="z-btn" data-z="${z}">${t}</button>`).join('')}</footer>`, this.s.name); }
   open(s, said) {
     const name = cashConfusersName(s.name); if(name !== s.name) s = { ...s, name }; this.s = s; const l = this.mine().sort((a, b) => this.gives(b, s) - this.gives(a, s)), sum = l.reduce((a, i) => a + this.gives(i, s), 0), far = !this.l.haul.nearCar(30) && this.l.daily.goods.in('car').length;
