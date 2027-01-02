@@ -31,16 +31,30 @@
   const root = document.documentElement, cover = document.getElementById('core-startup');
   const title = document.getElementById('core-startup-title'), status = document.getElementById('core-startup-status');
   const actions = document.getElementById('core-startup-actions');
+  const mz = new URLSearchParams(location.search).get('mzanzi') === '1';
+  if(mz){
+    root.dataset.mzBoot='1';
+    const css=document.createElement('link');css.rel='stylesheet';css.href='ui/mzanzi-presentation.css';document.head.appendChild(css);
+    const stage=document.createElement('div');stage.className='mz-reel';stage.setAttribute('aria-hidden','true');cover.prepend(stage);
+    const caption=document.createElement('p');caption.className='mz-loading-caption';caption.setAttribute('aria-hidden','true');cover.appendChild(caption);
+    const logo=document.createElement('img');logo.src='assets/brand/mzanzi-blacktop-v2.svg';logo.alt='';cover.querySelector('.core-startup-mark').replaceChildren(logo);
+    title.textContent='Loading Mzansi';actions.querySelector('a').href='mzanzi.html';actions.querySelector('a').textContent='Back to Mzansi';
+    import('./ui/mzanzi-presentation.js').then(m=>m.mountMzanziReel(stage,{caption,owner:cover})).catch(()=>{});
+  }
   if (typeof N0body !== 'undefined') N0body.create({canvas:document.getElementById('core-ghost'),size:56,options:{reverse:true},crop:[22,14,116,116]});
   let ticket = 0;
   window.coreLoading = async fn => {
     const id = ++ticket;
     cover.hidden = false;
-    title.textContent = 'Preparing scene';
+    title.textContent = mz ? 'Preparing Mzansi' : 'Preparing scene';
+    delete cover.dataset.sceneError;
     status.textContent = 'Loading world and characters…';
-    try { return await fn(); }
+    let sceneFailed=false;
+    const failScene=message=>{if(!mz||id!==ticket)return;sceneFailed=true;cover.dataset.sceneError='1';title.textContent='Could not open Mzansi';status.textContent=message||'Check your connection, then try again.';actions.hidden=false;};
+    try { const result=await fn();if(result?.ok===false)failScene(result.msg);return result; }
+    catch(e){failScene(e?.message);throw e;}
     finally { requestAnimationFrame(() => requestAnimationFrame(() => {
-      if (id === ticket) { ticket = 0; if (root.dataset.coreBoot === 'ready') cover.hidden = true; }
+      if (id === ticket&&!sceneFailed) { ticket = 0; if (root.dataset.coreBoot === 'ready') cover.hidden = true; }
     })); }
   };
   const issues = {
@@ -51,7 +65,7 @@
   function fail(reason) {
     if (root.dataset.coreBoot !== 'loading') return;
     clearTimeout(timeout);
-    title.textContent = 'Core didn’t start'; status.textContent = issues[reason] || issues.module;
+    title.textContent = mz ? 'Mzansi didn’t start' : 'Core didn’t start'; status.textContent = issues[reason] || issues.module;
     actions.querySelector('a').hidden = !!window.__N0_PLAYER__;
     actions.hidden = false; root.dataset.coreBoot = 'error';
   }

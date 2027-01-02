@@ -7,6 +7,7 @@
   <title>MZANZI | n0ise</title>
   <link rel="stylesheet" href="ui/tokens.css">
   <link rel="stylesheet" href="ui/mzanzi.css">
+  <link rel="stylesheet" href="ui/mzanzi-presentation.css">
 </head>
 <body>
 <main class="mz" data-city="joburg">
@@ -23,21 +24,31 @@
           <img class="mz-city-art" data-city="cape-town" src="assets/brand/mzanzi-cape-town.svg" alt="" width="900" height="720" fetchpriority="high">
           <img class="mz-city-art" data-city="joburg" src="assets/brand/mzanzi-joburg.svg" alt="" width="900" height="720">
           <img class="mz-city-art" data-city="durban" src="assets/brand/mzanzi-durban.svg" alt="" width="900" height="720">
+          <div class="mz-reel" aria-hidden="true"></div>
         </div>
-        <figcaption><span><span class="mz-location-dot" aria-hidden="true"></span><strong id="city-name">Johannesburg</strong></span><span>South Africa <span id="city-coordinate">26°12′ S</span></span></figcaption>
       </figure>
+      <div class="mz-poster">
+        <span class="mz-campaign">Mzansi / 01</span>
+        <h2>The streets<br>are yours.</h2>
+        <p id="mz-shot-caption">An original n0ise world · South Africa</p>
+      </div>
     </section>
     <section class="mz-panel" aria-labelledby="launch-title">
-      <div class="mz-panel-intro"><p class="mz-eyebrow">South Africa</p><h2 id="launch-title">Start playing.</h2><p>Choose your mode and character. Roam and Online let you choose a starting city.</p></div>
+      <div class="mz-panel-intro">
+        <p class="mz-eyebrow">Your story begins here</p>
+        <div class="mz-origin"><span class="mz-location-dot" aria-hidden="true"></span><strong id="city-name">Johannesburg</strong><span id="city-coordinate">26°12′ S</span></div>
+        <h2 id="launch-title">Enter Mzansi.</h2>
+        <p>Story · Free Roam · Online</p>
+      </div>
       <form id="launch">
         <fieldset>
           <legend>Mode</legend>
           <div class="mz-segments modes">
             <label><input type="radio" name="mode" value="story" checked><span>Story</span></label>
-            <label><input type="radio" name="mode" value="roam"><span>Roam</span></label>
+            <label><input type="radio" name="mode" value="roam"><span>Free Roam</span></label>
             <label><input type="radio" name="mode" value="online"><span>Online</span></label>
           </div>
-          <p class="mz-note" id="mode-note">Chapter one begins at your family home in Johannesburg. Resume to return to existing progress.</p>
+          <p class="mz-note" id="mode-note">Chapter one begins at your family home in Johannesburg. Continue to return to existing progress.</p>
         </fieldset>
         <fieldset>
           <legend>Character</legend>
@@ -64,7 +75,7 @@
           <button class="mz-primary" id="play" type="submit">Enter Story</button>
           <button id="resume" type="button" hidden class="mz-secondary">Resume local game</button>
         </div>
-        <p class="mz-note mz-save-note" id="save-note">Story and Roam share your local save. Chapter one begins in Johannesburg; choose Resume to continue where you left off.</p>
+        <p class="mz-note mz-save-note" id="save-note">Story and Roam share your local save. Chapter one begins in Johannesburg; Continue returns to your saved game.</p>
         <p id="status" role="status" aria-live="polite"></p>
       </form>
     </section>

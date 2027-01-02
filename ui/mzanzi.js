@@ -1,3 +1,4 @@
+import {mountMzanziReel} from './mzanzi-presentation.js';
 import {ONLINE_TICKET,ONLINE_ERROR,onlineTicket,onlineWorldURL} from './mzanzi-online-session.js';
 import {PROFILE,CUSTOM,DRAFT,CITIES,read,validProfile,localWorldURL,launchCity} from './mzanzi-state.js';
 const form=document.querySelector('#launch'), name=document.querySelector('#name'), status=document.querySelector('#status'), play=document.querySelector('#play'), resume=document.querySelector('#resume'), custom=document.querySelector('#custom-status');
@@ -6,7 +7,7 @@ const selection=()=>{const raw=Object.fromEntries(new FormData(form));return val
 const saved=read(sessionStorage,DRAFT)||read(localStorage,DRAFT);if(saved){for(const k of ['mode','city','kind']){const el=Array.from(form.elements[k]).find(x=>x.value===saved[k]);if(el)el.checked=true}name.value=typeof saved.name==='string'?saved.name.slice(0,40):'Sienna'}
 const customLook=()=>read(sessionStorage,CUSTOM)||read(localStorage,CUSTOM);
 const main=document.querySelector('.mz'), modeNote=document.querySelector('#mode-note'), saveNote=document.querySelector('#save-note'), customOptions=document.querySelector('#custom-options'), builder=document.querySelector('#builder');
-const modeNotes=Object.freeze({story:"Chapter one begins at your family home in Johannesburg. Resume to return to existing progress.",roam:"Explore at your own pace and build your life.",online:"Sign in with your n0ise account. Private game beta."});
+const modeNotes=Object.freeze({story:"Chapter one begins at your family home in Johannesburg. Continue to return to existing progress.",roam:"Explore at your own pace and build your life.",online:"Sign in with your n0ise account. Private game beta."});
 const coordinates=Object.freeze({joburg:"26°12′ S", "cape-town":"33°55′ S",durban:"29°51′ S"});
 let previousKind=form.elements.kind.value;
 const names={sienna:'Sienna',male:'Jules',custom:''};
@@ -39,5 +40,6 @@ async function enter(resuming=false){const p=selection();if(!p){form.reportValid
 }});status.textContent='Open a private lobby, then launch or join the game.';return}sessionStorage.removeItem(ONLINE_TICKET);if(p.kind==='custom')sessionStorage.setItem(CUSTOM,JSON.stringify(customLook()));sessionStorage.setItem(PROFILE,JSON.stringify(p));location.href=localWorldURL(p,{resume:resuming||p.mode==='story'&&hasSave()})}catch(e){status.textContent=e.message||'Could not open Mzanzi.'}finally{play.disabled=false}}
 try{const error=sessionStorage.getItem(ONLINE_ERROR);if(error){status.textContent=error;sessionStorage.removeItem(ONLINE_ERROR);}}catch{}
 form.addEventListener('submit',e=>{e.preventDefault();enter()});resume.addEventListener('click',()=>enter(true));sync();
+void mountMzanziReel(document.querySelector('.mz-reel'),{caption:document.querySelector('#mz-shot-caption')});
 // D-pad / left stick focus, A activates a control; B returns to the preceding page.
 let last='',lastAt=0;function pad(){const g=[...(navigator.getGamepads?.()||[])].find(Boolean);if(g){const pressed=i=>!!g.buttons[i]?.pressed,dir=pressed(12)||g.axes[1]<-.6?'up':pressed(13)||g.axes[1]>.6?'down':pressed(14)||g.axes[0]<-.6?'up':pressed(15)||g.axes[0]>.6?'down':pressed(0)?'ok':pressed(1)?'back':'';if(dir&&(!last||dir!==last||dir!=='ok'&&dir!=='back'&&performance.now()-lastAt>280)){const modal=document.querySelector('dialog[open]');const nodes=[...(modal||main).querySelectorAll('a,button:not([disabled]),input:not([disabled])')].filter(n=>n.getClientRects().length&&!n.closest('[hidden]'));const i=nodes.indexOf(document.activeElement);if(dir==='up'||dir==='down'){const next=i<0?(dir==='up'?nodes.length-1:0):(i+(dir==='up'?-1:1)+nodes.length)%nodes.length;nodes[next]?.focus();}else if(dir==='ok'){if(document.activeElement?.type==='radio')document.activeElement.click();else if(document.activeElement?.tagName==='BUTTON'||document.activeElement?.tagName==='A')document.activeElement.click()}else if(dir==='back'){if(modal){const e=new Event('cancel',{cancelable:true});if(modal.dispatchEvent(e))modal.close()}else location.href='core.html';}lastAt=performance.now()}last=dir}requestAnimationFrame(pad)}requestAnimationFrame(pad);
