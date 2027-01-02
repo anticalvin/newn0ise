@@ -2,7 +2,7 @@
 // No new pedestrians, collision bodies, inventory, vehicle records or input.
 import { joinStill } from '../../../src/core/carjoin.js';
 import * as THREE from 'three';
-import {carMesh,GROUND} from '../../../src/core/carmodel.js';
+import {carMesh,GROUND,steeringTilt} from '../../../src/core/carmodel.js';
 import {VEHICLE_CLASSES} from '../../../src/core/vehclasses.js';
 import {finishOwnCar,CAR} from './carfinish.js';
 const V=()=>new THREE.Vector3(),Q=()=>new THREE.Quaternion(),UP=new THREE.Vector3(0,1,0);
@@ -35,7 +35,7 @@ export class TrafficOccupants {
  dispose(){for(const e of this.live.values())dispose(e.root);this.live.clear();}
 }
 /* where the two hands hold the steering wheel (carmodel.js: a ring of .17 m, tilted), at ten to two and turned with it. In the car's own metres; +x is the driver's left. */
-export function wheelGrips(dims,turn=0){const at=a=>{const x=Math.sin(a)*.175,u=Math.cos(a)*.175;return new THREE.Vector3(-.4+x,dims.belt+.02+GROUND+u*Math.cos(1.1),dims.cabin[1]-.62-u*Math.sin(1.1));};const t=Math.max(-1.1,Math.min(1.1,turn));return {L:at(1.05+t),R:at(-1.05+t)};}
+export function wheelGrips(dims,turn=0){const at=a=>{const x=Math.sin(a)*.175,u=Math.cos(a)*.175;return new THREE.Vector3(-.4+x,dims.belt+.02+GROUND+u*Math.cos(steeringTilt(dims)),dims.cabin[1]-.62+u*Math.sin(steeringTilt(dims)));};const t=Math.max(-1.1,Math.min(1.1,turn));return {L:at(1.05+t),R:at(-1.05+t)};}
 // Seat the actual local player, preserving their current character rig and
 // world actor. The car mesh's physical cushion and suspension own the frame.
 export function releasePlayerCar(world){const o=world.seatVisual;if(!o)return;o.glass.opacity=o.opacity;for(const [seat,y] of o.seatHeights||[])seat.position.y=y;if(o.driver)dispose(o.driver);world.seatVisual=null;}
@@ -46,7 +46,7 @@ export function posePlayerInCar(world,dt){const ch=world.a.character,c=world.car
  c.root.updateWorldMatrix(true,true);const p=seat.localToWorld(V().set(0,.13,-.02)),q=c.mesh.getWorldQuaternion(Q());ch.root.visible=true;ch.root.quaternion.copy(q);
  // The hip joint rests on the cushion. Where it is from the root hardly changes while you sit, so last frame's offset puts the body in place before the hands reach for the rim.
  ch.root.position.copy(p).sub((o.hip?V().copy(o.hip):V().set(0,.49,0)).applyQuaternion(q));
- o.turn=(o.turn||0)+((c.steer||0)-(o.turn||0))*Math.min(1,dt*14);const grip=passenger?null:wheelGrips(m.dims,o.turn*2.6),hands=grip&&{w:1,R:c.mesh.localToWorld(grip.R),L:c.mesh.localToWorld(grip.L)};
+ o.turn=(o.turn||0)+((c.steer||0)-(o.turn||0))*Math.min(1,dt*14);if(!passenger)m.setSteering?.(o.turn);const grip=passenger?null:wheelGrips(m.dims,o.turn*2.6),hands=grip&&{w:1,R:c.mesh.localToWorld(grip.R),L:c.mesh.localToWorld(grip.L)};
  const lean=Math.max(-.09,Math.min(.09,(c.steer||0)*Math.abs(c.speed||0)*.016));
  ch.update(dt,{act:'sit',actT:2,actHold:true,onGround:true,speed:0,drive:{w:1,lean,look:passenger?0:(c.steer||0)*.9},hands});ch.root.updateWorldMatrix(true,true);const hip=ch.model?.boneOf?.('hips')||ch.hips;const h=hip.getWorldPosition(V());
  o.hip=h.clone().sub(ch.root.position).applyQuaternion(q.clone().invert());ch.root.position.add(p.clone().sub(h));ch.root.updateWorldMatrix(true,true);

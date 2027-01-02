@@ -72,13 +72,22 @@ export function cockpitView(cam, mesh, model, yaw, pitch, back=false, passenger=
   // The roof and seat share mesh-local space. A malformed custom model
   // with no headroom retains the existing chase view instead of clipping.
   const room=dims.H+GROUND-.09-P.y;if(room<.12||!Number.isFinite(room))return false;
-  P.y+=Math.min(.65,room);
-  P.z+=.10;
+  const wheel=!passenger&&model.steeringWheel;
+  P.y+=Math.min(wheel?.isObject3D ? .60 : .65,room);
+  P.z+=wheel?.isObject3D ? .03 : .10;
+  // First-person road view needs its own lens, with the real rim below the
+  // horizon. The chase camera recomputes its own FOV on each frame.
+  let bias=-.15;
+  if(wheel?.isObject3D&&!back){
+    const aimed=Math.max(cam.fov,72);if(cam.fov!==aimed){cam.fov=aimed;cam.updateProjectionMatrix();}
+    const angle=Math.atan2(P.y-wheel.position.y,Math.max(.12,wheel.position.z-P.z));
+    bias=clamp(angle-THREE.MathUtils.degToRad(aimed)*.36,.12,.38)-.15;
+  }
   mesh.localToWorld(cam.position.copy(P));
   const base=mesh.getWorldQuaternion(Q);
   D.set(0,0,1).applyQuaternion(base);
   const forward=Math.atan2(D.x,D.z), off=Math.atan2(Math.sin(yaw+Math.PI-forward),Math.cos(yaw+Math.PI-forward));
-  faceEye(cam,forward+Math.PI+clamp(off,-1.20,1.20),clamp(pitch-.15,-.75,.75),back);
+  faceEye(cam,forward+Math.PI+clamp(off,-1.20,1.20),clamp(pitch+bias,-.75,.75),back);
   cameraNear(cam,.045);return true;
 }
 // Orbit to the front temporarily, without changing the input/movement yaw.

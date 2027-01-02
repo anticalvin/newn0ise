@@ -13,6 +13,8 @@ import { drawPlate, plateText, plates } from './plates.js';
 import { modernGeometry, modernSkin, modernDoor, trafficWheels } from './carmodern.js';
 
 export const GROUND = -0.8;
+// Forward sweep of the upper rim; upright in saloons, more horizontal in buses.
+export const steeringTilt = dims => dims.H>2.05?.78:.54;
 const Y = y => y + GROUND;
 // physical and visual profile in one table: the model is built from `dim`, the physics (vehicle.js) reads the rest
 export const VEHICLES = {
@@ -207,7 +209,16 @@ export function buildCarModel(profile = 'coupe', color, join = true) {
   for (const sx of [-1, 1]) { const s = new THREE.Group(); box(0.46, 0.12, 0.5, cloth, 0, 0, 0, s); box(0.46, 0.55, 0.1, cloth, 0, 0.3, -0.22, s).rotation.x = -0.18; s.position.set(sx * 0.4, Y(p.belt - 0.43), seatZ - 0.15); body.add(s); seats.push(s); }
   if(p.modern==='minibus'){for(const z of [-.26,-1.08,-1.90]){for(const x of [-.52,0,.52]){const s=new THREE.Group();s.name='rear passenger upholstery';box(.45,.12,.44,cloth,0,0,0,s);box(.45,.49,.085,cloth,0,.25,-.22,s).rotation.x=-.08;box(.10,.24,.10,trim,0,-.14,-.08,s);s.position.set(x,Y(p.belt-.46),z);body.add(s);}}}
   box(p.W * 0.8, 0.18, 0.36, black, 0, Y(p.belt - 0.02), z1 - 0.28, body);
-  const wheelS = new THREE.Mesh(new THREE.TorusGeometry(0.17, 0.018, 8, 20), black); wheelS.position.set(-0.4, Y(p.belt + 0.02), z1 - 0.62); wheelS.rotation.x = -1.1; body.add(wheelS);
+  // Keep the original physical rim, now as a named steerable assembly rather
+  // than baked into the dashboard. The three spokes make its turn readable.
+  // The driver should never see the road or front tyres through a missing footwell bulkhead.
+  box(p.W*.79,.65,.10,black,0,Y(p.belt-.435),z1-.30,body);
+  const column=new THREE.Mesh(new THREE.CylinderGeometry(.035,.045,.26,12).rotateX(Math.PI/2),trim);column.position.set(-.4,Y(p.belt+.02),z1-.49);body.add(column);
+  const steeringWheel=new THREE.Group(), steeringSpin=new THREE.Group();steeringWheel.name='Steering wheel';steeringWheel.position.set(-.4,Y(p.belt+.02),z1-.62);steeringWheel.rotation.x=steeringTilt(p);steeringWheel.add(steeringSpin);body.add(steeringWheel);
+  const spokes=[new THREE.TorusGeometry(.17,.018,8,28)];
+  for(const a of [-Math.PI/2, .08*Math.PI, .92*Math.PI])spokes.push(new THREE.BoxGeometry(.122,.035,.023).translate(.09,0,0).rotateZ(a));
+  const rim=new THREE.Mesh(mergeGeometries(spokes),trim);rim.name='Steering rim and spokes';steeringSpin.add(rim);spokes.forEach(g=>g.dispose());
+  const hub=new THREE.Mesh(new THREE.CylinderGeometry(.065,.072,.034,16).rotateX(Math.PI/2),black);hub.name='Steering hub';steeringSpin.add(hub);
   // lamps, grille, plates, exhaust
   const hlM = new THREE.MeshStandardMaterial({ color: 0xe9f2ff, emissive: 0xcfe6ff, emissiveIntensity: 0.15, roughness: 0.2 }), tlM = new THREE.MeshStandardMaterial({ color: 0x8a1a14, emissive: 0xff2210, emissiveIntensity: 0.25, roughness: 0.3 });
   const heads = [], tails = [], inks = {};
@@ -279,7 +290,8 @@ export function buildCarModel(profile = 'coupe', color, join = true) {
   }
   root.userData = { paint, wheels: wheels.map(w => w.pivot), profile };
   const out = {
-    root, body, paint, glass, wheels, doors, dentMeshes, glassMeshes, hood: { pivot: hoodPiv, hang: 0 }, hoodHinge, lights: { heads, tails, hlM, tlM }, dims: p, seats,
+    root, body, paint, glass, wheels, doors, dentMeshes, glassMeshes, hood: { pivot: hoodPiv, hang: 0 }, hoodHinge, lights: { heads, tails, hlM, tlM }, dims: p, seats, steeringWheel, steeringSpin,
+    setSteering(turn) { steeringSpin.rotation.z = -Math.max(-1.1,Math.min(1.1,(Number.isFinite(turn)?turn:0)*2.6)); },
     anchors: { seat: [-0.4, p.belt - 0.43 + 0.06 - 0.45 + GROUND, seatZ - 0.05], doorD: [-(p.W / 2 + 0.55), GROUND + 0.9, seatZ + 0.1], doorP: [p.W / 2 + 0.55, GROUND + 0.9, seatZ + 0.1], exitD: [-(p.W / 2 + 0.95), GROUND, seatZ + 0.1], exitP: [p.W / 2 + 0.95, GROUND, seatZ + 0.1], headL: periodSaloon(p)?[-p.W*.5*.69,GROUND+.686,hl+.065]:[-p.W*.33,GROUND+p.belt-.18,hl], headR: periodSaloon(p)?[p.W*.5*.69,GROUND+.686,hl+.065]:[p.W*.33,GROUND+p.belt-.18,hl] },
     setLamps(head, brake, reverse) { hlM.emissiveIntensity = head ? (period?2:2.4) : (period?.04:.15); tlM.emissiveIntensity = brake ? 3.2 : head ? 0.9 : 0.25; },
     trunk:{pivot:hinge,target:0},

@@ -251,11 +251,12 @@ export class Actor {
     if (this.isPlayer && this.hurtT <= 0 && this.combatT <= 0 && this.hp < this.maxHp && this.alive) this.hp = Math.min(this.maxHp, this.hp + 4 * dt);
   }
   // the foot planner (soma/gait.js) samples the real floor under each foot; only for characters near the camera
-  gaitOn() { if (this.fall || this.state === 'dead' || this.state === 'down' || this.state === 'mantle' || this.state === 'slide') return false; if (this.isPlayer) return true; const c = this.app.camera; return !!c && Math.hypot(this.pos.x - c.position.x, this.pos.z - c.position.z) < 28 && !(this.cityLod && this.cityLod.tier > 0); }
+  gaitOn() { if (this.fall || this.state === 'dead' || this.state === 'down' || this.state === 'mantle' || this.state === 'slide') return false; if (this.isPlayer) return true; const c = this.app.camera, street=this.app.geo?.active&&this.guided&&!this.plain&&this.state==='free'&&this.stance<.2; return !!c && Math.hypot(this.pos.x - c.position.x, this.pos.z - c.position.z) < (street?42:28) && !(this.cityLod && this.cityLod.tier > 0); }
   groundFn() { return this._gf || (this._gf = (x, z) => { const P = this.app.phys, T = this.app.terrain, g = P && P.groundAt ? P.groundAt(x, z, this.pos.y + 0.55, 1.4) : null; return g != null ? g : T.hAt(x, z); }); }
   // ----- render (variable rate) -----
+  interpolate(alpha) { this.rpos.lerpVectors(this.prev,this.pos,alpha); this.ryaw=this.prevYaw+wrap(this.yaw-this.prevYaw)*alpha; }
   render(alpha, dt) {
-    this.rpos.lerpVectors(this.prev, this.pos, alpha); let dy = wrap(this.yaw - this.prevYaw); this.ryaw = this.prevYaw + dy * alpha;
+    this.interpolate(alpha);
     const riding=!!this.board && this.state==='free' && !this.swimming && !this.frozen;
     if (this.board) this.board.visible=riding;
     if (this.fall) { renderPhysicalFall(this); return; }
@@ -294,8 +295,20 @@ export class Actor {
       this.board.rotation.set(this.onGround ? this.slopeF : -.035*this.vel.y,0,.18*this.leanR);
     }
     // the legs of everybody but the player turn by the ground really covered: whoever is held by a wall, a car or somebody else stands, and does not run on the spot
-    let went = 1; if (!this.isPlayer && dt > 0) { const w = this.wentP || (this.wentP = { x: this.rpos.x, z: this.rpos.z, v: this.speed }), d = Math.hypot(this.rpos.x - w.x, this.rpos.z - w.z); if (d < Math.max(.5, dt * 12)) w.v += (d / dt - w.v) * Math.min(1, dt * 9); w.x = this.rpos.x; w.z = this.rpos.z; if (this.speed > .15) went = clamp(w.v / this.speed, 0, 1); if (went < .12) went = 0; }
-    c.update(adt, { riding, swim:this.swim>.01 ? this.swim : 0, speed: riding ? 0 : this.speed * went, vf: this.vf * went, vs: this.vs * went, onGround: this.onGround, vy: this.vel.y, depth: this.depth, leanF: this.leanF, leanR: this.leanR + (this.rock || 0), stance: this.stance, act, actT: t, actHold: hold, blocking: this.blocking && this.state === 'free', landT: this.landT, crouch: this.crouching, prof: this.isPlayer ? 'player' : undefined, look: this.lookA, slopeF: this.slopeF, slopeR: this.slopeR, weaponPose: this.isPlayer ? this.app.aimv?.weaponPose(this) : this.weaponPose, ground: this.gaitOn() ? this.groundFn() : null });
+    let went=1,travel=null;
+    if(!this.isPlayer&&dt>0){
+      const w=this.wentP||(this.wentP={x:this.rpos.x,z:this.rpos.z,v:this.speed}),dx=this.rpos.x-w.x,dz=this.rpos.z-w.z,d=Math.hypot(dx,dz),valid=d<Math.max(.5,dt*12),k=Math.min(1,dt*9);
+      if(valid)w.v+=(d/dt-w.v)*k;w.x=this.rpos.x;w.z=this.rpos.z;
+      // Guided pedestrians may be moved by path interpolation and street
+      // contact corrections even while their requested controller speed is
+      // zero. Measure visible travel, not a clamped fraction of the command.
+      if(this.app.geo?.active&&this.guided&&this.state==='free'&&this.stance<.2&&!this.blocking&&!(this.combatT>.05)&&this.onGround&&!this.swimming&&!riding&&!this.spot&&!this.character.poser){
+        if(!w.street){w.vx=Math.sin(this.ryaw)*this.vf+Math.cos(this.ryaw)*this.vs;w.vz=Math.cos(this.ryaw)*this.vf-Math.sin(this.ryaw)*this.vs;w.street=true;}
+        if(valid){w.vx+=(dx/dt-w.vx)*k;w.vz+=(dz/dt-w.vz)*k;}else w.vx=w.vz=0;
+        const vx=w.vx,vz=w.vz,sp=Math.hypot(vx,vz),f=Math.sin(this.ryaw),g=Math.cos(this.ryaw);travel={speed:sp<.10?0:sp,vf:sp<.10?0:vx*f+vz*g,vs:sp<.10?0:vx*g-vz*f};
+      }else{w.street=false;if(this.speed>.15)went=clamp(w.v/this.speed,0,1);if(went<.12)went=0;}
+    }
+    c.update(adt, { riding, swim:this.swim>.01 ? this.swim : 0, speed: riding ? 0 : travel?.speed??this.speed * went, vf: travel?.vf??this.vf * went, vs: travel?.vs??this.vs * went, onGround: this.onGround, vy: this.vel.y, depth: this.depth, leanF: this.leanF, leanR: this.leanR + (this.rock || 0), stance: this.stance, act, actT: t, actHold: hold, blocking: this.blocking && this.state === 'free', landT: this.landT, crouch: this.crouching, prof: this.isPlayer ? 'player' : undefined, look: this.lookA, slopeF: this.slopeF, slopeR: this.slopeR, weaponPose: this.isPlayer ? this.app.aimv?.weaponPose(this) : this.weaponPose, ground: this.gaitOn() ? this.groundFn() : null });
     this.applyMotionPose(c, dt);
     // A seated clip can keep the pelvis at standing height. Fit the rendered
     // head under the cabin without moving the physics body or exit anchor.

@@ -274,11 +274,17 @@ export class GeoWorld {
   drawnAt(x,z){const h=this.groundAt(x,z),t=this.tileAt(x,z);return t?.hf&&Math.abs(h-t.hf.at(x-t.ox,z-t.oz))<.02?t.hf.seen(x-t.ox,z-t.oz):h;}
   pavement(x,z,h){
     const t=this.tileAt(x,z);
-    if(!t?.hf||!t.roadMeshes)return h;
+    if(!t?.hf)return h;
     const lx=x-t.ox,lz=z-t.oz,low=Math.abs(h-t.hf.at(lx,lz))<.02?t.hf.seen(lx,lz):h;   // on a deck, a roof or a floor: that; on the land: the ground as it is drawn
-    if(!t.floors)t.floors=t.roadMeshes.map(m=>new StreetFloor(m.geometry));
     let y=low;
-    for(const floor of t.floors)y=Math.max(y,floor.at(lx,lz,h,low));
+    // A rendered curb/road triangle can cross its owning tile boundary.
+    // Match pedestrian/player support rather than dropping a limb at the seam.
+    const near=nearbyDeckTiles(this.tiles,this.T||1000,x,z);if(!near.includes(t))near.push(t);
+    for(const q of near){
+      if(!q.roadMeshes?.length||(q!==t&&!roadTileReady(q)))continue;
+      if(q.floorSource!==q.roadMeshes){q.floorSource=q.roadMeshes;q.floors=q.roadMeshes.map(m=>new StreetFloor(m.geometry));}
+      for(const floor of q.floors)y=Math.max(y,floor.at(x-q.ox,z-q.oz,h,low));
+    }
     return y;
   }
   /* asked a thousand times a frame, mostly for people who have hardly moved: the last answer is kept while they stand within a hand's breadth of it, further off within a step */

@@ -1,3 +1,4 @@
+import {crowdLegGeometry} from './crowd-gait.js';
 // Everybody past the nearest twenty. The same bodies as the ones beside you (looks.js, dressed by the character builder), boiled down once to a few thousand and a few hundred triangles,
 // so the woman in the long skirt two streets away is a woman in a long skirt and not a peg figure. One draw per body and level however many people wear it.
 // The limbs turn in the vertex shader: each corner knows how much it belongs to an arm or a leg and how much to the part below the elbow or knee, and a person hands over eight angles.
@@ -60,7 +61,7 @@ export function* lightenSteps(T, skin = null) {
   if (palm && mid) palm.lerp(mid.getWorldPosition(new THREE.Vector3()), .75);
   if (palm) palm.multiplyScalar(k);
   const base = s => meshes.find(m => s.includes(m.slot))?.mat || [1, 1, 1];
-  return { fine: yield* make(1), coarse: yield* make(2.1), palm, arm: [sh.y * k, sh.z * k, el.y * k, el.z * k], leg: [hip.y * k, hip.z * k, knee.y * k, knee.z * k], tall: 1 / k, top: base(['outer', 'top', 'suit']), low: base(['bottom', 'suit']) };
+  return { fine: yield* make(1), coarse: yield* make(2.1), palm, arm: [sh.y * k, sh.z * k, el.y * k, el.z * k], leg: [hip.y * k, hip.z * k, knee.y * k, knee.z * k], legMotion:crowdLegGeometry(hip,knee,at('foot.L'),k), tall: 1 / k, top: base(['outer', 'top', 'suit']), low: base(['bottom', 'suit']) };
 }
 // Mirror the render shader's lower-arm then upper-arm rotation, in world space.
 export function proxyPalm(out, palm, arm, up, low, base) {
@@ -90,7 +91,7 @@ export class Extras {
     const t0 = performance.now(), J = this.job; try { let r; do { r = J.g.next(); if (r.done) { this.job = null; this.make(J.i, r.value); } } while (!r.done && performance.now() - t0 < ms); } catch (e) { this.job = null; this.sets[J.i] = { bad: true }; this.stats.failed = String(e.stack || e).slice(0, 300); } this.stats.ms = Math.max(this.stats.ms, performance.now() - t0);
   }
   make(i, o) {
-    const { m, d } = dress(o), S = { tall: o.tall, palm: o.palm, arm: o.arm, top: o.top, low: o.low, lv: [] };
+    const { m, d } = dress(o), S = { tall: o.tall, palm: o.palm, arm: o.arm, legMotion:o.legMotion, top: o.top, low: o.low, lv: [] };
     for (const [g, n, near] of [[o.fine, FINE, true], [o.coarse, COARSE, false]]) { for (const [k, s] of PER) { const a = new THREE.InstancedBufferAttribute(new Float32Array(n * s), s); a.setUsage(THREE.DynamicDrawUsage); g.setAttribute(k, a); } const q = new THREE.InstancedMesh(g, m, n); q.instanceMatrix.setUsage(THREE.DynamicDrawUsage); q.count = 0; q.visible = false; q.frustumCulled = false; q.castShadow = near; q.receiveShadow = false; q.customDepthMaterial = d; q.name = 'extra ' + i; S.lv.push(q); this.group.add(q); }
     this.sets[i] = S; this.stats.made++;
   }
