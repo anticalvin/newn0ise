@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { h1 } from './stalls.js';
 import { Prowl, late } from './prowl.js';
 import { Press, odds } from './press.js';
+import {chapterStreet} from './chapter-one.js';
 
 /* seconds until the next one: sooner after dark */
 export const pause = (r, hour) => (hour >= 19 || hour < 5 ? 65 : 100) + r * 95;
@@ -17,7 +18,18 @@ export class Incidents {
   constructor(life) { this.l = life; this.w = life.w; this.on = null; this.next = 75; this.n = 0; this.stats = { runs: 0, caught: 0, robberies: 0, saved: 0 }; }
   get calm() { const w = this.w; return !w.driving && !w.home && !w.tour.mode && !w.god && !w.inStore() && !w.profile && !w.walker.swimming && !w.police?.stars && !this.l.quest && !this.l.turf.on && !this.l.gyms.holds() && !w.knocked && !w.play.panel && !this.l.happens?.near?.(); }
   update(dt) {
-    const w = this.w; if (this.on) return this[this.on.kind](dt); if (!this.calm || !w.graph) return; if ((this.next -= dt) > 0) return; const r = Math.random(); this.next = 8;
+    const w = this.w; if (this.on) return this[this.on.kind](dt); if (!this.calm || !w.graph) return;
+    if(chapterStreet(w)){
+      // Give a new player time to step out without an appearing-in-view group.
+      // After an encounter, vary the interval instead of flooding the sidewalk.
+      this.chapterWait=(this.chapterWait??7)-dt;
+      if(this.chapterWait>0)return;
+      const index=this.chapterCount||0;
+      if(this.press({chapter:true,index})){this.chapterCount=index+1;this.chapterWait=32+Math.random()*25;}
+      else this.chapterWait=3;
+      return;
+    }
+    if ((this.next -= dt) > 0) return; const r = Math.random(); this.next = 8;
     const night = late(w.a.env.p.time), dark = night && this.shady(), k = Math.random(); if (Math.random() < (this.l.cases?.perks.respect || 1) * odds(night, this.shady(), !!this.grudged()) && this.press()) { this.next = pause(Math.random(), w.a.env.p.time); return; } if (dark && k < .38 ? this.follow() : dark && k < .62 ? this.meet() : r < .62 ? this.snatch() : this.rob()) this.next = pause(Math.random(), w.a.env.p.time);
   }
   mark(x, y, z) { if (!this.dot) { const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'); g.fillStyle = '#ffb020'; g.beginPath(); g.arc(32, 32, 24, 0, 7); g.fill(); g.fillStyle = '#17130a'; g.fillRect(28, 15, 8, 21); g.fillRect(28, 41, 8, 8); const map = new THREE.CanvasTexture(c); map.colorSpace = THREE.SRGBColorSpace; this.dot = new THREE.Sprite(new THREE.SpriteMaterial({ map, depthTest: false, transparent: true, toneMapped: false, fog: false })); this.l.group.add(this.dot); } const me = this.w.walker; this.dot.scale.setScalar(Math.max(.34, Math.min(1.5, Math.hypot(x - me.x, z - me.z) * .03))); this.dot.visible = true; this.dot.position.set(x - this.w.origin.x, y, z - this.w.origin.z); }

@@ -9,7 +9,9 @@ import {migrate} from './goods.js';
 export const CHAPTER_HOME=Object.freeze({region:'johannesburg',tile:'-3_-6',id:642334005,x:-2320.5,z:-5892.575});
 const KEYS=['n0ise.world.save.v1','n0ise.za.life.v1','n0ise.za.dispatch.v1'];
 export function canStartChapter(profile,o,saved,storage=gameStorage){
-  if(profile?.mode!=='story'||!o.mzanziArrival||saved||o.profile)return false;
+  // A refresh before the first checkpoint is still a fresh Story. Any
+  // existing world/life/dispatch record remains a hard migration boundary.
+  if(profile?.mode!=='story'||(!o.mzanziArrival&&!o.homeResume)||saved||o.profile)return false;
   try{return KEYS.every(k=>storage.getItem(k)===null);}catch{return false;}
 }
 export function chapterData(life) {
@@ -18,6 +20,12 @@ export function chapterData(life) {
 }
 export function chapterHere(w){
   return gameProfile()?.mode==='story'&&!w.a.online&&!w.profile&&w.regionKey===CHAPTER_HOME.region?chapterData(w.life):null;
+}
+// Authored fictional opening, not a real neighborhood crime rating. The
+// threat loop is local, bounded, and absent from other modes/chapters.
+export function chapterStreet(w){
+  const c=chapterHere(w),p=w.walker;
+  return !!(c&&c.phase<3&&p&&w.inTown&&!w.home&&!w.startupPending&&Math.hypot(p.x-CHAPTER_HOME.x,p.z-CHAPTER_HOME.z)<420);
 }
 export function ownedStoryHouse(w) {
   const rec=w.bi?.byTile?.get(CHAPTER_HOME.tile)?.find(r=>r.b?.id===CHAPTER_HOME.id);
