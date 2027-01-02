@@ -42,16 +42,19 @@ export class Blocks {
   sector(ranges) {
     const n = ranges.reduce((a, r) => a + r[2] - r[1], 0), g = box(), s = { ranges, stamp: null, pos: new THREE.InstancedBufferAttribute(new Float32Array(n * 4), 4), size: new THREE.InstancedBufferAttribute(new Float32Array(n * 4), 4), tint: new THREE.InstancedBufferAttribute(new Uint8Array(n * 4), 4, true), lp: new THREE.BufferAttribute(new Float32Array(n * 3), 3) };
     g.setAttribute('iPos', s.pos); g.setAttribute('iSize', s.size); g.setAttribute('iTint', s.tint); g.instanceCount = 0;
-    // after dark: one street lamp by each building, a point of light that never gets smaller than a pixel or two
-    s.lamps = new THREE.BufferGeometry(); s.lamps.setAttribute('position', s.lp); s.points = new THREE.Points(s.lamps, this.lampMat); s.points.visible = false; s.points.name = 'distant street lights';
+    // The packed format has no streetlamp locations. A bounded set of proxy
+    // facade lights is anchored to real exterior walls, never free-floating.
+    // Actual local streetlamps remain owned by the streamed tiles.
+    s.lamps = new THREE.BufferGeometry(); s.lamps.setAttribute('position', s.lp); s.points = new THREE.Points(s.lamps, this.lampMat); s.points.visible = false; s.points.name = 'distant facade lights';
     const A = this.i16, b = new THREE.Box3(), v = new THREE.Vector3(); for (const [, from, to] of ranges) for (let i = from; i < to; i++) { const q = i * 8; b.expandByPoint(v.set(A[q], A[q + 2] / 10 - this.depths[i], A[q + 1])); v.y += this.depths[i] + Math.max(12, A[q + 3] / 10 * 1.3 + 40); b.expandByPoint(v); } b.expandByVector(v.set(130, 0, 130));
     g.boundingBox = b; g.boundingSphere = b.getBoundingSphere(new THREE.Sphere()); s.lamps.boundingSphere = g.boundingSphere.clone();
     s.mesh = new THREE.Mesh(g, this.mat); s.mesh.name = 'distant city part'; s.mesh.receiveShadow = true; s.mesh.add(s.points); this.mesh.add(s.mesh); this.fill(s, new Set()); return s;
   }
   fill(s, skip) {
-    const P = s.pos.array, S = s.size.array, T = s.tint.array, L = s.lp.array, A = this.i16, B = this.u8; let k = 0;
-    for (const [key, a, b] of s.ranges) if (!skip.has(key)) for (let i = a; i < b; i++, k++) { const q = i * 8, r = i * 16, o = k * 4; P[o] = A[q]; P[o + 1] = A[q + 2] / 10; P[o + 2] = A[q + 1]; P[o + 3] = A[q + 3] / 10; S[o] = B[r + 8] / 2; S[o + 1] = B[r + 9] / 2; S[o + 2] = B[r + 10] / 255 * Math.PI; S[o + 3] = B[r + 11] * 8 + B[r + 15]; T[o] = B[r + 12]; T[o + 1] = B[r + 13]; T[o + 2] = B[r + 14]; T[o + 3] = this.depths[i]; const c = Math.cos(S[o + 2]), sn = Math.sin(S[o + 2]), off = (i & 1 ? 1 : -1) * (S[o + 1] / 2 + 5); L[k * 3] = P[o] - sn * off; L[k * 3 + 1] = P[o + 1] + 7.5; L[k * 3 + 2] = P[o + 2] + c * off; }
-    s.shown = k; for (const a of [s.pos, s.size, s.tint, s.lp]) a.needsUpdate = true; s.mesh.geometry.instanceCount = k; s.lamps.setDrawRange(0, k); s.mesh.visible = k > 0;
+    const P = s.pos.array, S = s.size.array, T = s.tint.array, L = s.lp.array, A = this.i16, B = this.u8; let k = 0, lightCount = 0;
+    for (const [key, a, b] of s.ranges) if (!skip.has(key)) for (let i = a; i < b; i++, k++) { const q = i * 8, r = i * 16, o = k * 4; P[o] = A[q]; P[o + 1] = A[q + 2] / 10; P[o + 2] = A[q + 1]; P[o + 3] = A[q + 3] / 10; S[o] = B[r + 8] / 2; S[o + 1] = B[r + 9] / 2; S[o + 2] = B[r + 10] / 255 * Math.PI; S[o + 3] = B[r + 11] * 8 + B[r + 15]; T[o] = B[r + 12]; T[o + 1] = B[r + 13]; T[o + 2] = B[r + 14]; T[o + 3] = this.depths[i]; const anchor=facadeAnchor(P[o],P[o+1],P[o+2],P[o+3],S[o],S[o+1],S[o+2],B[r+11]);if(anchor){L.set(anchor,lightCount*3);lightCount++;} }
+
+    s.shown = k; for (const a of [s.pos, s.size, s.tint, s.lp]) a.needsUpdate = true; s.mesh.geometry.instanceCount = k; s.lamps.setDrawRange(0, lightCount);s.lightCount=lightCount; s.mesh.visible = k > 0;
   }
   tally() { this.shown = this.sectors.reduce((a, s) => a + s.shown, 0); }
   update(w) {
@@ -60,6 +63,16 @@ export class Blocks {
     for (const s of this.sectors) { const cut = s.ranges.filter(r => skip.has(r[0])).map(r => r[0]).join(); if (cut === (s.stamp || '')) continue; s.stamp = cut; this.fill(s, skip); } this.tally();
   }
   dispose() { this.mesh.removeFromParent(); this.foreshore?.traverse(o=>{o.geometry?.dispose();o.material?.dispose();}); for (const s of this.sectors) { s.mesh.geometry.dispose(); s.lamps.dispose(); } this.mat.dispose(); this.lampMat.dispose(); }
+}
+// This is an explicitly synthetic distant light fixture, not a map street
+// lamp. Use stable position/footprint identity, independent of streamed order.
+export function facadeAnchor(x,y,z,h,w,d,yaw,kind){
+  if(kind===KINDS.shed||h<3.5||Math.min(w,d)<2)return null;
+  const seed=(Math.imul(x|0,73856093)^Math.imul(z|0,19349663)^Math.imul(Math.round(h*10),83492791))>>>0;
+  if(seed%100>=(kind===KINDS.house?16:kind===KINDS.tower?64:46))return null;
+  const side=(seed>>>8)&3,u=(((seed>>>12)%100)/100-.5)*.55,c=Math.cos(yaw),sn=Math.sin(yaw),a=side<2?(side===0?-1:1)*(w*.5+.12):w*u,b=side>=2?(side===2?-1:1)*(d*.5+.12):d*u;
+  const lift=Math.min(h-.35,kind===KINDS.house?2.25:2.9+((seed>>>20)&3)*.48);
+  return [x+a*c-b*sn,y+lift,z+a*sn+b*c];
 }
 function lampPoints() {
   return new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { uNight: GROUND.uNight }, vertexShader: `uniform float uNight; varying vec3 vC;
@@ -74,9 +87,9 @@ function lampPoints() {
 // texture, instance, light or shadow caster. Normals are corrected for the
 // exact rotated box (and variable house ridge), including shadow normal bias.
 export function skylineMaterial() {
-  const m = new THREE.MeshStandardMaterial({ side: THREE.DoubleSide, roughness:.85, metalness:.02 }); m.customProgramCacheKey = () => 'geo-blocks-physical-3';
+  const m = new THREE.MeshStandardMaterial({ side: THREE.DoubleSide, roughness:.85, metalness:.02 }); m.customProgramCacheKey = () => 'geo-blocks-physical-4';
   m.onBeforeCompile = sh => { Object.assign(sh.uniforms, GROUND, { uPhoto: PHOTO_SURFACE, uRoof: { value: ROOFS.map(c => new THREE.Color(c)) } });
-    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 iPos, iSize, iTint; varying vec3 vP, vT, vN; varying vec2 vWall; flat varying float vTop, vRoof, vKind, vSeed;')
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 iPos, iSize, iTint; varying vec3 vP, vT, vN; varying vec2 vWall; flat varying float vTop, vRoof, vKind, vSeed,vWidth;')
       .replace('#include <beginnormal_vertex>', `
         float kindN=floor(iSize.w/8.), ridgeN=kindN<.5?iSize.y*.28:0., cN=cos(iSize.z),sN=sin(iSize.z);
         vec3 nLocal=normal.y>.1?normalize(vec3(0.,1.,sign(normal.z)*ridgeN/max(iSize.y*.5,.01))):normal;
@@ -86,10 +99,10 @@ export function skylineMaterial() {
         float kind = floor(iSize.w / 8.), ridge = kind < .5 ? iSize.y * .28 : 0.; float c = cos(iSize.z), s = sin(iSize.z);
         vec3 transformed = vec3(position.x * iSize.x, position.y < .5 ? -iTint.a*255. : iPos.w + (position.y > 1.5 ? ridge : 0.), position.z * iSize.y);
         // Face-relative distance, not screen derivatives across world origin.
-        vWall=vec2(abs(normal.x)>.5?(position.z+.5)*iSize.y:(position.x+.5)*iSize.x,transformed.y);
+        vWall=vec2(abs(normal.x)>.5?(position.z+.5)*iSize.y:(position.x+.5)*iSize.x,transformed.y);vWidth=abs(normal.x)>.5?iSize.y:iSize.x;
         transformed.xz = vec2(transformed.x * c - transformed.z * s, transformed.x * s + transformed.z * c); transformed += vec3(iPos.x, iPos.y, iPos.z);
-        vP = transformed; vT = iTint.rgb * iTint.rgb; vTop = iPos.w; vRoof = iSize.w - kind * 8.; vKind = kind; vSeed = fract(sin(iPos.x * 12.9898 + iPos.z * 78.233) * 43758.5453);`);
-    sh.fragmentShader = gateSun(sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uNight; uniform float uPhoto; uniform vec3 uRoof[8]; varying vec3 vP,vT,vN; varying vec2 vWall; flat varying float vTop,vRoof,vKind,vSeed; float lit=0.,glass=0.; vec3 lightTint=vec3(1.,.62,.27);\nfloat bh(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}\n' + FIELD_GLSL + NIGHT_OCCUPANCY_GLSL)
+        vP = transformed; vT = mix(iTint.rgb/12.92,pow((iTint.rgb+vec3(.055))/1.055,vec3(2.4)),step(vec3(.04045),iTint.rgb)); vTop = iPos.w; vRoof = iSize.w - kind * 8.; vKind = kind; vSeed = fract(sin(iPos.x * 12.9898 + iPos.z * 78.233) * 43758.5453);`);
+    sh.fragmentShader = gateSun(sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uNight; uniform float uPhoto; uniform vec2 uOrg; uniform vec3 uRoof[8]; varying vec3 vP,vT,vN; varying vec2 vWall; flat varying float vTop,vRoof,vKind,vSeed,vWidth; float lit=0.,glass=0.; vec3 lightTint=vec3(1.,.62,.27);\nfloat bh(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}\n' + FIELD_GLSL + NIGHT_OCCUPANCY_GLSL)
       .replace('#include <color_fragment>', `
         { vec3 n=normalize(vN); vec3 col=vT;
           if(n.y>.5){
@@ -106,13 +119,24 @@ export function skylineMaterial() {
             vec2 qb=vec2(u/9.3+vSeed*3.,y/(3.*H)),fb=fwidth(qb),ib=floor(qb),gb=abs(fract(qb)-.5);float lost=smoothstep(.3,.95,max(fb.x,fb.y)),tall=smoothstep(9.,20.,vTop)*(1.-step(2.5,vKind)),pick=bh(ib+vSeed*53.);
             float band=(1.-smoothstep(.27,.27+max(.001,fb.y),gb.y))*mix(1.-smoothstep(.36,.36+max(.001,fb.x),gb.x),1.,step(.5,face));
             float cover=clamp(mix(aperture,mix(share,mix(share*band*(.65+.7*pick),share,lost),tall),fade),0.,1.);
-            vec3 pane=mix(vec3(.055,.075,.095),vec3(.20,.28,.35),vKind>1.5&&vKind<2.5?.8:.4)*(1.-.75*uNight);
-            col=mix(col,pane,cover*.82);
+            vec3 pane=mix(vec3(.055,.075,.095),vec3(.16,.23,.29),vKind>1.5&&vKind<2.5?.8:.4);
+            // Glazing responds to the actual oriented facade and eye, rather
+            // than painting one flat blue rectangle on every face. Reflective
+            // tint is bounded diffuse pigment, never daytime emission.
+            vec3 eye=normalize(cameraPosition+vec3(uOrg.x,0.,uOrg.y)-vP);float fres=pow(1.-clamp(dot(n,eye),0.,1.),3.);
+            pane=mix(pane,vec3(.23,.30,.36),fres*.44)*(1.-.75*uNight);
+            float rim=clamp((1.-smoothstep(hw+.025-fw.x,hw+.075+fw.x,abs(f.x-.5)))*smoothstep(lo-.045-fw.y,lo+.015+fw.y,f.y)*(1.-smoothstep(hi-.015-fw.y,hi+.045+fw.y,f.y))-aperture,0.,1.)*(1.-fade);
+            col*=1.-rim*.28;col=mix(col,pane,cover*.82);
             // Meter-scale weathering remains legible after fine brick detail
             // is subpixel. Fade with actual derivatives, not distance alone.
             vec2 masonry=vec2(u*.19,y*.13)+vSeed*67.;
             float materialKeep=1.-smoothstep(.35,1.,max(fwidth(masonry.x),fwidth(masonry.y)));
             col*=mix(1.,.84+.28*cn2(masonry),materialKeep*(1.-cover));
+            // Real-world-scale corner and floor reveal cues survive until
+            // their projected width is subpixel. No extra geometry or maps.
+            float edgeDist=max(0.,min(u,vWidth-u)),corner=smoothstep(0.,max(1.2,min(2.5,vWidth*.12)),edgeDist);
+            float slab=1.-smoothstep(.025,.10+fw.y,abs(f.y-.04)),floorKeep=1.-smoothstep(.25,.82,fw.y);
+            col*=mix(.86,1.,corner)*(1.-.16*slab*floorKeep*(1.-cover));
             col*=.95+.08*face; col*=mix(.72,1.,smoothstep(0.,max(.9,min(2.2,vTop*.10)),y));
             col*=1.-.18*smoothstep(.45,1.,1.-abs(vTop-y-.9)/.9)*(1.-lost); col*=1.-.5*uNight;
             glass=cover*.5;
