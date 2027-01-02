@@ -41,5 +41,34 @@ test('fleet finish keeps real shading and only bounded lamp emission for enabled
   const a=sh(),b=sh();on.onBeforeCompile(a);off.onBeforeCompile(b);
   assert.match(a.fragmentShader,/hot\*vec3\(1\.4,1\.18,\.92\)\+red\*vec3\(\.75,\.035,\.02\)/);
   assert.doesNotMatch(b.fragmentShader,/hot\*vec3/);
-  assert.ok(a.fragmentShader.includes('pow(sd,900.)*7.'));
+  // The original synthetic reflection hotspot was 7.0 plus its broad lobe,
+  // duplicating direct PBR sunlight. Test physical shading retention and the
+  // actual bounded revised coefficients instead of freezing that old artifact.
+  for (const source of [a.fragmentShader,b.fragmentShader]) {
+    assert.match(source,/float sd=max\(dot\(cr,uCarSun\),0\.\);/);
+    const lobes=source.match(/seen\+=uCarSunC\*mtnSun\*\(pow\(sd,([\d.]+)\)\*([\d.]+)\+pow\(sd,([\d.]+)\)\*([\d.]+)\)\*\(paint\+pane\)\*gloss;/);
+    assert.ok(lobes,'secondary sunlight retains mountain and material gates');
+    const [narrow,peak,broad,tail]=lobes.slice(1).map(Number);
+    assert.ok([narrow,peak,broad,tail].every(Number.isFinite));
+    assert.ok(narrow>=900 && broad>=60 && peak>0 && tail>0);
+    const f=d=>peak*d**narrow+tail*d**broad;
+    assert.equal(f(0),0); assert.ok(f(1)<=.60);
+    assert.ok(f(.9)<.001,'broad reflection fades far from specular direction');
+    for(let i=1;i<=100;i++) assert.ok(f(i/100)>=f((i-1)/100)&&f(i/100)<=.60);
+    const blend=source.match(/fr=min\(fr,([\d.]+)\);/);
+    assert.ok(blend && Number(blend[1])>0 && Number(blend[1])<=.68);
+    assert.match(source,/outgoingLight=outgoingLight\*\(1\.-fr\)\+seen\*fr;/);
+    assert.ok(1-Number(blend[1])>=.32-1e-9,'real PBR shading remains significant even at grazing angles');
+  }
+  assert.match(a.fragmentShader,/outgoingLight\+=uCarNight\*\(hot\*vec3\(1\.4,1\.18,\.92\)\+red\*vec3\(\.75,\.035,\.02\)\);/);
+  assert.match(a.fragmentShader,/hot=\(1\.-paint\)\*step\(\.8,vCarC\.r\)\*step\(\.8,vCarC\.g\)\*step\(\.45,vCarC\.b\), red=\(1\.-paint\)\*step\(\.35,vCarC\.r\)\*step\(vCarC\.g,\.05\)/);
+  // The authored head/brake lamp masks cannot overlap, paint never emits,
+  // and daylight multiplies the entire emission by zero (not reflection).
+  for(const night of [0,.5,1]) for(const paint of [0,1]) for(const r of [0,.35,.8,1]) for(const g of [0,.05,.8,1]) for(const b of [0,.45,1]) {
+    const hot=(1-paint)*+(r>=.8)*+(g>=.8)*+(b>=.45),red=(1-paint)*+(r>=.35)*+(g<=.05);
+    assert.ok(hot+red<=1);
+    const emission=night*(hot*1.4+red*.75);
+    assert.ok(emission>=0&&emission<=1.4);
+    if(!night||paint)assert.equal(emission,0);
+  }
 });
