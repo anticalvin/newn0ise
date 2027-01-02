@@ -32,6 +32,7 @@ export function twoBone(hip, target, L1, L2, pole, knee, ank) {
 export const ankleLift = (p, a) => a * Math.cos(p) + (p > 0 ? a * 1.6 : a * 0.8) * Math.sin(Math.abs(p));
 /** World ankle position of a planned foot. The sole pivots on the ball (heel up) or the heel (toe up), so the ankle travels forward as the heel peels. */
 export function footAnkle(f, a, out) {
+  if(f.q)return out.set(0,a,0).applyQuaternion(f.q).add(f.p);
   const p = f.pitch, x = p > 0 ? 1.6 * a * (1 - Math.cos(p)) + a * Math.sin(p) : -0.8 * a * (1 - Math.cos(p)) + a * Math.sin(p);
   return out.set(f.p.x + Math.sin(f.yaw) * x, f.p.y + ankleLift(p, a), f.p.z + Math.cos(f.yaw) * x);
 }
@@ -203,7 +204,7 @@ export function solveBlock(ch, gait, G, w) {
     v2.copy(ank).sub(knee).normalize().applyQuaternion(qd.copy(qT).invert()); limbAngles(v2, v3); const s0 = leg.lo.rotation; s0.set(lerpA(s0.x, v3.x, w), lerpA(s0.y, 0, w), lerpA(s0.z, v3.z, w)); q2.setFromEuler(s0);
     qT.multiply(q2);
     // foot: flat to the ground with the planner's yaw and pitch
-    eu.set(f.pitch, f.yaw, 0, 'YXZ'); const des = qd.setFromEuler(eu); eu.order = 'XYZ';
+    eu.set(f.pitch||0, f.yaw||0, 0, 'YXZ'); const des = f.q ? qd.copy(f.q) : qd.setFromEuler(eu); eu.order = 'XYZ';
     const loc = q1.copy(qT).invert().multiply(des); eu.setFromQuaternion(loc, 'XYZ'); const e0 = leg.end.rotation; e0.set(lerpA(e0.x, eu.x, w), lerpA(e0.y, eu.y, w), lerpA(e0.z, eu.z, w));
     leg.up.updateMatrixWorld(true);
   }

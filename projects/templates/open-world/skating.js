@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { createSim, len } from '../../../src/room/ride/sim.js';
 import { createSkateStick } from '../../../src/room/skate-input.js';
+import { solveBlock, setBlockPelvis } from '../../../src/core/soma/gait.js';
 import { makeBoard, DECK } from '../../../src/room/ride/rider.js';
 const clamp = (x,a,b) => Math.max(a,Math.min(b,x)), norm = (x,y,z) => { const d=Math.hypot(x,y,z)||1;return [x/d,y/d,z/d]; };
 export const skateItem = w => w.life?.daily?.goods?.in('bag').find(i=>i.def==='board');
@@ -15,7 +16,7 @@ export const skateRails = rails => rails.map(r=>({...r,pts:r.pts.filter(p=>p.eve
 export function createStreetHull(w, reference) {
   const cache=new Map();
   const support=(x,z,y=reference())=>{
-    const key=[Math.round(x*20),Math.round(z*20),Math.round(y*4)].join(',');
+    const key=[Math.round(x*100),Math.round(z*100),Math.round(y*4)].join(',');
     if(cache.has(key))return cache.get(key);
     let h=null;
     if(!w.tilePending(x,z)){
@@ -34,10 +35,10 @@ export function createStreetHull(w, reference) {
   function cast(x,y,z,dx,dy,dz,d) {
     if(!(d>0)||dy>=-1e-6)return null; // street skating: no loop/wall/vert surfaces
     const ref=reference(),hit=(t,h)=>{ const X=x+dx*t,Z=z+dz*t,[nx,ny,nz]=surfaceNormal(X,Z,ref,h);return {t,x:X,y:h,z:Z,nx,ny,nz}; };
-    if(Math.hypot(dx,dz)<1e-6){const h=support(x,z,ref);if(h==null)return null;const t=(h-y)/dy;return t>=0&&t<=d?hit(t,h):null;}
+    if(Math.hypot(dx,dz)<1e-6){const h=support(x,z,ref);if(h==null)return null;const t=(h-y)/dy;return t>=0&&t<=d?hit(t,h):t<0&&h-y<.18?hit(0,h):null;}
     // The shared sim also uses short diagonal cast(s) for landing prediction.
     // Bound samples by horizontal distance, not frame rate or world size.
-    const n=Math.max(1,Math.ceil(d*Math.hypot(dx,dz)/.18));let last=0;
+    const initial=support(x,z,ref);if(initial!=null&&initial>y&&initial-y<.18)return hit(0,initial);const n=Math.max(1,Math.ceil(d*Math.hypot(dx,dz)/.18));let last=0;
     for(let i=1;i<=n;i++){
       const t=d*i/n,h=support(x+dx*t,z+dz*t,ref);
       if(h==null)return null;
@@ -84,7 +85,7 @@ export class StreetSkate {
     if(y==null||Math.abs(s.y-y)>.35)return {ok:false,msg:'Find level, dry pavement.'};
     this.park={spawn:{park:{p:[s.x,y,s.z],f:[Math.sin(s.yaw),0,Math.cos(s.yaw)],v:0}},rails:[],gaps:[],letters:[]};
     this.sim=createSim(this.park,hull,{on:{trick:n=>this.msg=n,bank:(n,p)=>{this.best=Math.max(this.best,p);this.msg=n+' · '+p;},grind:(n)=>this.msg=n,bail:n=>this.msg=n}});
-    this.id=it.id;this.region=w.regionKey;this.stick.reset();this.keys={};this.buttons={};this.requireNeutral=true;this.active=true;this.last=[s.x,y,s.z];this.safe=[s.x,y,s.z];this.msg='Street skate';
+    this.pitch=0;this.id=it.id;this.region=w.regionKey;this.stick.reset();this.keys={};this.buttons={};this.requireNeutral=true;this.active=true;this.last=[s.x,y,s.z];this.safe=[s.x,y,s.z];this.msg='Street skate';
     w.brawl?.holster?.();w.aim?.give?.();w.stride?.rest?.();w.sitting?.stand?.(); // no alternative movement owner
     Object.assign(s,{vx:0,vy:0,vz:0,speed:0,leanF:0,leanR:0,face:null});
     this.mirror();
@@ -126,21 +127,49 @@ export class StreetSkate {
     this.mirror();return true;
   }
   mirror(){const s=this.w.walker,P=this.sim.P;Object.assign(s,{x:P.p[0],y:P.p[1],z:P.p[2],yaw:Math.atan2(this.sim.heading()[0],this.sim.heading()[2]),vx:P.v[0],vy:P.v[1],vz:P.v[2],speed:Math.hypot(P.v[0],P.v[2]),onGround:!P.air&&!P.bail,face:null});this.last=[...P.p];}
-  stop(force=false){if(!this.active)return {ok:false,msg:'Already on foot'};const P=this.sim.P,s=this.w.walker;if(!force&&(P.air||P.grind||P.bail))return {ok:false,msg:'Land before stepping off'};this.active=false;if(this.board)this.board.g.visible=false;this.stick.reset();this.buttons={};this.keys={};
+  stop(force=false){if(!this.active)return {ok:false,msg:'Already on foot'};const P=this.sim.P,s=this.w.walker;if(!force&&(P.air||P.grind||P.bail))return {ok:false,msg:'Land before stepping off'};this.active=false;if(this.rider){this.rider.skateContact=null;this.rider.gait?.reset();this.rider=null;}if(this.board)this.board.g.visible=false;this.stick.reset();this.buttons={};this.keys={};
     const external=force&&(this.w.knocked||this.w.a?.player?.fall||Math.hypot(s.x-this.last[0],s.z-this.last[2])>.25||this.w.regionKey!==this.region);if(external)return {ok:true,msg:'Skateboard in your bag · on foot'};
     const h=this.hull.support(s.x,s.z,s.y);if(h!=null&&Math.abs(h-s.y)<1.5){s.y=h;s.onGround=true;}
     Object.assign(s,{vx:0,vy:0,vz:0,speed:0,face:null});return {ok:true,msg:'Skateboard in your bag · on foot'};
   }
   leave(){this.stop(true);if(this.board){const g=this.board.g,geo=new Set(),mat=new Set(),tex=new Set();g.traverse(o=>{if(o.geometry)geo.add(o.geometry);if(o.material)for(const m of [].concat(o.material))mat.add(m);});for(const m of mat){for(const v of Object.values(m))if(v?.isTexture)tex.add(v);m.dispose();}for(const q of geo)q.dispose();for(const q of tex)q.dispose();g.removeFromParent();this.board=null;}}
-  draw(ch,dt){if(!this.active)return;const w=this.w,P=this.sim.P;if(!this.board){this.board=makeBoard();w.a.scene.add(this.board.g);}const g=this.board.g,F=new THREE.Vector3(...P.f),U=new THREE.Vector3(...P.up),R=new THREE.Vector3().crossVectors(F,U).normalize();
-    g.visible=true;g.position.set(P.p[0]-w.origin.x,P.p[1],P.p[2]-w.origin.z);g.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(F,U,R));
-    const f=P.flip&&!P.flip.done?P.flip:null,t=f?clamp(f.t,0,1):0,pitch=P.manual?(P.manual.nose?-.3:.3):P.air&&P.popT<.28?.4*Math.sin(Math.PI*P.popT/.28):0;
-    g.quaternion.multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(f?-f.roll*f.n*Math.PI*2*t:0,f?f.yaw*f.n*Math.PI*2*t:0,pitch,'YZX')));
-    if(P.grind)g.position.y-=.045;
-    for(const wheel of this.board.wheels)wheel.rotation.z-=this.sim.speed*dt/DECK.wheel*.25;
-    // Keep the player's actual Character/SOMA rig, clothes and body. The
-    // shared board pose is a first street riding stance, not Room's exact IK.
-    if(ch.poser&&ch.poser===w.wallPose)ch.poser=null;ch.root.position.set(g.position.x,P.p[1]+DECK.top,g.position.z);ch.root.rotation.set(0,Math.atan2(P.f[0],P.f[2])+Math.PI/2,0);
-    ch.update(dt,{riding:true,speed:0,vf:0,vs:0,onGround:!P.air,vy:P.v[1],leanF:0,leanR:P.lean,crouch:P.crouch>.52,landT:P.landT<.5?clamp(P.landF/18,0,1)*(1-P.landT/.5):0});
+  draw(ch,dt){
+    if(!this.active)return;const w=this.w,P=this.sim.P;if(!this.board){this.board=makeBoard();w.a.scene.add(this.board.g);}const g=this.board.g,F=new THREE.Vector3(...P.f),U=new THREE.Vector3(...P.up),R=new THREE.Vector3().crossVectors(F,U).normalize(),base=new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(F,U,R)),dir=P.fakie?-1:1;
+    const sm=(a,b,x)=>{const t=clamp((x-a)/(b-a),0,1);return t*t*(3-2*t);},pt=P.popT,f=P.flip&&!P.flip.done?P.flip:null,sp=this.sim.speed;
+    // Same board pitch, pivot lift and truck/flip geometry as Room's rider.
+    let pitch=0,roll=0,yaw=0,lift=0;if(P.air&&pt<.42){pitch=.62*Math.sin(clamp(pt/.13,0,1)*Math.PI/2)*(1-sm(.1,.3,pt))*dir;lift=.06*Math.sin(Math.PI*clamp(pt/.42,0,1));}
+    if(P.manual)pitch=(P.manual.nose?-1:1)*dir*(.3+P.bal*.13);
+    if(P.grind){pitch=({'5-0':.3,tailslide:.24,nosegrind:-.28,noseslide:-.22,'crooked grind':-.2,overcrook:-.2,'smith grind':-.16,'feeble grind':.12}[P.grind.type]||0)*dir;roll=P.bal*.12+({'smith grind':.12,'feeble grind':-.12,'crooked grind':.1}[P.grind.type]||0);lift=-.045;}
+    if(f){const e=sm(.04,.93,f.t);roll=-f.roll*f.n*Math.PI*2*e;yaw=f.yaw*f.n*Math.PI*2*e;lift+=.05*Math.sin(Math.PI*f.t);}
+    this.pitch=(this.pitch||0)+(pitch-(this.pitch||0))*(1-Math.exp(-(pt<.4?45:18)*dt));roll+=P.air?0:P.lean*.13*clamp(sp/5,.4,1);
+    g.visible=true;g.position.set(P.p[0]-w.origin.x,P.p[1],P.p[2]-w.origin.z).addScaledVector(U,lift+(P.manual||P.air&&pt<.42?Math.abs(Math.sin(this.pitch))*DECK.truck:0));g.quaternion.copy(base).multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(roll,yaw,this.pitch,'YZX')));
+    if(f){const c=new THREE.Vector3(0,DECK.top*.7,0);g.position.add(c.clone().applyQuaternion(base)).sub(c.applyQuaternion(g.quaternion));}
+    // Actual four wheel bottoms (plus the deck edges) cannot sink into the
+    // mapped ground when a truck straddles a shallow curb or the board leans.
+    // A grind deliberately seats its trucks on the rail, not on the road.
+    const wheelGap=()=>{const gaps=[-Infinity,-Infinity],axle=new THREE.Vector3(0,0,1).applyQuaternion(g.quaternion),down=new THREE.Vector3(0,-1,0).addScaledVector(axle,axle.y).normalize();for(const x of [-DECK.truck,DECK.truck])for(const z of [-.112,.112]){const q=new THREE.Vector3(x,DECK.wheel,z).applyQuaternion(g.quaternion).add(g.position).addScaledVector(down,DECK.wheel).addScaledVector(axle,-Math.sign(axle.y)*.016);const h=this.hull.support(q.x+w.origin.x,q.z+w.origin.z,P.p[1]);if(h!=null)gaps[z<0?0:1]=Math.max(gaps[z<0?0:1],h-q.y);}return gaps;};
+    let gaps=wheelGap();if(P.grind&&Math.max(...gaps)>.012&&gaps.every(Number.isFinite)){// Bank the wheels over the curb's high side before adding minimal clearance.
+      const tilt=clamp((gaps[0]-gaps[1])/.224,-.38,.38);g.quaternion.multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1,0,0),tilt));gaps=wheelGap();}
+    g.position.y+=Math.min(.35,Math.max(0,...gaps));
+    for(const wheel of this.board.wheels)wheel.rotation.z-=sp*dt/DECK.wheel*.25*dir;
+    // The SAME SOMA rig and fitted Human stay attached. Feet are constrained to
+    // board-local bolts; a push foot actually leaves the deck, not a ski stride.
+    if(this.rider&&this.rider!==ch)this.rider.skateContact=null;this.rider=ch;if(ch.poser&&ch.poser===w.wallPose)ch.poser=null;
+    const push=P.air?0:clamp(P.kick||0,0,1),cr=clamp(P.crouch+(P.landT<.5?clamp(P.landF/25,0,.4)*(1-P.landT/.5):0),0,1),open=.32+push*.64;
+    const face=R.clone().multiplyScalar(Math.cos(open)).addScaledVector(F,Math.sin(open)*dir);
+    ch.root.position.copy(g.position);ch.root.rotation.set(0,Math.atan2(face.x,face.z),0);
+    ch.skateContact=null;ch.update(dt,{riding:true,deferModelSync:true,speed:0,vf:0,vs:0,onGround:!P.air,vy:P.v[1],leanF:0,leanR:P.lean,crouch:cr>.52,landT:0});
+    const mark=(x,z,h=0,q=g.quaternion)=>new THREE.Vector3(x,DECK.top+.004+h,z).applyQuaternion(q).add(g.position),footQ=(angle,q=g.quaternion)=>q.clone().multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0,1,0),angle));
+    const slide=P.air&&pt<.3?.10*Math.sin(clamp(pt/.3,0,1)*Math.PI):0,fx=.27+slide*(dir>0?1:0),bx=-.31-(P.hold||P.air&&pt<.3?.05:0);
+    const L={p:mark(fx,0),q:footQ(.32)},B={p:mark(bx,0),q:footQ(.05)};
+    if(f){const t=f.t,o=sm(0,.18,t)*(1-sm(.78,.97,t));L.p.copy(mark(fx+.05*o,0,.20*o,base));B.p.copy(mark(bx,0,.17*o,base));L.q=footQ(.32,base);B.q=footQ(.05,base);}
+    if(push>.02){const back=dir>0?B:L,u=clamp((P.push-.1)/.52,0,1),to=new THREE.Vector3(P.p[0]-w.origin.x,P.p[1],P.p[2]-w.origin.z).addScaledVector(R,.30).addScaledVector(F,dir*(.34-.94*u)),h=this.hull.support(to.x+w.origin.x,to.z+w.origin.z,P.p[1]);if(h!=null)to.y=h+.10*(1-sm(0,.15,u))+.12*sm(.78,1,u);back.p.lerp(to,push);const forward=new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0,1,0),Math.atan2(F.x*dir,F.z*dir));back.q.slerp(forward,push);}
+    const G=ch.legGeom,rs=ch.root.scale.x,mid=L.p.clone().add(B.p).multiplyScalar(.5);if(push)mid.lerp(dir>0?L.p:B.p,push*.53);
+    const hipY=mid.y+G.ankle*rs+(G.L1+G.L2)*rs*(.84-.29*cr),pose={f:[B,L],hipY};
+    // Do not retain the ski-like stock hips/chest rotation. The deck heading
+    // and sideways body frame above determine the stance; arms retain balance.
+    ch.hips.rotation.set(0,0,0);ch.chest.rotation.set(.12+cr*.24,0,P.lean*.18);ch.spine.rotation.set(.06+cr*.16,0,0);ch.headG.rotation.y=dir*.42;
+    ch.root.updateMatrixWorld(true);const midLocal=ch.root.worldToLocal(mid.clone());ch.body.position.x=midLocal.x;ch.body.position.z=midLocal.z;
+    setBlockPelvis(ch,hipY);solveBlock(ch,pose,G,1);ch.skateContact=pose;ch.root.updateMatrixWorld(true);ch.model?.sync();
   }
 }

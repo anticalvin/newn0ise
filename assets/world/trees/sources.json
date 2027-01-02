@@ -1,0 +1,9 @@
+{
+  "banana": {
+    "archive": "asset-library/south-africa/packs/49-living-ground-part05.zip",
+    "member": "models/V27-natal-wild-banana.glb",
+    "sha256": "fd2abc0933a68c0cbc35734336a153f4076fc3864250e2c91110c3f4780b52d5",
+    "bytes": 78560,
+    "provenance": "Original n0ise authored model, copied unchanged from existing asset-library archive"
+  }
+}

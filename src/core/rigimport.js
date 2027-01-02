@@ -252,7 +252,7 @@ export function instantiate(T, ch) {
   drv.sync = () => {
     ch.root.updateMatrixWorld(); rinv.copy(ch.root.matrixWorld).invert(); ch.root.matrixWorld.decompose(tmp, rootQ, d1);
     // hips height: follow the procedural pelvis (crouch, bob, knockdown) in proportion
-    const hb = roles.find(r => r.role === 'hips').bone; at(proc.hips, pp); const dy = ch.gait && ch.gait.live && (ch.gaitLegW || 0) > 0.01 ? lerp0((pp.y - 0.96) * hs, ch.gait.dropW / ch.root.scale.x, ch.gaitLegW) : (pp.y - 0.96) * hs, dxz = new V(pp.x, 0, pp.z); const par = hb.parent; par.updateWorldMatrix(true, false);
+    const hb = roles.find(r => r.role === 'hips').bone; at(proc.hips, pp); const dy = ch.skateContact && drv.legGeom ? (ch.skateContact.hipY-ch.root.position.y)/ch.root.scale.x-drv.legGeom.hipY : ch.gait && ch.gait.live && (ch.gaitLegW || 0) > 0.01 ? lerp0((pp.y - 0.96) * hs, ch.gait.dropW / ch.root.scale.x, ch.gaitLegW) : (pp.y - 0.96) * hs, dxz = new V(pp.x, 0, pp.z); const par = hb.parent; par.updateWorldMatrix(true, false);
     const target = new V(0, dy, 0).add(dxz).multiplyScalar(ch.root.scale.x).applyQuaternion(rootQ); hb.position.copy(par.worldToLocal(par.localToWorld(rest.get('hips').local.clone()).add(target)));
     for (const { role, bone } of roles) {
       const r = rest.get(role); let want;
@@ -260,9 +260,9 @@ export function instantiate(T, ch) {
       if (AIM[role]) {
         at(proc[role], pp); at(procChild[role], cp); d2.subVectors(cp, pp).normalize();
         // legs: while the foot planner owns them, aim the real bones at its two-bone solution for THIS skeleton's lengths and the planner's world ankle target
-        const lk = role.startsWith('upLeg.') ? role.slice(6) : role.startsWith('lowLeg.') ? role.slice(7) : null, gw = ch.gaitLegW || 0;
-        if (lk && ch.gait && ch.gait.live && gw > 0.01 && drv.legGeom) {
-          const I = legIK[lk], G = drv.legGeom, f = ch.gait.f[lk === 'R' ? 0 : 1], rs = ch.root.scale.x;
+        const lk = role.startsWith('upLeg.') ? role.slice(6) : role.startsWith('lowLeg.') ? role.slice(7) : null, gw = ch.skateContact ? 1 : ch.gaitLegW || 0;
+        if (lk && (ch.skateContact || ch.gait?.live) && gw > 0.01 && drv.legGeom) {
+          const I = legIK[lk], G = drv.legGeom, f = (ch.skateContact || ch.gait).f[lk === 'R' ? 0 : 1], rs = ch.root.scale.x;
           if (role.startsWith('upLeg.')) {
             bone.parent.updateWorldMatrix(true, false); gHip.copy(bone.position).applyMatrix4(bone.parent.matrixWorld).applyMatrix4(rinv);
             footAnkle(f, G.ankle * rs, gTg).applyMatrix4(rinv);

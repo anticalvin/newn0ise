@@ -466,6 +466,6 @@ export class Character {
       const guard=this.walkArmClearance||(this.walkArmClearance=blockWalkArms(this));guard.prepare();
       guard.apply(this.armR,this.root,-1);guard.apply(this.armL,this.root,1);
     }
-    if (this.model) this.model.sync();
+    if (this.model&&!s.deferModelSync) this.model.sync();
   }
 }
