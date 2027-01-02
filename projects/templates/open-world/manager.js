@@ -77,7 +77,7 @@ import { bridges, surface } from './railbridges.js';
 const EDGE = 0.025;   // degrees round a detailed region that still count as inside it
 import { CLASS_ORDER } from '../../../src/core/vehclasses.js';
 import { clearRoads } from './crossings.js';
-import { RoadGraph, carveRoads, meetDecks, earthworks, roadGeometries, layRoads, toGeometry, laneInfo, carriageWidth, CLASSES } from './roads.js';
+import { RoadGraph, carveRoads, meetDecks, earthworks, roadGeometries, layRoads, toGeometry, laneInfo, carriageWidth, CLASSES, roadEndCaps } from './roads.js';
 import { Launch, NightDrive } from './coast.js';
 import { Beams } from './beams.js';
 import { SURF, SurfaceMap, roadWidth } from './surface.js';
@@ -900,7 +900,7 @@ export class GeoWorld {
     // the cities' own files have no railway: it comes from the country data, so a train there runs on rails too
     if (!data.country && this.land.on && !this.profile) { const rails = this.land.railsIn(t.tx, t.tz, (x, z) => x >= t.ox && z >= t.oz && x <= t.ox + this.T && z <= t.oz + this.T ? at(x - t.ox, z - t.oz) : this.heightAt(x, z)); if (rails.length) { data = { ...data, rails }; const near = rails.map(r => { const p = []; for (let i = 0; i < r.p.length; i += 2) p.push([r.p[i] / 10, r.p[i + 1] / 10]); return { p, w: 2.6 }; }); data.hard = { bands: [...(data.hard?.bands || []), ...near], polys: data.hard?.polys || [] }; } yield; }
     // Railways for detailed cities are attached above, after infill. Reject only generated plots now, before mesh/collision/mask registration.
-    data = normalizeMassing(clearGeneratedPlots(data)); yield;
+    data = normalizeMassing(clearGeneratedPlots(data)); if(data.ends?.length)data={...data,ends:roadEndCaps(data,at),roadEndsChecked:true}; yield;
     if (data.quay) data = { ...data, hard: { bands: data.hard?.bands || [], polys: [...(data.hard?.polys || []), data.quay.map(v => v / 10)] } };
     t.mask = landMask(data); yield; t.land=landRaster(data,this.T);yield;
     this.surface.T = this.T; yield* this.surface.addSteps(t.key, { ...data, hard: join(this.venues.hard(t.ox, t.oz, this.T), data.hard) }, t.ox, t.oz,(x,z)=>at(x,z)>.35); yield;

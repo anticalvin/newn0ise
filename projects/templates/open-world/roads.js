@@ -2,6 +2,7 @@
 // so tile pieces cut at a tile edge share their end node and the network is continuous across tiles. Lane layouts are inferred unless OSM maps them.
 import * as THREE from 'three';
 import { crossings, zones, layCrossings } from './junctions.js';
+import { HeightField } from './terrain.js';
 
 export const CLASSES = {
   motorway: { w: 14, speed: 30, col: 0x605d58, car: 1 }, trunk: { w: 12, speed: 24, col: 0x63605b, car: 1 }, primary: { w: 11, speed: 19, col: 0x66635d, car: 1 },
@@ -234,6 +235,34 @@ export function* roadIndexSteps(tile, height) {
     }
   }
   return {
+  /* Synthetic turnaround cap: clearance to any other same-level carriageway.
+     Read neighbouring tile road fragments too. A genuine separated deck
+     belongs above/below the cap, not in the cap's plan-space conflict set. */
+  endConflict(owner,x,z,radius) {
+    const checked=new Set();
+    for(let i=Math.floor((x-radius)/C);i<=Math.floor((x+radius)/C);i++)
+      for(let j=Math.floor((z-radius)/C);j<=Math.floor((z+radius)/C);j++)
+        for(const g of cells.get((i+4096)*8192+j+4096)||[]){
+          if(checked.has(g))continue;checked.add(g);
+          if(g.r===owner)continue;
+          const dx=g.bx-g.ax,dz=g.bz-g.az,L2=dx*dx+dz*dz||1,t=Math.max(0,Math.min(1,((x-g.ax)*dx+(z-g.az)*dz)/L2));
+          const px=g.ax+dx*t,pz=g.az+dz*t,dist=Math.hypot(x-px,z-pz);
+          if(dist>=g.hw+radius)continue;
+          // The cap is draped on the terrain. Compare at the closest road
+          // point, not at the cap centre on a potentially steep street.
+          if(height&&(g.r.deck||g.bridge)){
+            const ground=height(px,pz);let level=g.ya+(g.yb-g.ya)*t;
+            if(g.bridge&&!g.r.deck)level=Math.max(level+.4,ground+.3);
+            if(Math.abs(level-ground)>=2.35)continue;
+          }
+          // Do not confuse a duplicate packed fragment with a separate
+          // road; a true neighbouring continuation at the endpoint still
+          // retires an obsolete terminal.
+          if(g.id===owner.id&&dist>.12)continue;
+          return true;
+        }
+    return false;
+  },
   outward(x,z,nx,nz){
     for(let d=1;d<=21;d+=2){
       const u=x+nx*d,v=z+nz*d;
@@ -290,6 +319,38 @@ export function* roadIndexSteps(tile, height) {
   } };
 }
 
+/* A decoded end record is an inferred fixture, not a mapped road. Check it
+   against the current tile topology before either mesh or surface raster
+   consumes it. Keep real isolated cul-de-sacs; never put a circle/kerb on a
+   through road, an overlapping highway, or a mapped roundabout. */
+export function roadEndCaps(tile,height=null,index=null) {
+  const E=tile.ends||[];if(!E.length)return E;
+  if(!height&&(tile.hm||tile.heights)){const hf=new HeightField(tile);height=(x,z)=>hf.at(x,z);}
+  const ix=index||roadIndex(tile,height),terminals=new Map();
+  for(const r of tile.roads||[]){
+    if(!CLASSES[r.c]?.car||r.tunnel==='yes'||r.tunnel==='building_passage')continue;
+    for(const i of [0,r.p.length-2]){
+      const j=i?i-2:2,dx=r.p[i]-r.p[j],dz=r.p[i+1]-r.p[j+1],L=Math.hypot(dx,dz);
+      if(!L)continue;
+      const k=r.p[i]+','+r.p[i+1];(terminals.get(k)||terminals.set(k,[]).get(k)).push({r,i,dx:dx/L,dz:dz/L});
+    }
+  }
+  const out=[];
+  for(let i=0;i+6<E.length;i+=7){
+    const [X,Z,DX,DZ,HW,R,kind]=E.slice(i,i+7);
+    if(kind!==0){out.push(...E.slice(i,i+7));continue;}
+    const end=(terminals.get(X+','+Z)||[]).find(o=>o.dx*DX+o.dz*DZ>76);
+    if(!end||end.r.junction==='roundabout'||end.r.junction==='circular')continue;
+    const x=X/10,z=Z/10,radius=Math.max(R/10,HW/10)+2.4;
+    // This synthetic circle is always on the ground, so it is not a
+    // valid terminal fixture for a raised carriageway.
+    const deck=end.r.deck,ey=deck?(end.i?deck.at(-1):deck[0])/100:null;
+    if(height&&ey!==null&&Math.abs(ey-height(x,z))>.55)continue;
+    if(!ix.endConflict(end.r,x,z,radius))out.push(...E.slice(i,i+7));
+  }
+  return out.length===E.length?E:out;
+}
+
 /* Road, sidewalk and centre-line ribbons for one tile, draped on `height(x,z)` (tile-local metres), which already contains the carved roads: ribbons just lie on it. */
 const DIRT = 0x9c7e59;
 export function roadGeometries(...a) { const g = layRoads(...a); let r; do r = g.next(); while (!r.done); return r.value; }
@@ -298,11 +359,11 @@ export const under = o => .07 * Math.max(0, Math.min(1, (-o - 1) / 2));
 /* the same a few roads at a time, for the loader */
 export const STEP_MS = 3;
 export function* layRoads(tile, height, closed, decks, paved = null) {
-  const out = { major: acc(), minor: acc() }, ix = roadIndex(tile, height), E = tile.ends || [], inCircle = (x, z) => { for (let e = 0; e < E.length; e += 7) if (E[e + 6] === 0 && Math.hypot(E[e] / 10 - x, E[e + 1] / 10 - z) < E[e + 5] / 10 + 0.4) return true; return false; };
-  const cross = crossings(tile), zone = zones(cross); yield; const mitre = endMitres(tile), joins = new Map(); yield;
+  const out = { major: acc(), minor: acc() }, ix = roadIndex(tile, height), E = roadEndCaps(tile,height,ix), inCircle = (x, z) => { for (let e = 0; e < E.length; e += 7) if (E[e + 6] === 0 && Math.hypot(E[e] / 10 - x, E[e + 1] / 10 - z) < E[e + 5] / 10 + 0.4) return true; return false; };
+  const cross = crossings(tile,tile.size||1000,height), zone = zones(cross); yield; const mitre = endMitres(tile), joins = new Map(); yield;
   /* never more than a few milliseconds at a time: this runs between two frames while you drive */
   let mark = performance.now(); const due = () => performance.now() - mark > STEP_MS;
-  let pathEnds=null;
+  let pathEnds=null;const raisedJunctionRibbons=[];
   for (const r of tile.roads) {
     if (due()) { yield; mark = performance.now(); }
     const cls = CLASSES[r.c]; if (!cls || r.tunnel === 'yes' || r.tunnel === 'building_passage') continue;
@@ -351,6 +412,8 @@ export function* layRoads(tile, height, closed, decks, paved = null) {
     }
     const cobble = ['sett','cobblestone','paving_stones'].includes(r.surface);
     (a.bands ||= []).push([start,a.p.length,Math.max(1,info.lanes),r.dirt?FINISH.gravel:Number(cobble),strips]);
+    const localDeck=deck&&!bridge&&cross.some(q=>q.members?.has(r.id));
+    if(localDeck)raisedJunctionRibbons.push({a,r,start,end:a.p.length,firstIndex,endIndex:a.i.length});
     if(bridge&&!deck)decks?.add(a,firstIndex,r);
     if(bridge&&!deck&&cls.car) {
       // Legacy/unbaked bridge fallback already carries load on its rendered
@@ -363,7 +426,7 @@ export function* layRoads(tile, height, closed, decks, paved = null) {
       }
     }
     if(deck) {
-      decks?.add(a,firstIndex,r);
+      decks?.add(a,firstIndex,r,localDeck);
       if(bridge) {
         /* the underside, whole: a wide deck is laid in several strips, and every one of them has a soffit; the faces at the sides belong to the outer two */
         for(let s=0;s<strips;s++){ const from=start+s*sub.length*6, base=from/3, bottom=a.p.length/3, L=s===0, Q=s===strips-1;
@@ -493,10 +556,41 @@ export function* layRoads(tile, height, closed, decks, paved = null) {
       }
     }
   }
-  yield; arrows(tile, height, out); yield; yield* layCrossings(tile, height, out, decks, cross);
-  roadEnds(tile, height, out, decks);
+  yield; arrows(tile, height, out); yield; const crossingsBuilt=yield* layCrossings(tile,height,out,decks,cross);
+  // A raised but locally connected junction has one rendered surface. Fit
+  // overlapping road tops only where the actual junction triangle exists at
+  // the same grade, leaving unrelated decks/bridge soffits and all other
+  // surveyed road profiles untouched. Sync tracked physical triangle Ys.
+  let work=0;for(const {a,r,start,end} of raisedJunctionRibbons)for(let v=start;v<end;v+=3){
+    if(++work%256===0&&due()){yield;mark=performance.now();}
+    const top=crossingsBuilt.patches.at(a.p[v],a.p[v+2],a.p[v+1],r.id);
+    if(top!==null)a.p[v+1]=top-.018;
+  }
+  // Connected ribbons are sampled more coarsely than the junction field.
+  // Remove residual interpolation humps under its finer triangles only at
+  // covered vertices. Apply one bounded correction per shared vertex;
+  // the outside vertices keep their original surveyed boundary.
+  for(const {a,r,firstIndex,endIndex} of raisedJunctionRibbons){
+    const adjust=new Map();
+    for(let i=firstIndex;i<endIndex;i+=3){
+      if(++work%192===0&&due()){yield;mark=performance.now();}
+      const Q=a.i.slice(i,i+3).map(q=>q*3),P=Q.map(q=>a.p.slice(q,q+3));
+      const inside=P.map(p=>crossingsBuilt.patches.at(p[0],p[2],p[1],r.id)!==null);if(!inside.some(Boolean))continue;
+      let drop=0;
+      for(const w of [[.5,.5,0],[0,.5,.5],[.5,0,.5],[1/3,1/3,1/3],[.5,.25,.25],[.25,.5,.25],[.25,.25,.5]]){
+        const weight=w.reduce((sum,v,k)=>sum+(inside[k]?v:0),0);if(weight<.1)continue;
+        const x=P[0][0]*w[0]+P[1][0]*w[1]+P[2][0]*w[2],y=P[0][1]*w[0]+P[1][1]*w[1]+P[2][1]*w[2],z=P[0][2]*w[0]+P[1][2]*w[1]+P[2][2]*w[2],top=crossingsBuilt.patches.at(x,z,y,r.id);
+        if(top!==null)drop=Math.max(drop,(y-top+.018)/weight);
+      }
+      if(drop>0)for(let k=0;k<3;k++)if(inside[k])adjust.set(Q[k],Math.max(adjust.get(Q[k])||0,Math.min(.38,drop)));
+    }
+    for(const [q,drop] of adjust)a.p[q+1]-=drop;
+  }
+  decks?.syncTracked?.();
+  roadEnds(tile, height, out, decks,E);
   // Raised roads meet at every angle and width: a fan of asphalt between the corners of their ends closes the slivers you would see through, or drop through.
   for (const l of joins.values()) for (const top of l) { if (top.done) continue; const g = l.filter(o => !o.done && Math.abs(o.y - top.y) < .5); for (const o of g) o.done = true; if (g.length < 2) continue;
+    if(crossingsBuilt.patches.at(top.x,top.z,top.y,top.r.id)!==null)continue;
     const { a, x, z, y, col, r } = top, ring = g.flatMap(o => o.c.map(c => [c[0], c[2], c[1]])).sort((p, q) => Math.atan2(p[1] - z, p[0] - x) - Math.atan2(q[1] - z, q[0] - x)), at = a.p.length / 3, first = a.i.length, start = a.p.length;
     a.p.push(x, y - .012, z); a.c.push(col.r, col.g, col.b); for (const c of ring) { a.p.push(c[0], c[2] - .012, c[1]); a.c.push(col.r, col.g, col.b); }
     for (let i = 0; i < ring.length; i++) { const p = ring[i], q = ring[(i + 1) % ring.length], turn = (p[0] - x) * (q[1] - z) - (p[1] - z) * (q[0] - x); if (turn > .02) a.i.push(at, at + 1 + (i + 1) % ring.length, at + 1 + i); }
@@ -588,8 +682,8 @@ function retaining(a, sub, ys, half, height, decks, busy = () => false) {
       prev = cur; } }
 }
 // Where a road ends for good (tools/world/bake_decks.mjs `ends`): a turning circle with a kerb, a yard gate, or a closed road. Never just a cut edge.
-function roadEnds(tile, height, out, decks) {
-  const E = tile.ends || [], a = out.minor, kerb = [0.8, 0.79, 0.75], tar = new THREE.Color(0x706b63);
+function roadEnds(tile, height, out, decks,E) {
+  const a = out.minor, kerb = [0.8, 0.79, 0.75], tar = new THREE.Color(0x706b63);
   for (let i = 0; i < E.length; i += 7) { const x = E[i] / 10, z = E[i + 1] / 10, dx = E[i + 2] / 100, dz = E[i + 3] / 100, hw = E[i + 4] / 10, R = E[i + 5] / 10, kind = E[i + 6], nx = -dz, nz = dx, Y = (u, v) => height(u, v);
     if (kind === 0) {
       if (R > hw + 0.6) { const push = R * 0.35, cx = x + dx * push * 0, cz = z + dz * push * 0, base = a.p.length / 3, n = 24; a.p.push(cx, Y(cx, cz) + 0.075, cz); a.c.push(tar.r, tar.g, tar.b);

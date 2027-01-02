@@ -10,13 +10,20 @@ const S = 1.5, WALK = 1.7, LIFT = .068, DIRT = 0x9c7e59;
 const drives = r => { const c = CLASSES[r.c]; return !!c && !!c.car && c.w >= 4 && r.tunnel !== 'yes' && r.tunnel !== 'building_passage'; };
 const bare = r => r.bridge && r.bridge !== 'no' && !r.deck;   // a bridge without a surveyed deck: it meets the street, but its height is its own
 /* The crossings of a tile. Roads of the next tile count as arms, so a corner at the edge of a square is as whole as any other; the tile a crossing stands in draws it. */
-export function crossings(tile, size = tile.size || 1000) {
+export function crossings(tile, size = tile.size || 1000, height=null) {
   const m = new Map();
   for (const [l, near] of [[tile.roads, 0], [tile.near || [], 1]]) for (const r of l) {
     if (!drives(r)) continue; const dv = deckVerts(r), w = carriageWidth(r), n = r.p.length;
     for (let i = 0; i < n; i += 2) {
-      const k = r.p[i] + ',' + r.p[i + 1]; let q = m.get(k); if (!q) m.set(k, q = { x: r.p[i] / 10, z: r.p[i + 1] / 10, deg: 0, w: 0, small: 99, street: false, dirt: true, walk: false, dirs: new Set(), own: false });
-      q.own ||= !near; q.bridge ||= !!bare(r); q.roundabout ||= r.junction==='roundabout'||r.junction==='circular';
+      const k=r.p[i]+','+r.p[i+1],x=r.p[i]/10,z=r.p[i+1]/10,level=dv?.[i/2]??height?.(x,z);
+      const list=m.get(k)||m.set(k,[]).get(k);
+      // Projected nodes on genuinely separate levels are not one junction.
+      // Adjacent road pieces of one at-grade connector share their surveyed
+      // node height (baked decks or the actual local ground).
+      let q=list.find(q=>level===undefined||q.level===undefined||Math.abs(level-q.level)<.9);
+      if(!q){q={x,z,level,deg:0,w:0,small:99,street:false,dirt:true,walk:false,dirs:new Set(),members:new Set(),own:false};list.push(q);}
+      if(q.level===undefined)q.level=level;
+      q.members.add(r.id); q.own ||= !near; q.bridge ||= !!bare(r); q.roundabout ||= r.junction==='roundabout'||r.junction==='circular';
       for (const j of [i - 2, i + 2]) if (j >= 0 && j < n) { const a = Math.round(Math.atan2(r.p[j + 1] - r.p[i + 1], r.p[j] - r.p[i]) * 20); if (!q.dirs.has(a)) { q.dirs.add(a); q.deg++; } }
       if (/^(trunk|primary|secondary|tertiary)$/.test(r.c)) { q.big = (q.big || 0) + 1; if (r.c !== 'tertiary') q.lead = true; }
       q.dirt &&= !!r.dirt; q.street ||= !/^(motorway|trunk)(_link)?$/.test(r.c); q.w = Math.max(q.w, w); q.small = Math.min(q.small, w); if (laneInfo(r).sidewalk !== 'none') q.walk = true; if (dv) q.y = Math.max(q.y ?? -1e9, dv[i / 2]);
@@ -26,7 +33,7 @@ export function crossings(tile, size = tile.size || 1000) {
   // in roads.js. Rounded local-street aprons at these nodes fill mapped
   // gores/medians and can invent phantom deck triangles. Real mapped circular
   // roads and mixed local-street junctions retain their own geometry.
-  const out = []; for (const q of m.values()) { if (q.deg < 3 || !q.own || (!q.street&&!q.roundabout) || q.x < 0 || q.z < 0 || q.x > size || q.z > size) continue; q.R = q.small < 5 ? 2.2 : Math.min(5, 2.2 + q.w * .16); q.rho = q.w * .5 + q.R + 1.6; q.lit = q.big >= 2 && !!q.lead; out.push(q); }
+  const out = []; for (const list of m.values()) for(const q of list) { if (q.deg < 3 || !q.own || (!q.street&&!q.roundabout) || q.x < 0 || q.z < 0 || q.x > size || q.z > size) continue; q.R = q.small < 5 ? 2.2 : Math.min(5, 2.2 + q.w * .16); q.rho = q.w * .5 + q.R + 1.6; q.lit = q.big >= 2 && !!q.lead; out.push(q); }
   return out;
 }
 /* which part of a tile belongs to crossings: outside(x, z) is how far a spot is from the nearest one, below zero inside. */
@@ -42,13 +49,19 @@ export function clusters(list) {
 }
 /* every piece of street near a crossing, as plain segments */
 function pieces(tile, g, height) {
-  const out = [], pad = 24, x0 = Math.min(...g.map(q => q.x - q.rho)) - pad, x1 = Math.max(...g.map(q => q.x + q.rho)) + pad, z0 = Math.min(...g.map(q => q.z - q.rho)) - pad, z1 = Math.max(...g.map(q => q.z + q.rho)) + pad, lvl = g[0].y ?? g[0].g, touches = (x, z) => g.some(q => Math.hypot(q.x - x, q.z - z) < .2);
+  const out = [], pad = 24, x0 = Math.min(...g.map(q => q.x - q.rho)) - pad, x1 = Math.max(...g.map(q => q.x + q.rho)) + pad, z0 = Math.min(...g.map(q => q.z - q.rho)) - pad, z1 = Math.max(...g.map(q => q.z + q.rho)) + pad;
   for (const l of [tile.roads, tile.near || []]) for (const r of l) {
     if (!drives(r) || bare(r)) continue; let hw = 0, dv, walk, col;
     for (let i = 0; i + 3 < r.p.length; i += 2) { const ax = r.p[i] / 10, az = r.p[i + 1] / 10, bx = r.p[i + 2] / 10, bz = r.p[i + 3] / 10; if (Math.max(ax, bx) < x0 || Math.min(ax, bx) > x1 || Math.max(az, bz) < z0 || Math.min(az, bz) > z1) continue;
       if (!hw) { hw = carriageWidth(r) / 2; dv = deckVerts(r); walk = laneInfo(r).sidewalk !== 'none'; col = new THREE.Color(r.dirt ? DIRT : CLASSES[r.c].col); }
-      const ya = dv?.[i / 2], yb = dv?.[i / 2 + 1]; if (height && !touches(ax, az) && !touches(bx, bz) && Math.min(Math.abs((ya ?? height(ax, az)) - lvl), Math.abs((yb ?? height(bx, bz)) - lvl)) > 2.5) continue;   // a road passing over or under is no part of it
-      const dx = bx - ax, dz = bz - az, L2 = dx * dx + dz * dz; if (L2 < .01) continue; out.push({ ax, az, dx, dz, L2, hw, walk, col, ya, yb, r }); } }
+      const ya = dv?.[i / 2], yb = dv?.[i / 2 + 1],dx=bx-ax,dz=bz-az,L2=dx*dx+dz*dz;if(L2<.01)continue;
+      if(height&&!g.some(q=>{
+        const t=Math.max(0,Math.min(1,((q.x-ax)*dx+(q.z-az)*dz)/L2)),x=ax+t*dx,z=az+t*dz;
+        if(Math.hypot(x-q.x,z-q.z)>q.rho+hw+4)return false;
+        const y=ya===undefined?height(x,z):ya+(yb-ya)*t;
+        return Math.abs(y-(q.y??q.g))<(q.members?.has(r.id)?2.5:1.8);
+      }))continue; // evaluate the actual grade at the crossing, not either distant road endpoint
+       out.push({ ax, az, dx, dz, L2, hw, walk, col, ya, yb, r }); } }
   return out;
 }
 /* the edge of tar at a spot: { d, w: distance to a street with a pavement, o: to one without, s: the nearest piece, t } */
@@ -77,9 +90,36 @@ export function clip(poly, f) {
 }
 const KERB = new THREE.Color(0xa5a297), PAVE = new THREE.Color(0x8e8a80), FACE = new THREE.Color(0x77746b);
 const area = p => { let a = 0; for (let i = 0; i < p.length; i++) { const q = p[(i + 1) % p.length]; a += p[i].x * q.z - q.x * p[i].z; } return a; };
+// A temporary index of the actual raised-junction tar triangles, used solely
+// to align participating road ribbons to the one visible/contact surface.
+// Tiles do not retain this construction index after laying the roads.
+class JunctionPatches{
+  constructor(){this.cells=new Map();}
+  add(a,start,ids){
+    for(let i=start;i<a.i.length;i+=3){
+      const [A,B,C]=a.i.slice(i,i+3).map(q=>a.p.slice(q*3,q*3+3)),dx=B[0]-A[0],dz=B[2]-A[2],ex=C[0]-A[0],ez=C[2]-A[2],det=dx*ez-dz*ex;
+      if(Math.abs(det)<1e-7)continue;
+      const f={A,B,C,dx,dz,ex,ez,det,ids},xs=[A[0],B[0],C[0]],zs=[A[2],B[2],C[2]];
+      for(let x=Math.floor(Math.min(...xs)/16);x<=Math.floor(Math.max(...xs)/16);x++)for(let z=Math.floor(Math.min(...zs)/16);z<=Math.floor(Math.max(...zs)/16);z++){
+        const k=x+','+z;(this.cells.get(k)||this.cells.set(k,[]).get(k)).push(f);
+      }
+    }
+  }
+  at(x,z,y,id){
+    let h=null,best=.88;
+    for(const {A,B,C,dx,dz,ex,ez,det,ids} of this.cells.get(Math.floor(x/16)+','+Math.floor(z/16))||[]){
+      if(!ids.has(id))continue;
+      const u=((x-A[0])*ez-(z-A[2])*ex)/det,v=(dx*(z-A[2])-dz*(x-A[0]))/det;
+      if(u<-.001||v<-.001||u+v>1.001)continue;
+      const Y=A[1]+u*(B[1]-A[1])+v*(C[1]-A[1]),d=Math.abs(Y-y);
+      if(d<best){best=d;h=Y;}
+    }
+    return h;
+  }
+}
 /* lay the crossings of a tile into `out`. height(x, z): the ground; decks: what cars stand on where the road is raised */
 export function* layCrossings(tile, height, out, decks, list = crossings(tile)) {
-  for (const q of list) q.g = height(q.x, q.z); let mark = performance.now(); const due = () => performance.now() - mark > 3, stats = { crossings: list.length, tris: 0 };
+  for (const q of list) q.g = height(q.x, q.z); let mark = performance.now(); const due = () => performance.now() - mark > 3, stats = { crossings: list.length, tris: 0, patches:new JunctionPatches() };
   for (const g of clusters(list)) {
     if (due()) { yield; mark = performance.now(); } const big = g.some(q => q.w >= 9), a = big ? out.major : out.minor, dirt = g.every(q => q.dirt), F = yield* fieldSteps(tile, g, height), { P, nx, nz, segs } = F, up = segs.some(s => s.ya !== undefined); if (!segs.length) continue;
     /* the colour of the tar runs over from one street into the other, and so does the height of a raised one */
@@ -90,7 +130,7 @@ export function* layCrossings(tile, height, out, decks, list = crossings(tile)) 
     const whole = new Set(quads.filter(([q]) => q.every(p => p.m >= 0 && p.c < -.05)).map(([, i, j]) => j * nx + i)), done = new Set(); finish(a, dirt ? FINISH.gravel : FINISH.tar, () => {
       for (const [q, i, j] of quads) { const k = j * nx + i; if (done.has(k)) continue; if (whole.has(k)) { let n = 1; if (!up) grow: for (; n < 3; n++) for (let e = 0; e <= n; e++) if (!whole.has((j + n) * nx + i + e) || !whole.has((j + e) * nx + i + n) || done.has((j + n) * nx + i + e) || done.has((j + e) * nx + i + n)) break grow; for (let u = 0; u < n; u++) for (let v = 0; v < n; v++) done.add((j + v) * nx + i + u); put([P[j * nx + i], P[j * nx + i + n], P[(j + n) * nx + i + n], P[(j + n) * nx + i]], LIFT, null, 0); continue; }
         for (const t of [[q[0], q[1], q[3]], [q[1], q[2], q[3]]]) { let p = clip(t, o => o.m); p &&= clip(p, o => .1 - o.c); if (p) put(p, LIFT, null, 0); } } });
-    if (up) { decks?.add(a, first, segs[0].r); } if (due()) { yield; mark = performance.now(); }
+    if (up) { const ids=new Set(g.flatMap(q=>[...q.members]));stats.patches.add(a,first,ids);decks?.add(a,first,{id:ids.values().next().value??segs[0].r.id,ids:[...ids],junction:true}); } if (due()) { yield; mark = performance.now(); }
     if (dirt || !g.some(q => q.walk)) continue;
     const band = (from, to, lift, col, kind) => { uv = []; finish(a, kind, () => { for (const [q] of quads) { let lo = 1e9, hi = -1e9; for (const p of q) { lo = Math.min(lo, p.c); hi = Math.max(hi, p.c); } if (hi < from || lo > to) continue; for (const t of [[q[0], q[1], q[3]], [q[1], q[2], q[3]]]) { let p = clip(t, o => o.m); p &&= clip(p, o => o.k); p &&= clip(p, o => o.c - from); p &&= clip(p, o => to - o.c); if (p) put(p, lift, col, kind); } } }); if (uv.length) a.bands.at(-1).uv = uv; uv = null; };
     band(.1, WALK, .1, PAVE, FINISH.paver); if (due()) { yield; mark = performance.now(); } band(.05, .23, .118, KERB, FINISH.kerb);

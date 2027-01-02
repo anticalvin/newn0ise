@@ -82,12 +82,13 @@ export class Decks {
     }
     return hit?[x,z]:null;
   }
-  add(a,start,r){
+  add(a,start,r,track=false){
     for(let i=start;i<a.i.length;i+=3){
       const tri=a.i.slice(i,i+3).map(q=>a.p.slice(q*3,q*3+3));
       const [A,B,C]=tri, dx=B[0]-A[0],dz=B[2]-A[2],ex=C[0]-A[0],ez=C[2]-A[2],det=dx*ez-dz*ex;
       if(Math.abs(det)<1e-7)continue;
-      const face={A,B,C,dx,dz,ex,ez,det,id:r.id,ids:r.ids};
+      const face={A,B,C,dx,dz,ex,ez,det,id:r.id,ids:r.ids,junction:r.junction===true};
+      if(track)(this.tracked||=[]).push({a,i,face});
       const xs=tri.map(p=>p[0]),zs=tri.map(p=>p[2]);
       for(let i=Math.floor(Math.min(...xs)/16);i<=Math.floor(Math.max(...xs)/16);i++)
         for(let j=Math.floor(Math.min(...zs)/16);j<=Math.floor(Math.max(...zs)/16);j++){
@@ -97,11 +98,17 @@ export class Decks {
         }
     }
   }
+  syncTracked(){
+    for(const {a,i,face} of this.tracked||[]){
+      face.A[1]=a.p[a.i[i]*3+1];face.B[1]=a.p[a.i[i+1]*3+1];face.C[1]=a.p[a.i[i+2]*3+1];
+    }
+    this.tracked=null;
+  }
   at(x,z,ground,last,way,contact){
     const cell=this.cells.get(Math.floor(x/16)*128+Math.floor(z/16));
     if(!cell)return ground;
-    let height=ground,score=way!=null?Infinity:Math.abs(last-ground)+.36,low=null,lowId=null,selected=null,ys=null;
-    for(const {A,B,C,dx,dz,ex,ez,det,id,ids} of cell){
+    let height=ground,score=way!=null?Infinity:Math.abs(last-ground)+.36,low=null,lowId=null,selected=null,ys=null,joints=null;
+    for(const {A,B,C,dx,dz,ex,ez,det,id,ids,junction} of cell){
       if(way!=null&&id!==way&&!ids?.includes(way))continue;
       const u=((x-A[0])*ez-(z-A[2])*ex)/det,v=(dx*(z-A[2])-dz*(x-A[0]))/det;
       if(u<-.001||v<-.001||u+v>1.001)continue;
@@ -109,9 +116,14 @@ export class Decks {
       if(way==null&&y>=ground&&y-ground<=.60&&(low===null||y>low)){low=y;lowId=id;}   // nobody stands under a road this low: the ground beneath it is not a choice
       const d=Math.abs(last-y);
       if(way==null)(ys||=[]).push(y);
+      if(junction)(joints||=[]).push({y,id,ids});
       if(d<score){height=y;score=d;selected=way??id;}
     }
     if(height===ground){if(contact)contact.way=lowId;return low!==null?low:height;}
+    // Connected participants share the actual junction patch. A lower
+    // overlapping ribbon is not a second surface. Limit to a small grade
+    // envelope; genuinely stacked roads still select their previous level.
+    if(joints&&selected!=null){let best=.88,picked=null;for(const j of joints){if(j.id!==selected&&!j.ids?.includes(selected))continue;const d=Math.abs(j.y-height);if(d<best){best=d;picked=j;}}if(picked){height=picked.y;if(contact)contact.way=selected;return height;}}
     // Only co-planar ribbon/merge overlap may choose the slightly higher
     // surface. Chaining up every overlapping deck <1.2m jumps a vehicle
     // onto neighbouring flyovers and drops it when the ramps diverge.
