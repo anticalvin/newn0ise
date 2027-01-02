@@ -5,6 +5,7 @@ import {gameStorage} from '../../../src/core/game-storage.js';
 import {writeCheckpoint} from './local-checkpoint.js';
 import {CRAFT} from './crafts.js';
 import {migrate} from './goods.js';
+import {dispatchActive,dispatchOffer,dispatchTalk,dispatchAction,dispatchBrief,dispatchMenu,cancelDispatch} from './chapter-dispatch.js';
 
 export const CHAPTER_HOME=Object.freeze({region:'johannesburg',tile:'-3_-6',id:642334005,x:-2320.5,z:-5892.575});
 const KEYS=['n0ise.world.save.v1','n0ise.za.life.v1','n0ise.za.dispatch.v1'];
@@ -66,23 +67,28 @@ function contact(w,phase){
   }
   return {...c[k],id:'chapter-one:'+k,where:'chapter-one',name:phase===1?'Nandi':'Mr Maseko',phase};
 }
-export function chapterStaff(w){const p=contact(w,chapterHere(w)?.phase);return p?[p]:[];}
-export function chapterOffer(w,o){const c=chapterHere(w);return c&&c.phase===o.phase?{name:c.phase===1?'Meet Nandi':'Meet Mr Maseko',pay:0}:null;}
+export function chapterStaff(w){const c=chapterHere(w);const p=contact(w,c?.phase===3&&w.life.samples?2:c?.phase);return p?[p]:[];}
+export const chapterDispatchActive=w=>dispatchActive(w,chapterHere(w));
+export const chapterDispatchBrief=w=>dispatchBrief(w,chapterHere(w));
+export const chapterDispatchMenu=(w,row)=>dispatchMenu(w,chapterHere(w),row);
+export const chapterDispatchKnockdown=w=>cancelDispatch(w,chapterHere(w),'You went down');
+export function chapterOffer(w,o){const c=chapterHere(w);if(c?.phase===3&&o.id==='chapter-one:contact')return dispatchOffer(w,c);return c&&c.phase===o.phase?{name:c.phase===1?'Meet Nandi':'Meet Mr Maseko',pay:0}:null;}
 export function chapterTalk(w,o){
+  const c=chapterHere(w);if(c?.phase===3&&o.id==='chapter-one:contact')return dispatchTalk(w,c,o);
   if(!chapterOffer(w,o))return;
   w.chapterSpeaker=o;
   const l=o.phase===1?'I heard you were back. You still have that bicycle? Mr Maseko runs a repair shop nearby. He needs someone reliable, not someone with a fancy car. Tell him I sent you.':'Nandi told me you are looking for work. Start with the small jobs. Earn your own money, then decide where you want to go. No promises, only a fair day’s pay.';
   w.shell.talk(o.name,o.phase===1?'Old friend':'Repair shop contact',l,[['life:chapter-one:continue',o.phase===1?'I will go and see him':'I will start with the work'],['close','Later']],'Chapter one');
 }
 export function chapterAct(w,id){
-  const c=chapterHere(w),o=w.chapterSpeaker;if(id==='route'){const p=contact(w,c?.phase);if(p){w.shell.pause(false);void w.life.setNav({...w.frame.toLatLon(p.x,p.z),n:p.name});}return;}
-  if(id!=='continue'||!o||!chapterOffer(w,o)||w.play.panel!=='talk'||!o.ac||o.ac.state==='dead'||Math.hypot(o.ac.pos.x+w.origin.x-w.walker.x,o.ac.pos.z+w.origin.z-w.walker.z)>5)return;
+  const c=chapterHere(w),o=w.chapterSpeaker;if(id.startsWith('dispatch-'))return dispatchAction(w,c,id.slice(9),o,CHAPTER_HOME);if(id==='route'){const p=contact(w,c?.phase);if(p){w.shell.pause(false);void w.life.setNav({...w.frame.toLatLon(p.x,p.z),n:p.name});}return;}
+  if(id!=='continue'||!c||c.phase>=3||!o||!chapterOffer(w,o)||w.play.panel!=='talk'||!o.ac||o.ac.state==='dead'||Math.hypot(o.ac.pos.x+w.origin.x-w.walker.x,o.ac.pos.z+w.origin.z-w.walker.z)>5)return;
   const old=c.phase;c.phase++;if(!w.life.save()){c.phase=old;return w.say('Could not save the conversation. Try again.',3600);}
   w.chapterSpeaker=null;w.play.close();w.shell.card(old===1?'An introduction':'A beginning',old===1?'Meet Mr Maseko':'Work contacts are available in Dispatch and Nearby. Earn and save at your own pace.',true);
 }
 export function chapterBrief(w){
   const c=chapterHere(w);if(!c)return null;
-  const text=c.phase===0?[!c.food?'Buy something to eat':'',!c.outfit?'Choose an outfit at home':'',!c.rode?'Take the bicycle or skateboard around the neighbourhood':''].filter(Boolean).join(' · '):c.phase===1?'Meet Nandi':c.phase===2?'Meet Mr Maseko':'Find paid work in Nearby or Dispatch';
+  const text=c.phase===0?[!c.food?'Buy something to eat':'',!c.outfit?'Choose an outfit at home':'',!c.rode?'Take the bicycle or skateboard around the neighbourhood':''].filter(Boolean).join(' · '):c.phase===1?'Meet Nandi':c.phase===2?'Meet Mr Maseko':w.life.samples?'Talk to Mr Maseko for Red Line dispatch jobs':'Find paid work in Nearby or Dispatch';
   const p=c.phase>=1&&c.phase<=2?c[c.phase===1?'friend':'contact']:null;
   return {name:'Chapter one · Small beginnings',text,status:c.phase>=3?'Done':'In progress',d:p?Math.hypot(p.x-w.walker.x,p.z-w.walker.z):null};
 }
