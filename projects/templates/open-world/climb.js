@@ -4,7 +4,7 @@
 import { MOTION } from '../../../src/core/charmotion.js';
 import { reachTo, stepTo } from '../../../src/core/soma/limbs.js';
 import { Holds, HANG } from './holds.js';
-import { Glass } from './glass.js';
+import { Glass,idHash } from './glass.js';
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), wrap = a => Math.atan2(Math.sin(a), Math.cos(a)), ease = x => { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); };
 export const GAP = .36, PACE = { up: 1.75, fast: 2.75, side: 1.55, down: 2.1 }, LEAP = { far: 1.75, dur: .36, chain: 3 }, REACH = 2.15;
 
@@ -168,9 +168,22 @@ export class Climb {
 export class Roofs {
   constructor(world) { this.w = world; this.map = new Map(); this.tick = 0; }
   read(rec) {
-    const w = this.w, t = w.tiles.get(rec.tile); if (!t?.bld?.length || t.jobs) return undefined; if (w.landmarks?.has?.(rec.id)) return null;   /* undefined: still being built, ask again */ const m = 1.7, x0 = rec.x0 - t.ox - m, x1 = rec.x1 - t.ox + m, z0 = rec.z0 - t.oz - m, z1 = rec.z1 - t.oz + m, out = [], shop = t.shops?.get(rec.id)?.mesh;
-    for (const M of shop ? [shop, ...t.bld] : t.bld) { const P = M.geometry.attributes.position.array, I = M.geometry.index.array, inside = i => P[i] > x0 && P[i] < x1 && P[i + 2] > z0 && P[i + 2] < z1; for (let k = 0; k < I.length; k += 3) { const a = I[k] * 3; if (!inside(a)) continue; const b = I[k + 1] * 3, c = I[k + 2] * 3; if (inside(b) && inside(c)) out.push(P[a] + t.ox, P[a + 1], P[a + 2] + t.oz, P[b] + t.ox, P[b + 1], P[b + 2] + t.oz, P[c] + t.ox, P[c + 1], P[c + 2] + t.oz); } }
-    if (out.length < 72) return null; const s = new Skin(Float32Array.from(out)); s.rec = rec; s.meshes=t.bld; let low = 1e9; const p = rec.pts, n = p.length / 2; let cx = 0, cz = 0; for (let i = 0; i < n; i++) { cx += p[i * 2] / n; cz += p[i * 2 + 1] / n; }
+    const w = this.w, t = w.tiles.get(rec.tile); if (!t?.bld?.length || t.jobs) return undefined; if (w.landmarks?.has?.(rec.id)) return null;   /* undefined: still being built, ask again */ const m = 1.7, x0 = rec.x0 - t.ox - m, x1 = rec.x1 - t.ox + m, z0 = rec.z0 - t.oz - m, z1 = rec.z1 - t.oz + m, out = [], faces=new Map(), shop = t.shops?.get(rec.id)?.mesh;
+    for (const M of shop ? [shop, ...t.bld] : t.bld) { const A=M.geometry.attributes,P = A.position.array, I = M.geometry.index.array, inside = i => P[i] > x0 && P[i] < x1 && P[i + 2] > z0 && P[i + 2] < z1; for (let k = 0; k < I.length; k += 3) { const a = I[k] * 3; if (!inside(a)) continue; const b = I[k + 1] * 3, c = I[k + 2] * 3; if (inside(b) && inside(c)) {
+      out.push(P[a] + t.ox, P[a + 1], P[a + 2] + t.oz, P[b] + t.ox, P[b + 1], P[b + 2] + t.oz, P[c] + t.ox, P[c + 1], P[c + 2] + t.oz);
+      // Each rendered vertical facet carries its real bay/seeding and local floor height.
+      if(A.aFacade&&A.aStyle&&A.aBase&&A.normal){
+        const i=a/3,j=b/3,l=c/3,flag=A.aFacade.getW(i),h=A.aFacade.getZ(i),raw=A.aStyle.getY(i),sd=raw<-.5?raw+2:raw,nx=A.normal.getX(i),nz=A.normal.getZ(i);
+        if(h>0&&Math.abs(flag)>.5&&Math.abs(sd-idHash(rec.id*31+7))<.00001&&Math.hypot(nx,nz)>.9){
+          const ids=[i,j,l].sort((u,v)=>A.aFacade.getX(u)-A.aFacade.getX(v)),u=ids[0],v=ids[2];
+          if(A.aFacade.getX(u)<.01&&A.aFacade.getX(v)>Math.abs(flag)-.01){
+            const x=P[u*3]+t.ox,z=P[u*3+2]+t.oz,X=P[v*3]+t.ox,Z=P[v*3+2]+t.oz;
+            faces.set([x,z,X,Z].join(),{x,z,X,Z,nx,nz,h,base:A.aBase.getX(i),style:Math.floor(A.aStyle.getX(i)+.5),sd,door:flag>0,quiet:raw<-.5});
+          }
+        }
+      }
+    } } }
+    if (out.length < 72) return null; const s = new Skin(Float32Array.from(out)); s.rec = rec; s.meshes=t.bld; s.facades=[...faces.values()]; let low = 1e9; const p = rec.pts, n = p.length / 2; let cx = 0, cz = 0; for (let i = 0; i < n; i++) { cx += p[i * 2] / n; cz += p[i * 2 + 1] / n; }
     for (let i = 0; i < n; i++) { const L = Math.hypot(cx - p[i * 2], cz - p[i * 2 + 1]) || 1, x = p[i * 2] + (cx - p[i * 2]) / L * .7, z = p[i * 2 + 1] + (cz - p[i * 2 + 1]) / L * .7, y = s.floor(x, z, 1e3); if (y > -1e3) low = Math.min(low, y); } s.low = low < 1e8 ? low : s.top; rec.low = s.low - .35; return s;
   }
   get(rec) { let s = this.map.get(rec); if(s&&s.rec&&!this.live(s)){this.map.delete(rec);s=undefined;} if (s === undefined && (s = this.read(rec)) !== undefined) this.map.set(rec, s); return s; }
@@ -228,7 +241,7 @@ export class Roofs {
     return c;
   }
   /* the holds of one building, worked out the first time you touch it */
-  holds(s) { const rec = s.rec, w = this.w; if (!rec?.b || rec.b.mh) return null; if (s.holds === undefined) { const base = Glass.prototype.floor.call({ w }, rec); s.holds = new Holds(rec.b, rec.pts, rec.area, base, e => [2.5, 4.5, 7].some(d => w.streetAt?.(e.x + e.tx * e.L / 2 + e.nx * d, e.z + e.tz * e.L / 2 + e.nz * d))); } return s.holds; }
+  holds(s) { const rec = s.rec, w = this.w; if (!rec?.b || rec.b.mh) return null; if (s.holds === undefined) { const base = Glass.prototype.floor.call({ w }, rec); s.holds = new Holds(rec.b, rec.pts, rec.area, base, e => [2.5, 4.5, 7].some(d => w.streetAt?.(e.x + e.tx * e.L / 2 + e.nx * d, e.z + e.tz * e.L / 2 + e.nz * d))); for(const e of s.holds.e){let best=.65;for(const F of s.facades||[]){if(e.nx*F.nx+e.nz*F.nz<.95)continue;const d=Math.max(Math.hypot(e.x-F.x,e.z-F.z),Math.hypot(e.x+e.tx*e.L-F.X,e.z+e.tz*e.L-F.Z));if(d<best){best=d;e.face=F;}}} } return s.holds; }
   hints(c) {
     const w = this.w; c.blocked = () => { if (w.sim.time < (this.hintUntil || 0)) return; this.hintUntil = w.sim.time + 3; w.say('Too far · Go along and try another window', 1400); };
     c.landed = d => { w.a.hap?.(); w.a.fx?.play?.('thud', Math.min(.55, .14 + d * .12)); };
