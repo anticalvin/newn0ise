@@ -162,11 +162,59 @@ export class Car {
     return this;
   }
   lean() { return [this.pitch, 0, -this.roll]; }
-  apply(ox, oz) {
+  apply(ox, oz, world=null) {
     this.root.position.set(this.x - ox, this.y, this.z - oz); this.root.rotation.set(0, this.yaw, 0);
     this.model.rotation.set(...this.lean(), 'ZXY'); this.mesh.rotation.z = this.sway || 0; this.mesh.rotation.x = this.squat || 0; const hang = (this.sus || 0) + (this.bike ? 0 : (this.soft || 0)); this.mesh.position.y = this.rideY + hang; carry(this);
     this.wheels.forEach(m => { if(hang||m.userData.y0!==undefined){m.userData.y0 ??= m.position.y; m.position.y = m.userData.y0 - hang / (this.mesh.scale.y || 1);} });
     this.mesh.userData.model?.setSteering?.(this.steer);
     this.wheels.forEach((m, i) => { m.children[0].rotation.x = this.wheelSpin; m.children[1].rotation.x = this.wheelSpin; if (i < 2) m.rotation.y = this.steer; });
+    // Existing parking pose, acceleration and spring equations stay exactly
+    // as authored. The wheel pivots receive individual visual suspension
+    // travel on their actual (model-specific) contact patches instead of
+    // inheriting body squat/sway and penetrating a curb or cambered road.
+    if(world?.wheelGroundAt && !this.air && !this.bike && this.root.visible && this.mesh.userData.model && (!world.walker||Math.hypot(world.walker.x-this.x,world.walker.z-this.z)<120)){
+      this.root.updateMatrixWorld(true);
+      const ground=(x,z)=>world.wheelGroundAt(x+ox,z+oz,this.y,this.roadWay);
+      const dims=this.mesh.userData.model.dims,upY=this.mesh.matrixWorld.elements[5];
+      if(upY>.6)for(const m of this.wheels){
+        if(!m.visible||m.scale.y<.8)continue;
+        m.userData.y0??=m.position.y+hang/(this.mesh.scale.y||1);
+        const lift=wheelVisualLift(m,dims.wr,ground,this.y);
+        m.position.y+=clamp(lift/upY,-.22,.25);
+      }
+    }
   }
+}
+
+// Bottom of the rolling tire plane, with curved shoulder width of the
+// shared period-wheel profile. Fixed small sample budget; retain existing
+// deck/ground height and reject cliff supports outside suspension reach.
+const wheelPoint=new THREE.Vector3(),wheelHub=new THREE.Vector3(),wheelAxis=new THREE.Vector3(),wheelDown=new THREE.Vector3(),wheelTangent=new THREE.Vector3();
+export function wheelVisualLift(pivot,radius,ground,base){
+  wheelHub.setFromMatrixPosition(pivot.matrixWorld);
+  wheelAxis.set(1,0,0).transformDirection(pivot.matrixWorld);
+  wheelDown.set(0,-1,0).addScaledVector(wheelAxis,wheelAxis.y).normalize();
+  wheelTangent.crossVectors(wheelAxis,wheelDown);
+  let lift=-Infinity;
+  const sample=(a,side,r)=>{
+    wheelPoint.copy(wheelHub).addScaledVector(wheelDown,r*Math.cos(a)).addScaledVector(wheelTangent,r*Math.sin(a)).addScaledVector(wheelAxis,side);
+    const y=ground(wheelPoint.x,wheelPoint.z);
+    if(Number.isFinite(y)&&Math.abs(y-base)<.9){lift=Math.max(lift,y-wheelPoint.y);return y;}
+    return null;
+  };
+  for(const [side,r] of [[-.068,radius],[0,radius],[.068,radius],[-.103,.94*radius],[.103,.94*radius]]){
+    let prevA=null,prev=null;
+    for(const a of [-.95,-.65,-.35,0,.35,.65,.95]){
+      const y=sample(a,side,r);
+      // Sharp curb transitions need the approach arc; smooth slopes keep a
+      // fixed sample count. Locate the edge without lifting from a distant
+      // kerb just beyond the tire.
+      if(prev!=null&&y!=null&&Math.abs(y-prev)>.025){
+        let lo=prevA,hi=a,ly=prev,hy=y;
+        for(let j=0;j<3;j++){const mid=(lo+hi)/2,my=sample(mid,side,r);if(my==null)break;if(Math.abs(my-ly)<Math.abs(my-hy)){lo=mid;ly=my;}else{hi=mid;hy=my;}}
+      }
+      prevA=a;prev=y;
+    }
+  }
+  return Number.isFinite(lift)?lift+.006:0;
 }

@@ -36,3 +36,45 @@ test('packed Cape Town kerb geometry supplies an actual ride-and-grind contact',
 test('owner wake curtain cannot grant or retain skating ownership',()=>{const {w,g,S}=fixture({waking:4});assert.equal(S.startFromItems().ok,false);assert.equal(g.items.length,0);w.waking=0;assert.ok(S.startFromItems().ok);w.waking=1;assert.equal(S.step(1/60),false);assert.equal(S.active,false);assert.equal(g.in('bag').length,1);});
 
 test('shallow wheel ray catches a crossed curb without accepting deep/retired ground',()=>{const {w}=fixture();const h=createStreetHull(w,()=>0);assert.equal(h.cast(100,.04,200.5,0,-1,0,.3)?.t,0);assert.equal(h.cast(100,-.5,200.5,0,-1,0,1),null);assert.equal(h.cast(100,.04,200.5,1,-.2,0,.3)?.t,0);w.tilePending=()=>true;h.clear();assert.equal(h.cast(100,.04,200.5,0,-1,0,.3),null);});
+
+test('physical push thrust requires a planted stationary sole, recovery does not accelerate',()=>{
+ const {S,keys}=fixture({walkGroundAt:()=>0});assert.ok(S.startFromItems().ok);keys.add('w');
+ let contact=0,force=0,drift=0,previous=null,strokeCount=0;
+ for(let i=0;i<960;i++){
+   const v=S.sim.speed;assert.ok(S.step(1/240));const P=S.sim.P,F=P.pushFoot,delta=S.sim.speed-v;
+   if(F?.contact){contact++;if(previous?.contact)drift=Math.max(drift,Math.hypot(F.x-previous.x,F.z-previous.z));else strokeCount++;if(delta>1e-5)force++;}
+   else assert.ok(delta<1e-5,'no impulse with airborne/recovering sole');
+   previous=F&&{...F};
+ }
+ assert.ok(strokeCount>=4&&contact>30&&force>30);assert.equal(drift,0);assert.ok(S.sim.speed>2);
+ console.log('push contact', {strokeCount,contact,force,drift,speed:S.sim.speed});
+});
+test('support plane tolerates real-sized curb straddle and steep longitudinal grade without wheel sinking',()=>{
+ const {w}=fixture({walkGroundAt:(x,z)=>.12*(x-100)+(z>200.08?.08:0)}),h=createStreetHull(w,()=>0),p=h.boardSupport([100,0,200],[0,1,0],[1,0,0],.3);
+ assert.ok(p&&p.p[1]>.035);const ax=-p.n[0]/p.n[1],az=-p.n[2]/p.n[1];for(const a of [-.35,.35])for(const b of [-.112,.112])assert.ok(p.p[1]+a*ax+b*az>=w.walkGroundAt(100+a,200+b)-1e-7);
+ w.tilePending=()=>true;h.clear();assert.equal(h.boardSupport([100,0,200],[0,1,0],[1,0,0],.3),null);
+});
+test('existing concrete barrier cap exposes a stable exact rail; steel fence remains non-grindable',()=>{
+ const deck=new Decks();deck.wall([[90,200.4],[120,200.4]],[0,0],0,[.07,.82]);deck.wall([[90,199.5],[120,199.5]],[0,0],0);
+ const hits=deck.grindNear(100,200,0,8);assert.equal(hits.length,1);assert.deepEqual(hits[0].rail.pts,[[90,200.4,.82],[120,200.4,.82]]);assert.equal(deck.grindNear(101,200,0,8)[0].rail.id,hits[0].rail.id);
+ const {S,keys}=fixture({walkGroundAt:()=>0,curbGrinds:(x,z,y,r)=>deck.grindNear(x,z,y,r).map(q=>q.rail),resolve:(x,z,r,skip,y=0)=>({x,z,moved:!!deck.push(x,z,y,r)})});assert.ok(S.startFromItems().ok);S.step(1/60);S.sim.P.v=[3,0,0];keys.add(' ');at(S,.15);keys.delete(' ');let grind=false;for(let i=0;i<120;i++){if(!S.step(1/60))break;if(S.sim.P.grind){grind=true;break;}}assert.ok(grind,'ollie engages actual registered barrier cap');
+ for(let i=0;i<8;i++)assert.ok(S.step(1/60),'no old floor-height wall push during rail slide');
+ assert.equal(S.sim.P.grind?.r.name,'highway barrier');
+});
+test('mapped Cape barrier rail uses exact rendered concrete cap vertices and stable ID',{skip:!fs.existsSync(map+'/capetown/t_1_5.json')||!fs.existsSync(map+'/manifest.json')},()=>{
+ const B=fs.readFileSync(map+'/capetown/t_1_5.json'),m=JSON.parse(fs.readFileSync(map+'/manifest.json'));assert.equal(createHash('sha256').update(B).digest('hex'),m.regions.capetown.tiles['1_5'].sha256);
+ const t=JSON.parse(B),hf=new HeightField(t),D=new Decks(),H=(x,z)=>hf.at(x,z);roadGeometries(t,H,new Set(),D);
+ const segments=[...new Set([...D.walls.values()].flat())].filter(s=>s.grind&&s.perch);
+ let hits=0;for(const s of segments){const x=(s[0]+s[3])/2,z=(s[1]+s[4])/2,y=(s.perch[0][2]+s.perch[2][2])/2;if(!D.headroom(x,z,y+.025,y+1.65))continue;
+ const rails=D.grindNear(x,z,y,.25,1000,5000,'cape');const h=rails.find(h=>h.d2<1e-8&&h.rail.name==='highway barrier');assert.ok(h);assert.ok(D.grindNear(x,z,y,.25,1000,5000,'cape').some(q=>q.rail===h.rail));hits++;
+ }
+ assert.ok(hits>50);console.log('mapped concrete grind-cap segments',hits,'/',segments.length);
+});
+test('mapped road-top samples under four wheel positions remain supported along fast real street segment',{skip:!fs.existsSync(file)||!fs.existsSync(map+'/manifest.json')},()=>{
+ const B=fs.readFileSync(file),m=JSON.parse(fs.readFileSync(map+'/manifest.json'));assert.equal(createHash('sha256').update(B).digest('hex'),m.regions.capetown.tiles['0_4'].sha256);
+ const t=JSON.parse(B),hf=new HeightField(t),H=(x,z)=>hf.at(x,z-4000),D=new Decks(),meshes=Object.values(roadGeometries(t,(x,z)=>hf.at(x,z),new Set(),D)).map(toGeometry).filter(Boolean),floors=meshes.map(g=>new StreetFloor(g)),ground=(x,z)=>Math.max(H(x,z),...floors.map(f=>f.at(x,z-4000,H(x,z),H(x,z))));
+ const trace=t.roads.flatMap(r=>{const v=[];for(let i=0;i<r.p.length-2;i+=2){const x=r.p[i]/10,z=r.p[i+1]/10+4000,dx=(r.p[i+2]-r.p[i])/10,dz=(r.p[i+3]-r.p[i+1])/10,L=Math.hypot(dx,dz);if(L>45&&x>20&&x<980&&z>4020&&z<4980&&x+dx>20&&x+dx<980&&z+dz>4020&&z+dz<4980&&!r.deck&&!r.bridge&&!r.tunnel)v.push({x,z,dx:dx/L,dz:dz/L,L});}return v;}).sort((a,b)=>b.L-a.L)[0];assert.ok(trace);
+ let ref=ground(trace.x+trace.dx*2,trace.z+trace.dz*2),worst=0,frames=0;const {w}=fixture({walkGroundAt:ground,wheelGroundAt:ground}),h=createStreetHull(w,()=>ref);
+ for(let d=2;d<Math.min(trace.L-2,50);d+=15/60){const x=trace.x+trace.dx*d,z=trace.z+trace.dz*d;h.clear();const p=h.boardSupport([x,ref,z],[0,1,0],[trace.dx,0,trace.dz],.35);assert.ok(p);ref=p.p[1];const ax=-p.n[0]/p.n[1],az=-p.n[2]/p.n[1];for(const a of [-.35,.35])for(const b of [-.112,.112]){const dx=trace.dx*a-trace.dz*b,dz=trace.dz*a+trace.dx*b;worst=Math.max(worst,ground(x+dx,z+dz)-ref-ax*dx-az*dz);}frames++;}
+ console.log('mapped 15m/s wheel support trace', {frames,worst});assert.ok(frames>100&&worst<.015);
+});

@@ -23,18 +23,18 @@ export function createSim(park,hull,{on={}}={}){
   /* ---- the ground under a point, seen from the board ---- */
   const probe=(p,up,h,d)=>hull.cast(p[0]+up[0]*h,p[1]+up[1]*h,p[2]+up[2]*h,-up[0],-up[1],-up[2],h+d);
   function stand(p,up,f,d){ // two trucks and two rails: position and tilt from four short rays, so faceted curves ride smooth
-    const c=probe(p,up,.8,d);if(!c)return null;const s=cross(f,up),q=[];for(const [a,b] of [[AXLE,0],[-AXLE,0],[0,.16],[0,-.16]]){const o=mad(mad(p,f,a),s,b),h=probe(o,up,.8,d+.25);q.push(h&&Math.abs(h.t-c.t)<.45&&h.nx*c.nx+h.ny*c.ny+h.nz*c.nz>.6?[h.x,h.y,h.z]:null)}
+    if(hull.boardSupport)return hull.boardSupport(p,up,f,d);const c=probe(p,up,.8,d);if(!c)return null;const s=cross(f,up),q=[];for(const [a,b] of [[AXLE,0],[-AXLE,0],[0,.16],[0,-.16]]){const o=mad(mad(p,f,a),s,b),h=probe(o,up,.8,d+.25);q.push(h&&Math.abs(h.t-c.t)<.45&&h.nx*c.nx+h.ny*c.ny+h.nz*c.nz>.6?[h.x,h.y,h.z]:null)}
     const n0=[c.nx,c.ny,c.nz];let n=n0;const along=q[0]&&q[1]?[0,1,2].map(i=>q[0][i]-q[1][i]):null,side=q[2]&&q[3]?[0,1,2].map(i=>q[2][i]-q[3][i]):null;
     if(along&&side){n=norm(cross(side,along),n0);if(dot(n,n0)<0)n=n.map(x=>-x);if(dot(n,n0)<.6)n=n0}else if(along){n=norm(flat(n0,norm(along)),n0)}
     return {p:[c.x,c.y,c.z],n,edge:!along}}
   const align=(n,f)=>{P.up=n;P.f=norm(flat(f,n),flat([1,0,.01],n))};
   function reset(mode){if(mode)P.mode=mode;const s=park.spawn[P.mode];wipe();queued=null;prevJump=false;done.clear();Object.assign(P,{p:[...s.p],v:s.f.map(x=>x*(s.v||0)),air:false,airT:0,crouch:0,charge:0,hold:false,lean:0,push:0,kick:0,flip:null,grab:null,spin:0,spinV:0,grind:null,manual:null,bal:0,bail:0,fakie:false,vert:false,slide:0,landT:9,popT:9,buf:0,coyote:0,curve:0,takeoff:null,time:0});align([0,1,0],norm(s.f));const g=stand(P.p,P.up,P.f,1.5);if(g){P.p=g.p;align(g.n,P.f)}P.safe={p:[...P.p],f:[...P.f],up:[...P.up]};say('reset')}
-  function bail(why){if(P.bail>0)return;P.bail=1e-4;say('bail',why,[...P.v]);P.flip=P.grab=P.grind=P.manual=null;P.hold=false;queued=null;st.special=Math.max(0,st.special-.35);wipe()}
+  function bail(why){if(P.bail>0)return;if(hull.pushForce){P.pushFoot=P.streetStroke=null;P.push=P.kick=0;}P.bail=1e-4;say('bail',why,[...P.v]);P.flip=P.grab=P.grind=P.manual=null;P.hold=false;queued=null;st.special=Math.max(0,st.special-.35);wipe()}
   /* after a fall: back on the board where it was last calm */
   function rise(){const s=P.safe;Object.assign(P,{p:[...s.p],v:[0,0,0],air:false,bail:0,crouch:.6,fakie:false,vert:false,spin:0,landT:0,landF:3,lean:0});align(s.up,s.f);say('rise')}
   function launch(vy){ // leave the ground: along what is under the feet and what is up, half each
     const n=P.up,k=clamp(n[1],0,1),d=norm([n[0]*.45,n[1]*.45+.55,n[2]*.45]);P.v=mad(P.v,d,vy*(.62+.38*k));takeoff(true)}
-  function takeoff(pop){P.air=true;P.airT=0;P.spin=0;P.spinV=0;P.flip=P.grab=null;P.vert=P.up[1]<.42;P.takeoff={p:[...P.p],n:[...P.up],f:[...P.f],y:P.p[1],pop};P.air0=P.p[1];P.manual=null;P.popT=pop?0:9;P.high=P.p[1];
+  function takeoff(pop){if(hull.pushForce){P.pushFoot=P.streetStroke=null;P.push=P.kick=0;}P.air=true;P.airT=0;P.spin=0;P.spinV=0;P.flip=P.grab=null;P.vert=P.up[1]<.42;P.takeoff={p:[...P.p],n:[...P.up],f:[...P.f],y:P.p[1],pop};P.air0=P.p[1];P.manual=null;P.popT=pop?0:9;P.high=P.p[1];
     if(P.vert){/* straight up a wall: stay just off it, so the way down is the way up */const n=[...P.up];n[1]=0;const w=norm(n);P.wall=w;const o=dot(P.v,w);P.v=mad(P.v,w,.28-o)}say('air',pop)}
   function gaps(){for(const g of park.gaps){const a=P.takeoff.p,b=P.p,inn=(q,r)=>q[0]>=r[0]&&q[0]<=r[3]&&q[1]>=r[1]&&q[1]<=r[4]&&q[2]>=r[2]&&q[2]<=r[5];if(inn(a,g.a)&&inn(b,g.b)&&(Math.abs(a[1]-b[1])>.8||Math.hypot(a[0]-b[0],a[2]-b[2])>9)){add(g.name,g.pts||650);if(!st.gaps[g.name]){st.gaps[g.name]=1;say('gap',g.name)}}}}
   function touch(h,i){ // the ground comes back
@@ -98,7 +98,8 @@ export function createSim(park,hull,{on={}}={}){
     const f=P.f,side=cross(f,n),a=dot(v,f),b=dot(v,side),grip=sliding?2.4:P.slide*P.slide>.1?6:26,keep=Math.exp(-grip*dt),lost=b*b*(1-keep*keep);let fwd=Math.sign(a||dir)*Math.sqrt(a*a+lost*(sliding?.2:.86));
     const roll=(.10+.012*Math.abs(fwd))*n[1]+.16*Math.abs(P.lean)*k;fwd-=Math.sign(fwd)*Math.min(Math.abs(fwd),roll*dt*3);
     dir=fwd<0?-1:fwd>0?1:dir;const slope=-dot(grav,f)*dir/G;
-    if(i.push>0&&!P.hold&&!P.manual&&Math.abs(fwd)<CRUISE&&n[1]>.75){P.push=(P.push+dt*(1.5+.03*Math.abs(fwd)))%1;const d=P.push>.12&&P.push<.6?Math.sin((P.push-.12)/.48*PI):0;P.kick=ease(P.kick,d>0?1:0,14,dt);fwd+=dir*d*(15-1.05*Math.abs(fwd))*dt*(1+Math.max(0,slope))}
+    if(hull.pushForce){const enabled=i.push>0&&!P.hold&&!P.manual&&Math.abs(fwd)<CRUISE&&n[1]>.75&&!pop;fwd+=dir*hull.pushForce(P,dt,f,dir,Math.abs(fwd),enabled)*dt*(1+Math.max(0,slope));if(i.push<0&&!sliding)fwd-=Math.sign(fwd)*Math.min(Math.abs(fwd),11*dt);if(sliding)fwd-=Math.sign(fwd)*Math.min(Math.abs(fwd),5.5*dt)}
+    else if(i.push>0&&!P.hold&&!P.manual&&Math.abs(fwd)<CRUISE&&n[1]>.75){P.push=(P.push+dt*(1.5+.03*Math.abs(fwd)))%1;const d=P.push>.12&&P.push<.6?Math.sin((P.push-.12)/.48*PI):0;P.kick=ease(P.kick,d>0?1:0,14,dt);fwd+=dir*d*(15-1.05*Math.abs(fwd))*dt*(1+Math.max(0,slope))}
     else{P.kick=ease(P.kick,0,12,dt);if(P.push>0&&P.push<.6&&i.push>0)P.push=(P.push+dt*1.5)%1;else P.push=0;if(i.push<0&&!sliding)fwd-=Math.sign(fwd)*Math.min(Math.abs(fwd),11*dt);if(sliding)fwd-=Math.sign(fwd)*Math.min(Math.abs(fwd),5.5*dt)}
     /* pumping: legs shorten going in, push out as the wall bends you up. The gain follows the curve, so flat ground gives nothing */
     const bend=clamp(P.curve,0,1.2);if(bend>.05&&(i.pump||P.hold===false&&i.push>0)&&Math.abs(fwd)>1.5&&Math.abs(fwd)<17)fwd+=dir*bend*(i.pump?9:5.5)*dt;P.pump=ease(P.pump,i.pump?1:0,12,dt);
