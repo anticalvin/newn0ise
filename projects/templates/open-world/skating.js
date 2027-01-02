@@ -3,10 +3,20 @@
 import * as THREE from 'three';
 import { createSim, len } from '../../../src/room/ride/sim.js';
 import { createSkateStick } from '../../../src/room/skate-input.js';
-import { solveBlock, setBlockPelvis } from '../../../src/core/soma/gait.js';
+import { solveBlock, setBlockPelvis,footAnkle } from '../../../src/core/soma/gait.js';
 import { makeBoard, DECK } from '../../../src/room/ride/rider.js';
 const clamp = (x,a,b) => Math.max(a,Math.min(b,x)), norm = (x,y,z) => { const d=Math.hypot(x,y,z)||1;return [x/d,y/d,z/d]; };
 export const skateItem = w => w.life?.daily?.goods?.in('bag').find(i=>i.def==='board');
+// Street trick response depends on actual energy and control at takeoff, not
+// nondeterministic pose noise. The full named flip rotation and score remain
+// owned by the existing fixed-step Room simulation.
+export function streetTrickStyle(P){
+  const speed=clamp(Math.hypot(P.v[0],P.v[2])/12,0,1),charge=clamp(P.charge||0,0,1),lean=clamp(P.lean||0,-1,1),load=clamp(P.crouch||0,0,1);
+  return {speed,charge,lean,load,popScale:clamp(1+.045*(charge-.5)+.025*speed-.035*Math.abs(lean),.94,1.06),
+    pitch:.53+.14*charge+.045*speed,peak:.115+.025*charge-.012*speed,release:.29+.045*charge,
+    slide:.075+.038*charge+.015*speed,tuck:.16+.055*charge+.02*speed,
+    flipScale:clamp(1.04-.085*charge-.075*speed+.055*Math.abs(lean),.88,1.10),curve:clamp(.20*(charge-.5)+.13*lean+.08*speed,-.20,.20)};
+}
 export const skateRails = rails => rails.map(r=>({...r,pts:r.pts.filter(p=>p.every(Number.isFinite)).map(([x,z,y])=>({x,y,z}))})).map(r=>({...r,pts:r.pts.filter((p,i,a)=>!i||Math.hypot(p.x-a[i-1].x,p.y-a[i-1].y,p.z-a[i-1].z)>.002)})).filter(r=>r.pts.length>1);
 
 // Height-field contacts use the actual pedestrian floor, incl. mapped shallow
@@ -80,7 +90,7 @@ export function createStreetHull(w, reference) {
     P.push=t/(end+recover);P.kick=t<reachTime?clamp(t/reachTime,0,1):t<end?1:clamp(1-(t-end)/recover,0,1);
     return P.pushFoot?.contact?Math.sin(Math.PI*clamp((t-reachTime)/plant,0,1))*(18-.9*speed):0;
   }
-  return {cast,support,boardSupport,pushForce,clear:()=>cache.clear()};
+  return {cast,support,boardSupport,pushForce,trickStyle:streetTrickStyle,clear:()=>cache.clear()};
 }
 
 export class StreetSkate {
@@ -164,12 +174,12 @@ export class StreetSkate {
   leave(){this.stop(true);if(this.board){const g=this.board.g,geo=new Set(),mat=new Set(),tex=new Set();g.traverse(o=>{if(o.geometry)geo.add(o.geometry);if(o.material)for(const m of [].concat(o.material))mat.add(m);});for(const m of mat){for(const v of Object.values(m))if(v?.isTexture)tex.add(v);m.dispose();}for(const q of geo)q.dispose();for(const q of tex)q.dispose();g.removeFromParent();this.board=null;}}
   draw(ch,dt){
     if(!this.active)return;const w=this.w,P=this.sim.P;if(!this.board){this.board=makeBoard();w.a.scene.add(this.board.g);}const g=this.board.g,F=new THREE.Vector3(...P.f),U=new THREE.Vector3(...P.up),R=new THREE.Vector3().crossVectors(F,U).normalize(),base=new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(F,U,R)),dir=P.fakie?-1:1;
-    const sm=(a,b,x)=>{const t=clamp((x-a)/(b-a),0,1);return t*t*(3-2*t);},pt=P.popT,f=P.flip&&!P.flip.done?P.flip:null,sp=this.sim.speed;
+    const sm=(a,b,x)=>{const t=clamp((x-a)/(b-a),0,1);return t*t*(3-2*t);},pt=P.popT,f=P.flip&&!P.flip.done?P.flip:null,sp=this.sim.speed,style=P.takeoff?.style;
     // Same board pitch, pivot lift and truck/flip geometry as Room's rider.
-    let pitch=0,roll=0,yaw=0,lift=0;if(P.air&&pt<.42){pitch=.62*Math.sin(clamp(pt/.13,0,1)*Math.PI/2)*(1-sm(.1,.3,pt))*dir;lift=.06*Math.sin(Math.PI*clamp(pt/.42,0,1));}
+    let pitch=0,roll=0,yaw=0,lift=0;if(P.air&&pt<.42){pitch=(style?.pitch??.62)*Math.sin(clamp(pt/(style?.peak??.13),0,1)*Math.PI/2)*(1-sm(.1,style?.release??.3,pt))*dir;lift=(.045+.03*(style?.charge??.5))*Math.sin(Math.PI*clamp(pt/.42,0,1));}
     if(P.manual)pitch=(P.manual.nose?-1:1)*dir*(.3+P.bal*.13);
     if(P.grind){pitch=({'5-0':.3,tailslide:.24,nosegrind:-.28,noseslide:-.22,'crooked grind':-.2,overcrook:-.2,'smith grind':-.16,'feeble grind':.12}[P.grind.type]||0)*dir;roll=P.bal*.12+({'smith grind':.12,'feeble grind':-.12,'crooked grind':.1}[P.grind.type]||0);lift=-.045;}
-    if(f){const e=sm(.04,.93,f.t);roll=-f.roll*f.n*Math.PI*2*e;yaw=f.yaw*f.n*Math.PI*2*e;lift+=.05*Math.sin(Math.PI*f.t);}
+    if(f){const q=sm(.04,.93,f.t),e=clamp(q+(style?.curve||0)*q*(1-q),0,1);roll=-f.roll*f.n*Math.PI*2*e;yaw=f.yaw*f.n*Math.PI*2*e;lift+=.05*Math.sin(Math.PI*f.t);}
     this.pitch=(this.pitch||0)+(pitch-(this.pitch||0))*(1-Math.exp(-(pt<.4?45:18)*dt));roll+=P.air?0:P.lean*.13*clamp(sp/5,.4,1);
     g.visible=true;g.position.set(P.p[0]-w.origin.x,P.p[1],P.p[2]-w.origin.z).addScaledVector(U,lift+(P.manual||P.air&&pt<.42?Math.abs(Math.sin(this.pitch))*DECK.truck:0));g.quaternion.copy(base).multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(roll,yaw,this.pitch,'YZX')));
     if(f){const c=new THREE.Vector3(0,DECK.top*.7,0);g.position.add(c.clone().applyQuaternion(base)).sub(c.applyQuaternion(g.quaternion));}
@@ -189,12 +199,17 @@ export class StreetSkate {
     ch.root.position.copy(g.position);ch.root.rotation.set(0,Math.atan2(face.x,face.z),0);
     ch.skateContact=null;ch.update(dt,{riding:true,deferModelSync:true,speed:0,vf:0,vs:0,onGround:!P.air,vy:P.v[1],leanF:0,leanR:P.lean,crouch:cr>.52,landT:0});
     const mark=(x,z,h=0,q=g.quaternion)=>new THREE.Vector3(x,DECK.top+.004+h,z).applyQuaternion(q).add(g.position),footQ=(angle,q=g.quaternion)=>q.clone().multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0,1,0),angle));
-    const slide=P.air&&pt<.3?.10*Math.sin(clamp(pt/.3,0,1)*Math.PI):0,fx=.27+slide*(dir>0?1:0),bx=-.31-(P.hold||P.air&&pt<.3?.05:0);
+    const slide=P.air&&pt<.3?(style?.slide??.10)*Math.sin(clamp(pt/.3,0,1)*Math.PI):0,fx=.27+slide*(dir>0?1:0),bx=-.31-(P.hold||P.air&&pt<.3?.05:0);
     const L={p:mark(fx,0),q:footQ(.32)},B={p:mark(bx,0),q:footQ(.05)};
-    if(f){const t=f.t,o=sm(0,.18,t)*(1-sm(.78,.97,t));L.p.copy(mark(fx+.05*o,0,.20*o,base));B.p.copy(mark(bx,0,.17*o,base));L.q=footQ(.32,base);B.q=footQ(.05,base);}
+    if(f){const t=f.t,o=sm(0,.18,t)*(1-sm(.78,.97,t));L.p.copy(mark(fx+.05*o,0,(style?.tuck??.20)*o,base));B.p.copy(mark(bx,0,((style?.tuck??.20)-.03)*o,base));L.q=footQ(.32,base);B.q=footQ(.05,base);}
     if(push>.02){const back=dir>0?B:L,u=clamp((P.push-.1)/.52,0,1),to=new THREE.Vector3(P.p[0]-w.origin.x,P.p[1],P.p[2]-w.origin.z).addScaledVector(R,.30).addScaledVector(F,dir*(.34-.94*u)),h=this.hull.support(to.x+w.origin.x,to.z+w.origin.z,P.p[1]);if(h!=null)to.y=h+.10*(1-sm(0,.15,u))+.12*sm(.78,1,u);if(P.pushFoot?.contact){to.set(P.pushFoot.x-w.origin.x,P.pushFoot.y,P.pushFoot.z-w.origin.z);back.p.copy(to);}else if(P.pushFoot){to.set(P.pushFoot.x-w.origin.x,P.pushFoot.y+.14*(1-push),P.pushFoot.z-w.origin.z);back.p.lerp(to,push);}else back.p.lerp(to,push);const forward=new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0,1,0),Math.atan2(F.x*dir,F.z*dir));back.q.slerp(forward,push);}
-    const G=ch.legGeom,rs=ch.root.scale.x,mid=L.p.clone().add(B.p).multiplyScalar(.5);if(push)mid.lerp(dir>0?L.p:B.p,push*.53);
-    const hipY=mid.y+G.ankle*rs+(G.L1+G.L2)*rs*(.84-.29*cr),pose={f:[B,L],hipY};
+    const G=ch.legGeom,rs=ch.root.scale.x,mid=L.p.clone().add(B.p).multiplyScalar(.5);if(push)mid.lerp(dir>0?L.p:B.p,push*.30);
+    let hipY=mid.y+G.ankle*rs+(G.L1+G.L2)*rs*(.84-.29*cr);
+    // A fitted short leg must still reach the actual planted sole. Sink the
+    // pelvis/stance knee just enough during a push, without moving the target
+    // or altering the praised two-foot stance and airborne poses.
+    if(push>.02){const yaw=ch.root.rotation.y,reach=(G.L1+G.L2)*rs*.975;for(const [i,f] of [B,L].entries()){const a=footAnkle(f,G.ankle*rs,new THREE.Vector3()),off=(i?1:-1)*G.hipX*rs,dx=a.x-mid.x-off*Math.cos(yaw),dz=a.z-mid.z+off*Math.sin(yaw),cap=a.y+Math.sqrt(Math.max(.10,reach*reach-dx*dx-dz*dz))-.014;hipY=Math.min(hipY,cap);}}
+    const pose={f:[B,L],hipY};
     // Do not retain the ski-like stock hips/chest rotation. The deck heading
     // and sideways body frame above determine the stance; arms retain balance.
     ch.hips.rotation.set(0,0,0);ch.chest.rotation.set(.12+cr*.24,0,P.lean*.18);ch.spine.rotation.set(.06+cr*.16,0,0);ch.headG.rotation.y=dir*.42;

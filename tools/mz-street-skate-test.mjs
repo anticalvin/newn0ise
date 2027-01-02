@@ -78,3 +78,16 @@ test('mapped road-top samples under four wheel positions remain supported along 
  for(let d=2;d<Math.min(trace.L-2,50);d+=15/60){const x=trace.x+trace.dx*d,z=trace.z+trace.dz*d;h.clear();const p=h.boardSupport([x,ref,z],[0,1,0],[trace.dx,0,trace.dz],.35);assert.ok(p);ref=p.p[1];const ax=-p.n[0]/p.n[1],az=-p.n[2]/p.n[1];for(const a of [-.35,.35])for(const b of [-.112,.112]){const dx=trace.dx*a-trace.dz*b,dz=trace.dz*a+trace.dx*b;worst=Math.max(worst,ground(x+dx,z+dz)-ref-ax*dx-az*dz);}frames++;}
  console.log('mapped 15m/s wheel support trace', {frames,worst});assert.ok(frames>100&&worst<.015);
 });
+test('same street trick intent varies with measured takeoff energy and timing, preserves identity, landing and score',()=>{
+ function attempt(speed,hold,delay){
+  const {S,keys}=fixture({walkGroundAt:()=>0});assert.ok(S.startFromItems().ok);S.step(1/60);S.sim.P.v=[speed,0,0];keys.add(' ');at(S,hold/60);keys.delete(' ');at(S,delay/60);assert.ok(S.sim.P.air);
+  keys.add('j');S.step(1/60);keys.delete('j');const f=S.sim.P.flip,style={...S.sim.P.takeoff.style};assert.equal(f.name,'kickflip');let high=0,landed=false,trace=[];
+  for(let i=0;i<150;i++){assert.ok(S.step(1/60));const P=S.sim.P;high=Math.max(high,P.p[1]);if(P.air)trace.push([P.p[1],P.flip?.t??1]);else landed=true;assert.equal(P.bail,0);}
+  assert.ok(landed&&S.sim.st.score>0);return {name:f.name,roll:f.roll,yaw:f.yaw,duration:f.dur,style,high,score:S.sim.st.score,trace};
+ }
+ const low=attempt(3,12,4),high=attempt(7,22,7),repeat=attempt(3,12,4);
+ assert.deepEqual(repeat,low,'deterministic replay; no cosmetic random');
+ assert.equal(low.name,high.name);assert.equal(low.roll,high.roll);assert.equal(low.yaw,high.yaw);assert.equal(low.score,high.score);
+ assert.ok(high.high>low.high+.15&&Math.abs(high.duration-low.duration)>.008&&high.style.tuck>low.style.tuck);
+ console.log('same-intent distinct tricks',{low:{duration:low.duration,high:low.high,score:low.score},high:{duration:high.duration,high:high.high,score:high.score}});
+});
