@@ -24,6 +24,7 @@ import { THREAT_CSS } from './threat.js';
 
 // Same-origin, original arrival artwork; an absent/unloaded image never blocks a card.
 const sticker=(slug,width,height)=>Object.freeze({src:'assets/core/city-arrival/stickers/'+slug+'.webp',width,height});
+export const CITY_ARRIVAL_HOLD=4; // one extra second for the original city decal to be read
 export const CITY_ARRIVAL_ART=Object.freeze({capetown:sticker('cape-town',2172,724),johannesburg:sticker('johannesburg',1920,819),durban:sticker('durban',2172,724)});
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const num = n => Math.round(n).toLocaleString('en-ZA').replace(/\u00a0|,/g, ' ');
@@ -323,7 +324,7 @@ export class Shell {
   /* the screen goes dark, `then` runs, and it comes back */
   fade(then) { const f = this.$.fade; f.classList.add('on'); setTimeout(() => { try { then(); } finally { setTimeout(() => f.classList.remove('on'), 500); } }, 700); }
   note(t) { this.w.say(t, 2600); }
-  card(title, line, now, hold, region) { const last = this.cards.at(-1); if (last && last[0] === title) return; if (now) this.cards.length = 0; this.cards.push([title, line, hold ? 3.4 : 3, region]); if (now) this.cardT = Math.min(this.cardT, 0.3); }
+  card(title, line, now, hold, region) { const last = this.cards.at(-1); if (last && last[0] === title) return; if (now) this.cards.length = 0; this.cards.push([title,line,Object.hasOwn(CITY_ARRIVAL_ART,region)?CITY_ARRIVAL_HOLD:hold?3.4:3,region]); if (now) this.cardT = Math.min(this.cardT, 0.3); }
   cityArrival(region,title,line) { this.card(title,line,true,false,region); }
   clearCityLayout(c){for(const k of ['--city-top','--city-width','--city-shift'])c.style.removeProperty(k);}
   clearCardArt() { const c=this.$?.card; if(!c)return; c.classList.remove('city-art'); c.querySelector('.z-city-art')?.remove(); this.clearCityLayout(c); }

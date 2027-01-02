@@ -5,6 +5,7 @@
 // suburbs, fynbos shrubs, restios and proteas on the slopes, sandstone and granite boulders, dune grass and beach rocks. One InstancedMesh per species per tile.
 import * as THREE from 'three';
 import { rockMaterial } from './ground.js';
+import {TreeDetails} from './tree-detail.js';
 import { plants, foliageMaterial, PLANTING, choose, veld, windU, LOW_NEAR } from './foliage.js';
 
 /* how far from its middle a stone of size 1 reaches: measured from the models, checked in the test */
@@ -35,7 +36,7 @@ export function landRaster(data, size) {
 export const share = (d, grass) => d < 90 ? 1 : grass ? d < 190 ? .5 : d < 330 ? .2 : 0 : d < 190 ? .7 : d < 340 ? .4 : d < 620 ? .2 : d < 1100 ? .09 : .04;
 
 export class Flora {
-  constructor() { this.S = plants(); this.mat = foliageMaterial(); this.stone = rockMaterial(); this.farStone = rockMaterial(windU.uCut); this.farMat = foliageMaterial({ far: true }); this.farLow = foliageMaterial({ far: true, low: true }); this.trees = new Set(); this.low = new Set(); this.near = new THREE.Group(); this.near.name = 'near trees'; this.at = null; this.nearN = {}; this.style = 'cape'; this.stats = { tiles: 0, instances: 0 }; }
+  constructor() { this.S = plants(); this.mat = foliageMaterial(); this.stone = rockMaterial(); this.farStone = rockMaterial(windU.uCut); this.farMat = foliageMaterial({ far: true }); this.farLow = foliageMaterial({ far: true, low: true }); this.trees = new Set(); this.low = new Set(); this.near = new THREE.Group(); this.near.name = 'near trees'; this.at = null; this.nearN = {};this.detailN={};this.details=new TreeDetails(()=>{this.at=null;}); this.style = 'cape'; this.stats = { tiles: 0, instances: 0 }; }
   // Proxies are built once per active tile/wild chunk group, in its authored local coordinates.
   // Rendering and weed/delete behavior remain authoritative; the duplicate near draw is never indexed.
   rockIndices = new WeakMap();
@@ -73,11 +74,15 @@ export class Flora {
     if (this.at && this.count === this.trees.size && Math.hypot(wx - this.at[0], wz - this.at[1]) < 16) return; const by = {}, M = new THREE.Matrix4(), c = new THREE.Color();
     this.thin(x, z);
     for (const m of this.trees) { let p = m; while (p.parent) p = p.parent; if (!p.isScene) { if (m.userData.stood) this.trees.delete(m); continue; } m.userData.stood = true; m.updateWorldMatrix(true, false); const e = m.instanceMatrix.array, w = m.matrixWorld.elements, Q = R * (this.S[m.userData.species]?.small ? LOW_NEAR : 1); for (let i = 0; i < m.count; i++) { const dx = e[i * 16 + 12] + w[12] - x, dz = e[i * 16 + 14] + w[14] - z; if (dx * dx + dz * dz < Q * Q && e[i * 16 + 5]) (by[m.userData.species] ||= []).push(m, i); } }
-    this.at = [wx, wz]; this.count = this.trees.size; this.ax = origin.x; this.az = origin.z; N.position.set(0, 0, 0); windU.uCut.value.set(x, z, R); const old = new Set(Object.keys(this.nearN)); this.stats.near = 0;
-    for (const [sp, l] of Object.entries(by)) { const n = l.length / 2; old.delete(sp); let q = this.nearN[sp]; if (!q || q.userData.room < n) { if (q) { q.removeFromParent(); q.dispose(); } const room = Math.ceil(n * 1.4) + 8; q = this.nearN[sp] = new THREE.InstancedMesh(this.S[sp].geo, sp === 'granite' ? this.stone : this.mat, room); q.userData.room = room; q.userData.shared = true; q.castShadow = q.receiveShadow = true; N.add(q); }
-      for (let i = 0; i < n; i++) { const m = l[i * 2], k = l[i * 2 + 1]; m.getMatrixAt(k, M); M.premultiply(m.matrixWorld); q.setMatrixAt(i, M); if (m.instanceColor) m.getColorAt(k, c); else c.setRGB(1, 1, 1); q.setColorAt(i, c); }
-      q.count = n; q.visible = true; q.instanceMatrix.needsUpdate = true; q.instanceColor.needsUpdate = true; q.computeBoundingSphere(); this.stats.near += n; }
-    for (const sp of old) this.nearN[sp].visible = false;
+    this.at = [wx, wz]; this.count = this.trees.size; this.ax = origin.x; this.az = origin.z; N.position.set(0, 0, 0); windU.uCut.value.set(x, z, R); const plan=this.details.partition(by,x,z,this.S);this.stats.near=0;this.stats.treeDetail=plan.n;this.stats.treeDetailTriangles=plan.total;
+    for(const [lists,meshes,detail] of [[plan.regular,this.nearN,false],[plan.detail,this.detailN,true]]){
+      const old=new Set(Object.keys(meshes));
+      for (const [sp,l] of Object.entries(lists)){const n=l.length/2;old.delete(sp);let q=meshes[sp];if(!q||q.userData.room<n){if(q){q.removeFromParent();q.dispose();}const room=Math.ceil(n*1.4)+8;q=meshes[sp]=new THREE.InstancedMesh(detail?this.details.geos[sp]:this.S[sp].geo,sp==='granite'?this.stone:this.mat,room);q.userData.room=room;q.userData.shared=true;q.userData.species=sp;q.userData.treeDetail=detail;q.castShadow=q.receiveShadow=true;N.add(q);}
+        for(let i=0;i<n;i++){const m=l[i*2],k=l[i*2+1];m.getMatrixAt(k,M);M.premultiply(m.matrixWorld);q.setMatrixAt(i,M);if(m.instanceColor)m.getColorAt(k,c);else c.setRGB(1,1,1);q.setColorAt(i,c);}
+        q.count=n;q.visible=true;q.instanceMatrix.needsUpdate=true;q.instanceColor.needsUpdate=true;q.computeBoundingSphere();this.stats.near+=n;
+      }
+      for(const sp of old)meshes[sp].visible=false;
+    }
   }
   /* A bush 400 m off is a dot: far blocks keep their biggest few, and only near ones throw shadows. x, z: render space */
   thin(x, z) {
