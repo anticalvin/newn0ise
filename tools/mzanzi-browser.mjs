@@ -84,17 +84,25 @@ try{
   assert.equal(await b.open('/hub.html','Boolean(document.querySelector("[data-n0-account]"))'),true);
   await b.sleep(300);assert.equal(await b.eval('Boolean(document.querySelector(".n0-account-dialog[open]"))'),false);
   assert.equal(await b.open('/mzanzi.html','Boolean(document.querySelector("#play"))'),true);
-  await wait('document.querySelector(".mz").dataset.city==="cape-town"');
+  await wait('document.querySelector(".mz").dataset.city==="joburg"');
   await wait('Array.from(document.querySelectorAll(".mz-brand img,.mz-city-art")).every(i=>i.complete&&i.naturalWidth>0)&&document.querySelectorAll(".mz-city-art").length===3');
   await layout(390);
   mkdirSync("tools/out/mzanzi",{recursive:true});
   await b.shot("tools/out/mzanzi/launcher-portrait.png");
   assert.equal(await b.eval("document.querySelector('#play').getBoundingClientRect().bottom<=innerHeight+1"),true,"Primary action should fit on 390×844 by default");
   assert.deepEqual(await formData(),{mode:'story',kind:'sienna',name:'Sienna',city:'cape-town'});
-  assert.equal(await visible('#resume'),true);
+  assert.equal(await visible('#resume'),false);
+  assert.equal(await visible('#starting-city'),false);
   assert.equal(await visible('#builder'),false);
   // All inputs are still native radios, with visible labels and a shared FormData contract.
   for(const name of ['mode','kind','city'])assert.equal(await b.eval(`document.querySelectorAll('input[type="radio"][name="${name}"]').length`),3);
+  // Controller D-pad/A can focus and activate real native radio choices.
+  await b.eval(`document.querySelector('input[name="mode"][value="story"]').focus()`);
+  await gamepad(13);await wait('document.activeElement?.name==="mode"&&document.activeElement.value==="roam"');
+  await gamepad(0);await wait('document.querySelector("input[name=mode][value=roam]").checked');
+  assert.equal(await b.eval('document.querySelector("#play").textContent'),'Enter Roam');
+  assert.equal(await visible('#resume'),false);
+  assert.equal(await visible('#starting-city'),true);
   for(const [city,art] of [['joburg','Jozi|Johannesburg'],['durban','Durban'],['cape-town','Cape Town']]){
     await select('city',city);
     await wait(`document.querySelector('.mz').dataset.city===${JSON.stringify(city)}`);
@@ -103,12 +111,6 @@ try{
   }
   // A selected segment must be visually different, not only semantically checked.
   await wait(`(()=>{const active=document.querySelector('label:has(input[name="city"]:checked)');const inactive=document.querySelector('label:has(input[name="city"]:not(:checked))');return getComputedStyle(active).backgroundColor!==getComputedStyle(inactive).backgroundColor})()`);
-  // Controller D-pad/A can focus and activate real native radio choices.
-  await b.eval(`document.querySelector('input[name="mode"][value="story"]').focus()`);
-  await gamepad(13);await wait('document.activeElement?.name==="mode"&&document.activeElement.value==="roam"');
-  await gamepad(0);await wait('document.querySelector("input[name=mode][value=roam]").checked');
-  assert.equal(await b.eval('document.querySelector("#play").textContent'),'Enter Roam');
-  assert.equal(await visible('#resume'),true);
   // A custom look is optional and is the only mode that exposes Character Builder.
   await select('kind','custom');
   assert.equal(await visible('#builder'),true);
@@ -134,16 +136,23 @@ try{
   await wait('document.querySelector(".mz").dataset.city==="durban"');
   assert.deepEqual(await formData(),{mode:'roam',kind:'custom',name:'Nomsa QA',city:'durban'});
   await select('kind','male');
-  // Continue existing game must not silently change the current save's city.
+  // Seed only a local fixture save after fresh-start checks. Resume must not
+  // silently change the current save's city.
+  await b.eval('localStorage.setItem("n0ise.world.save.v1",JSON.stringify({v:1,region:"durban",lat:-29.85,lon:31.02}))');
+  await b.eval('document.querySelector("#launch").dispatchEvent(new Event("change",{bubbles:true}))');
+  await wait('!document.querySelector("#resume").hidden');
   await click('#resume');await wait('document.querySelector("#fixture-destination")?.dataset.kind==="core"');
   assert.equal(await b.eval('new URLSearchParams(location.search).has("lat")'),false);
   assert.equal(await b.eval('new URLSearchParams(location.search).has("lon")'),false);
   assert.equal(await b.eval('new URLSearchParams(location.search).get("resume")'),'1');
   assert.deepEqual(await b.eval('JSON.parse(sessionStorage.getItem("n0.mzanzi.launch.v1"))'),{mode:'roam',kind:'male',name:'Jules',city:'durban'});
   assert.equal(await b.open('/mzanzi.html','Boolean(document.querySelector("#play"))'),true);
-  // New arrival uses the selected city, not merely a different art backdrop.
-  await select('city','joburg');
+  // Fresh Story fixes its actual route independently of prior Roam selection.
+  await b.eval('localStorage.removeItem("n0ise.world.save.v1")');
+  await select('city','cape-town');
   await select('mode','story');
+  assert.equal(await visible('#starting-city'),false);
+  assert.equal(await b.eval('document.querySelector(".mz").dataset.city'),'joburg');
   await click('#play');await wait('document.querySelector("#fixture-destination")?.dataset.kind==="core"');
   assert.equal(await b.eval('new URLSearchParams(location.search).get("lat")'),'-26.2041');
   assert.equal(await b.eval('new URLSearchParams(location.search).get("lon")'),'28.0473');
@@ -154,6 +163,7 @@ try{
   await b.shot("tools/out/mzanzi/launcher-desktop.png");
   assert.equal(await b.eval("document.querySelector('#play').getBoundingClientRect().bottom<=innerHeight+1"),true,"Primary action should fit on desktop by default");
   assert.equal(await visible('#play'),true);
+  await select('mode','roam');
   await select('city','cape-town');
   await wait('document.querySelector(".mz").dataset.city==="cape-town"');
   await b.send('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:1,mobile:true});

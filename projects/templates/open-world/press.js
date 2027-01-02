@@ -19,10 +19,10 @@ export const Press = {
   /* one of their places was emptied, or they lost a fight they should have won */
   cross(crew) { this.l.data.me.grudge = { crew, t: Date.now() }; this.next = Math.min(this.next, 50 + Math.random() * 60); },
   /* They are standing somewhere ahead, and they stop talking when they see you. Everything after that is in the street: you can cross over, get in a car, run, show a gun, pay, stand your ground or swing first. */
-  press() {
-    const w = this.w; if (!w.inTown) return false; const at = solid(w), line = (a, b) => { const L = Math.hypot(b.x - a.x, b.z - a.z), n = Math.ceil(L / .6); for (let i = 1; i < n; i++) if (at(a.x + (b.x - a.x) * i / n, a.z + (b.z - a.z) * i / n)) return false; return true; }; let p = null; for (let i = 0; i < 7; i++) { const q = this.place(28, 42, true); if (q && line(q, w.walker)) { p = q; break; } p ||= q; } if (!p) return false;   /* with open street between you and them, where there is any */ const r = Math.random(), g = this.grudged(), crew = g ? g.crew : CREWS[Math.floor(r * 97) % CREWS.length][0]; if (!g && this.l.work.passes(crew)) return false;
-    const from = this.l.foes.length; this.l.foesAt(p, size(r, this.l.mood?.fame || 0, !!g), crew, 'street'); const men = this.l.foes.slice(from); if (!men.length) return false; const O = this.on = { kind: 'gang', men, crew, r, back: !!g, state: 'stand', t: 0, far: 0, n: men.length, hold: 5 + r * 5 };
-    { const a = men[0]; for (const f of men.slice(1)) if (!line(a.who, f.who)) { const i = men.indexOf(f), x = a.who.x + Math.cos(i * 2.1) * .9, z = a.who.z + Math.sin(i * 2.1) * .9, c = at(x, z) ? a.who : { x, z }; f.who.x = c.x; f.who.z = c.z; f.ac.pos.set(c.x - w.origin.x, w.groundAt(c.x, c.z), c.z - w.origin.z); f.ac.prev.copy(f.ac.pos); f.ac.dry = null; w.a.phys.teleport(f.ac); } }
+  press({chapter=false,index=0}={}) {
+    const w = this.w; if (!w.inTown) return false; const at = solid(w), line = (a, b) => { const L = Math.hypot(b.x - a.x, b.z - a.z), n = Math.ceil(L / .6); for (let i = 1; i < n; i++) if (at(a.x + (b.x - a.x) * i / n, a.z + (b.z - a.z) * i / n)) return false; return true; }; let p = null; for (let i = 0; i < 7; i++) { const q = this.place(28, 42, true); if (q && line(q, w.walker)) { p = q; break; } p ||= q; } if (!p) return false;   /* with open street between you and them, where there is any */ const r = Math.random(), g = chapter?null:this.grudged(), crew = chapter?CREWS[index%CREWS.length][0]:g ? g.crew : CREWS[Math.floor(r * 97) % CREWS.length][0]; if (!chapter&&!g && this.l.work.passes(crew)) return false;
+    const from = this.l.foes.length; this.l.foesAt(p, chapter?2+(index>0&&index%3===2?1:0):size(r, this.l.mood?.fame || 0, !!g), crew, 'street',false,true,chapter); const men = this.l.foes.slice(from); if (!men.length) return false; const O = this.on = { kind: 'gang', men, crew, r, back: !!g, state: 'stand', t: 0, far: 0, n: men.length, hold: chapter?2+r*2:5 + r * 5,chapter };
+    if(!chapter){ const a = men[0]; for (const f of men.slice(1)) if (!line(a.who, f.who)) { const i = men.indexOf(f), x = a.who.x + Math.cos(i * 2.1) * .9, z = a.who.z + Math.sin(i * 2.1) * .9, c = at(x, z) ? a.who : { x, z }; f.who.x = c.x; f.who.z = c.z; f.ac.pos.set(c.x - w.origin.x, w.groundAt(c.x, c.z), c.z - w.origin.z); f.ac.prev.copy(f.ac.pos); f.ac.dry = null; w.a.phys.teleport(f.ac); } }
     men.forEach((f, i) => { const ac = f.ac; f.calm = true; f.hp0 = ac.hp; f.armed = ac.sentry; f.gunned = !!f.gun; ac.character.setGun?.(null); if (ac.brain) ac.brain.aggro = false; const mid = i - (men.length - 1) / 2, lag = .25 + i * .35;
       ac.sentry = (dt, P) => {
         const dx = P.pos.x - ac.pos.x, dz = P.pos.z - ac.pos.z, L = Math.hypot(dx, dz) || 1, ux = dx / L, uz = dz / L, it = ac.intent; ac.faceTarget = false; ac.weaponPose = null; it.run = false; it.analog = true; it.walk = true; it.mx = it.mz = 0; const turn = y => { ac.yaw += Math.atan2(Math.sin(y - ac.yaw), Math.cos(y - ac.yaw)) * Math.min(1, dt * 4); };
@@ -36,7 +36,8 @@ export const Press = {
     this.stats.pressed = (this.stats.pressed || 0) + 1; w.life.event = 'street:gang'; return true;
   },
   gang(dt) {
-    const w = this.w, O = this.on, me = w.walker, up = O.men.filter(f => !f.out && !f.fled && this.l.foes.includes(f)); O.t += dt; let d = 1e9, near = null; for (const f of up) { const k = Math.hypot(f.who.x - me.x, f.who.z - me.z); if (k < d) { d = k; near = f; } }
+    const w = this.w, O = this.on, me = w.walker; if(O.chapter&&(w.home||w.knocked||w.a.online))return this.end(); const up = O.men.filter(f => !f.out && !f.fled && this.l.foes.includes(f)); O.t += dt; let d = 1e9, near = null; for (const f of up) { const k = Math.hypot(f.who.x - me.x, f.who.z - me.z); if (k < d) { d = k; near = f; } }
+    if(!up.length&&O.chapter){const beat=O.men.some(f=>f.out||f.fled);O.men=[];this.end();if(beat)w.say('You held your ground. Keep going with your day.',3200);return;}
     if (!up.length) return O.men.some(f => f.out || f.fled) ? this.beaten() : this.end();
     const to = s => { O.state = s; O.t = 0; }, gun = w.brawl.gunOut, pace = Math.hypot(me.vx || 0, me.vz || 0);
     if (O.state !== 'fight' && up.some(f => f.ac.hp < f.hp0)) return this.gangUp();
@@ -50,20 +51,22 @@ export const Press = {
       if (O.seen && (O.t > O.hold || d < 9)) { to('come'); w.say('“' + pick(O.back ? BACK : COME, O.r) + '”', 3200); } return;
     }
     /* a gun changes the conversation: some think better of it, some have one too */
-    if (gun && d < 22 && !O.back) { if (!O.shown) { O.shown = true; if (!up.some(f => f.gunned) || O.r < .5) { to('leave'); return w.say('“Easy. Easy! We’re going.”', 2800); } w.say('“They’re strapped!”', 2200); return this.gangUp(); } } else if (gun && O.back && d < 14) return this.gangUp();
+    if (!O.chapter && gun && d < 22 && !O.back) { if (!O.shown) { O.shown = true; if (!up.some(f => f.gunned) || O.r < .5) { to('leave'); return w.say('“Easy. Easy! We’re going.”', 2800); } w.say('“They’re strapped!”', 2200); return this.gangUp(); } } else if (!O.chapter && gun && O.back && d < 14) return this.gangUp();
     if (O.state === 'come') {
       O.far = pace > 2.4 && d > 9 ? O.far + dt : Math.max(0, O.far - dt); O.chase = O.far > 1.5 && O.r > .45; if (O.chase && !O.ran) { O.ran = true; w.say('“Running? Get after them!”', 2400); }
       if (O.far > (O.chase ? 11 : 5)) { to('leave'); return w.say(O.chase ? 'They give up, bent over and out of breath' : 'They let you go. This time', 2800); }
+      if (d < 3.1&&O.chapter) { to('ask');O.chase=false;w.say("“You've got a problem? Keep walking, then.”",3200);return; }
       if (d < 3.1) { to('ask'); O.chase = false; const soft = Math.min(4, this.l.data.me.soft || 0); O.ask = Math.max(60, Math.round(toll(this.l.daily.cash, O.r) * (O.back ? 1.6 : 1) * (1 + soft * .25) / 10) * 10); w.a.hap?.(); w.say('“' + (O.back ? 'You took what was not yours. R ' + O.ask + ', now.' : soft > 1 ? 'You know how this works by now. R ' + O.ask + '.' : pick(['Everybody who walks here pays. R ' + O.ask + '.', 'Phone, wallet, whatever is in the bag. Or R ' + O.ask + ' and we forget it.', 'There is a toll on this pavement. R ' + O.ask + '.'], O.r)) + '”', 5200); }
       return;
     }
     if (O.state === 'ask') {
+      if(O.chapter){if(d>5.5){to('leave');return;}if(O.t>3.5)this.turnOn(O.men);return;}
       if (d > 5.5) { to('come'); return; } if (O.t > 5 && !O.last) { O.last = true; w.a.hap?.(); w.say('“I will not ask a third time.”', 2200); }
       if (O.t > 8.5) { if (pace < .5 && nerve(this.l.mood?.fame || 0, O.r, O.back)) { to('leave'); this.l.data.me.soft = 0; return w.say(pick(PASS, O.r * 7 % 1), 3000); } this.gangUp(); }
     }
   },
   /* E while they stand round you */
-  gangAim() { const O = this.on; return O?.kind === 'gang' && O.state === 'ask' && O.t > .8 ? { kind: 'bag', text: 'Hand over R ' + Math.min(O.ask, this.l.daily.cash) } : null; },
+  gangAim() { const O = this.on; return O?.kind === 'gang' && !O.chapter && O.state === 'ask' && O.t > .8 ? { kind: 'bag', text: 'Hand over R ' + Math.min(O.ask, this.l.daily.cash) } : null; },
   gangPay() { const w = this.w, O = this.on, n = Math.min(O.ask, this.l.daily.cash), m = this.l.data.me; if (n) this.l.pay(-n); O.took = n; if (O.back) m.grudge = null; m.soft = (m.soft || 0) + 1; O.state = 'leave'; O.t = 0; this.l.save(); w.a.hap?.(); w.say(n ? 'R ' + n + ' gone. They will remember that you pay' : 'You have nothing. They laugh and walk off', 3200); },
   gangSay(a) { const w = this.w; if (w.play.panel) w.play.close(); if (a.startsWith('go:')) return this.l.dens.act('go:' + a.slice(3)); },
   gangUp() { const O = this.on, P = this.w.a.player; if (O.state === 'fight') return; this.turnOn(O.men); for (const f of O.men) if (f.gunned && !f.out) { f.ac.sentry = f.armed; f.gun.rearm?.(); f.gun.t = 1.2 + Math.random(); f.ac.target = P; } },
