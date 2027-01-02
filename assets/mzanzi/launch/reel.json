@@ -1,0 +1,73 @@
+{
+  "sourceRevision": "5470882af67e428d063a51933cc97803ee5d73d3",
+  "release": "605bdcf397",
+  "shots": [
+    {
+      "file": "taxi-dusk.jpg",
+      "location": "Long Street · Cape Town",
+      "road": 134294081,
+      "hour": 17.3,
+      "tile": "-2_4",
+      "car": "taxi",
+      "camera": [
+        531.6663940764023,
+        31.38057625376953,
+        421.7127093726548
+      ],
+      "triangles": 1499815,
+      "draws": 416,
+      "gl": 0,
+      "captureFile": "taxi-0.jpg",
+      "title": "Taxi at dusk",
+      "focus": "74% 55%",
+      "sha256": "f4622dba1f2102c6c60a24dd1cd75426be2dc8dfe8ac9e79a57fad5a144d5abd",
+      "width": 1280,
+      "height": 720,
+      "provenance": "Original native WebGL renderer, staged camera on exact mapped world assets; not live gameplay."
+    },
+    {
+      "file": "night-city.jpg",
+      "location": "Long Street · Cape Town",
+      "road": 62324144,
+      "hour": 21.3,
+      "tile": "-2_4",
+      "car": "sedan",
+      "camera": [
+        478.68552680994094,
+        32.62875173352539,
+        482.74918694342534
+      ],
+      "triangles": 1552511,
+      "draws": 776,
+      "gl": 0,
+      "captureFile": "night-0.jpg",
+      "title": "After hours",
+      "focus": "70% 54%",
+      "sha256": "fbaa232e62df91ae3830ecc11374c8c5fe2b8ad7f5b43c928a125ac7f3d0218a",
+      "width": 1280,
+      "height": 720,
+      "provenance": "Original native WebGL renderer, staged camera on exact mapped world assets; not live gameplay."
+    },
+    {
+      "file": "skyline.jpg",
+      "location": "Cape Town CBD",
+      "hour": 16.8,
+      "tile": "-2_4",
+      "camera": [
+        150,
+        239.69240007019044,
+        840
+      ],
+      "triangles": 1468559,
+      "draws": 25,
+      "gl": 0,
+      "captureFile": "skyline-0.jpg",
+      "title": "The city stretches out",
+      "focus": "50% 50%",
+      "sha256": "457d4251c2882d3ff68e5d795c5468fe1e86edad1273fa86450a2b20735bcfe4",
+      "width": 1280,
+      "height": 720,
+      "provenance": "Original native WebGL renderer, staged camera on exact mapped world assets; not live gameplay."
+    }
+  ]
+}

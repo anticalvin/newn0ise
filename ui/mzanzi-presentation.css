@@ -1,0 +1,28 @@
+/* MZANZI's game photography only. Native Core, editor and in-world
+   graphics retain their existing lighting and interface. */
+.mz-reel{position:absolute;inset:0;overflow:hidden;pointer-events:none;isolation:isolate}
+.mz-reel-frame{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0}
+.mz-reel-frame.is-back{opacity:1;z-index:0}
+.mz-reel-frame.is-shot{z-index:1;opacity:1;animation:mz-cut .74s steps(5,end) both}
+@keyframes mz-cut{
+  0%{clip-path:polygon(0 0,0 0,0 100%,0 100%);transform:scale(1.025) translateX(-1.6%);filter:brightness(.64) saturate(.85)}
+  36%{clip-path:polygon(0 0,82% 0,95% 100%,0 100%);transform:scale(1.016) translateX(.6%)}
+  71%{clip-path:polygon(0 0,100% 0,100% 100%,0 100%);transform:scale(1.008);filter:brightness(1.06)}
+  100%{transform:none;filter:none;clip-path:none}
+}
+.mz-reel::after{content:'';position:absolute;z-index:2;inset:0;opacity:.065;pointer-events:none;background:repeating-linear-gradient(17deg,transparent 0 3px,#111 3.5px 4px);mix-blend-mode:multiply}
+[data-mz-boot] #core-startup{overflow:hidden;background:#10110d}
+[data-mz-boot] #core-startup .mz-reel{z-index:0}
+[data-mz-boot] #core-startup::after{content:'';position:absolute;inset:0;background:linear-gradient(0deg,rgba(8,8,6,.99),rgba(8,8,6,.72) 26%,rgba(8,8,6,.28) 65%,rgba(8,8,6,.68));pointer-events:none;z-index:1}
+[data-mz-boot] #core-startup .core-startup-mark{z-index:2;align-content:start;justify-content:start;padding:5vh 5vw;inset:0 auto auto 0;display:block;text-align:left}
+[data-mz-boot] .core-startup-mark img{width:min(39vw,390px);height:auto;filter:drop-shadow(0 4px 7px #080806)}
+[data-mz-boot] #core-startup .core-startup-foot{z-index:3;left:clamp(22px,5vw,78px);right:clamp(22px,5vw,78px);bottom:clamp(35px,7vh,92px);display:flex;flex-direction:column;align-items:flex-start;text-align:left;max-width:560px}
+[data-mz-boot] #core-startup #core-ghost{display:none}
+[data-mz-boot] #core-startup-title{font-size:clamp(30px,5vw,52px);font-weight:900;line-height:.96;letter-spacing:-.055em;text-transform:uppercase}
+[data-mz-boot] #core-startup-status{font-weight:600;font-size:15px;line-height:1.4;color:#eee;max-width:46ch}
+[data-mz-boot] .core-startup-bar{width:100%;height:4px;border-radius:0;background:#fff3}
+[data-mz-boot] .core-startup-bar i{background:#efc04a;border-radius:0}
+[data-mz-boot] .mz-loading-caption{position:absolute;z-index:3;right:5vw;bottom:7vh;max-width:34ch;color:#efdfbc;font:700 11px/1.3 var(--f-mono,monospace);letter-spacing:.09em;text-align:right;text-transform:uppercase}
+[data-mz-boot] #core-startup[data-scene-error] .core-startup-bar{display:none}
+@media(max-width:700px){[data-mz-boot] .core-startup-mark img{width:min(70vw,320px)}[data-mz-boot] .mz-loading-caption{display:none}}
+@media(prefers-reduced-motion:reduce){.mz-reel-frame.is-shot{animation:none;clip-path:none}}
