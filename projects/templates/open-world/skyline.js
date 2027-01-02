@@ -17,7 +17,7 @@ function box() {
 // Only replace a packed proxy with the complete, opaque detailed mesh. Keep
 // partial construction hidden in proxy-covered tiles, not in unmapped tiles.
 export const detailedBuildingsVisible = (t, blocks) =>
-  t.lod !== 'far' && (t.state === 'ready' || !blocks?.tileKeys.has(t.key));
+  t.lod !== 'far' && (!blocks?.tileKeys.has(t.key)||(!!t.lod&&(t.shellReady||t.state==='ready')));
 const SECTOR = 4;   // km: the city is cut into squares, so the part behind you is not drawn, and a street that loads only rewrites its own square
 export class Blocks {
   constructor(buffer, floorUnder = null, region = null) {
@@ -56,7 +56,7 @@ export class Blocks {
   tally() { this.shown = this.sectors.reduce((a, s) => a + s.shown, 0); }
   update(w) {
     this.mesh.position.set(-w.origin.x, 0, -w.origin.z); this.foreshore?.userData.setNight(GROUND.uNight.value); const night = GROUND.uNight.value > .35; if (night !== this.night) { this.night = night; for (const s of this.sectors) s.points.visible = night; }
-    const skip = new Set(); for (const t of w.tiles.values()) if (t.state === 'ready' && t.lod && t.lod !== 'far' && t.mBld?.userData.u.uFade.value >= .999) skip.add(t.key); const all = [...skip].sort().join(); if (all === this.stamp) return; this.stamp = all;
+    const skip = new Set(); for (const t of w.tiles.values()) if ((t.shellReady||t.state === 'ready') && t.lod && t.lod !== 'far' && t.mBld?.userData.u.uFade.value >= .999) skip.add(t.key); const all = [...skip].sort().join(); if (all === this.stamp) return; this.stamp = all;
     for (const s of this.sectors) { const cut = s.ranges.filter(r => skip.has(r[0])).map(r => r[0]).join(); if (cut === (s.stamp || '')) continue; s.stamp = cut; this.fill(s, skip); } this.tally();
   }
   dispose() { this.mesh.removeFromParent(); this.foreshore?.traverse(o=>{o.geometry?.dispose();o.material?.dispose();}); for (const s of this.sectors) { s.mesh.geometry.dispose(); s.lamps.dispose(); } this.mat.dispose(); this.lampMat.dispose(); }

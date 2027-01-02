@@ -19,3 +19,53 @@ export function dressingPriority(distance, speed) {
 /* The standards are visible before the near-prop ring, but still bounded:
    no full-detail posts across the whole far skyline. */
 export const lampPostVisible=(was,distance)=>distance<(was?780:680);
+
+/* Preparation is earlier than presentation. Warming a street must not force
+   its buildings to full-detail or increase the tile cap. Keep the warmed
+   group through braking/turning instead of tearing it down mid-approach. */
+export function streetWarm(was, lod, distance, speed) {
+  const v=Math.abs(speed||0);
+  return lod==='near'||(v>12&&distance<(was?850:690))||(was&&v>5&&distance<690);
+}
+/* Actual roads near the player remain highest-priority; after that a ready
+   street's trees, walls and parking should outrank work a long way ahead.
+   Keep the usual non-driving ordering and use actual distance as the
+   tie-break cost when the prediction has put several tiles at distance zero. */
+export function streamPriority(distance, here, phase, speed) {
+  if(Math.abs(speed||0)<=12)return phase==='dress'||phase==='flora'||phase==='later'?dressingPriority(distance,speed||0):distance;
+  const cost=distance+Math.min(1800,Math.max(0,here))*.13;
+  if(phase==='road')return cost;
+  if(phase==='shell')return cost+24;
+  if(phase==='dress')return cost+36;
+  if(phase==='flora')return cost+55;
+  return cost+240;
+}
+/* Cheap short forward corridor for cell-level proxy visibility and warming.
+   Signed speed handles reverse and the capped look-ahead cannot grow without
+   bound. Project the cell centre on the segment, then measure to its bounds. */
+export function shortLead(f,speed,seconds=2.5,cap=140) {
+  const d= Math.abs(speed||0)>12?clamp(speed*seconds,-cap,cap):0;
+  if(!d||!Number.isFinite(f.yaw))return f;
+  return {x:f.x+Math.sin(f.yaw)*d,z:f.z+Math.cos(f.yaw)*d};
+}
+export function cellDistance(f,x,z,half) {
+  return Math.hypot(Math.max(0,Math.abs(f.x-x)-half),Math.max(0,Math.abs(f.z-z)-half));
+}
+export function corridorDistance(f,aim,x,z,half){
+  const dx=aim.x-f.x,dz=aim.z-f.z,l=dx*dx+dz*dz;
+  if(!l)return cellDistance(f,x,z,half);
+  const u=clamp(((x-f.x)*dx+(z-f.z)*dz)/l,0,1);
+  return cellDistance({x:f.x+dx*u,z:f.z+dz*u},x,z,half);
+}
+
+/* Detailed manifests are already enumerated across the region. The national
+   sparse tile lookup was current-position only, silently narrowing the
+   predictive request radius at its edge. Union current/forecast candidates
+   before the unchanged maxTiles cap. */
+export function streamCandidates(mapped,land,f,lead,radius){
+  if(!land?.on)return mapped;
+  const all=new Map(mapped.map(t=>[t.key,t]));
+  const tail=lead?.at(-1)||f;
+  for(const point of tail===f?[f]:[f,tail])for(const t of land.near(point.x,point.z,radius))if(!all.has(t.key))all.set(t.key,t);
+  return [...all.values()];
+}

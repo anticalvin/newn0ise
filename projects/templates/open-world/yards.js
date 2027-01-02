@@ -148,7 +148,7 @@ function addBatch(t,parts){
     mesh.setMatrixAt(i,m.makeRotationY(yaw).scale(scale.set(w,h,l)).setPosition(x,y,z));
     mesh.setColorAt(i,color.setHex(c));
   });
-  mesh.name='yards';mesh.castShadow=mesh.receiveShadow=true;t.props.add(mesh);if(parts[0][8]==='leaves'){let x0=1e9,z0=1e9,x1=-1e9,z1=-1e9;for(const p of parts){x0=Math.min(x0,p[0]);x1=Math.max(x1,p[0]);z0=Math.min(z0,p[2]);z1=Math.max(z1,p[2]);}mesh.userData.plants=[x0,z0,x1,z1];(t.porch||=[]).push(mesh);}
+  mesh.name='yards';mesh.userData.shared=true;mesh.castShadow=mesh.receiveShadow=true;t.props.add(mesh);if(parts[0][8]==='leaves'){let x0=1e9,z0=1e9,x1=-1e9,z1=-1e9;for(const p of parts){x0=Math.min(x0,p[0]);x1=Math.max(x1,p[0]);z0=Math.min(z0,p[2]);z1=Math.max(z1,p[2]);}mesh.userData.plants=[x0,z0,x1,z1];(t.porch||=[]).push(mesh);}
 }
 /* A pot plant has hundreds of leaves, and a street has hundreds of pots. Every leaf is drawn on the porches round you; further off a handful of bigger ones, without a shadow, looks the same. x, z: where you are, in the square's own metres */
 export function tendPorches(t,x,z){for(const m of t.porch||[]){const [a,b,c,d]=m.userData.plants,far=Math.hypot(Math.max(a-x,0,x-c),Math.max(b-z,0,z-d))>(m.userData.far?38:46);if(far===!!m.userData.far&&m.userData.far!==undefined)continue;m.userData.far=far;m.geometry=shapeOf(far?'leaves-far':'leaves');m.castShadow=!far;}}
