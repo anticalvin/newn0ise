@@ -28,6 +28,11 @@ These are **actual browser-engine frames**, not AI-generated concept art. The Ar
 
 [More visual proof and reproducible techniques](docs/media/core-showcase/README.md) · [Open Core](https://n0ise.art/core.html) · [Neural-Net](https://n0ise.art/neural-net.html)
 
+[![Real-time low-angle forest floor material study: textured bark, ochre mushrooms, weathered stones, fallen leaves and blades of grass.](docs/media/core-showcase/forest-floor-live.jpg)](docs/media/core-showcase/README.md#forest-floor--real-time-material-study)
+
+**Forest floor · real-time FilmKit geometry.** A new browser-rendered close-up of actual bark, earthen ground, weathered rocks, grass and mushroom meshes. [The editable scene](docs/media/core-showcase/forest-floor-study.json) and [more angles](docs/media/core-showcase/README.md#forest-floor--real-time-material-study) use the existing live WebGL geometry and materials with camera-dependent detail; this is a stylized material study, not a photograph or a MZANZI location.
+
+
 ## Worlds and film · rendered by n0ise
 
 [![The word n0ise in polished gold letters on a studio floor with a bench, chrome and glass spheres and a red ball.](docs/media/film/n0ise-gold.jpg)](docs/FILM.md)
